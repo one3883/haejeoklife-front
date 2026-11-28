@@ -1,7 +1,7 @@
 /* 오늘의 랭킹: 기존 게임 진행 로직과 독립적으로 동작합니다. */
 (() => {
   'use strict';
-  const API = 'https://api.haejeoklife.com/api/rankings';
+  const API = 'https://api.haejeoklife.com/api/v2/rankings';
   const $ = id => document.getElementById(id);
   const clean = (v, max = 40) => String(v ?? '').slice(0, max);
   const nicknameClean = v => String(v ?? '').replace(/[<>"'&]/g, '').slice(0, 12);
@@ -21,6 +21,39 @@
   }
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+  const pendingLikes = new Set();
+  function likeButton(r) {
+    if (r.id == null || typeof r.likedByMe !== 'boolean' || !Number.isSafeInteger(r.likeCount) || r.likeCount < 0) return '';
+    const id = String(r.id);
+    if (!/^[a-zA-Z0-9_-]+$/.test(id)) return '';
+    return `<button type="button" data-ranking-like="${id}" aria-label="${esc(r.nickname || '도전자')}의 인생 좋아요" aria-pressed="${r.likedByMe}" ${pendingLikes.has(id) ? 'disabled' : ''}>${r.likedByMe ? '♥' : '♡'} ${format(r.likeCount)}</button><small data-like-error="${id}" role="status"></small>`;
+  }
+  document.addEventListener('click', async event => {
+    const button = event.target.closest?.('[data-ranking-like]');
+    if (!button) return;
+    const id = button.dataset.rankingLike;
+    if (pendingLikes.has(id)) return;
+    const buttons = () => document.querySelectorAll(`[data-ranking-like="${CSS.escape(id)}"]`);
+    const errors = () => document.querySelectorAll(`[data-like-error="${CSS.escape(id)}"]`);
+    const liked = button.getAttribute('aria-pressed') !== 'true';
+    pendingLikes.add(id);
+    buttons().forEach(b => b.disabled = true);
+    errors().forEach(e => e.textContent = '');
+    try {
+      const result = await request(`${API}/${encodeURIComponent(id)}/like`, {method: liked ? 'PUT' : 'DELETE'});
+      if (typeof result.likedByMe !== 'boolean' || !Number.isSafeInteger(result.likeCount) || result.likeCount < 0) throw Error('invalid like response');
+      buttons().forEach(b => {
+        b.setAttribute('aria-pressed', String(result.likedByMe));
+        b.textContent = (result.likedByMe ? '♥ ' : '♡ ') + format(result.likeCount);
+      });
+    } catch {
+      errors().forEach(e => e.textContent = '좋아요 반영 여부를 확인할 수 없어요. 새로고침해 주세요.');
+    } finally {
+      pendingLikes.delete(id);
+      buttons().forEach(b => b.disabled = false);
+    }
+  });
+
   function renderRanking(target, data) {
     if (!target) return;
     const count = integer(data?.totalCount);
@@ -36,15 +69,16 @@
     if (!rows.length) { list.innerHTML = '<p class="small ranking-empty">아직 등록된 기록이 없습니다. 첫 번째 도전자가 되어 보세요!</p>'; return; }
     list.innerHTML = rows.map((r, i) => `<div class="ranking-row">
       <span class="ranking-place">${esc(Number.isFinite(Number(r.rank)) ? integer(r.rank) : i + 1)}위</span>
-      <div class="ranking-person"><strong>${esc(r.nickname || '이름 없음')}</strong><small>${esc(r.title || '칭호 없음')} · ${format(r.age)}세 · ${esc(r.raceAndJob || '직업 없음')}</small><small class="ranking-death">${esc(r.causeOfDeath || '')}</small></div>
-      <b class="ranking-bounty">${format(r.bounty)} <small>베리</small></b>
+      <div class="ranking-person"><strong>${esc(r.nickname || '이름 없음')}</strong><small>${esc(r.title || '칭호 없음')} · ${format(r.age)}세 · ${esc(r.bestCareer || r.raceAndJob || '직업 없음')}</small><small class="ranking-death">${esc(r.lifeHeadline || r.causeOfDeath || '')}</small>${likeButton(r)}</div>
+      <details class="ranking-score"><summary><b>${format(r.totalScore)}점</b></summary>
+        <small>직업 ${format(r.careerPoints)} · 기술 ${format(r.skillPoints)}<br>꿈 ${format(r.dreamPoints)} · 재산 ${format(r.wealthPoints)}</small></details>
     </div>`).join('');
   }
   async function request(url, options = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
     try {
-      const response = await fetch(url, { ...options, signal: controller.signal, cache: options.cache || 'no-store', headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) } });
+      const response = await fetch(url, { credentials: 'include', ...options, signal: controller.signal, cache: options.cache || 'no-store', headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) } });
       if (!response.ok) throw new Error(`서버 응답 오류 (${response.status})`);
       return await response.json();
     } finally { clearTimeout(timer); }
@@ -61,7 +95,9 @@
   function deathResult(cause) {
     if (typeof p === 'undefined' || !p) return null;
     return {
+      ...p.finalScore,
       bounty: integer(p.bounty),
+      lifeHeadline: clean(p.lifeHeadline, 180),
       title: clean(typeof endingTitle === 'function' ? endingTitle(cause) : (p.flags?.endingTitle || ''), 40),
       age: integer(typeof realAge === 'function' ? realAge() : p.age),
       raceAndJob: clean([p.race, typeof jobTitle === 'function' ? jobTitle() : p.job].filter(Boolean).join(' · '), 40),
@@ -102,11 +138,13 @@
     input.value = nick;
     const message = $('ranking-message');
     if (!nick) { message.textContent = '닉네임을 1~12자로 입력해 주세요.'; input.focus(); return; }
+    const entry = lastPayload;
     submitting = true;
     $('ranking-submit').disabled = true;
     message.textContent = '기록을 등록하는 중입니다…';
     try {
-      const data = await request(API, { method: 'POST', body: JSON.stringify({ nickname: nick, ...lastPayload }) });
+      const data = await request(API, { method: 'POST', body: JSON.stringify({ nickname: nick, ...entry }) });
+      if (entry !== lastPayload) return;
       submitted = true;
       $('ranking-form').hidden = true;
       $('ranking-register-open').hidden = true;
@@ -116,11 +154,14 @@
       renderRanking($('ranking-death'), data);
       renderRanking($('ranking-home'), data);
     } catch (error) {
+      if (entry !== lastPayload) return;
       message.textContent = error.name === 'AbortError' ? '응답 시간이 초과되었습니다. 등록 여부를 확인한 후 다시 시도해 주세요.' : `등록에 실패했습니다. ${error.message}`;
       // 타임아웃이나 연결 끊김 시 서버에 등록됐을 수 있으므로 무조건 재전송하지 않도록 안내합니다.
     } finally {
-      submitting = false;
-      if (!submitted) $('ranking-submit').disabled = false;
+      if (entry === lastPayload) {
+        submitting = false;
+        if (!submitted) $('ranking-submit').disabled = false;
+      }
     }
   }
   hideDeathRanking();
