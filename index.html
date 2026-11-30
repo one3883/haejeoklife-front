@@ -3407,7 +3407,8 @@
           p.health < 1 &&
           !(
             p.flags.deathCause &&
-            /^이무에게 (살해|처형)당함$/.test(p.flags.deathCause.type)
+            (p.flags.deathCause.unavoidable ||
+              /^이무에게 (살해|처형)당함$/.test(p.flags.deathCause.type))
           )
         ) {
           p.health = 1;
@@ -8242,7 +8243,8 @@
         if (s.promotion) return 0;
         if (k === "voyage") return s.minCooldown ?? 2;
         if (k === "haki_learn") return p.flags.hakiDeclines ? 4 : 2;
-        if (/^(cel_knight|job_formcrew|직업을 바꿀 기회)$/.test(k)) return 3;
+        if (/^(cel_knight_up|cel_gorousei)$/.test(k)) return 4;
+        if (/^(cel_knight|cel_duty|job_formcrew|직업을 바꿀 기회)$/.test(k)) return 3;
         if (/^(ship_offer|island_move_offer|job_recruit|job_bigbounty|현상금 의뢰|slave_escape|slave_crew_rescue|void_offer|void_progress_|martial_|companion_offer_|fr_work|hk_train|rokushiki_special_training)/.test(k)) return 2;
         if (/^(fr_awaken|powerpower_awaken|hk_ryuo|hk_foresight|hk_coat|dream_|fruit_crew|sword_daz|sword_ryuma|pirate_king_route_ship)/.test(k)) return 0;
         return null;
@@ -11765,8 +11767,12 @@
           if (s) scenes.push(s);
         }
         {
-          const s = imuPurgeScene();
-          if (s) scenes.push(s);
+          const duel = nobleDuelScene();
+          if (duel) scenes.unshift(duel);
+          else {
+            const s = imuPurgeScene();
+            if (s) scenes.push(s);
+          }
         }
         {
           const s = hakiLearnScene();
@@ -11802,7 +11808,9 @@
           const s = familyScene();
           if (s) scenes.push(s);
         }
-        if (
+        const nobleDuty = celestialDutyScene();
+        if (nobleDuty) scenes.push(nobleDuty);
+        else if (
           p.age >= 16 &&
           Math.random() < (p.status === "천룡인" ? 0.85 : 0.5)
         ) {
@@ -13991,6 +13999,7 @@
         death,
         minChance = null,
         nonFatal = false,
+        fatalOnLoss = false,
         ignoreRaftelAutoWin = false,
         extra: bonusChance = 0,
       }) {
@@ -14080,6 +14089,10 @@
             p.combat = clamp(p.combat + 1);
             extra = "\n\n실전 경험이 쌓였습니다. (전투력 +1)";
           }
+        } else if (fatalOnLoss) {
+          p.health = 0;
+          p.flags.deathCause = { ...death, unavoidable: true };
+          extra = "\n\n패배로 목숨을 잃었습니다.";
         } else if (nobleVsImu) {
           // 오로성·신의 기사단이 이무에게 지면 살아남을 수 없다
           p.health = 0;
@@ -18810,20 +18823,9 @@
             },
             after: () => showScene(),
           });
-        // 과거의 선택·성향·동료에 따라 열리는 항로. 조건이 안 되면 잠긴 채 이유가 보인다(_lock, _reqTraits)
+        // 과거의 선택·동료에 따라 열리는 항로. 조건이 안 되면 잠긴 채 이유가 보인다
         if (dests.length) {
           const d0 = dests[0];
-          ch.push({
-            title: `숨은 항로로 ${d0.name}에 간다`,
-            desc: "느리지만 위험한 물길을 피한다",
-            _reqTraits: { 신중: 15 },
-            _pe: { traits: ["신중"] },
-            run: () => {
-              v.food = Math.max(0, v.food - 10);
-              log("해도에 없는 안전한 물길을 골라 출항함");
-              voyage(d0, { safer: true });
-            },
-          });
           ch.push({
             title: `동료와 뱃길을 나눠 ${d0.name}에 간다`,
             desc: "곁의 동료가 망을 봐 준다",
@@ -18887,7 +18889,7 @@
           choices: ch,
         };
       }
-      // opt.safer: 위험을 한 단계 낮춘 항해(숨은 항로·동료와 나눈 뱃길), opt.isle: 무인도에 반드시 들름(지도에 없는 섬)
+      // opt.safer: 위험을 한 단계 낮춘 항해(동료와 나눈 뱃길), opt.isle: 무인도에 반드시 들름(지도에 없는 섬)
       function voyage(dest, opt = {}) {
         if (!p.vessel) {
           log("배가 없어 출항하지 못함");
@@ -22725,6 +22727,148 @@
           };
         return null;
       }
+      function celestialDutyScene() {
+        if (!isHighNoble() || worldFreed()) return null;
+        const lv = p.rankLevel;
+        const sd = standing();
+        const ready = (key, gap) => p.age - (p.seenScenes?.[key] ?? -Infinity) >= gap;
+        if (lv === 3 && sd >= 55 && ready("cel_knight_up", 4))
+          return {
+            major: true,
+            essential: true,
+            callbackValid: () => isHighNoble() && p.rankLevel === 3 && standing() >= 55,
+            key: "cel_knight_up",
+            cooldown: 4,
+            title: "기사단의 임무 — 하계의 반역자 처단",
+            body: "신의 기사단에 하계의 반역자를 처단하라는 명령이 내려왔습니다. 성공하면 간부로 승격됩니다.",
+            choices: [
+              {
+                title: "임무를 수행한다",
+                desc: "승격을 노린다." + oddsText(-0.1),
+                run: () => {
+                  if (
+                    battle({
+                      foe: "하계의 반역자들",
+                      base: -0.1,
+                      loseHp: [12, 28],
+                    })
+                  ) {
+                    const L = careerLadder();
+                    p.rankLevel = 4;
+                    p.rankTitle = L[4];
+                    gainStanding(8);
+                    log("신의 기사단 간부로 승격됨");
+                  }
+                },
+              },
+              {
+                title: "임무를 다른 기사에게 넘긴다",
+                desc: "피를 묻히지 않는다.",
+                run: () => {
+                  p.flags.kindNoble = (p.flags.kindNoble || 0) + 1;
+                  p.flags.nobleDissent = (p.flags.nobleDissent || 0) + 1;
+                  gainStanding(-3);
+                  log("반역자 처단 임무를 넘김");
+                },
+              },
+            ],
+          };
+        if (
+          lv === 4 &&
+          p.age >= 45 &&
+          sd >= 75 && ready("cel_gorousei", 4)
+        )
+          return {
+            major: true,
+            essential: true,
+            key: "cel_gorousei",
+            callbackValid: () => isHighNoble() && p.rankLevel === 4 && standing() >= 75,
+            title: "오로성의 공석",
+            body: "세계정부 최고 권력자 다섯 명, 오로성 중 한 자리가 비었습니다. 판게아 성에서 당신을 그 자리에 앉히자는 의견이 나왔습니다.",
+            choices: [
+              {
+                title: "오로성의 자리에 오른다",
+                desc: "세계의 정점에 선다. 그리고 감춰진 진실을 알게 된다.",
+                run: () => {
+                  const L = careerLadder();
+                  p.rankLevel = L.length - 1;
+                  p.rankTitle = L[p.rankLevel];
+                  p.flags.gorousei = true;
+                  gainStanding(15);
+                  achieve("오로성 취임");
+                  addNews("오로성에 새 얼굴 — 세계정부 공식 발표 없음");
+                  log("오로성이 됨");
+                },
+              },
+              {
+                title: "자리를 사양한다",
+                desc: "그 자리의 무게를 감당할 생각이 없다.",
+                run: () => {
+                  log("오로성의 자리를 사양함");
+                },
+              },
+            ],
+          };
+        if (lv >= 5 && !p.flags.imuSecret)
+          return {
+            major: true,
+            essential: true,
+            key: "cel_imu",
+            callbackValid: () => isHighNoble() && p.rankLevel >= 5 && !p.flags.imuSecret,
+            title: "판게아 성의 빈 왕좌",
+            body: "오로성만이 들어갈 수 있는 판게아 성 깊은 곳. 아무도 앉지 않는다던 '빈 왕좌'에 누군가가 앉아 있었습니다. 세계의 진짜 주인, 이무입니다.",
+            choices: [
+              {
+                title: "무릎을 꿇고 충성한다",
+                desc: "세계의 비밀을 지키는 자가 된다.",
+                run: () => {
+                  p.flags.imuSecret = "loyal";
+                  gainStanding(5);
+                  p.happiness -= 5;
+                  log("이무에게 충성을 맹세함");
+                },
+              },
+              {
+                title: "겉으로만 따르며 기회를 노린다",
+                desc: "언젠가 이무를 쓰러뜨릴 기회가 올지도 모른다.",
+                run: () => {
+                  p.flags.imuSecret = "betray";
+                  log("이무를 쓰러뜨릴 기회를 엿보기로 함");
+                },
+              },
+            ],
+          };
+        if (!ready("cel_duty", 3)) return null;
+        return {
+          essential: true,
+          key: "cel_duty",
+          title: lv >= 5 ? "오로성의 임무 — 수송선 피습" : "기사단의 임무 — 수송선 호위",
+          body: "성지로 보급품을 나르던 수송선의 호위대가 지원을 요청했습니다. 직접 돌아오는 길을 확보하거나, 인근 해군에 호위를 맡길 수 있습니다.",
+          callbackValid: () => isHighNoble() && !worldFreed(),
+          choices: [
+            {
+              title: "직접 수송선을 호위한다",
+              desc: "승리하면 성지에서의 지위가 오른다." + oddsText(-0.15),
+              run: () => battle({
+                foe: "성지 수송선을 노린 습격대",
+                base: -0.15,
+                win: () => {
+                  gainStanding(6);
+                  log("성지의 보급선을 지켜 공을 세움");
+                },
+              }),
+            },
+            {
+              title: "인근 해군에 호위를 맡긴다",
+              desc: "해군과 항로를 조율해 보급 임무를 마친다.",
+              run: () => {
+                gainStanding(3);
+                log("해군에 호위를 맡겨 성지 보급선을 안전하게 인도함");
+              },
+            },
+          ],
+        };
+      }
       function celestialJobScene() {
         const lv = p.rankLevel || 0,
           sd = standing(),
@@ -22764,45 +22908,6 @@
                 run: () => {
                   p.combat += 2;
                   log("기사단 시험을 미룸");
-                },
-              },
-            ],
-          });
-        if (lv === 3 && sd >= 55)
-          pool.push({
-            major: true,
-            key: "cel_knight_up",
-            cooldown: 4,
-            title: "기사단의 임무 — 하계의 반역자 처단",
-            body: "신의 기사단에 하계의 반역자를 처단하라는 명령이 내려왔습니다. 성공하면 간부로 승격됩니다.",
-            choices: [
-              {
-                title: "임무를 수행한다",
-                desc: "승격을 노린다." + oddsText(-0.1),
-                run: () => {
-                  if (
-                    battle({
-                      foe: "하계의 반역자들",
-                      base: -0.1,
-                      loseHp: [12, 28],
-                    })
-                  ) {
-                    const L = careerLadder();
-                    p.rankLevel = 4;
-                    p.rankTitle = L[4];
-                    gainStanding(8);
-                    log("신의 기사단 간부로 승격됨");
-                  }
-                },
-              },
-              {
-                title: "임무를 다른 기사에게 넘긴다",
-                desc: "피를 묻히지 않는다.",
-                run: () => {
-                  p.flags.kindNoble = (p.flags.kindNoble || 0) + 1;
-                  p.flags.nobleDissent = (p.flags.nobleDissent || 0) + 1;
-                  gainStanding(-3);
-                  log("반역자 처단 임무를 넘김");
                 },
               },
             ],
@@ -23131,72 +23236,6 @@
             },
           ],
         });
-        if (
-          lv >= 4 &&
-          p.age >= 45 &&
-          sd >= 75 &&
-          !p.flags.gorousei &&
-          Math.random() < 0.35
-        )
-          pool.push({
-            major: true,
-            essential: true,
-            key: "cel_gorousei",
-            title: "오로성의 공석",
-            body: "세계정부 최고 권력자 다섯 명, 오로성 중 한 자리가 비었습니다. 판게아 성에서 당신을 그 자리에 앉히자는 의견이 나왔습니다.",
-            choices: [
-              {
-                title: "오로성의 자리에 오른다",
-                desc: "세계의 정점에 선다. 그리고 감춰진 진실을 알게 된다.",
-                run: () => {
-                  const L = careerLadder();
-                  p.rankLevel = L.length - 1;
-                  p.rankTitle = L[p.rankLevel];
-                  p.flags.gorousei = true;
-                  gainStanding(15);
-                  achieve("오로성 취임");
-                  addNews("오로성에 새 얼굴 — 세계정부 공식 발표 없음");
-                  log("오로성이 됨");
-                },
-              },
-              {
-                title: "자리를 사양한다",
-                desc: "그 자리의 무게를 감당할 생각이 없다.",
-                run: () => {
-                  p.flags.gorousei = true;
-                  log("오로성의 자리를 사양함");
-                },
-              },
-            ],
-          });
-        if (p.flags.gorousei && p.rankTitle === "오로성" && !p.flags.imuSecret)
-          pool.push({
-            major: true,
-            essential: true,
-            key: "cel_imu",
-            title: "판게아 성의 빈 왕좌",
-            body: "오로성만이 들어갈 수 있는 판게아 성 깊은 곳. 아무도 앉지 않는다던 '빈 왕좌'에 누군가가 앉아 있었습니다. 세계의 진짜 주인, 이무입니다.",
-            choices: [
-              {
-                title: "무릎을 꿇고 충성한다",
-                desc: "세계의 비밀을 지키는 자가 된다.",
-                run: () => {
-                  p.flags.imuSecret = "loyal";
-                  gainStanding(5);
-                  p.happiness -= 5;
-                  log("이무에게 충성을 맹세함");
-                },
-              },
-              {
-                title: "겉으로만 따르며 기회를 노린다",
-                desc: "언젠가 이무를 쓰러뜨릴 기회가 올지도 모른다.",
-                run: () => {
-                  p.flags.imuSecret = "betray";
-                  log("이무를 쓰러뜨릴 기회를 엿보기로 함");
-                },
-              },
-            ],
-          });
         const m = celestialMajorScene();
         if (m) pool.push(m);
         const exam = pool.find((e) => e.key === "cel_knight");
@@ -28166,9 +28205,53 @@
         ]);
       }
 
-      // ── 신의 기사단·오로성: 일반적인 죽음은 없고, 이무에게 숙청당할 위험만 있다 ──
+      // ── 신의 기사단·오로성: 일반 사망은 막고 지정된 결투와 이무 사건에서는 사망할 수 있다 ──
       function isHighNoble() {
         return p.status === "천룡인" && (p.rankLevel || 0) >= 3;
+      }
+      const NOBLE_DUELISTS = [
+        {
+          id: "rayleigh",
+          name: "명왕 실버즈 레일리",
+          base: -0.42,
+          body: "성지로 돌아가는 길을 노인이 가로막습니다. 명왕 실버즈 레일리입니다. 그는 검을 뽑으며 말합니다. ‘이쯤에서 네가 하는 일을 멈춰야겠다.’",
+        },
+        {
+          id: "gaban",
+          name: "스코퍼 가반",
+          base: -0.45,
+          body: "스코퍼 가반이 도끼 두 자루를 들고 길목에 섭니다. ‘레일리를 넘었다고 들었다. 그럼 내가 상대할 차례군.’",
+        },
+      ];
+      function nobleDuelScene() {
+        if (!isHighNoble() || p.age < 200 || p.flags.deathCause) return null;
+        const rival = NOBLE_DUELISTS.find(({ id }) => !p.flags.nobleDuelWins?.[id]);
+        if (!rival) return null;
+        return {
+          essential: true,
+          major: true,
+          key: "cel_duel_" + rival.id,
+          title: rival.name + "의 결투",
+          body: rival.body,
+          callbackValid: () => isHighNoble() && !p.flags.nobleDuelWins?.[rival.id],
+          choices: [{
+            title: "결투를 받아들인다",
+            desc: "패배하면 사망한다." + oddsText(rival.base),
+            run: () => battle({
+              foe: rival.name,
+              base: rival.base,
+              fatalOnLoss: true,
+              death: {
+                type: rival.name + "와의 결투에서 전사",
+                detail: `${rival.name}의 마지막 일격을 막아내지 못해 결투에서 목숨을 잃었습니다.`,
+              },
+              win: () => {
+                (p.flags.nobleDuelWins ||= {})[rival.id] = true;
+                achieve(rival.name + "와의 결투에서 승리");
+              },
+            }),
+          }],
+        };
       }
       function imuPurgeScene() {
         if (
@@ -31112,7 +31195,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           isHighNoble() &&
           !(
             p.flags.deathCause &&
-            /^이무에게 (살해|처형)당함$/.test(p.flags.deathCause.type)
+            (p.flags.deathCause.unavoidable ||
+              /^이무에게 (살해|처형)당함$/.test(p.flags.deathCause.type))
           )
         ) {
           p.health = Math.max(1, p.health);
@@ -34024,7 +34108,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         },
         {
           name: "유바시리",
-          price: 45000000,
+          price: 35000000,
           desc: "가볍고 날렵한 명검. 최대 승률 한도 +1%",
           buy: () => {},
         },
@@ -46525,7 +46609,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="canon-intervention.js?v=20261127d" defer></script>
     <script src="impel-down.js?v=20261128a" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
-    <script src="companion-events.js?v=20261125a" defer></script>
+    <script src="companion-events.js?v=20261130a" defer></script>
     <!-- 건강과 행복: 두 스탯이 사망 위험·싸움·수입에 실제로 영향을 준다. companion-events.js 뒤에 불러온다 -->
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
