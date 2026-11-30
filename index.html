@@ -1512,6 +1512,17 @@
           flex: 1;
         }
       }
+      .fruit-control { width:100%; min-width:0; box-sizing:border-box; padding:14px; border:1px solid var(--fruit-accent); border-radius:12px; text-align:left; }
+      .fruit-control p { margin:8px 0 18px; line-height:1.6; }
+      .fruit-track { position:relative; margin:0 12px; height:20px; background:repeating-linear-gradient(90deg,#77808b55 0 1px,transparent 1px 10%),#454b55; border-radius:5px; }
+      .fruit-track b { position:absolute; height:100%; width:var(--level,0%); border-radius:inherit; background:var(--fruit-accent); opacity:.45; }
+      .fruit-control[data-mode="range"] .fruit-track b { left:50%; transform:translateX(-50%); }
+      .fruit-track span { position:absolute; top:50%; transform:translate(-50%,-50%); color:#fff; }
+      .fruit-track i { z-index:1; text-shadow:0 1px 3px #222; position:absolute; top:50%; transform:translate(-50%,-50%); color:var(--fruit-accent); font: bold 24px sans-serif; }
+      .fruit-scale,.fruit-buttons { display:flex; justify-content:space-between; gap:8px; }
+      .fruit-scale { margin:8px 0; font-size:.85em; }
+      .fruit-control input { width:100%; min-height:44px; margin:0; accent-color:var(--fruit-accent); }
+      .fruit-buttons button { flex:1; min-height:44px; text-align:center; }
     </style>
     <style>
       /* Cinematic animations: visual effects only; game rules are unchanged */
@@ -2339,6 +2350,7 @@
         상황은 이 브라우저에 자동 저장됩니다.
       </div>
     </div>
+    <script src="fruit-utility.js?v=1"></script>
     <script src="life-score.js?v=2"></script>
     <script src="life-headline.js?v=2"></script>
     <script>
@@ -4022,7 +4034,13 @@
                 if (c.after) c.after();
                 else finishScene();
               };
-              if (typeof tacGuardChoice === "function")
+              if (c.challenge) {
+                awaiting = true;
+                FruitUtility.play(c, b, () => {
+                  awaiting = false;
+                  _proceed();
+                });
+              } else if (typeof tacGuardChoice === "function")
                 tacGuardChoice(_proceed);
               else _proceed();
             };
@@ -11710,6 +11728,8 @@
           const ps = placeScene();
           if (ps) scenes.push(ps);
         }
+        const utility = FruitUtility.annualScene();
+        if (utility) scenes.push(utility);
         const rr = revoRecruitScene();
         if (rr) scenes.push(rr);
         revoYearScenes();
@@ -16431,24 +16451,25 @@
       function strangerScene() {
         const g = rand(["남성", "여성"]),
           nm = npcName(g);
+        const rememberFamily = () => schedule("stranger_return", ri(8, 14), {
+          name: nm, gender: g, age: p.age < 30 ? p.age : ri(20, 35), helpedAge: p.age,
+        });
         return {
           key: "npc_stranger",
+          utilitySite: "lost_child",
+          utilitySuccess: rememberFamily,
           cooldown: 8,
           title: "길을 잃은 아이",
           body: `항구 한구석에서 어린아이가 울고 있습니다. 배에서 부모를 잃어버렸다고 합니다.`,
           choices: [
             {
               title: "부모를 찾을 때까지 돕는다",
+              hasFollowUp: true,
               desc: "하루를 꼬박 써야 한다.",
               run: () => {
                 p.relationship += 3;
                 p.happiness += 2;
-                schedule("stranger_return", ri(8, 14), {
-                  name: nm,
-                  gender: g,
-                  age: p.age < 30 ? p.age : ri(20, 35),
-                  helpedAge: p.age,
-                });
+                rememberFamily();
                 log("길 잃은 아이의 부모를 찾아 줌");
               },
             },
@@ -18430,12 +18451,14 @@
         else removeMod("business");
       }
       function communityScene() {
+        const site = rand(["무너진 방파제", "낡은 학교", "끊긴 다리", "텅 빈 진료소"]);
         const home = p.birthPlace && p.place.name === p.birthPlace.name;
         return {
           key: "job_community",
           cooldown: 2,
           title: "마을 일에 나서다",
-          body: `${p.place.name}에 ${rand(["무너진 방파제", "낡은 학교", "끊긴 다리", "텅 빈 진료소"])}를 고칠 사람이 필요합니다.${home ? " 당신이 나고 자란 고향입니다." : ""}`,
+          utilitySite: site,
+          body: `${p.place.name}에 ${site}를 고칠 사람이 필요합니다.${home ? " 당신이 나고 자란 고향입니다." : ""}`,
           choices: [
             {
               title: "돈과 시간을 들여 앞장선다",
@@ -27195,7 +27218,7 @@
         )
           add("⚑ 인생이 바뀜", "big");
         if (/travelToRandom|p\.place=/.test(s)) add("⛵ 사는 곳이 바뀜", "big");
-        if (/schedule\(/.test(s)) add("⏳ 훗날 돌아옴", "big");
+        if (c.hasFollowUp || /schedule\(/.test(s)) add("⏳ 훗날 돌아옴", "big");
         if (/Math\.random\(\)</.test(s)) add("🎲 결과가 갈림", "risk");
         [
           ["health", "건강"],
@@ -27312,11 +27335,14 @@
           warn.push(
             `성향 '${tr[0]}' +1 → ${TRAIT_EFFECT[tr[0]]}에 반영됩니다.`,
           );
-        if (/schedule\(/.test(String(c.run)))
+        if ((c.hasFollowUp && (!c.challenge || c.outcome === "success")) || /schedule\(/.test(String(c.run)))
           warn.push("⏳ 이 선택은 몇 년 뒤 다시 돌아옵니다.");
         const el = $("lastResult");
         if (el) {
           el.innerHTML = `<b>지난 선택 「${c.title}」</b><br>${d.length ? d.join(" · ") : "눈에 띄는 변화는 없었습니다."}${warn.length ? `<br><span style="color:var(--gold)">${warn.join("<br>")}</span>` : ""}`;
+          if (c.resultText) {
+            el.append(document.createElement("br"), document.createTextNode(c.resultText));
+          }
           el.style.display = "";
         }
       }
@@ -30584,7 +30610,7 @@
           x._historyLogged = true;
           log(x.title);
         }
-        setEvent(`${ageLabel()} — ${x.title}`, body, x.choices, "올해의 사건");
+        setEvent(`${ageLabel()} — ${x.title}`, body, FruitUtility.choicesFor(x), "올해의 사건");
         showArtFor(x);
         const ac = $("autoChips");
         if (ac) {
