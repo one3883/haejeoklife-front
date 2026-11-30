@@ -13999,7 +13999,7 @@
         death,
         minChance = null,
         nonFatal = false,
-        fatalOnLoss = false,
+        fatalOnLoss = false, maxChance = 1,
         ignoreRaftelAutoWin = false,
         extra: bonusChance = 0,
       }) {
@@ -14017,7 +14017,7 @@
             minChance == null
               ? 0
               : Math.max(0.05, Math.min(0.9, minChance + diff().odds));
-        const ch = Math.max(raw, floor),
+        const ch = Math.min(maxChance, Math.max(raw, floor)),
           pct = Math.round(ch * 100),
           cb = Math.round(p.combat),
           sp = specialPower(),
@@ -28213,18 +28213,18 @@
         {
           id: "rayleigh",
           name: "명왕 실버즈 레일리",
-          base: -0.42,
+          base: -0.85,
           body: "성지로 돌아가는 길을 노인이 가로막습니다. 명왕 실버즈 레일리입니다. 그는 검을 뽑으며 말합니다. ‘이쯤에서 네가 하는 일을 멈춰야겠다.’",
         },
         {
           id: "gaban",
           name: "스코퍼 가반",
-          base: -0.45,
+          base: -0.95,
           body: "스코퍼 가반이 도끼 두 자루를 들고 길목에 섭니다. ‘레일리를 넘었다고 들었다. 그럼 내가 상대할 차례군.’",
         },
       ];
       function nobleDuelScene() {
-        if (!isHighNoble() || p.age < 200 || p.flags.deathCause) return null;
+        if (!isHighNoble() || p.age < 120 || p.flags.deathCause) return null;
         const rival = NOBLE_DUELISTS.find(({ id }) => !p.flags.nobleDuelWins?.[id]);
         if (!rival) return null;
         return {
@@ -28236,11 +28236,11 @@
           callbackValid: () => isHighNoble() && !p.flags.nobleDuelWins?.[rival.id],
           choices: [{
             title: "결투를 받아들인다",
-            desc: "패배하면 사망한다." + oddsText(rival.base),
+            desc: "패배하면 사망한다." + ` (예상 승률 ${Math.round(Math.min(0.20, winChance(rival.base)) * 100)}%)`,
             run: () => battle({
               foe: rival.name,
               base: rival.base,
-              fatalOnLoss: true,
+              fatalOnLoss: true, maxChance: 0.20,
               death: {
                 type: rival.name + "와의 결투에서 전사",
                 detail: `${rival.name}의 마지막 일격을 막아내지 못해 결투에서 목숨을 잃었습니다.`,
@@ -28259,7 +28259,7 @@
           worldFreed() ||
           p.flags.imuDefeated ||
           p.flags.deathCause ||
-          Math.random() >= 0.015
+          (p.age < 250 && Math.random() >= 0.015)
         )
           return null;
         return {
