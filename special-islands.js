@@ -56,6 +56,10 @@ const extraEvents={
  ["궁전에 익숙한 찻잔","궁전의 전사들이 당신이 자주 쓰던 잔을 내옵니다. 오후에는 임무를 마친 핸콕도 돌아올 거라고 합니다.","핸콕 몫의 찻물을 올려 둔다","함께 지내는 전사들과 이야기를 나눈다","happiness",2,"relationship",1],
  ["아침 순찰을 마친 사람들","익숙한 얼굴들이 해안 순찰을 끝내고 돌아옵니다. 전사들은 여제의 가족인 당신에게 부두 식탁의 빈자리를 내어 줍니다.","순찰대와 아침을 먹는다","여제에게 전할 항구 소식을 듣는다","relationship",2,"happiness",1],
  ["귀항을 기다리는 부두","낡은 접안 줄을 갈아 매는 모습을 보자 쿠자 전사가 당신이 자주 정박하는 자리라며 새 줄을 내어 줍니다.","전사와 함께 줄을 고정한다","차를 가져와 일손을 보탠 사람들과 나눈다","knowledge",2,"relationship",1]],
+ amazon_daily:[
+ ["조류가 바뀌는 시각","바다의 물길이 바뀌면서 부두의 작은 짐배가 빙글 돌기 시작합니다. 쿠자 전사가 밧줄 한쪽을 쥐고 손을 흔듭니다.","부두 가장자리에서 밧줄을 받아 당긴다","높은 곳에서 물길을 읽어 전사에게 알려 준다","relationship",3,"health",-2,"knowledge",2],
+ ["망루의 젖은 깃발","밤새 내린 비로 망루의 깃발들이 흠뻑 젖었습니다. 수련을 마친 전사들이 햇볕 드는 곳에 깃발을 널고 있습니다.","무거운 깃발을 함께 들어 올린다","깃발마다 다른 신호를 배운다","relationship",3,"health",-1,"knowledge",2],
+ ["숲길에 남은 흔적","해안에서 숲으로 이어지는 길에 큰 발자국이 찍혀 있습니다. 지나가던 전사가 발자국 방향을 보고 어느 길이 안전한지 고르고 있습니다.","안전한 거리에서 전사와 흔적을 따라간다","해안 입구의 표지를 고쳐 다른 이에게 알린다","knowledge",3,"health",-2,"relationship",2]],
  punk:[
  ["얼어붙은 통로","얼음으로 막힌 연구시설 통로에서 오래된 장비가 보입니다.","안전 장비를 갖추고 회수한다","위험을 피해 돌아간다","knowledge",4,"health",-4],
  ["불타는 대지","뜨거운 지면을 피해 이동할 수 있는 길을 찾아야 합니다.","우회로를 개척한다","기온이 내려갈 때까지 기다린다","combat",3,"health",-3],
@@ -65,17 +69,25 @@ const extraEvents={
  ["홀로그램 거리","실물처럼 보이는 영상이 길을 가로막습니다.","영상과 실물을 구별해 본다","안내 표지판을 따라간다","knowledge",4,"happiness",2],
  ["연구시설의 운반 작업","허가된 구역에서 장비 운반을 도울 사람을 찾습니다.","운반 작업을 돕는다","시설 안내를 읽는다","money",20000,"health",-2]]
 };
-function extraScene(d,name,valid){
- const rows=extraEvents[d[0]]||[];
- if(!rows.length)return null;
+function extraScenes(group,name,valid,isAmazon){
  const seen=p.flags.specialEventSeen||(p.flags.specialEventSeen={});
- const pool=rows.map((r,i)=>({r,i})).filter(x=>!seen[d[0]+"_"+x.i]);
- if(!pool.length)return null;
- const {r,i}=rand(pool), id=d[0]+"_"+i;
- return {key:"special_"+id,specialPlace:name,essential:true,title:r[0],body:r[1],callbackValid:valid,choices:[
- {title:r[2],desc:"직접 경험한다",run:()=>{seen[id]=true;p[r[4]]=(p[r[4]]||0)+r[5];p[r[6]]=(p[r[6]]||0)+r[7];if(r[6]==="money")p.money=Math.max(0,p.money);log(r[0]+" — "+r[2]);}},
- {title:r[3],run:()=>{seen[id]=true;p.happiness+=1;log(r[0]+" — "+r[3]);}}
- ]};
+ const rows=id=>(extraEvents[id]||[]).map((r,i)=>({r,id:id+"_"+i}));
+ const pool=isAmazon?[...rows(group),...rows("amazon_daily")]:rows(group).filter(x=>!seen[x.id]);
+ const selected=[];
+ const lastSeen=id=>typeof seen[id]==="number"?seen[id]:seen[id]?-1:-Infinity;
+ while(pool.length&&selected.length<(isAmazon?2:1)){
+  const oldest=Math.min(...pool.map(x=>lastSeen(x.id)));
+  const pick=rand(pool.filter(x=>lastSeen(x.id)===oldest));
+  selected.push(pick);
+  pool.splice(pool.indexOf(pick),1);
+ }
+ return selected.map(({r,id})=>{
+  const record=()=>{seen[id]=isAmazon?p.age:true;};
+  return {key:"special_"+id,specialPlace:name,essential:true,title:r[0],body:r[1],callbackValid:valid,choices:[
+   {title:r[2],desc:"직접 경험한다",run:()=>{record();p[r[4]]=(p[r[4]]||0)+r[5];p[r[6]]=(p[r[6]]||0)+r[7];if(r[6]==="money")p.money=Math.max(0,p.money);log(r[0]+" — "+r[2]);}},
+   {title:r[3],run:()=>{record();p[r[8]||"happiness"]+=r[9]??1;log(r[0]+" — "+r[3]);}}
+  ]};
+ });
 }
 
 function dedicated(){
@@ -95,7 +107,7 @@ function dedicated(){
  ...(dest?[{title:dest.name+"으로 떠난다",desc:"다른 장소로 이동",run:()=>arrive(dest)}]:[]),
  {title:"이곳에 더 머문다",desc:"현재 장소 유지",run:()=>log(name+"에 머무름")}
  ]};
- return [visit,extraScene(visitData,name,visitValid),leave].filter(Boolean);
+ return [visit,...extraScenes(visitData[0],name,visitValid,d[0]==="amazon"),leave];
 }
 const oldBuild=buildYearScenes;
 buildYearScenes=function(){
