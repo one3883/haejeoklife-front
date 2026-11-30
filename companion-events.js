@@ -149,7 +149,7 @@
     battle = function (info) {
       const won = _bt.apply(this, arguments);
       try {
-        if (won || inPrison() || (info && info.nonFatal)) return won;
+        if (won || inPrison() || (info && (info.nonFatal || info.fatalOnLoss))) return won;
         if (!(p.health <= 0) || !p.flags.deathCause) return won;
         const n = window.pickCompanion();
         if (!n) return won;
