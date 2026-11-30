@@ -9047,7 +9047,7 @@
         }
       }
       function moveWithinSea() {
-        const list = places.filter(
+        const list = travelPlaces().filter(
           (x) => x.sea === p.sea && x.name !== p.place.name,
         );
         const d = list.length
@@ -14339,10 +14339,10 @@
       }
       function freeSlave(how) {
         const back = p.flags.slaveFrom && p.flags.slaveFrom.place;
-        const dest =
-          back && back !== MARIJOA && places.includes(back)
-            ? back
-            : rand(travelPlaces());
+        const destinations = travelPlaces();
+        const dest = back !== MARIJOA && destinations.includes(back)
+          ? back
+          : rand(destinations);
         p.status = "민간인";
         p.job = "구직 준비생";
         p.place = dest;
@@ -18656,7 +18656,8 @@
             "신세계",
           ];
         const visited = p.visitedSeas || [];
-        const same = travelPlaces()
+        const destinations = travelPlaces();
+        const same = destinations
           .filter((x) => x.sea === s && x.name !== here)
           .sort(() => Math.random() - 0.5)
           .slice(0, 2);
@@ -18664,7 +18665,7 @@
         // 해적왕 루트에 필요한 바다 방문이 운에만 좌우되지 않도록, 미방문 해역을 순서대로 확정 노출한다.
         const target = all.find((sea) => !visited.includes(sea) && sea !== s);
         if (target) {
-          const candidates = places
+          const candidates = destinations
             .filter((x) => x.sea === target && x.name !== here)
             .sort((a, b) => a.name.localeCompare(b.name, "ko"));
           if (candidates[0]) out.push(candidates[0]);
@@ -18676,7 +18677,7 @@
               s,
             )
           )
-            extra = places.filter((x) =>
+            extra = destinations.filter((x) =>
               [
                 "드럼섬",
                 "나노하나",
@@ -18688,11 +18689,11 @@
             );
           else if (s === "그랜드 라인 전반부")
             extra = ["샤본디 제도", "어인섬"].includes(here)
-              ? places.filter((x) => x.sea === "신세계")
-              : places.filter((x) => x.name === "샤본디 제도");
+              ? destinations.filter((x) => x.sea === "신세계")
+              : destinations.filter((x) => x.name === "샤본디 제도");
           else if (s === "신세계")
-            extra = places.filter((x) => x.name === "어인섬");
-          else extra = places.filter((x) => x.sea === "그랜드 라인 전반부");
+            extra = destinations.filter((x) => x.name === "어인섬");
+          else extra = destinations.filter((x) => x.sea === "그랜드 라인 전반부");
           const e = rand(
             extra.filter(
               (x) => x.name !== here && !out.some((y) => y.name === x.name),
@@ -30501,9 +30502,9 @@
         };
       }
 
-      // 오하라는 태어날 때만 (멸망한 섬이라 이주·항해로는 갈 수 없다)
+      // 멸망한 도시는 출생과 고유 사건에만 사용한다.
       function travelPlaces() {
-        return places.filter((x) => x.name !== "오하라");
+        return places.filter((x) => !["오하라", "플레반스"].includes(x.name));
       }
       // 사황 칭호: 해적으로서 사황을 꺾으면 얻는다
       function isEmperorFoe(foe) {
@@ -31511,19 +31512,49 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       ART_LABEL.sanji = "상디";
       CUSTOM_SCENE_ART["Ryuma"] = "assets/scene-ryuma.jpg";
       ART_LABEL.ryuma = "류마";
+      function swordChallengerDefeated(id) {
+        if (p.flags.swordChallengeWins?.[id]) return true;
+        // 이전 저장에는 승리 플래그가 없으므로 당시 전투 기록도 확인한다.
+        return (p.history || []).some((entry) =>
+          id === "zoro"
+            ? entry.endsWith("롤로노아 조로의 도전을 물리치고 세계 최강의 자리를 지킴")
+            : entry.endsWith("사황 샹크스와의 대결에서 승리함") ||
+              entry.includes("샹크스와 빨간 머리 해적단과 싸워 승리함")
+        );
+      }
       function swordChallengeScene() {
         if (
           !p.flags.bestSword ||
           p.job === "노예" ||
+          p.flags.impelDown ||
           p.age < 20 ||
-          p.age - (p.flags.swordChallengeAge ?? -99) < 4 ||
-          Math.random() >= 0.18
+          p.age - (p.flags.swordChallengeAge ?? -99) < 4
         )
           return null;
-        p.flags.swordChallengeAge = p.age;
-        const zoro = Math.random() < 0.55;
+        const eligible = ["zoro", "shanks"].filter(
+          (id) => !swordChallengerDefeated(id),
+        );
+        if (!eligible.length) return null;
+        const firstVisits = eligible.filter((id) => !p.flags.swordChallengersMet?.[id]);
+        if (!firstVisits.length && Math.random() >= 0.18) return null;
+        const challenger = rand(firstVisits.length ? firstVisits : eligible);
+        const zoro = challenger === "zoro";
+        const encounter = {
+          callbackValid: () =>
+            p.flags.bestSword &&
+            !p.flags.impelDown &&
+            !swordChallengerDefeated(challenger),
+          effect: () => {
+            p.flags.swordChallengeAge = p.age;
+            (p.flags.swordChallengersMet ||= {})[challenger] = true;
+          },
+        };
+        const recordWin = () => {
+          (p.flags.swordChallengeWins ||= {})[challenger] = true;
+        };
         if (zoro)
           return {
+            ...encounter,
             essential: true,
             major: true,
             key: "sword_zoro_" + p.age,
@@ -31541,6 +31572,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                       base: -0.3,
                       loseHp: [20, 40],
                       win: () => {
+                        recordWin();
                         p.reputation += 8;
                         gainStanding(5);
                         p.combat = clamp(p.combat + 2);
@@ -31567,6 +31599,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             ],
           };
         return {
+          ...encounter,
           essential: true,
           major: true,
           key: "sword_shanks_" + p.age,
@@ -31584,6 +31617,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                     base: -0.42,
                     loseHp: [25, 45],
                     win: () => {
+                      recordWin();
                       p.reputation += 12;
                       gainStanding(8);
                       p.combat = clamp(p.combat + 3);
@@ -36249,6 +36283,30 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         "벌레벌레 열매 모델 장수풍뎅이": ["강철 갑각", "guard"],
         "거미거미 열매 모델 로사미갈레": ["거미줄 속박", "stun"],
       };
+      // 확인된 각성 기술과 게임 내 각성 전용 기술을 같은 전투 효과 유형으로 구현한다.
+      const TAC_AWAKENED_FRUIT = {
+        "흔들흔들 열매": ["각성 진동 — 단층 붕괴", "blast"],
+        "고무고무 열매": ["바즈랑건", "blast"],
+        "물고기물고기 열매 모델 청룡": ["각성 청룡 — 화룡대거", "burn"],
+        "마그마그마 열매": ["각성 마그마 — 용암 분화구", "burn"],
+        "번쩍번쩍 열매": ["각성 빛 — 팔척경 섬광", "pierce"],
+        "얼음얼음 열매": ["각성 냉기 — 빙결 지대", "stun"],
+        "용용 열매 모델 니드호그": ["각성 니드호그 — 검은 뇌격", "blast"],
+        "힘힘 열매": ["각성 힘힘 — 물리력 폭발", "blast"],
+        "어둠어둠 열매": ["각성 어둠 — 심연", "drain"],
+        "하비하비 열매": ["각성 하비하비 — 장난감의 손길", "stun"],
+        "쿠릉쿠릉 열매": ["각성 번개 — 뇌영", "blast"],
+        "쿠궁쿠궁 열매": ["각성 중력 — 압괴", "pierce"],
+        "수술수술 열매": ["K룸 — 펑크처 빌레", "pierce"],
+        "이글이글 열매": ["각성 불꽃 — 대염계 염제", "blast"],
+        "모래모래 열매": ["각성 모래 — 침식윤회", "burn"],
+        "실실 열매": ["16발의 성스러운 흉탄 — 갓 스레드", "multi"],
+        "떡떡 열매": ["떡 착", "stun"],
+        "새새 열매 모델 불사조": ["각성 불사조 — 재생의 불꽃 갑옷", "guard"],
+        "개개 열매 모델 오오쿠치노마카미": ["각성 오오쿠치노마카미 — 빙갑", "guard"],
+        "독독 열매": ["각성 맹독 — 베놈 데몬", "burn"],
+        "고양이고양이 열매 모델 표범": ["각성 표범 — 육왕총", "pierce"],
+      };
       function tacFruitDef(f) {
         if (TAC_FRUIT[f]) return TAC_FRUIT[f];
         const t = fruitType(f),
@@ -36891,12 +36949,16 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           });
         }
         ab.fruits.forEach((f, i) => {
-          const [nm, type] = tacFruitDef(f);
-          const g = { S: 1.25, A: 1.12, B: 1, C: 0.9 }[fruitGrade(f)] || 1;
+          const grade = fruitGrade(f);
+          const awakened = ab.awakened && i === 0;
+          const awakenedMove =
+            awakened && (grade === "S" || grade === "A") && TAC_AWAKENED_FRUIT[f];
+          const [nm, type] = awakenedMove || tacFruitDef(f);
+          const g = { S: 1.25, A: 1.12, B: 1, C: 0.9 }[grade] || 1;
           const pw =
             g *
             (1 + Math.min(40, ab.mastery) / 160) *
-            (ab.awakened && i === 0 ? 1.2 : 1);
+            (awakened ? 1.2 : 1);
           const a = {
             id: "fruit" + i,
             group: "fruit",
@@ -36973,8 +37035,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               cd: 5,
               desc: "변신: 다음 2번의 공격 피해 ×1.4 · 재사용 5턴",
             });
-          // S등급: 열매마다 다른 고유 전투 방식
-          const sx = TAC_FRUIT_SX[f];
+          // 바즈랑건은 한 방에 힘을 모으므로 개틀링의 연타 누적을 적용하지 않는다.
+          const sx = awakenedMove && f === "고무고무 열매" ? null : TAC_FRUIT_SX[f];
           if (sx) {
             a.sx = sx[0];
             a.desc += " · " + sx[1];
@@ -36992,7 +37054,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               a.freeze = true;
             }
           }
-          if (ab.awakened && i === 0) a.desc += " · 각성";
+          if (awakened) a.desc += " · 각성";
           out.push(a);
         });
         for (const a of out) {
