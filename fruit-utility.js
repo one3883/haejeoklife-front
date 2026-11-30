@@ -86,68 +86,164 @@ const FruitUtility = (() => {
     ["항구 왼편 작은 돛대에서 손수건이 나부낍니다.", "정면의 여객선 난간에서 줄무늬가 번뜩입니다.", "오른편, 짐을 내리는 배 너머로 손수건이 보입니다."],
     "갑판에 내려앉아 아이가 기다린다고 전했습니다. 부모는 막 걷으려던 널빤지를 다시 놓고 아이에게 달려갔습니다.", "다른 배의 깃발을 따라가는 사이 여객선이 떠났습니다. 직원이 아이를 보호하기로 했습니다.", "한 척 더 지나쳐 착륙했습니다. 아이는 다음 배편을 기다리게 됐습니다.", "lost_child");
 
+  // 같은 유형은 사건, 단서, 판정과 결말을 공유한다. 열매별 차이는 현장에서 쓰는 동작뿐이다.
+  function group(id, scenario, actions) {
+    for (const [fruit, action] of Object.entries(actions)) {
+      cases.push({ ...scenario, group: id, fruit, action });
+    }
+  }
+
+  group("clearance", {
+    title: "담장 너머 첫 등교", site: "낡은 학교", mode: "power",
+    setting: "무너진 담장이 학교 쪽문을 막았습니다. 아이들은 물러났고, 목수가 허물 부분에 분필로 금을 그었습니다. 옆 기둥은 새 문을 달 때 다시 써야 합니다.",
+    clues: ["벽돌 한 장만 얇은 회반죽에 붙어 있습니다.", "허리 높이의 벽이 두 겹으로 맞물려 있습니다.", "두꺼운 벽 밑동이 바닥에 깊이 박혔습니다."],
+    success: "분필 선 안쪽만 무너졌습니다. 목수가 남은 기둥에 종을 다시 달자 아이들이 쪽문으로 뛰어들었습니다.",
+    low: "벽 윗부분만 떨어졌습니다. 아이들은 오늘도 운동장을 한 바퀴 돌아 들어갔습니다.",
+    high: "옆 기둥까지 쓰러졌습니다. 목수는 교문 대신 임시 울타리부터 세웠습니다.",
+  }, {
+    "폭폭 열매": "표시한 벽에 작은 폭발을 일으킨다",
+    "싹뚝싹뚝 열매": "팔을 칼날로 바꿔 벽의 이음매를 끊는다",
+    "무기무기 열매": "팔을 도끼날로 바꿔 벽을 허문다",
+    "가시가시 열매": "팔의 가시를 벽돌 틈에 박고 밀어낸다",
+    "킬로킬로 열매": "벽 위에서 몸무게를 늘려 표시한 부분을 누른다",
+    "소소 열매 모델 바이슨": "들소의 어깨로 담장을 밀어낸다",
+    "코끼리코끼리 열매": "코끼리의 앞발로 담장 밑동을 누른다",
+    "용용 열매 모델 브라키오사우루스": "브라키오사우루스의 무게로 담장을 무너뜨린다",
+    "용용 열매 모델 알로사우루스": "알로사우루스의 발로 벽돌을 밀어낸다",
+    "용용 열매 모델 스피노사우루스": "스피노사우루스로 변해 벽을 옆으로 민다",
+    "용용 열매 모델 파키케팔로사우루스": "단단한 머리로 표시한 벽을 들이받는다",
+    "용용 열매 모델 트리케라톱스": "뿔을 벽 밑에 받치고 밀어낸다",
+  });
+
+  group("marking", {
+    title: "통행을 막는 흰 선", site: "무너진 방파제", mode: "range",
+    setting: "방파제 돌이 들떠 있는데도 행인들이 지름길로 들어섭니다. 측량사가 짚어 주는 구간의 양 끝에 눈에 띄는 표지를 남겨야 합니다. 옆길은 어부들이 쓰고 있습니다.",
+    clues: ["발밑의 디딤돌 하나만 흔들립니다.", "돌계단 한 구간이 내려앉았습니다.", "계단에서 끝 초소까지 돌 틈마다 물이 솟습니다."],
+    success: "행인들이 표지 앞에서 돌아섰습니다. 어부들은 남겨 둔 옆길로 아침 어획물을 날랐습니다.",
+    low: "표지 바깥에도 흔들리는 돌이 남았습니다. 순찰대가 뛰어나가 사람들을 멈춰 세웠습니다.",
+    high: "옆길까지 통제 구역처럼 보여 생선 수레가 경매 시각을 놓쳤습니다.",
+  }, {
+    "뭉게뭉게 열매": "경계 양쪽에 연기 기둥을 세운다",
+    "눈눈 열매": "눈으로 경계 양쪽에 흰 둔덕을 만든다",
+    "밀랍밀랍 열매": "양쪽 끝에 밀랍 표지판을 세운다",
+    "거미거미 열매 모델 로사미갈레": "두 표지 기둥 사이에 거미줄로 경고 깃발을 매단다",
+  });
+
+  group("search", {
+    title: "세 갈래 골목의 종소리", site: "텅 빈 진료소", mode: "aim",
+    setting: "진료소에 약을 가져오던 배달원이 도착하지 않았습니다. 시장의 세 골목 중 한 곳에서 누군가 작은 자전거 종으로 자기 위치를 알립니다. 수색대가 어느 골목부터 들어갈지 기다립니다.",
+    clues: ["왼편 생선 가게의 덧문을 열자 소리가 또렷해집니다.", "양옆에서는 메아리만 들리고 가운데 골목에서 두 번 짧게 울립니다.", "오른편 천막 너머에서 종소리와 함께 바퀴가 구르는 소리가 납니다."],
+    success: "쓰러진 자전거 뒤에서 배달원을 찾았습니다. 수색대가 들것을 넣자 그제야 손에서 종을 놓았습니다. 약상자도 진료소로 돌아갔습니다.",
+    low: "메아리를 따라 빈 골목에 들어갔습니다. 되돌아오는 사이 마지막 종소리가 끊겼습니다.",
+    high: "소리가 난 자리를 지나쳐 반대편부터 뒤졌습니다. 수색대는 횃불을 가져와 다시 출발했습니다.",
+  }, {
+    "홀로홀로 열매": "고스트를 골목으로 보내 안쪽을 살핀다",
+    "그림자그림자 열매": "그림자 분신을 골목에 보내 잔해를 들춰 본다",
+    "문문 열매": "골목에 면한 벽에 문을 내어 안쪽을 확인한다",
+    "소소 열매 모델 기린": "기린의 목을 뻗어 차양 너머를 살핀다",
+    "새새 열매 모델 팔콘": "매로 변해 골목 위를 낮게 훑는다",
+    "개개 열매 모델 닥스훈트": "닥스훈트로 변해 낮은 덧문 밑을 살핀다",
+    "개개 열매 모델 자칼": "자칼로 변해 짐수레 사이를 달려 살핀다",
+    "두더지두더지 열매": "두더지로 변해 막힌 골목 밑을 파고든다",
+    "뱀뱀 열매 모델 아나콘다": "뱀으로 변해 쓰러진 수레 사이로 들어간다",
+    "뱀뱀 열매 모델 킹코브라": "코브라로 변해 바닥의 틈을 따라 살핀다",
+  });
+
+  group("courier", {
+    title: "다리가 맞물리는 순간", site: "끊긴 다리", mode: "timing",
+    setting: "끊긴 다리 옆에 임시 부교를 놓았습니다. 물살 때문에 마지막 판자가 계속 돌아갑니다. 건너편 약사가 두 발을 딛고 기다립니다. 약병 한 상자만 건네면 됩니다.",
+    clues: ["판자가 움직이기 시작할 때 두 발판이 잠깐 포개집니다.", "판자가 반 바퀴 도는 중간에 양쪽 발판이 나란해집니다.", "판자가 거의 다 돌아야 건너편 발판과 맞물립니다."],
+    success: "발판이 맞닿은 순간 약상자가 건너갔습니다. 약사가 마른 봉인을 뜯어 첫 환자의 몫을 꺼냈습니다.",
+    low: "발판이 닿기 전에 나서서 약상자를 도로 끌어안았습니다. 약사는 다음 물때까지 기다렸습니다.",
+    high: "판자가 벌어진 뒤 건네려다 약병 하나가 깨졌습니다. 남은 약을 두 마을이 나눠 썼습니다.",
+  }, {
+    "스프링스프링 열매": "다리를 스프링으로 바꿔 약상자를 안고 건너뛴다",
+    "매끈매끈 열매": "약상자를 안고 판자 위를 미끄러져 건넌다",
+    "늪늪 열매": "몸속 늪에 약상자를 넣어 건넌 뒤 꺼낸다",
+    "느릿느릿 열매": "돌아가는 판자를 느리게 해 약상자를 넘긴다",
+    "말말 열매": "말로 변해 약상자를 등에 싣고 발판을 넘는다",
+    "고양이고양이 열매 모델 검치호": "검치호로 변해 상자 손잡이를 물고 건너뛴다",
+    "벌레벌레 열매 모델 장수풍뎅이": "인수형의 단단한 등으로 상자를 받쳐 발판을 건넌다",
+    "벌레벌레 열매 모델 말벌": "인수형의 날개로 균형을 잡으며 약상자를 넘긴다",
+  });
+
+  group("handling", {
+    title: "진료소에 남은 마지막 새", site: "텅 빈 진료소", mode: "timing",
+    setting: "날개를 다친 배달새 앞에 사육사가 운반장을 놓았습니다. 익숙한 얼굴인지 새가 그를 보고 안쪽 횃대로 폴짝 들어갑니다. 새가 잠시 움직임을 멈출 때 미닫이를 닫아야 합니다.",
+    clues: ["새가 횃대에 발을 디디자마자 몸을 접습니다.", "새가 두리번거리다 고개를 정면에 두는 중간에 멈춥니다.", "새는 한참 날갯짓한 뒤 마지막에야 꼬리를 안으로 당깁니다."],
+    success: "깃 하나 끼지 않고 미닫이가 닫혔습니다. 진료를 마친 새가 그날 저녁 제 횃대에서 모이를 쪼았습니다.",
+    low: "새가 다 들어가기 전에 문이 움직였습니다. 놀란 새가 천장으로 날아가 사육사가 사다리를 가져왔습니다.",
+    high: "새가 다시 돌아선 뒤에야 문을 닫았습니다. 빈 운반장 앞에서 사육사가 모이를 새로 뿌렸습니다.",
+  }, {
+    "흉내흉내 열매": "오른손으로 사육사의 얼굴을 만져 그 모습으로 변한 뒤 새를 안심시키고 문을 닫는다",
+    "투명투명 열매": "몸을 감춰 새의 시야 밖에서 문을 닫는다",
+    "꽃꽃 열매": "운반장 옆에 손을 피워 미닫이를 당긴다",
+    "동강동강 열매": "손만 분리해 횃대 밑에서 미닫이를 당긴다",
+    "사람사람 열매": "사람의 손으로 문고리를 잡고 사육사의 손짓에 맞춘다",
+    "사람사람 열매 모델 원붕이": "원붕이 형태로 횃대 옆에 붙어 미닫이를 내린다",
+  });
+
   function eligible() {
     return p && p.age >= 16 && p.job !== "노예" && !p.flags.impelDown &&
       (p.fruit || p.extraFruits?.length);
   }
 
-  function available() {
-    return eligible() && p.age - (p.flags.fruitUtilityShownAt ?? -10) >= 4;
-  }
+  const challengeCooldown = 5;
 
-  function ownedCases() {
+  function challengePool() {
     const fruits = new Set([p.fruit, ...(p.extraFruits || [])]);
-    return cases.filter(s => fruits.has(s.fruit) && ["S", "A"].includes(fruitGrade(s.fruit)));
-  }
-
-  function annualScene() {
-    if (!available()) return null;
     const atShore = !INLAND.includes(p.place.name);
-    const pool = ownedCases().filter(s => {
-      if (s.site === "lost_child" || p.seenScenes?.["fruit_utility_" + s.fruit] !== undefined) return false;
+    return cases.filter(s => {
+      if (!fruits.has(s.fruit)) return false;
       if (s.site === "storm") return !!p.ship && atShore;
+      if (s.site === "lost_child" || s.group === "marking") return atShore;
       return atShore || !["얼음얼음 열매", "물고기물고기 열매 모델 청룡", "번쩍번쩍 열매", "고무고무 열매", "쿠궁쿠궁 열매"].includes(s.fruit);
     });
-    if (!pool.length || Math.random() >= 0.12) return null;
-    const s = rand(pool);
-    const scene = {
-      key: "fruit_utility_" + s.fruit, title: s.title, body: s.setting,
-      utilityCase: s, minAge: 16, cooldown: 6,
-      callbackValid: () => eligible() && (scene.utilityChoices || available()) && ownedCases().includes(s),
-      choices: [{ title: "현장 사람들에게 맡긴다", desc: "능력을 쓰지 않고 물러납니다.",
-        run: () => log(s.title + " — 현장의 판단에 맡겼습니다.") }],
-    };
-    return scene;
   }
 
-  function choicesFor(scene) {
-    // 같은 장면을 다시 그려도 단서와 등장 여부를 다시 뽑지 않는다.
-    if (scene.utilityChoices) return scene.utilityChoices;
-    if (!available() || !scene.choices) return scene.choices;
-    const site = scene.utilitySite || (scene.key?.startsWith("hz_storm_") ? "storm" : null);
-    if (!scene.utilityCase && !site) return scene.choices;
-    const pool = ownedCases().filter(s => scene.utilityCase ? s === scene.utilityCase : s.site === site);
-    if (!pool.length) return scene.choices;
-    if (!scene.utilityCase && Math.random() >= 0.45) {
-      scene.utilityChoices = scene.choices;
-      return scene.choices;
-    }
-    const s = rand(pool);
+  function challengeBlockReason() {
+    if (!p || finished || p.flags.pendingDeath) return "진행 중인 인생에서 도전할 수 있습니다.";
+    if (!p.fruit && !p.extraFruits?.length) return "악마의 열매를 먼저 얻어야 합니다.";
+    if (!eligible()) return "16세 이상이며 자유롭게 활동할 수 있어야 합니다.";
+    const remaining = challengeCooldown - (p.age - (p.flags.fruitChallengeAt ?? -challengeCooldown));
+    if (remaining > 0) return remaining + "년 후 다시 도전할 수 있습니다.";
+    if (awaiting || TAC.active) return "진행 중인 선택이나 전투를 먼저 마치세요.";
+    if (!challengePool().length) return "지금 있는 장소에서 도전할 수 있는 사건이 없습니다.";
+    return "";
+  }
+
+  function challengeScene() {
+    if (challengeBlockReason()) return null;
+    const pool = challengePool();
+    const keyOf = s => "fruit_utility_" + (s.group ? "group_" + s.group : s.fruit);
+    const lastSeen = s => p.seenScenes?.[keyOf(s)] ?? -1;
+    const oldest = Math.min(...pool.map(lastSeen));
+    const s = rand(pool.filter(candidate => lastSeen(candidate) === oldest));
+    const onSuccess = s.site === "lost_child" ? strangerScene().utilitySuccess : null;
+    const choice = makeChoice(s, onSuccess);
+    return {
+      key: keyOf(s), title: s.title, body: s.setting,
+      choices: [choice, {
+        title: "현장 사람들에게 맡긴다", desc: "능력을 쓰지 않고 물러납니다.",
+        run: () => log(s.title + " — 현장의 판단에 맡겼습니다."),
+      }],
+    };
+  }
+
+  function makeChoice(s, onSuccess) {
     const band = ri(0, 2);
-    const choice = {
+    return {
       title: s.action, desc: s.fruit + " · " + modes[s.mode][0],
       challenge: { scenario: s, band },
-      hasFollowUp: !!scene.utilitySuccess,
+      hasFollowUp: !!onSuccess,
       run() {
         if (!this.outcome) return;
         const won = this.outcome === "success";
         this.resultText = s[this.outcome];
         if (won) {
           gainStanding(2);
-          scene.utilitySuccess?.();
-          if (scene.key === "job_community" && p.place.name === p.birthPlace?.name)
-            p.flags.hometownDev = (p.flags.hometownDev || 0) + 2;
-        } else if (site === "storm") hullHit(8);
+          onSuccess?.();
+        } else if (s.site === "storm" && p.vessel) hullHit(8);
         else if (this.outcome === "high" && s.fruit === "이글이글 열매") {
           // 주민들의 차양 수리를 돕되, 가진 돈 이상을 부담시키지 않는다.
           const repair = Math.min(Math.max(0, p.money), Math.round(annualSalary() * 0.03));
@@ -158,10 +254,6 @@ const FruitUtility = (() => {
         log(this.resultText);
       },
     };
-    p.flags.fruitUtilityShownAt = p.age;
-    scene.utilityChoices = [choice, ...scene.choices];
-    scene.choices = scene.utilityChoices;
-    return scene.utilityChoices;
   }
 
   function play(choice, button, commit) {
@@ -247,5 +339,5 @@ const FruitUtility = (() => {
       commit();
     };
   }
-  return { annualScene, choicesFor, play };
+  return { challengeBlockReason, challengeScene, play };
 })();
