@@ -1523,6 +1523,16 @@
       .fruit-scale { margin:8px 0; font-size:.85em; }
       .fruit-control input { width:100%; min-height:44px; margin:0; accent-color:var(--fruit-accent); }
       .fruit-buttons button { flex:1; min-height:44px; text-align:center; }
+      .npc-milestone {
+        display: block;
+        margin-bottom: 12px;
+        padding: 10px 12px;
+        border: 1px solid currentColor;
+        border-radius: 8px;
+        color: var(--gold);
+        background: rgba(180, 123, 49, 0.15);
+        line-height: 1.45;
+      }
       #scene.npc-dialogue {
         border-inline-start: 3px solid var(--gold);
         padding-inline-start: 12px;
@@ -3459,8 +3469,9 @@
         $("place").textContent = p.ship
           ? `${p.ship} · ${p.place.name}`
           : p.place.name;
+        const lover = window.NpcDialogue?.canonLover();
         $("familyline").textContent =
-          `${p.race} · ${p.family} · 부모: ${p.parentProfile?.occupation || "미상"} (${p.parentProfile?.rank || "미상"}) · 재산 ${p.parentProfile?.wealth || "미상"} · ${p.parents}${p.partner ? " · 배우자: " + p.partner : ""}${p.children ? " · 자녀 " + p.children + "명" : ""}`;
+          `${p.race} · ${p.family} · 부모: ${p.parentProfile?.occupation || "미상"} (${p.parentProfile?.rank || "미상"}) · 재산 ${p.parentProfile?.wealth || "미상"} · ${p.parents}${p.partner ? " · 배우자: " + p.partner : ""}${lover ? " · 연인: " + lover.name : ""}${p.children ? " · 자녀 " + p.children + "명" : ""}`;
         $("stats").innerHTML =
           stat("건강", p.health) +
           stat("행복", p.happiness) +
@@ -15721,6 +15732,10 @@
         log(`${n.name}${wa(n.name)} 결혼함`);
         if (p.status === "해군" && _pirate)
           dismissNavy(`해적 ${n.name}${wa(n.name)} 결혼해`);
+        if (preserveIdentity && n.dialogueProfile) {
+          p.flags.canonMarriage = true;
+          if (p.dream?.id === "romance") completeDream(p.dream);
+        }
       }
 
       // ── 지연된 결과 (몇 년 뒤 돌아오는 선택) ──
@@ -16572,6 +16587,10 @@
         };
       }
 
+      function spouseNearby(n) {
+        return n.dialogue?.travel !== "stay" || n.home === p.place?.name;
+      }
+
       // ── 가족 사건 ──
       function familyScene() {
         const age = p.age,
@@ -16601,7 +16620,7 @@
           pool.push(siblingBornScene());
         const sib = rand(npcsBy((n) => n.role === "형제" && n.age >= 17));
         if (sib && age >= 16) pool.push(siblingRequestScene(sib));
-        if (sp && sp.alive) {
+        if (sp?.alive && spouseNearby(sp)) {
           if (
             ["해적", "해군", "혁명군"].includes(p.status) ||
             p.job === "현상금 사냥꾼"
@@ -16790,6 +16809,7 @@
       function spouseConflictScene(sp) {
         return {
           key: "fam_spouse",
+          callbackValid: () => sp.alive && p.spouseId === sp.id && spouseNearby(sp),
           cooldown: 4,
           title: `${roleLabel(sp)}${wa(roleLabel(sp))}의 갈등`,
           body: `${sp.name}${ga(sp.name)} 밤늦게 돌아온 당신을 붙잡았습니다. "언제까지 목숨을 걸고 살 거야? 나랑 아이들은 매일 밤 불안해."`,
@@ -16840,6 +16860,7 @@
           sp.alive &&
           sp.id === p.spouseId &&
           sp.role === "배우자" &&
+          spouseNearby(sp) &&
           p.age >= 18 &&
           p.age < 46 &&
           sp.age / (sp.scale || 1) >= 18 &&
@@ -20070,6 +20091,13 @@
           done: () => (p.flags.hometownDev || 0) >= 12,
           ending: "고향의 은인",
         },
+        romance: {
+          name: "뜨거운 사랑하기",
+          eligible: () => true,
+          progress: () => DREAMS.romance.done() ? 1 : window.NpcDialogue?.canonLover() ? 0.5 : 0,
+          done: () => !!p.flags.canonMarriage || !!npcById(p.spouseId)?.dialogueProfile,
+          ending: "평생의 사랑을 이룬 사람",
+        },
         happy: {
           name: "평범하고 행복한 삶을 살기",
           eligible: () => true,
@@ -20098,13 +20126,14 @@
         let ids = Object.keys(DREAMS)
           .filter(
             (k) =>
-              k !== "happy" && !dreamWasCompleted(k) && DREAMS[k].eligible(),
+              !["happy", "romance"].includes(k) && !dreamWasCompleted(k) && DREAMS[k].eligible(),
           )
           .sort(() => Math.random() - 0.5)
           .slice(0, 4);
         const kd = p.kid && p.kid.dream && KID_DREAMS[p.kid.dream].adult;
         if (kd && !dreamWasCompleted(kd) && !ids.includes(kd))
           ids = [kd, ...ids.slice(0, 3)];
+        if (!dreamWasCompleted("romance")) ids.push("romance");
         if (!dreamWasCompleted("happy")) ids.push("happy");
         return {
           essential: true,
@@ -20213,6 +20242,11 @@
             p.money = Math.max(0, p.money - goalMoney());
           },
         },
+        romance: {
+          trait: "신중",
+          desc: "원작 인물에게 고백할 수 있습니다. 연인이 되어 결혼하면 꿈을 이룹니다.",
+          run: () => {},
+        },
         happy: {
           trait: "신중",
           desc: "마음이 편하지만 야망이 없다는 말을 듣는다",
@@ -20231,6 +20265,18 @@
           },
         },
       };
+      function completeDream(d) {
+        const D = DREAMS[d.id];
+        if (d.status !== "진행" || !D.done()) return false;
+        d.status = "달성";
+        p.flags.endingTitle = D.ending;
+        p.happiness += 20;
+        p.reputation += 10;
+        gainStanding(10);
+        achieve(`꿈을 이룸: ${D.name}`);
+        addNews(`${p.name}, 평생의 꿈 '${D.name}'을(를) 이루다`);
+        return true;
+      }
       function dreamScene() {
         const d = p.dream;
         if (!d) {
@@ -20254,13 +20300,7 @@
             body: `오랫동안 품어 온 꿈, '${D.name}'을(를) 마침내 이루었습니다. 지나온 길이 한순간에 스쳐 지나갑니다.`,
             choices: null,
             effect: () => {
-              d.status = "달성";
-              p.flags.endingTitle = D.ending;
-              p.happiness += 20;
-              p.reputation += 10;
-              gainStanding(10);
-              achieve(`꿈을 이룸: ${D.name}`);
-              addNews(`${p.name}, 평생의 꿈 '${D.name}'을(를) 이루다`);
+              if (!completeDream(d)) return;
               const rs = dreamRetireScene(D);
               if (rs) scenes.splice(sceneIndex + 1, 0, rs);
             },
@@ -29397,6 +29437,7 @@
             sp.alive &&
             p.spouseId === sp.id &&
             sp.role === "배우자" &&
+            spouseNearby(sp) &&
             p.age > (p.flags.marriedAge ?? p.age - 1),
           cooldown: 4,
           title: `${sp.name}와(과)의 결혼기념일`,
@@ -38929,6 +38970,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
         function homeOf(n) {
           if (!n) return null;
+          if (n.role === "배우자" && !spouseNearby(n)) return n.home;
           if (WITH_ME.includes(n.role)) return p.place.name;
           if (n.role === "자녀" && !n.indep) return p.place.name;
           return n.home || p.place.name;
@@ -38986,6 +39028,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         function spouse() {
           const n = p.spouseId ? npcById(p.spouseId) : null;
           return alive(n) && n.role === "배우자" ? n : null;
+        }
+        function localSpouse() {
+          const n = spouse();
+          return n && spouseNearby(n) ? n : null;
         }
         const kids = () => npcsBy((n) => n.role === "자녀");
         const grandkids = () => npcsBy((n) => n.role === "손주");
@@ -39435,7 +39481,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               n.title = null;
           });
           // 연인·배우자는 함께 지낸다
-          [lover(), spouse()]
+          [lover(), localSpouse()]
             .filter(Boolean)
             .forEach((n) => (n.lastSeen = p.age));
           // 4) 거처·직업 변화는 연대기에 남긴다
@@ -39515,7 +39561,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           };
         }
         function oldAgeDeath() {
-          const sp = spouse(),
+          const sp = localSpouse(),
             ks = kids(),
             gs = grandkids(),
             ds = disciples();
@@ -42030,8 +42076,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 ],
               ),
             );
+          const spHere = localSpouse();
           const famNear =
-            (spouse() || kids().some((k) => near(k))) && !onShip();
+            (spHere || kids().some((k) => near(k))) && !onShip();
           if (recentCount("family") >= 3 && famNear && !done("family_table"))
             out.push(
               auto(
@@ -42053,14 +42100,14 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (
             recentCount("work") >= 4 &&
             ["civ", "navy"].includes(w) &&
-            (spouse() || kids().some((k) => ea(k) < 18)) &&
+            (spHere || kids().some((k) => ea(k) < 18)) &&
             !done("neglect_" + Math.floor(p.age / 10))
           )
             out.push(
               mk(
                 "neglect_" + Math.floor(p.age / 10),
                 "비어 있는 자리",
-                `몇 해째 ${w === "navy" ? "임무" : "일"}에만 매달렸습니다. 오랜만에 일찍 들어온 날, ${spouse() ? `${spouse().name}${ga(spouse().name)}` : "아이가"} 낯선 사람을 보듯 당신을 쳐다봅니다.`,
+                `몇 해째 ${w === "navy" ? "임무" : "일"}에만 매달렸습니다. 오랜만에 일찍 들어온 날, ${spHere ? `${spHere.name}${ga(spHere.name)}` : "아이가"} 낯선 사람을 보듯 당신을 쳐다봅니다.`,
                 [
                   {
                     title: "일을 줄이고 가족에게 돌아간다",
@@ -43951,6 +43998,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               ),
             );
           }
+          const spHere = localSpouse();
           if (a >= 75 && p.health >= 35 && !drowned() && !done("last_trip"))
             out.push(
               mk(
@@ -43959,15 +44007,15 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 `몸이 허락할 때 꼭 한 번 더 가 보고 싶은 곳이 있습니다. ${(s.trips || []).length ? `예전에 다녀온 ${rand(s.trips)}의 바다일 수도 있고, ` : ""}한 번도 가 보지 못한 먼 섬일 수도 있습니다.`,
                 [
                   {
-                    title: `${spouse() ? `${spouse().name}${wa(spouse().name)} 함께` : "홀로"} 떠난다`,
+                    title: `${spHere ? `${spHere.name}${wa(spHere.name)} 함께` : "홀로"} 떠난다`,
                     desc: "행복↑↑ · 건강 조금↓",
                     run: () => {
                       p.money -= moneyAdult(60000, 150000);
                       p.happiness += 12;
                       p.health -= 3;
-                      if (spouse())
+                      if (spHere && spouseNearby(spHere))
                         remember(
-                          spouse(),
+                          spHere,
                           "늙어서 함께 떠난 마지막 여행",
                           "last_trip",
                           3,
@@ -43992,7 +44040,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               mk(
                 "garden",
                 "느린 하루",
-                `${s.hobby ? `오전에는 ${HOBBIES[s.hobby] ? HOBBIES[s.hobby].verb : ""} 시간을 보내고, ` : ""}오후에는 볕을 쬐며 꾸벅꾸벅 졸았습니다. ${spouse() ? `${spouse().name}${ga(spouse().name)} 옆에서 콩을 고르고 있습니다.` : "고양이 한 마리가 무릎에 올라와 잠들었습니다."} 특별할 것 없는 하루지만, 이상하게 마음이 꽉 찹니다.`,
+                `${s.hobby ? `오전에는 ${HOBBIES[s.hobby] ? HOBBIES[s.hobby].verb : ""} 시간을 보내고, ` : ""}오후에는 볕을 쬐며 꾸벅꾸벅 졸았습니다. ${spHere ? `${spHere.name}${ga(spHere.name)} 옆에서 콩을 고르고 있습니다.` : "고양이 한 마리가 무릎에 올라와 잠들었습니다."} 특별할 것 없는 하루지만, 이상하게 마음이 꽉 찹니다.`,
                 null,
                 {
                   effect: () => {
@@ -44551,7 +44599,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
 
         /* ───────────────────────── 선택의 여파: 기존 사건의 선택 결과가 바로 다음 장면으로 이어진다 ───────────────────────── */
         function caretaker() {
-          const sp = spouse() || lover();
+          const sp = localSpouse() || lover();
           if (sp) return { n: sp, who: `${sp.title || "연인"} ${sp.name}` };
           if (onShip()) {
             const crew = closeNpcs((n) => n.role === "동료")[0];
@@ -44745,7 +44793,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           }
           // 3) 큰 손실
           if (b.m - a.m >= Math.max(200000, sal * 0.3) && p.age >= 16) {
-            const sp = spouse();
+            const sp = localSpouse();
             return auto(
               "af_loss_" + tag,
               "가벼워진 지갑",
@@ -46654,10 +46702,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=3" defer></script>
-    <script src="npc-dialogue.js?v=2" defer></script>
+    <script src="special-islands.js?v=4" defer></script>
+    <script src="npc-dialogue.js?v=3" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
-    <script src="npc-dialogue-hancock.js?v=1" defer></script>
+    <script src="npc-dialogue-hancock.js?v=2" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

@@ -12,7 +12,8 @@
   const giftCost = 15000;
 
   function register(profile) {
-    if (!profile.id || profiles.has(profile.id) || profile.scenes.length + (profile.stages || []).length > 10 ||
+    const storyCount = profile.scenes.length + (profile.stages || []).length + (profile.storyScenes || []).length;
+    if (!profile.id || profiles.has(profile.id) || storyCount > 10 ||
         new Set((profile.stages || []).map(stage => stage.id)).size !== (profile.stages || []).length) {
       throw new Error("Invalid NPC dialogue profile: " + profile.id);
     }
@@ -138,6 +139,7 @@
     let left = limit;
     let closed = false;
     let view = 0;
+    let notice;
     let reply = prior
       ? (profile?.recall?.(context) || "지난번 일을 기억해.\n" + prior.t)
       : (profile?.opening?.(context) || "잠깐이라면 이야기할 수 있어.");
@@ -167,6 +169,13 @@
       }));
       setEvent(n.name + " · " + n.role, reply + "\n\n남은 행동 " + left + " / " + limit,
         choices, "인물 대화", false);
+      if (notice) {
+        const banner = document.createElement("strong");
+        banner.className = "npc-milestone";
+        banner.setAttribute("role", "status");
+        banner.textContent = notice;
+        document.getElementById("scene").prepend(banner);
+      }
     }
 
     function use(id, action, outcome, stage = false) {
@@ -194,6 +203,9 @@
           n.role = outcome.role;
         }
         outcome.complete?.(context);
+        notice = typeof outcome.notice === "function" ? outcome.notice(context) : outcome.notice;
+      } else {
+        notice = undefined;
       }
       showMenu();
     }
@@ -216,7 +228,8 @@
         }
         for (const stage of profile ? profile.stages || [] : generalStages) {
           const adultNpc = n.age / (n.scale || 1) >= 18;
-          if (stage.adultsOnly && (p.age < 18 || !adultNpc)) continue;
+          if ((stage.adultsOnly || stage.romance) && (p.age < 18 || !adultNpc)) continue;
+          if (stage.romance && (p.dream?.id !== "romance" || p.dream.status === "포기")) continue;
           if (!data.stages.includes(stage.id) && stage.when(context)) {
             options.push([stage.label, () => use("stage:" + stage.id, stage, stage, true)]);
           }
@@ -242,27 +255,42 @@
   }
 
   function encounter() {
-    if (!available()) return null;
+    if (!free()) return null;
     for (const profile of profiles.values()) {
-      if (!profile.encounter) continue;
       const n = findNpc(profile);
       if (n?.alive === false) continue;
-      const scene = profile.encounter({ p, n });
+      const scene = profile.pendingScene?.({ p, n }) ||
+        (available() && profile.encounter?.({ p, n }));
       if (scene) return scene;
     }
     return null;
   }
 
-  function exclusiveLover() {
+  function canonLover() {
     const id = p?.saga?.loverId;
     if (!id) return null;
     const n = npcById(id);
-    return n?.alive && n.role === "연인" && profiles.get(n.dialogueProfile)?.exclusiveRomance
+    return n?.alive && n.role === "연인" && profiles.has(n.dialogueProfile)
       ? n : null;
   }
 
+  function exclusiveLover() {
+    const n = canonLover();
+    return profiles.get(n?.dialogueProfile)?.exclusiveRomance ? n : null;
+  }
+
+  function relationship(id) {
+    const profile = profiles.get(id);
+    if (!p || !profile) return null;
+    const n = findNpc(profile);
+    if (!n?.alive) return null;
+    if (p.spouseId === n.id && n.role === "배우자") return "배우자";
+    if (p.saga?.loverId === n.id && n.role === "연인") return "연인";
+    return null;
+  }
+
   window.NpcDialogue = {
-    register, offer, reunion, encounter, exclusiveLover,
+    register, offer, reunion, encounter, canonLover, exclusiveLover, relationship,
     registerGeneral(stages) { generalStages = stages; },
   };
 })();

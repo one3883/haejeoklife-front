@@ -16,6 +16,7 @@ function allowedSpecialScene(s,d){
  if(k.startsWith("special_"))return k.startsWith("special_"+d[0]+"_");
  if(k.startsWith("intervention_"))return k==="intervention_"+d[0];
  if(/^(battle_|impel_)/.test(k))return true;
+ if(/^(dream_pick|dream_repick|dream_cross|dream_done|dream_after_completion)$/.test(k))return true;
  // 세계적 사건은 어느 지역에서든 전달된다. 일반 섬 사건은 계속 차단한다.
  if((s.tags||[]).includes("world-news") || (s.tags||[]).includes("world") || /^세계의 소식/.test(String(s.title||"")))return true;
  return false;
@@ -28,6 +29,11 @@ fitScene=function(s){
  if(s.specialPlace&&p.place.name!==s.specialPlace)return null;
  return oldFit.apply(this,arguments);
 };
+const amazonVisits={
+ "연인":["amazon_lover","쿠자 전사들의 반가운 인사","해안의 순찰대가 당신을 먼저 알아보고 손을 흔듭니다. 어느 길로 가면 핸콕을 만날 수 있는지 당연하다는 듯 알려 줍니다.","전사들과 안부를 나눈다","약속한 망루로 향한다"],
+ "배우자":["amazon_spouse","아마존 릴리의 익숙한 항구","접안 줄을 받아 든 쿠자 전사가 여제의 가족에게 인사합니다. 지난번에 쓰던 잔을 궁전에 그대로 두었다는 말도 전해 줍니다.","항구 사람들에게 인사한다","궁전으로 돌아간다"]
+};
+const amazonRelationship=()=>window.NpcDialogue?.relationship("hancock")||null;
 
 const extraEvents={
  baratie:[
@@ -42,6 +48,14 @@ const extraEvents={
  ["쿠자의 활쏘기","멀리서 쿠자 전사들이 활쏘기를 연습합니다. 외부인은 허가 없이 접근할 수 없습니다.","허락을 받아 관찰한다","경계를 존중해 물러난다","knowledge",3,"happiness",-1],
  ["해안의 맹수","해안 가까이에서 거대한 짐승이 모습을 드러냅니다.","멀리서 움직임을 살핀다","즉시 배로 돌아간다","combat",3,"health",-3],
  ["뱀과 함께하는 항해","해안에서 쿠자 전사들이 뱀을 다루는 모습을 봅니다.","안전한 거리에서 기술을 관찰한다","해안의 물길을 조사한다","knowledge",4,"health",-1]],
+ amazon_lover:[
+ ["망루까지 안내하는 전사","쿠자 전사가 핸콕과 약속한 길을 먼저 비켜 주고, 돌아오는 길에 들러 차 한잔 하라고 권합니다.","전사와 함께 차를 마신다","약속 장소에 먼저 가서 기다린다","relationship",2,"happiness",1],
+ ["쿠자와 나란히 활시위를 당기다","지나가던 전사가 연습용 활을 내밉니다. 바닷바람을 읽는 법을 보여 주겠다며 옆자리를 내어 줍니다.","사대에서 한 발 쏘아 본다","바람을 읽는 요령을 듣는다","knowledge",3,"health",-1],
+ ["둘이 먹을 저녁거리","부두에서 낚시를 마친 전사가 핸콕과 함께 먹으라며 바구니를 건넵니다.","감사 인사를 하고 손질을 돕는다","핸콕에게 이웃의 안부도 전한다","relationship",2,"happiness",1]],
+ amazon_spouse:[
+ ["궁전에 익숙한 찻잔","궁전의 전사들이 당신이 자주 쓰던 잔을 내옵니다. 오후에는 임무를 마친 핸콕도 돌아올 거라고 합니다.","핸콕 몫의 찻물을 올려 둔다","함께 지내는 전사들과 이야기를 나눈다","happiness",2,"relationship",1],
+ ["아침 순찰을 마친 사람들","익숙한 얼굴들이 해안 순찰을 끝내고 돌아옵니다. 전사들은 여제의 가족인 당신에게 부두 식탁의 빈자리를 내어 줍니다.","순찰대와 아침을 먹는다","여제에게 전할 항구 소식을 듣는다","relationship",2,"happiness",1],
+ ["귀항을 기다리는 부두","낡은 접안 줄을 갈아 매는 모습을 보자 쿠자 전사가 당신이 자주 정박하는 자리라며 새 줄을 내어 줍니다.","전사와 함께 줄을 고정한다","차를 가져와 일손을 보탠 사람들과 나눈다","knowledge",2,"relationship",1]],
  punk:[
  ["얼어붙은 통로","얼음으로 막힌 연구시설 통로에서 오래된 장비가 보입니다.","안전 장비를 갖추고 회수한다","위험을 피해 돌아간다","knowledge",4,"health",-4],
  ["불타는 대지","뜨거운 지면을 피해 이동할 수 있는 길을 찾아야 합니다.","우회로를 개척한다","기온이 내려갈 때까지 기다린다","combat",3,"health",-3],
@@ -60,25 +74,28 @@ function extraScene(d,name,valid){
  const {r,i}=rand(pool), id=d[0]+"_"+i;
  return {key:"special_"+id,specialPlace:name,essential:true,title:r[0],body:r[1],callbackValid:valid,choices:[
  {title:r[2],desc:"직접 경험한다",run:()=>{seen[id]=true;p[r[4]]=(p[r[4]]||0)+r[5];p[r[6]]=(p[r[6]]||0)+r[7];if(r[6]==="money")p.money=Math.max(0,p.money);log(r[0]+" — "+r[2]);}},
- {title:r[3],desc:"위험을 줄이고 주변을 살핀다",run:()=>{seen[id]=true;p.happiness+=1;log(r[0]+" — "+r[3]);}}
+ {title:r[3],run:()=>{seen[id]=true;p.happiness+=1;log(r[0]+" — "+r[3]);}}
  ]};
 }
 
 function dedicated(){
  const d=current();if(!d)return [];
  const name=p.place.name, key="special_"+d[0]+"_", valid=()=>p.place.name===name&&!p.flags.impelDown;
+ const relation=d[0]==="amazon"?amazonRelationship():null;
+ const visitData=amazonVisits[relation]||d;
+ const visitValid=()=>valid()&&(d[0]!=="amazon"||relation===amazonRelationship());
  const options=travelPlaces().filter(x=>birthAllowed(x)&&x.name!==name&&x.sea===p.sea);
  const fallback=travelPlaces().filter(x=>birthAllowed(x)&&x.name!==name);
  const dest=rand(options.length?options:fallback);
- const visit={key:key+"visit",specialPlace:name,essential:true,title:d[1],body:d[2],callbackValid:valid,choices:[
- {title:d[3],desc:"장소를 경험한다",run:()=>{if(d[0]==="baratie"){p.money-=Math.min(Math.max(0,p.money),10000);p.health+=2;}else p.knowledge+=2;log(name+"에서 주변을 살핌");}},
- {title:d[4],desc:"무리하지 않는다",run:()=>{p.happiness+=1;log(name+"에서 조심스럽게 행동함");}}
+ const visit={key:"special_"+visitData[0]+"_visit",specialPlace:name,essential:true,title:visitData[1],body:visitData[2],callbackValid:visitValid,choices:[
+ {title:visitData[3],run:()=>{if(d[0]==="baratie"){p.money-=Math.min(Math.max(0,p.money),10000);p.health+=2;}else if(relation){p.relationship+=2;}else p.knowledge+=2;log(name+" — "+visitData[3]);}},
+ {title:visitData[4],run:()=>{p.happiness+=1;log(name+" — "+visitData[4]);}}
  ]};
  const leave={key:key+"leave",specialPlace:name,essential:true,title:name+"을 떠날 기회",body:dest?dest.name+"으로 향할 수 있는 배편을 발견했습니다.":"아직 출항할 배편이 없습니다.",callbackValid:valid,choices:[
  ...(dest?[{title:dest.name+"으로 떠난다",desc:"다른 장소로 이동",run:()=>arrive(dest)}]:[]),
  {title:"이곳에 더 머문다",desc:"현재 장소 유지",run:()=>log(name+"에 머무름")}
  ]};
- return [visit,extraScene(d,name,valid),leave].filter(Boolean);
+ return [visit,extraScene(visitData,name,visitValid),leave].filter(Boolean);
 }
 const oldBuild=buildYearScenes;
 buildYearScenes=function(){
