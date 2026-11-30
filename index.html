@@ -28226,7 +28226,20 @@
       function nobleDuelScene() {
         if (!isHighNoble() || p.age < 120 || p.flags.deathCause) return null;
         const rival = NOBLE_DUELISTS.find(({ id }) => !p.flags.nobleDuelWins?.[id]);
-        if (!rival) return null;
+        if (!rival) {
+          if (p.age < 250 || !worldFreed()) return null;
+          return {
+            essential: true, major: true, key: "cel_noble_final",
+            title: "영원의 끝",
+            body: "세계정부의 시대가 끝났습니다. 오랜 세월을 살아온 당신의 몸에서도 불사의 권능이 사라집니다.",
+            choices: null,
+            effect: () => {
+              p.health = 0;
+              p.flags.deathCause = { type: "불사의 권능 상실", detail: "불사의 권능이 사라져 오랜 생을 마쳤습니다.", unavoidable: true };
+            },
+            summary: "불사의 권능을 잃고 생을 마침",
+          };
+        }
         return {
           essential: true,
           major: true,
