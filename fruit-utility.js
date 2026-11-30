@@ -188,68 +188,62 @@ const FruitUtility = (() => {
       (p.fruit || p.extraFruits?.length);
   }
 
-  function available() {
-    return eligible() && p.age - (p.flags.fruitUtilityShownAt ?? -10) >= 4;
-  }
+  const challengeCooldown = 5;
 
-  function ownedCases() {
+  function challengePool() {
     const fruits = new Set([p.fruit, ...(p.extraFruits || [])]);
-    return cases.filter(s => fruits.has(s.fruit));
-  }
-
-  function eventKey(s) {
-    return s.group ? "fruit_utility_group_" + s.group : "fruit_utility_" + s.fruit;
-  }
-
-  function annualScene() {
-    if (!available()) return null;
     const atShore = !INLAND.includes(p.place.name);
-    const pool = ownedCases().filter(s => {
-      if (s.site === "lost_child" || p.seenScenes?.[eventKey(s)] !== undefined) return false;
+    return cases.filter(s => {
+      if (!fruits.has(s.fruit)) return false;
       if (s.site === "storm") return !!p.ship && atShore;
-      if (s.group === "marking") return atShore;
+      if (s.site === "lost_child" || s.group === "marking") return atShore;
       return atShore || !["얼음얼음 열매", "물고기물고기 열매 모델 청룡", "번쩍번쩍 열매", "고무고무 열매", "쿠궁쿠궁 열매"].includes(s.fruit);
     });
-    if (!pool.length || Math.random() >= 0.12) return null;
-    const s = rand(pool);
-    const scene = {
-      key: eventKey(s), title: s.title, body: s.setting,
-      utilityCase: s, minAge: 16, cooldown: 6,
-      callbackValid: () => eligible() && (scene.utilityChoices || available()) && ownedCases().includes(s),
-      choices: [{ title: "현장 사람들에게 맡긴다", desc: "능력을 쓰지 않고 물러납니다.",
-        run: () => log(s.title + " — 현장의 판단에 맡겼습니다.") }],
-    };
-    return scene;
   }
 
-  function choicesFor(scene) {
-    // 같은 장면을 다시 그려도 단서와 등장 여부를 다시 뽑지 않는다.
-    if (scene.utilityChoices) return scene.utilityChoices;
-    if (!available() || !scene.choices) return scene.choices;
-    const site = scene.utilitySite || (scene.key?.startsWith("hz_storm_") ? "storm" : null);
-    if (!scene.utilityCase && !site) return scene.choices;
-    const pool = ownedCases().filter(s => scene.utilityCase ? s === scene.utilityCase : s.site === site);
-    if (!pool.length) return scene.choices;
-    if (!scene.utilityCase && Math.random() >= 0.45) {
-      scene.utilityChoices = scene.choices;
-      return scene.choices;
-    }
-    const s = rand(pool);
+  function challengeBlockReason() {
+    if (!p || finished || p.flags.pendingDeath) return "진행 중인 인생에서 도전할 수 있습니다.";
+    if (!p.fruit && !p.extraFruits?.length) return "악마의 열매를 먼저 얻어야 합니다.";
+    if (!eligible()) return "16세 이상이며 자유롭게 활동할 수 있어야 합니다.";
+    const remaining = challengeCooldown - (p.age - (p.flags.fruitChallengeAt ?? -challengeCooldown));
+    if (remaining > 0) return remaining + "년 후 다시 도전할 수 있습니다.";
+    if (awaiting || TAC.active) return "진행 중인 선택이나 전투를 먼저 마치세요.";
+    if (!challengePool().length) return "지금 있는 장소에서 도전할 수 있는 사건이 없습니다.";
+    return "";
+  }
+
+  function challengeScene() {
+    if (challengeBlockReason()) return null;
+    const pool = challengePool();
+    const keyOf = s => "fruit_utility_" + (s.group ? "group_" + s.group : s.fruit);
+    const lastSeen = s => p.seenScenes?.[keyOf(s)] ?? -1;
+    const oldest = Math.min(...pool.map(lastSeen));
+    const s = rand(pool.filter(candidate => lastSeen(candidate) === oldest));
+    const onSuccess = s.site === "lost_child" ? strangerScene().utilitySuccess : null;
+    const choice = makeChoice(s, onSuccess);
+    return {
+      key: keyOf(s), title: s.title, body: s.setting,
+      choices: [choice, {
+        title: "현장 사람들에게 맡긴다", desc: "능력을 쓰지 않고 물러납니다.",
+        run: () => log(s.title + " — 현장의 판단에 맡겼습니다."),
+      }],
+    };
+  }
+
+  function makeChoice(s, onSuccess) {
     const band = ri(0, 2);
-    const choice = {
+    return {
       title: s.action, desc: s.fruit + " · " + modes[s.mode][0],
       challenge: { scenario: s, band },
-      hasFollowUp: !!scene.utilitySuccess,
+      hasFollowUp: !!onSuccess,
       run() {
         if (!this.outcome) return;
         const won = this.outcome === "success";
         this.resultText = s[this.outcome];
         if (won) {
           gainStanding(2);
-          scene.utilitySuccess?.();
-          if (scene.key === "job_community" && p.place.name === p.birthPlace?.name)
-            p.flags.hometownDev = (p.flags.hometownDev || 0) + 2;
-        } else if (site === "storm") hullHit(8);
+          onSuccess?.();
+        } else if (s.site === "storm" && p.vessel) hullHit(8);
         else if (this.outcome === "high" && s.fruit === "이글이글 열매") {
           // 주민들의 차양 수리를 돕되, 가진 돈 이상을 부담시키지 않는다.
           const repair = Math.min(Math.max(0, p.money), Math.round(annualSalary() * 0.03));
@@ -260,10 +254,6 @@ const FruitUtility = (() => {
         log(this.resultText);
       },
     };
-    p.flags.fruitUtilityShownAt = p.age;
-    scene.utilityChoices = [choice, ...scene.choices];
-    scene.choices = scene.utilityChoices;
-    return scene.utilityChoices;
   }
 
   function play(choice, button, commit) {
@@ -349,5 +339,5 @@ const FruitUtility = (() => {
       commit();
     };
   }
-  return { annualScene, choicesFor, play };
+  return { challengeBlockReason, challengeScene, play };
 })();
