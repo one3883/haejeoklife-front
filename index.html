@@ -30489,6 +30489,9 @@
         "island_델타 섬": "델타 섬",
       };
       const CUSTOM_SCENE_ART = {
+        Hancock: "assets/scene-hancock.png",
+        "Hancock relationship": "assets/scene-hancock-relationship.png",
+        "Hancock wife": "assets/scene-hancock-wife.jpg",
         "Impel Down": "assets/Impel%20Down.jpg",
         prison: "assets/prison.jpg",
         island_임펠다운: "assets/Impel%20Down.jpg",
@@ -30527,10 +30530,17 @@
           if (ck) {
             box.style.display = "";
             box.innerHTML = artFor(x, phase).svg;
-            putArtImage(
+            const retry = x?.tags?.includes(t)
+              ? () => {
+                  if (box.contains(img))
+                    showArtFor({ ...x, tags: x.tags.filter((tag) => tag !== t) }, phase);
+                }
+              : undefined;
+            const img = putArtImage(
               box,
               CUSTOM_SCENE_ART[ck],
               `${ART_LABEL[ck.toLowerCase()] || ck} 장면`,
+              retry,
             );
             return;
           }
@@ -30735,6 +30745,7 @@
         };
         im.src = src;
         box.appendChild(im);
+        return im;
       }
 
       function showScene() {
@@ -36001,7 +36012,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           short: "핸콕",
           foe: "해적 여제 보아 핸콕",
           base: -0.3,
-          tags: [],
+          tags: ["Hancock"],
           line: "모두가 넋을 잃고 바라보는 해적 여제",
         },
         {
@@ -46703,9 +46714,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="special-islands.js?v=4" defer></script>
-    <script src="npc-dialogue.js?v=3" defer></script>
+    <script src="npc-dialogue.js?v=4" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
-    <script src="npc-dialogue-hancock.js?v=2" defer></script>
+    <script src="npc-dialogue-hancock.js?v=3" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

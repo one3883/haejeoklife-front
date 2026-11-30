@@ -32,7 +32,10 @@
   const byRelationship = (guest, lover, spouse) => ({ n }) =>
     n.role === "배우자" ? spouse : n.role === "연인" ? lover : guest;
   const spouseHere = (p, n) => n?.alive && n.id === p.spouseId && n.role === "배우자" && present({ p, n });
-  const placeTag = place => place === island ? ["island_아마존 릴리"] : [];
+  const artTags = ({ n }) => [
+    n?.role === "배우자" ? "Hancock wife" :
+      n?.role === "연인" ? "Hancock relationship" : "Hancock",
+  ];
 
   function travelScene({ p, n }) {
     const ready = () => spouseHere(p, n) && p.place.name === island && !n.dialogue?.travel;
@@ -44,7 +47,7 @@
       log(memory);
     }
     return {
-      key: travelKey, specialPlace: island, tags: placeTag(island), essential: true,
+      key: travelKey, specialPlace: island, tags: artTags({ n }), essential: true,
       callbackValid: ready,
       title: "결혼 후 첫 항해 — 핸콕과 함께 갈까?",
       body: "결혼식이 끝난 뒤 핸콕과 함께 항구로 내려왔습니다. 핸콕이 쿠자 전사들에게 섬을 맡기고 다음 항해부터 동행할지, 아마존 릴리에 남아 당신의 귀항을 기다릴지 묻습니다.",
@@ -65,7 +68,7 @@
       log(text);
     }
     return {
-      key: affectionKey, specialPlace: place, tags: placeTag(place), essential: true,
+      key: affectionKey, specialPlace: place, tags: artTags({ n }), essential: true,
       callbackValid: () => spouseHere(p, n) && p.place.name === place && !!n.dialogue?.travel,
       title: "둘만의 저녁 — 보아 핸콕",
       body: place === island
@@ -96,6 +99,7 @@
     exclusiveRomance: true,
     age,
     present,
+    artTags,
     npc: () => ({
       name, gender: "여성", role: "지인", personality: "자존심이 강한",
       age: age(), aff: "해적", job: "아마존 릴리의 황제", power: 93, rel: 44,
@@ -247,7 +251,7 @@
         n.role === "연인" ? "약속했던 망루에 오르니 핸콕이 먼저 와 있습니다. 쿠자 전사는 이제 두 사람을 보고도 묻지 않고 길을 비켜 줍니다." :
         "쿠자 전사가 해안에 내려와 전갈을 전합니다. 핸콕이 잠시 이야기를 나누고 싶다고 합니다.";
       return {
-        key: meetingKey, specialPlace: place, title, body, tags: placeTag(place),
+        key: meetingKey, specialPlace: place, title, body, tags: artTags({ n }),
         minAge: 18,
         essential: true,
         callbackValid: ready,

@@ -140,6 +140,7 @@
     let closed = false;
     let view = 0;
     let notice;
+    let artRole = n.role;
     let reply = prior
       ? (profile?.recall?.(context) || "지난번 일을 기억해.\n" + prior.t)
       : (profile?.opening?.(context) || "잠깐이라면 이야기할 수 있어.");
@@ -169,6 +170,10 @@
       }));
       setEvent(n.name + " · " + n.role, reply + "\n\n남은 행동 " + left + " / " + limit,
         choices, "인물 대화", false);
+      if (profile?.artTags && artRole !== n.role) {
+        artRole = n.role;
+        showArtFor({ ...scene, tags: profile.artTags(context) });
+      }
       if (notice) {
         const banner = document.createElement("strong");
         banner.className = "npc-milestone";
