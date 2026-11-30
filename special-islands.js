@@ -94,6 +94,8 @@ arrive=function(dest){
  const r=oldArrive.apply(this,arguments);
  if(current()&&!p.flags.impelDown){
  const own=dedicated();
+ const encounter=window.NpcDialogue?.encounter();
+ if(encounter)own.splice(own.length-1,0,encounter);
  scenes.splice(sceneIndex+1,0,...own.filter(s=>!scenes.slice(sceneIndex+1).some(x=>sceneKey(x)===s.key)));
  }
  return r;

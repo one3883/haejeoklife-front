@@ -11692,6 +11692,8 @@
         {
           const reunion = strawHatScene() || window.NpcDialogue?.reunion();
           if (reunion) scenes.push(reunion);
+          const encounter = window.NpcDialogue?.encounter();
+          if (encounter) scenes.push(encounter);
         }
         if (p.job === "의사 견습" && p.age >= 18 && p.rankLevel >= 1) {
           const rare = p.rankLevel >= 3 && p.knowledge >= 75;
@@ -15688,16 +15690,20 @@
             n.rel = Math.max(-100, n.rel - 1);
         }
       }
-      function marry(n) {
+      function marry(n, { preserveIdentity = false } = {}) {
+        const exclusive = window.NpcDialogue?.exclusiveLover();
+        if (exclusive && (exclusive.id !== n?.id || !preserveIdentity)) return false;
         if (!n || !n.alive || isBloodRelative(n) || npcById(p.spouseId)?.alive)
           return false;
         p.flags.marriedAge = p.age;
-        n.scale = lifeScale();
-        if (lifeScale() > 1 && n.age > realAge() + 10 * lifeScale())
-          n.age = realAge() + ri(-5, 5) * lifeScale();
+        if (!preserveIdentity) {
+          n.scale = lifeScale();
+          if (lifeScale() > 1 && n.age > realAge() + 10 * lifeScale())
+            n.age = realAge() + ri(-5, 5) * lifeScale();
+        }
         const _pirate = n.aff === "해적";
         const opp = p.gender === "남성" ? "여성" : "남성";
-        if (n.gender !== opp) {
+        if (!preserveIdentity && n.gender !== opp) {
           n.gender = opp;
           n.name = npcName(opp);
         }
@@ -16604,7 +16610,8 @@
           if (p.age > (p.flags.marriedAge ?? p.age - 1))
             pool.push(anniversaryScene(sp));
         }
-        if (!sp && age >= 20 && age <= 45) pool.push(courtshipScene());
+        if (!sp && age >= 20 && age <= 45 && !window.NpcDialogue?.exclusiveLover())
+          pool.push(courtshipScene());
         const teen = rand(
           npcsBy(
             (n) =>
@@ -27857,6 +27864,7 @@
       function fitScene(s) {
         if (!s) return s;
         const k = String(sceneKey(s));
+        if (/^fam_(court_|meet$)/.test(k) && window.NpcDialogue?.exclusiveLover()) return null;
         if (!statusFits(s)) return null;
         if (
           [
@@ -40744,6 +40752,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           );
         }
         function romanceScenes(out) {
+          if (window.NpcDialogue?.exclusiveLover()) return;
           const s = S(),
             a = p.age,
             w = who();
@@ -46645,9 +46654,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=2" defer></script>
-    <script src="npc-dialogue.js?v=1" defer></script>
+    <script src="special-islands.js?v=3" defer></script>
+    <script src="npc-dialogue.js?v=2" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
+    <script src="npc-dialogue-hancock.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

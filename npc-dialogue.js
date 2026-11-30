@@ -241,8 +241,28 @@
     return null;
   }
 
+  function encounter() {
+    if (!available()) return null;
+    for (const profile of profiles.values()) {
+      if (!profile.encounter) continue;
+      const n = findNpc(profile);
+      if (n?.alive === false) continue;
+      const scene = profile.encounter({ p, n });
+      if (scene) return scene;
+    }
+    return null;
+  }
+
+  function exclusiveLover() {
+    const id = p?.saga?.loverId;
+    if (!id) return null;
+    const n = npcById(id);
+    return n?.alive && n.role === "연인" && profiles.get(n.dialogueProfile)?.exclusiveRomance
+      ? n : null;
+  }
+
   window.NpcDialogue = {
-    register, offer, reunion,
+    register, offer, reunion, encounter, exclusiveLover,
     registerGeneral(stages) { generalStages = stages; },
   };
 })();
