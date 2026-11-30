@@ -1523,6 +1523,10 @@
       .fruit-scale { margin:8px 0; font-size:.85em; }
       .fruit-control input { width:100%; min-height:44px; margin:0; accent-color:var(--fruit-accent); }
       .fruit-buttons button { flex:1; min-height:44px; text-align:center; }
+      #scene.npc-dialogue {
+        border-inline-start: 3px solid var(--gold);
+        padding-inline-start: 12px;
+      }
     </style>
     <style>
       /* Cinematic animations: visual effects only; game rules are unchanged */
@@ -3986,7 +3990,8 @@
           return true;
         });
       }
-      function setEvent(title, body, choices, phase = "일상") {
+      function setEvent(title, body, choices, phase = "일상", record = true) {
+        const dialogue = phase === "인물 대화";
         if (typeof showArtFor === "function" && p) {
           if (phase.startsWith("출생")) showArtFor(null, "birth");
           else if (phase === "인생의 마지막") showArtFor(null, "death");
@@ -3999,7 +4004,7 @@
             ac.style.display = "none";
           }
         }
-        choices = trimRepeatedChoices(choices);
+        if (!dialogue) choices = trimRepeatedChoices(choices);
         if (choices) {
           choices.forEach((c) => delete c._forceOpen);
           if (choices.every((c) => lockReason(c)))
@@ -4019,9 +4024,10 @@
         }
         $("continueBtn").disabled = !!choices;
         $("phase").textContent = phase;
-        archiveEvent(title, body, phase);
+        if (record) archiveEvent(title, body, phase);
         $("eventTitle").textContent = title;
         $("scene").textContent = body;
+        $("scene").classList.toggle("npc-dialogue", dialogue);
         $("choices").innerHTML = "";
         if (choices) {
           choices.forEach((c) => {
@@ -4029,9 +4035,21 @@
             b.className = "choice";
             const lock = lockReason(c);
             if (lock) b.disabled = true;
-            b.innerHTML = `<b>${lock ? "🔒 " : ""}${c.title}</b><small>${c.desc || ""}${lock ? `<br><span style="color:var(--red)">${lock}</span>` : ""}${chipsHTML(c)}</small>`;
+            if (c.dialogue) {
+              const label = document.createElement("b");
+              label.textContent = c.title;
+              b.appendChild(label);
+              if (c.desc) {
+                const description = document.createElement("small");
+                description.textContent = c.desc;
+                b.appendChild(description);
+              }
+            } else {
+              b.innerHTML = `<b>${lock ? "🔒 " : ""}${c.title}</b><small>${c.desc || ""}${lock ? `<br><span style="color:var(--red)">${lock}</span>` : ""}${chipsHTML(c)}</small>`;
+            }
             b.onclick = () => {
               if (!awaiting || lock) return;
+              if (c.dialogue) return c.dialogue();
               awaiting = false;
               // v66 전략 전투: 선택 안에서 전투가 시작되면 턴제 전투를 먼저 치르고 같은 선택을 다시 실행한다
               const _proceed = () => {
@@ -10126,11 +10144,11 @@
           return "mountain";
         return null;
       }
-      function luffyReunionEligible() {
+      function luffyReunionEligible(revisit = false) {
         if (
           !luffyBondWorld() ||
           !childhoodLuffyBond() ||
-          p.flags.childhoodLuffyReunited ||
+          (!revisit && p.flags.childhoodLuffyReunited) ||
           p.age < 16 ||
           realAge() < 16 ||
           p.job === "노예" ||
@@ -11672,7 +11690,7 @@
         }
         // 일반 만남은 부활시키지 않고 유년기 친구만 재회한다.
         {
-          const reunion = strawHatScene();
+          const reunion = strawHatScene() || window.NpcDialogue?.reunion();
           if (reunion) scenes.push(reunion);
         }
         if (p.job === "의사 견습" && p.age >= 18 && p.rankLevel >= 1) {
@@ -15356,7 +15374,7 @@
         return n;
       }
       function npcsBy(f) {
-        return (p.npcs || []).filter((n) => n.alive && f(n));
+        return (p.npcs || []).filter((n) => n.alive && !n.dialogueCanonical && f(n));
       }
       function npcById(id) {
         return (p.npcs || []).find((n) => n.id === id);
@@ -15605,7 +15623,7 @@
       }
       function npcTickOnce() {
         for (const n of p.npcs || []) {
-          if (!n.alive) continue;
+          if (!n.alive || n.dialogueCanonical) continue;
           n.age++;
           const ea = n.age / (n.scale || 1);
           let risk =
@@ -15977,7 +15995,8 @@
                 p.age - n.lastSeen >= 3,
             ),
           );
-          if (o) pool.push(reunionScene(o));
+          const reunion = o && reunionScene(o);
+          if (reunion) pool.push(reunion);
         }
         const tr = rand(
           npcsBy(
@@ -30724,7 +30743,11 @@
           x._historyLogged = true;
           log(x.title);
         }
-        setEvent(`${ageLabel()} — ${x.title}`, body, x.choices, "올해의 사건");
+        const title = `${ageLabel()} — ${x.title}`;
+        const choices = window.NpcDialogue?.offer(x, () => {
+          setEvent(title, body, x.choices, "올해의 사건", false);
+        }) || x.choices;
+        setEvent(title, body, choices, "올해의 사건");
         showArtFor(x);
         const ac = $("autoChips");
         if (ac) {
@@ -30854,6 +30877,13 @@
             Math.round(n.rel || 0) +
             "/100";
           row.append(d);
+          if (n.dialogue) {
+            const note = document.createElement("div");
+            note.className = "small";
+            const last = (n.mem || []).filter(m => m.tag?.startsWith("dialogue:")).at(-1);
+            note.textContent = `신뢰도 ${n.dialogue.trust}/100 · 대화 ${n.dialogue.visits}회 · 마지막 만남 ${realAge(n.lastSeen)}세${last ? " · " + last.t : ""}`;
+            row.append(note);
+          }
           const bar = document.createElement("progress");
           bar.max = 100;
           bar.value = Math.max(0, Math.min(100, n.rel || 0));
@@ -38981,6 +39011,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             saga: true,
           };
           if (o.essential) sc.essential = true;
+          if (o.npc) sc.dialogueNpcId = o.npc.id;
           // 같은 해 앞선 사건으로 상황이 바뀌었으면(사망·이혼·관계 변화) 보여 주기 직전에 건너뛴다
           if (o.npc || o.valid)
             sc.valid = () =>
@@ -39510,7 +39541,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
 
         /* ───────────────────────── NPC의 독립된 삶 ───────────────────────── */
         function npcLifeYear() {
-          const list = (p.npcs || []).filter(alive);
+          const list = (p.npcs || []).filter(n => alive(n) && !n.dialogueCanonical);
           for (const n of list) {
             ensureNpc(n);
             const e = ea(n);
@@ -46615,6 +46646,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="special-islands.js?v=2" defer></script>
+    <script src="npc-dialogue.js?v=1" defer></script>
+    <script src="npc-dialogue-data.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
