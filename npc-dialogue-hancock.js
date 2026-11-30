@@ -1,0 +1,265 @@
+(() => {
+  "use strict";
+  const name = "보아 핸콕";
+  const island = "아마존 릴리";
+  // 연간 사건 목록은 예약할 때 장면 키를 기록한다. 실제 접견은 별도 키로 기록한다.
+  const audienceKey = "dialogue_hancock_audience";
+  const meetingKey = "dialogue_hancock_meeting";
+  const travelKey = "dialogue_hancock_travel";
+  const affectionKey = "dialogue_hancock_affection";
+  const age = () => canonYear() - 1493;
+  const has = (data, id) => data.stages.includes(id);
+  const metBefore = ({ p, data }, id) => (data.usedAt["stage:" + id] ?? Infinity) < p.age;
+
+  function present({ p, n }) {
+    const traveling = p.spouseId && p.spouseId === n?.id && n.dialogue?.travel === "together";
+    return p.age >= 18 && age() >= 18 && n?.alive !== false &&
+      (n?.role !== "배우자" || p.spouseId === n.id) &&
+      (p.place?.name === island || traveling) && p.status !== "천룡인";
+  }
+
+  function attractedToLuffy() {
+    // canonSeen은 뉴스가 예약될 때도 기록되므로 아직 화면에 나오지 않은 장면은 제외한다.
+    return luffyBondWorld() && seenCanon("sabaody") &&
+      !scenes.some(scene => scene?.key === "canon_sabaody" && !scene.applied);
+  }
+
+  function courtshipAllowed({ p, n }) {
+    return p.gender === "남성" && !npcById(p.spouseId)?.alive &&
+      !isBloodRelative(n) && (!n.spouse || n.spouse === p.name);
+  }
+
+  const byRelationship = (guest, lover, spouse) => ({ n }) =>
+    n.role === "배우자" ? spouse : n.role === "연인" ? lover : guest;
+  const spouseHere = (p, n) => n?.alive && n.id === p.spouseId && n.role === "배우자" && present({ p, n });
+  const artTags = ({ n }) => [
+    n?.role === "배우자" ? "Hancock wife" :
+      n?.role === "연인" ? "Hancock relationship" : "Hancock",
+  ];
+
+  function travelScene({ p, n }) {
+    const ready = () => spouseHere(p, n) && p.place.name === island && !n.dialogue?.travel;
+    if (!ready()) return null;
+    function decide(travel, memory) {
+      n.home = island;
+      n.dialogue.travel = travel;
+      npcStory(n, memory);
+      log(memory);
+    }
+    return {
+      key: travelKey, specialPlace: island, tags: artTags({ n }), essential: true,
+      callbackValid: ready,
+      title: "결혼 후 첫 항해 — 핸콕과 함께 갈까?",
+      body: "결혼식이 끝난 뒤 핸콕과 함께 항구로 내려왔습니다. 핸콕이 쿠자 전사들에게 섬을 맡기고 다음 항해부터 동행할지, 아마존 릴리에 남아 당신의 귀항을 기다릴지 묻습니다.",
+      choices: [
+        { title: "핸콕과 함께 여행한다", desc: "다음 출항부터 같은 섬에 기항합니다.", run: () =>
+          decide("together", "핸콕과 다음 항해를 함께하기로 함") },
+        { title: "핸콕은 아마존 릴리에 남는다", desc: "아마존 릴리에 돌아오면 다시 만날 수 있습니다.", run: () =>
+          decide("stay", "핸콕은 아마존 릴리에 남고 돌아올 때 다시 만나기로 함") },
+      ],
+    };
+  }
+
+  function affectionScene(p, n) {
+    const place = p.place.name;
+    function remember(text) {
+      p.flags.hancockAffectionAge = p.age;
+      npcStory(n, text);
+      log(text);
+    }
+    return {
+      key: affectionKey, specialPlace: place, tags: artTags({ n }), essential: true,
+      callbackValid: () => spouseHere(p, n) && p.place.name === place && !!n.dialogue?.travel,
+      title: "둘만의 저녁 — 보아 핸콕",
+      body: place === island
+        ? "쿠자의 순찰 교대가 끝난 뒤, 핸콕과 함께 궁전 테라스에서 해가 지는 모습을 봅니다. 핸콕이 먼저 당신 곁으로 다가옵니다."
+        : "항구가 조용해지자 핸콕이 난간에 기댄 당신 옆에 섭니다. 두 사람에게 오랜만에 아무 일정도 없는 저녁입니다.",
+      choices: [
+        { title: "핸콕을 끌어안고 가볍게 입맞춘다", run: () => {
+          p.happiness += 3;
+          remember("핸콕과 저녁 바다를 보며 입맞춤을 나눔");
+        } },
+        { title: "손을 잡고 해안을 산책한다", run: () => {
+          n.rel = Math.min(100, n.rel + 2);
+          remember("핸콕과 손을 잡고 저녁 해안을 걸음");
+        } },
+        { title: "차를 나누어 마시며 오늘 이야기를 들려준다", run: () => {
+          n.dialogue.trust = Math.min(100, n.dialogue.trust + 2);
+          remember("핸콕과 따뜻한 차를 마시며 하루를 이야기함");
+        } },
+      ],
+    };
+  }
+
+  NpcDialogue.register({
+    id: "hancock",
+    name,
+    scenes: [meetingKey],
+    storyScenes: [travelKey, affectionKey],
+    exclusiveRomance: true,
+    age,
+    present,
+    artTags,
+    npc: () => ({
+      name, gender: "여성", role: "지인", personality: "자존심이 강한",
+      age: age(), aff: "해적", job: "아마존 릴리의 황제", power: 93, rel: 44,
+    }),
+    opening: byRelationship(
+      "그대가 섬에 발을 들였다는 보고를 받았다. 무슨 용건인지는 여기서 말하라.",
+      "그대를 여기까지 부른 건 나다. 그러니 그렇게 멀리 앉을 필요는 없느니라.",
+      "왔군. 오늘은 네가 돌아올 때까지 기다리라고 한 것이 아니다. 그저 차가 아직 따뜻할 뿐이다."),
+    recall: ({ n, data }) => {
+      if (n.role === "배우자") return "돌아왔군. 바다에서 있었던 일을 들려주겠느냐? 차는 준비해 두었다.";
+      if (n.role === "연인") return "이곳에서는 서두를 필요 없다. 그대가 없는 동안 있었던 일부터 들려주마.";
+      if (attractedToLuffy() && !has(data, "respect")) return "밀짚모자에게서 소식이 올 때면, 아무 일도 손에 잡히지 않는구나. …그대의 용건은 무엇이지?";
+      if (has(data, "confidence")) return "지난번에 들은 말을 가볍게 옮기지 않았더군. 오늘은 호위 없이 이야기해도 되겠다.";
+      return "정한 곳에서 기다렸군. 약속을 기억하는 사람은 다시 만나도 뜻밖이 아니지.";
+    },
+    actions: {
+      talk: { reply: byRelationship(
+        "조금 늦어도 좋다. 그대가 직접 본 일이라면 끝까지 들을 테니.",
+        "다음에 만날 때까지 아껴 둔 이야기가 있다. 오늘은 그대가 먼저 말해 다오.",
+        "오늘은 여제에게 올리는 보고가 아니다. 사건이 없었다면, 점심에 무얼 먹었는지부터 들려다오.") },
+      ask: { options: [
+        { label: "쿠자의 항구 규칙을 묻는다", when: ({ n }) => n.role === "지인", reply: "해안에서 허락을 기다려라. 그 약속을 지킨 사람에게는 나도 예를 갖춘다." },
+        { label: "여제의 의무에 대해 묻는다", reply: byRelationship(
+          "이 섬에 사는 이들의 두려움도 내 몫이다. 그것을 다른 이에게 넘길 생각은 없다.",
+          "오늘 저녁에는 전사들 앞에 서야 한다. 그 뒤에 그대와 함께 있어도 되겠느냐?",
+          "섬의 일은 내가 챙긴다. 함께 정할 일이라면 먼저 그대와 의논하마.") },
+        { label: "밀짚모자에 대해 묻는다", when: ({ n }) => n.role === "지인" && attractedToLuffy(), reply: "그 사람 이야기를 가볍게 하지는 말거라. 나에게는 소중한 기억이니까." },
+        { label: "다음엔 둘이 어디에서 만날지 묻는다", when: ({ n }) => n.role === "연인", reply: "온 섬에 알릴 일도 아니지. 해안의 망루에서 보자. 그대와 처음 약속했던 곳이다." },
+        { label: "결혼식 날에 대해 묻는다", when: ({ n }) => n.role === "배우자", reply: "전사들 앞에서 그대 손을 잡았을 때다. 그 손이 내 손만큼 떨리는 걸 그제야 알았느니라." },
+      ] },
+      meal: {
+        when: ({ p, data }) => has(data, "escort") && p.money >= 5000,
+        reply: byRelationship(
+          "쿠자의 전사들과 식탁을 나눈 적 있느냐? 오늘은 여기서 천천히 먹어도 좋다.",
+          "지난번에 먼저 손이 갔던 반찬을 준비했다. 눈치채는지 한번 지켜보마.",
+          "그대가 좋아하는 건 이쪽에 덜어 두었다. 식기 전에 같이 먹자꾸나."),
+      },
+      train: {
+        when: ({ p, data }) => has(data, "escort") && p.health >= 25,
+        reply: byRelationship(
+          "멀리서 눈으로만 따라오지 마라. 첫 동작에서 상대의 무게가 어느 발에 실렸는지 보아라.",
+          "오늘만큼은 호위가 뒤에 없다. 그러니 그대의 진짜 실력을 보여 다오.",
+          "지난번 내 앞에서 발을 헛디뎠던 수가 있지. 이번에는 내가 빈틈을 보이면 망설이지 말거라."),
+      },
+      gift: {
+        when: ({ p, data }) => has(data, "confidence") && p.money >= 15000,
+        reply: byRelationship(
+          "그대가 직접 골랐다고? 두고 가거라. …함부로 두지는 않겠다.",
+          "이걸 고르는 동안 내 생각을 했느냐? 그렇다면 어디에서 골랐는지도 말해 다오.",
+          "고맙다. 매일 손이 닿는 곳에 두겠다. 지난번 그대가 준 것도 거기에 있느니라."),
+      },
+      dream: {
+        reply: byRelationship(
+          "그런 이야기를 내게 할 줄은 몰랐군. 모처럼 꺼냈으니 끝까지 들려다오.",
+          "그대가 망설일 때에도 곁에 있고 싶다. 무슨 일이 마음에 걸리는지 말해 다오.",
+          "그대의 꿈은 아직 그대의 것이다. 그 길에서 내 도움이 필요할 때에는 먼저 내게 말하거라."),
+      },
+    },
+    stages: [
+      {
+        id: "border", label: "섬의 규칙을 지키고 다시 오겠다고 약속한다",
+        when: () => true, rel: 4, trust: 4,
+        memory: { id: "hancock_border", text: "핸콕에게 쿠자의 해안 출입 규칙을 지키겠다고 약속함" },
+        reply: "좋다. 다음에 오거든 오늘처럼 해안에서 기다려라.",
+      },
+      {
+        id: "escort", label: "쿠자 전사들과 표류한 보급선을 해안으로 인도한다",
+        when: ctx => metBefore(ctx, "border"), rel: 6, trust: 6,
+        memory: { id: "hancock_escort", text: "쿠자의 보급선이 돌아오도록 바깥 항로에서 도왔음" },
+        reply: "우리 배가 앞바다에서 길을 되찾았다. 전사들에게 들었다. 그대가 마땅히 받을 감사다.",
+      },
+      {
+        id: "confidence", label: "그녀가 먼저 말하고 싶을 때까지 기다린다",
+        when: ctx => metBefore(ctx, "escort") && ctx.data.trust >= 60, rel: 8, trust: 7,
+        memory: { id: "hancock_confidence", text: "핸콕이 자신의 과거를 이야기할 때까지 말없이 기다렸음" },
+        reply: "재촉하지 않는 사람이 흔하지는 않더구나. 오늘 들은 말은 바다가 다 듣게 두지 말아라.",
+      },
+      {
+        id: "respect", label: "루피를 향한 마음을 존중하며 자신의 마음을 전할 때를 기다린다", romance: true,
+        when: ctx => attractedToLuffy() && courtshipAllowed(ctx) &&
+          ctx.n.role === "지인" && metBefore(ctx, "confidence"),
+        rel: 3, trust: 4,
+        memory: { id: "hancock_respect", text: "루피를 향한 핸콕의 마음을 존중하며 스스로 결정할 시간을 줌" },
+        reply: "대답을 재촉하지 않겠다는 말, 기억해 두마. 나도 그대에게 숨기지 않고 대답하겠다.",
+      },
+      {
+        id: "dating", label: "핸콕에게 마음을 고백한다", romance: true, rel: 5, trust: 3,
+        when: ctx => {
+          if (!courtshipAllowed(ctx) || !metBefore(ctx, "confidence") || ctx.n.role !== "지인" ||
+              npcById(ctx.p.saga?.loverId)?.alive) return false;
+          if (attractedToLuffy()) return metBefore(ctx, "respect") && ctx.data.trust >= 71 && ctx.n.rel >= 65;
+          return ctx.data.trust >= 67 && ctx.n.rel >= 62;
+        },
+        memory: { id: "hancock_dating", text: "아마존 릴리의 해안에서 핸콕과 서로의 마음을 확인함" },
+        notice: "♥ 보아 핸콕과 연인이 되었습니다",
+        reply: "나도 그대가 다시 오는 날을 기다리고 있었다. 이제는 그 말을 숨길 이유가 없겠지.",
+        complete: ({ p, n }) => {
+          (n.bondHist ||= []).push({ a: realAge(), from: n.role, to: "연인" });
+          n.role = "연인";
+          (p.saga ||= {}).loverId = n.id;
+          p.saga.loverSince = realAge();
+          log("보아 핸콕과 연인이 됨");
+          render();
+        },
+      },
+      {
+        id: "future", label: "여제의 책임과 함께할 미래에 대해 이야기한다", adultsOnly: true, trust: 3,
+        when: ctx => ctx.n.role === "연인" && ctx.p.saga?.loverId === ctx.n.id && metBefore(ctx, "dating"),
+        memory: { id: "hancock_future", text: "아마존 릴리와 쿠자의 안전을 지키며 함께할 미래를 약속함" },
+        reply: "누군가와 함께한다 해도 이 섬을 떠맡은 내 책임은 사라지지 않는다. 그걸 이해해 줘서 고맙다.",
+      },
+      {
+        id: "marriage",
+        label: "핸콕에게 청혼한다",
+        adultsOnly: true,
+        when: ctx => courtshipAllowed(ctx) && ctx.n.role === "연인" &&
+          ctx.p.saga?.loverId === ctx.n.id && metBefore(ctx, "future"),
+        memory: { id: "hancock_marriage", text: "쿠자 전사들의 축복 속에 보아 핸콕과 결혼함" },
+        notice: ({ p, n }) => p.spouseId === n.id
+          ? "보아 핸콕과 결혼했습니다" + (p.dream?.id === "romance" && p.dream.status === "달성" ? " · 꿈 달성 — 뜨거운 사랑하기" : "")
+          : undefined,
+        reply: "그대가 다시 올 때까지 세어 온 날들을 이제 놓아주어도 되겠지. 그래. 함께하자.",
+        complete: ({ p, n }) => {
+          if (marry(n, { preserveIdentity: true }) === false) return;
+          (n.bondHist ||= []).push({ a: realAge(), from: "연인", to: "배우자" });
+          p.saga.loverId = null;
+          const travel = travelScene({ p, n });
+          if (travel && !scenes.slice(sceneIndex + 1).some(scene => scene.key === travelKey))
+            scenes.splice(sceneIndex + 1, 0, travel);
+          render();
+        },
+      },
+    ],
+    pendingScene: travelScene,
+    encounter: ({ p, n }) => {
+      const place = p.place.name;
+      const ready = () => p.place.name === place && present({ p, n }) &&
+        p.age - (p.seenScenes?.[audienceKey] ?? -Infinity) >= 4;
+      if (!ready()) return null;
+      if (spouseHere(p, n) && n.dialogue?.travel &&
+          p.age - (p.flags.marriedAge ?? 0) >= 4 &&
+          p.age - (p.flags.hancockAffectionAge ?? p.flags.marriedAge ?? 0) >= 8) {
+        return affectionScene(p, n);
+      }
+      const title = n?.role === "배우자" ? "핸콕과 마주하는 하루" :
+        n?.role === "연인" ? "핸콕과의 약속 장소" : n ? "보아 핸콕의 초대" : "쿠자 여제의 접견";
+      const body = !n ? "쿠자 전사들이 경계선을 넘지 말라고 경고합니다. 해안에서 허락을 기다리자, 마침 순찰을 나온 여제 보아 핸콕이 잠시 발걸음을 멈춥니다." :
+        n.role === "배우자" ? "핸콕이 조용히 당신 곁에 앉아 찻잔을 건넵니다. 둘이 하루를 어떻게 보냈는지 이야기할 시간입니다." :
+        n.role === "연인" ? "약속했던 망루에 오르니 핸콕이 먼저 와 있습니다. 쿠자 전사는 이제 두 사람을 보고도 묻지 않고 길을 비켜 줍니다." :
+        "쿠자 전사가 해안에 내려와 전갈을 전합니다. 핸콕이 잠시 이야기를 나누고 싶다고 합니다.";
+      return {
+        key: meetingKey, specialPlace: place, title, body, tags: artTags({ n }),
+        minAge: 18,
+        essential: true,
+        callbackValid: ready,
+        effect: () => { (p.seenScenes ||= {})[audienceKey] = p.age; },
+        choices: [n?.role === "연인" || n?.role === "배우자"
+          ? { title: "핸콕에게 다음에 보자고 인사한다", run: () => log("핸콕에게 인사를 건넴") }
+          : { title: "인사하고 해안으로 돌아간다", run: () => log("쿠자 전사들에게 인사하고 물러남") }],
+      };
+    },
+  });
+})();
