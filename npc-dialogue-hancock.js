@@ -2,7 +2,9 @@
   "use strict";
   const name = "보아 핸콕";
   const island = "아마존 릴리";
+  // 연간 사건 목록은 예약할 때 장면 키를 기록한다. 실제 접견은 별도 키로 기록한다.
   const audienceKey = "dialogue_hancock_audience";
+  const meetingKey = "dialogue_hancock_meeting";
   const travelKey = "dialogue_hancock_travel";
   const affectionKey = "dialogue_hancock_affection";
   const age = () => canonYear() - 1493;
@@ -58,7 +60,7 @@
   function affectionScene(p, n) {
     const place = p.place.name;
     function remember(text) {
-      (p.seenScenes ||= {})[affectionKey] = p.age;
+      p.flags.hancockAffectionAge = p.age;
       npcStory(n, text);
       log(text);
     }
@@ -89,7 +91,7 @@
   NpcDialogue.register({
     id: "hancock",
     name,
-    scenes: [audienceKey],
+    scenes: [meetingKey],
     storyScenes: [travelKey, affectionKey],
     exclusiveRomance: true,
     age,
@@ -235,7 +237,7 @@
       if (!ready()) return null;
       if (spouseHere(p, n) && n.dialogue?.travel &&
           p.age - (p.flags.marriedAge ?? 0) >= 4 &&
-          p.age - (p.seenScenes?.[affectionKey] ?? p.flags.marriedAge ?? 0) >= 8) {
+          p.age - (p.flags.hancockAffectionAge ?? p.flags.marriedAge ?? 0) >= 8) {
         return affectionScene(p, n);
       }
       const title = n?.role === "배우자" ? "핸콕과 마주하는 하루" :
@@ -245,7 +247,7 @@
         n.role === "연인" ? "약속했던 망루에 오르니 핸콕이 먼저 와 있습니다. 쿠자 전사는 이제 두 사람을 보고도 묻지 않고 길을 비켜 줍니다." :
         "쿠자 전사가 해안에 내려와 전갈을 전합니다. 핸콕이 잠시 이야기를 나누고 싶다고 합니다.";
       return {
-        key: audienceKey, specialPlace: place, title, body, tags: placeTag(place),
+        key: meetingKey, specialPlace: place, title, body, tags: placeTag(place),
         minAge: 18,
         essential: true,
         callbackValid: ready,
