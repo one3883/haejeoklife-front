@@ -13,7 +13,7 @@
   "use strict";
   const box = document.getElementById("sceneArt");
   if (!box || typeof showArtFor !== "function") return;
-  window.PIXEL_AVATAR_VERSION = "20261124a";
+  window.PIXEL_AVATAR_VERSION = "20261201-canon24";
 
   /* ---------------- 공용 도구 ---------------- */
   const hash = (s) => {
@@ -566,6 +566,7 @@
 
   const cache = new Map();
   function sprite(a, blink, breath) {
+    if (a.canonId && window.CanonSD) return window.CanonSD.render(a.canonId, blink, breath, a.canonVariant);
     const k = a.akey + "|" + (blink ? 1 : 0) + (breath ? 1 : 0);
     let s = cache.get(k);
     if (!s) {
@@ -653,40 +654,32 @@
     const ageReal = Math.max(0, Math.floor(n.age || 0));
     const stageAge = Math.floor(ageReal / scaleOf(race));
     const job = n.job || "민간인";
-    return makeActor({
+    const a = makeActor({
       id: n.id || n.name, look, race, gender: n.gender || "남성", stageAge, ageReal,
       status: n.aff, job, track: job, rank: n.rank, tier: tierOf(job, levelOf(job, n.rank)),
       captain: n.aff === "해적" && /선장/.test(String(n.rank || "")),
     });
+    const canonId = window.CanonSD?.npcId(n);
+    if (canonId) { a.canonId = canonId; a.canonVariant = window.CanonSD.variantFor(canonId, n.rank || n.name); a.size = 1; a.stage = "adult"; }
+    return a;
   }
   window.drawCompanionSD = function(n) {
     const P=G("p"),a=npcActor(P,n,playerActor(P),false),sp=sprite(a,false,0);
     const c=document.createElement("canvas");c.width=GW;c.height=GH;c.getContext("2d").drawImage(sp.c,0,0);c.setAttribute("aria-label",n.name);return c;
   };
-  // Reuse the existing sprite renderer; named bosses get fixed cosmetic palettes.
-  window.drawBattleSD = function(name, player) {
+  // Canonical foes are deterministic, ordinary characters retain the original generator.
+  window.drawBattleSD = function(name, player, variant) {
     const P=G("p");let a;
+    if (!player) {
+      const id=window.CanonSD?.resolve(name);
+      if(id)return window.CanonSD.copy(id,variant || window.CanonSD.variantFor(id,name));
+    }
+    if(!P)return null;
     if(player) a=playerActor(P);
     else {
-      const profiles=[
-        [/루피/, "#252020","#c83b32","#345a99","해적"],
-        [/조로/, "#43834b","#e4e1d4","#273e35","해적"],
-        [/샹크스/, "#a93630","#eee7d9","#49332e","해적"],
-        [/미호크/, "#242026","#6c2534","#28242a","해적"],
-        [/카이도/, "#24202c","#71558b","#343040","해적"],
-        [/빅맘|링링/, "#e47eae","#d85c9e","#ad466e","해적"],
-        [/티치|검은수염/, "#252020","#b82f32","#343039","해적"],
-        [/크로커다일/, "#252020","#55734e","#343039","해적"],
-        [/아론/, "#34304c","#e4b65a","#446b93","해적"],
-        [/아카이누/, "#292329","#b62f39","#ece9e0","해군"],
-        [/키자루/, "#342a20","#d9b64a","#ece9e0","해군"],
-        [/이무/, "#24202c","#25202f","#25202f","민간인"]
-      ];
-      const pr=profiles.find(x=>x[0].test(name));
       const existing=(P.npcs||[]).find(n=>n.name===name);
-      const n=existing||{id:"foe:"+name,name,age:35,race:/아론|호디|어인/.test(name)?"어인":"인간",gender:/빅맘|링링/.test(name)?"여성":"남성",aff:pr?pr[4]:/해군|정부/.test(name)?"해군":"해적",job:"전투원"};
+      const n=existing||{id:"foe:"+name,name,age:35,race:/호디|어인/.test(name)?"어인":"인간",gender:"남성",aff:/해군|정부/.test(name)?"해군":"해적",job:"전투원"};
       a=npcActor(P,n,playerActor(P),false);
-      if(pr){a.look.hair=pr[1];a.outfit.shirt=pr[2];a.outfit.pants=pr[3];a.akey+="|canon:"+name;}
     }
     const sp=sprite(a,false,0),c=document.createElement("canvas");c.width=GW;c.height=GH;c.getContext("2d").drawImage(sp.c,0,0);return c;
   };
@@ -796,7 +789,7 @@
     ctx2d.imageSmoothingEnabled = false;
     const u = (() => { const uf = (H * 0.35) / 28; return uf >= 3 ? Math.round(uf) : uf; })();
     const ground = Math.round(H * 0.94);
-    const slots = frames.map((fr) => 15 * u * fr.a.size + 3 * u);
+    const slots = frames.map((fr) => (fr.a.canonId ? 30 : 15) * u * fr.a.size + 3 * u);
     let total = slots.reduce((s, v) => s + v, 0);
     let x = W * 0.03;
     x = Math.max(W * 0.03, Math.min(W * 0.97 - total, x));
@@ -805,7 +798,7 @@
     frames.forEach((fr, i) => {
       const s = u * fr.a.size;
       const d = dimFor(fr.a.stage, fr.a.gender);
-      const sw = (d.tw + d.aw * 2 + 2) * s;
+      const sw = (fr.a.canonId ? 24 : d.tw + d.aw * 2 + 2) * s;
       ctx2d.fillStyle = fr.a.ghost ? "rgba(0,0,0,0.12)" : "rgba(0,0,0,0.26)";
       ctx2d.fillRect(Math.round(pos[i] - sw / 2 + s), ground - Math.round(s * 0.6), Math.round(sw - 2 * s), Math.max(1, Math.round(s * 1.2)));
       ctx2d.fillRect(Math.round(pos[i] - sw / 2), ground - Math.round(s * 0.3), Math.round(sw), Math.max(1, Math.round(s * 0.6)));

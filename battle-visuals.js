@@ -11,6 +11,7 @@ const style=document.createElement("style");style.textContent=`
 #tacArt .battle-enemy{right:8%;--dash:-85%}
 #tacArt .battle-actor canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 4px 2px #0007)}
 #tacArt .battle-enemy canvas{transform:scaleX(-1)}
+#tacArt .battle-ko{opacity:.45;transform:translateY(12%) rotate(-12deg);transition:transform 350ms,opacity 350ms}
 #tacArt .battle-name{position:absolute;bottom:0;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:145%;overflow:hidden;text-overflow:ellipsis;color:white;font-size:11px;text-shadow:0 1px 3px black;background:#0008;padding:2px 5px;border-radius:4px}
 #tacArt .battle-dash{animation:bs-dash 360ms ease-in-out}
 #tacArt .battle-hurt{animation:bs-hurt 320ms ease-out}
@@ -24,6 +25,15 @@ const style=document.createElement("style");style.textContent=`
 @media(prefers-reduced-motion:reduce){#tacArt .battle-actor,#tacArt .battle-actor:after{animation:none!important}}
 `;document.head.append(style);
 let stage=null;
+const actualMoves=new WeakMap();
+// Observe real enemy actions only, after execution. Simulations and skipped turns never enqueue effects.
+const enemyAct=tacEnemyAct;
+tacEnemyAct=function(st){
+ const observe=!st.sim&&stage?.st===st&&!st.over, intent=observe?st.intent:null, from=observe?st.log.length:0;
+ const result=enemyAct.apply(this,arguments);
+ if(observe&&intent&&st.log.slice(from).some(line=>String(line).includes("적의 "+intent.name))){actualMoves.set(st,intent);}
+ return result;
+};
 function actor(canvas,cls,name){const el=document.createElement("div");el.className="battle-actor "+cls;el.append(canvas);const label=document.createElement("span");label.className="battle-name";label.textContent=name;el.append(label);return el;}
 function setup(st){
  const dst=document.getElementById("tacArt");if(!dst||!window.drawBattleSD)return;
@@ -37,6 +47,26 @@ function setup(st){
 }
 function pulse(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);const token=Symbol();el[cls]=token;setTimeout(()=>{if(el[cls]===token)el.classList.remove(cls)},430);}
 const open=tacOpenFight;tacOpenFight=function(){const r=open.apply(this,arguments);try{if(tacCur)setup(tacCur);}catch(e){console.warn("Battle art",e);}return r;};
-const fx=tacFx;tacFx=function(st){try{if(stage?.st===st){const f=st.fx||[];if(f.some(x=>["hit","slash","crit"].includes(x))){pulse(stage.me,"battle-dash");pulse(stage.foe,"battle-hurt");}if(f.includes("hurt")){pulse(stage.foe,"battle-dash");pulse(stage.me,"battle-hurt");}if(f.some(x=>["guard","evade","haki"].includes(x)))pulse(stage.me,"battle-guard");}}catch(e){}return fx.apply(this,arguments);};
+const fx=tacFx;tacFx=function(st){
+ try{
+  if(stage?.st===st){
+   const f=st.fx||[],intent=actualMoves.get(st);actualMoves.delete(st);
+   if(f.some(x=>["hit","slash","crit"].includes(x))){pulse(stage.me,"battle-dash");pulse(stage.foe,"battle-hurt");}
+   if(f.includes("hurt")||intent?.hits){pulse(stage.foe,"battle-dash");if(f.includes("hurt"))pulse(stage.me,"battle-hurt");}
+   if(intent?.block)pulse(stage.foe,"battle-guard");
+   if(f.some(x=>["guard","evade","haki"].includes(x)))pulse(stage.me,"battle-guard");
+   const id=window.CanonSD?.resolve(st.foe),effect=intent&&window.CanonSD?.effectFor(id,intent);
+   if(effect){
+    window.CanonSD.playEffect(stage.dst,effect,-1);
+    if(effect==="leopard"){
+     const target=stage.foe,original=target.querySelector("canvas"),transformed=window.drawBattleSD(st.foe,false,"leopard");
+     if(original&&transformed){original.replaceWith(transformed);setTimeout(()=>{if(transformed.isConnected)transformed.replaceWith(original)},440);}
+    }
+   }
+   if(st.over){const target=st.ehp<=0?stage.foe:st.php<=0?stage.me:null;if(target)target.classList.add("battle-ko");}
+  }
+ }catch(e){console.warn("Battle visual effect",e);}
+ return fx.apply(this,arguments);
+};
 window.battleSupportVisual=function(st,n,t,msg){try{if(stage?.st!==st||!window.drawCompanionSD)return;const el=actor(window.drawCompanionSD(n),"battle-support",n.name);const effect=document.createElement("span");effect.className="battle-effect";effect.textContent=n.name+" · "+msg;stage.dst.append(el,effect);if(t==="hit"||t==="break")pulse(stage.foe,"battle-hurt");if(t==="heal"||t==="guard")pulse(stage.me,"battle-guard");setTimeout(()=>{el.remove();effect.remove()},450);}catch(e){}};
 })();
