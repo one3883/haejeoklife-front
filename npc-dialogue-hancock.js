@@ -7,6 +7,7 @@
   const meetingKey = "dialogue_hancock_meeting";
   const travelKey = "dialogue_hancock_travel";
   const affectionKey = "dialogue_hancock_affection";
+  const teamUpKey = "dialogue_hancock_team_up";
   const age = () => canonYear() - 1493;
   const has = (data, id) => data.stages.includes(id);
   const metBefore = ({ p, data }, id) => (data.usedAt["stage:" + id] ?? Infinity) < p.age;
@@ -45,6 +46,62 @@
     n?.role === "배우자" ? "Hancock wife" :
       n?.role === "연인" ? "Hancock relationship" : "Hancock",
   ];
+
+  function teamUpScene({ p, n }) {
+    const place = p.place;
+    const data = n?.dialogue;
+    const ready = () => p.place?.name === place?.name && birthAllowed(place) &&
+      place.name !== MARIJOA.name && place.name !== RAFTEL.name &&
+      n?.alive && n.role === "지인" && p.age >= 18 && age() >= 18 &&
+      p.dream?.id === "romance" && p.dream.status !== "포기" &&
+      p.status !== "천룡인" && p.job !== "노예" && p.job !== "수감자" &&
+      !p.flags.impelDown && !p.flags.pendingDeath && courtshipAllowed({ p, n }) &&
+      data?.visits > 0 && !data.teamUp && metBefore({ p, data }, "border") && !has(data, "escort");
+    if (!ready()) return null;
+    const warlord = seenCanon("reverie") || canonYear() > 1524 ? "전 칠무해" : "칠무해";
+    return {
+      key: teamUpKey, specialPlace: place.name, tags: artTags({ n }), essential: true,
+      callbackValid: ready,
+      title: "보아 핸콕과 협공",
+      body: `길을 걷다 익숙한 목소리를 듣습니다. ${warlord}를 쓰러뜨려 이름을 알리려는 해적들이 핸콕을 에워쌌습니다. 핸콕이 앞줄을 밀어내는 사이, 뒤쪽 지붕에서 해적 하나가 석궁을 들어 올립니다.`,
+      choices: [
+        {
+          title: "석궁을 막고 핸콕과 협공한다",
+          desc: "핸콕의 엄호로 승률이 오릅니다. 이기면 신뢰를 얻고, 지면 부상을 입습니다.",
+          run: () => {
+            if (!ready()) return;
+            const won = battle({ foe: "칠무해를 노린 해적단", base: -0.08, extra: 0.18, loseHp: [9, 17], nonFatal: true });
+            data.teamUp = won ? "won" : "lost";
+            n.lastSeen = p.age;
+            if (won) {
+              data.stages.push("escort");
+              data.usedAt["stage:escort"] = p.age;
+              data.trust = Math.min(100, data.trust + 6);
+              n.rel = Math.min(100, n.rel + 6);
+            }
+            const aftermath = won
+              ? "당신이 석궁을 쳐내자 핸콕이 해적단의 퇴로를 막았습니다. “뒤를 맡길 사람은 아무나 고르지 않는다. 오늘 일은 기억하마.”"
+              : "빗나간 석궁 화살이 벽을 갈랐습니다. 핸콕이 남은 해적을 물리치고 부상당한 당신을 골목 밖으로 데리고 나왔습니다.";
+            const result = scenes[sceneIndex + 1];
+            if (result?.key?.startsWith("battle_")) result.body += "\n\n" + aftermath;
+            const memory = won ? "핸콕과 협공해 그녀를 습격한 해적단을 물리침" : "핸콕과 협공하다 부상을 입고 그녀에게 구조됨";
+            npcStory(n, memory);
+            log(memory);
+          },
+        },
+        {
+          title: "싸움이 번지기 전에 주민들을 대피시킨다",
+          desc: "주민을 안전한 곳으로 안내합니다.",
+          run: () => {
+            if (!ready()) return;
+            data.teamUp = "passed";
+            p.reputation += 2;
+            log("핸콕이 해적들을 상대하는 동안 주민을 대피시킴");
+          },
+        },
+      ],
+    };
+  }
 
   function travelScene({ p, n }) {
     const ready = () => spouseHere(p, n) && p.place.name === island && !n.dialogue?.travel;
@@ -123,6 +180,7 @@
       if (n.role === "연인") return "이곳에서는 서두를 필요 없다. 그대가 없는 동안 있었던 일부터 들려주마.";
       if (attractedToLuffy() && !has(data, "respect")) return "밀짚모자에게서 소식이 올 때면, 아무 일도 손에 잡히지 않는구나. …그대의 용건은 무엇이지?";
       if (has(data, "confidence")) return "지난번에 들은 말을 가볍게 옮기지 않았더군. 오늘은 호위 없이 이야기해도 되겠다.";
+      if (data.teamUp === "won") return "지붕에서 날아온 화살을 기억한다. 그때처럼 오늘도 그대에게 등을 보여도 되겠구나.";
       return "정한 곳에서 기다렸군. 약속을 기억하는 사람은 다시 만나도 뜻밖이 아니지.";
     },
     actions: {
@@ -198,8 +256,9 @@
       {
         id: "dating", label: "핸콕에게 마음을 고백한다", romance: true, rel: 5, trust: 3,
         when: ctx => {
+          const lover = npcById(ctx.p.saga?.loverId);
           if (!courtshipAllowed(ctx) || !metBefore(ctx, "confidence") || ctx.n.role !== "지인" ||
-              npcById(ctx.p.saga?.loverId)?.alive) return false;
+              (lover?.alive && lover.role === "연인")) return false;
           if (attractedToLuffy()) return metBefore(ctx, "respect") && ctx.data.trust >= 71 && ctx.n.rel >= 65;
           return ctx.data.trust >= 67 && ctx.n.rel >= 62;
         },
@@ -245,6 +304,8 @@
     ],
     pendingScene: travelScene,
     encounter: ({ p, n }) => {
+      const teamUp = teamUpScene({ p, n });
+      if (teamUp) return teamUp;
       const place = p.place.name;
       const ready = () => p.place.name === place && present({ p, n }) &&
         p.age - (p.seenScenes?.[audienceKey] ?? -Infinity) >= (annualInvitation({ p, n }) ? 1 : 4);
