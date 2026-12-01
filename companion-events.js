@@ -36,7 +36,7 @@
     return npcsBy((n) => {
       if (!COMP_ROLES.includes(n.role) || (n.rel || 0) < 50 || n.job === "임펠 다운 수감자") return false;
       if (p.age - (n.lastSeen ?? n.metAge ?? p.age) > 8) return false;
-      const withMe = WITH_ME.includes(n.role) || (n.home || here) === here;
+      const withMe = window.WorldMap ? window.WorldMap.present(n) : WITH_ME.includes(n.role) || (n.home || here) === here;
       if (!withMe) return false;
       if (aff) return n.aff === aff || (n.role === "동료" && !n.aff);
       return true;

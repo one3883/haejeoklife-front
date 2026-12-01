@@ -98,7 +98,7 @@ function dedicated(){
  const visitValid=()=>valid()&&(d[0]!=="amazon"||relation===amazonRelationship());
  const options=travelPlaces().filter(x=>birthAllowed(x)&&x.name!==name&&x.sea===p.sea);
  const fallback=travelPlaces().filter(x=>birthAllowed(x)&&x.name!==name);
- const dest=rand(options.length?options:fallback);
+ const dest=window.WorldMap?.preferred(options)||rand(options.length?options:fallback);
  const visit={key:"special_"+visitData[0]+"_visit",specialPlace:name,essential:true,title:visitData[1],body:visitData[2],callbackValid:visitValid,choices:[
  {title:visitData[3],run:()=>{if(d[0]==="baratie"){p.money-=Math.min(Math.max(0,p.money),10000);p.health+=2;}else if(relation){p.relationship+=2;}else p.knowledge+=2;log(name+" — "+visitData[3]);}},
  {title:visitData[4],run:()=>{p.happiness+=1;log(name+" — "+visitData[4]);}}
