@@ -3244,14 +3244,12 @@
           family: fam,
           parentProfile,
           money: wealth,
-          health: ri(62, 95),
+          health: race === "버커니어족" ? ri(82, 100) : ri(62, 95),
           happiness: ri(48, 82),
           knowledge: ri(5, 18),
           relationship: ri(35, 75),
           combat:
-            race === "밍크족" || race === "거인족" || race === "버커니어족"
-              ? ri(12, 22)
-              : ri(1, 10),
+            race === "거인족" ? ri(18, 28) : ["어인", "밍크족", "버커니어족"].includes(race) ? ri(12, 22) : race === "소인족" ? ri(8, 16) : ri(1, 10),
           reputation: 0,
           job: "영아",
           status: "민간인",
@@ -6165,6 +6163,8 @@
             ),
           );
         buildExtraScenes();
+        const racial = raceContentScene();
+        if (racial) scenes.push(racial);
         scenes = finalizeScenes(scenes);
         if (_saga.length) scenes.unshift(..._saga);
       }
@@ -13974,12 +13974,66 @@
         return f;
       }
       // 내 전투력: 전투력·특수 능력치·능력 조합·용기 성향
+      function raceSea() {
+        const key = typeof scenes !== "undefined" && scenes[sceneIndex] ? String(sceneKey(scenes[sceneIndex])) : "";
+        return /^hz_|^voyage|^sea_battle/.test(key) || /어인섬|용궁/.test(p.place?.name || "");
+      }
+      function racePower() {
+        return ({어인: 3, 밍크족: 3, 거인족: 5, 소인족: 3, 버커니어족: 3}[p.race] || 0) + (p.race === "어인" && !p.fruit && raceSea() ? 5 : 0);
+      }
+      function raceDamageFactor() {
+        return p.race === "버커니어족" ? 0.82 : p.race === "소인족" ? 0.90 : 1;
+      }
+      function raceGiantAlly() {
+        return (p.npcs || []).find(n => n.alive && n.role === "동료" && n.race === "거인족" && n.power >= 45);
+      }
+      function raceSulong(foe, base) {
+        // 달 위상 데이터 대신 보름달이 명시된 사건에서만 발동한다.
+        const scene = typeof scenes !== "undefined" ? scenes[sceneIndex] : null;
+        return p.race === "밍크족" && p.abilities.includes("스론") && base <= -0.1 && p.health >= 25 && p.age - (p.flags.raceSulongAge ?? -99) >= 5 && /보름달/.test((scene?.title || "") + (scene?.body || ""));
+      }
+      function raceContentScene() {
+        if (p.age < 16 || p.job === "노예" || /수감/.test(p.job) || p.status === "천룡인") return null;
+        const r = p.race, flags = p.flags, ab = p.abilities;
+        const scene = (id,title,body,choices,valid=()=>true) => ({
+          key:"race_"+id, title, body, choices, major:true, essential:true, minAge:16,
+          callbackValid:()=>p.race===r && p.job!=="노예" && !/수감/.test(p.job) && valid()
+        });
+        const once = (id,title,body,choices,valid=()=>true) => {
+          if (flags["race_"+id] || !valid()) return null;
+          return scene(id,title,body,choices.map(c=>({...c,run:()=>{if(flags["race_"+id] || !valid())return; flags["race_"+id]=true;c.run();}})),()=>!flags["race_"+id]&&valid());
+        };
+        const learn = (id,title,body,move,min,skill="무투술",extra=()=>true) => {
+          if (ab.includes(move) || p.combat<min || p.health<35 || p.age-(flags["raceOffer_"+id]??-99)<4 || !extra()) return null;
+          return scene(id,title,body,[
+            {title:move+"을(를) 익힌다",desc:"기술 습득 · "+skill+" +8 · 전투력 +3 · 건강 -4",run:()=>{if(ab.includes(move)||!extra())return;addAbility(move);sk(skill,8);p.combat=clamp(p.combat+3);p.health-=4;log(move+" 습득");}},
+            {title:"다음 기회에 수련한다",desc:"4턴 후 다시 도전 가능",run:()=>{flags["raceOffer_"+id]=p.age;}}
+          ],()=>!ab.includes(move)&&extra());
+        };
+        const c=(title,desc,run)=>({title,desc,run});
+        if (r==="어인") return learn("karate","물의 흐름을 읽는 주먹","어인 가라테의 사범이 물을 담은 통 앞에서 자세를 바로잡아 줍니다. 물을 매개로 충격을 전달하는 법을 배웁니다.","어인 가라테·오천장 기와정권",30) ||
+          once("bias","닫힌 상점의 문","상인이 당신의 지느러미를 보자 손님을 받지 않겠다며 문을 닫습니다.",[c("차분히 항의한다","명성 +2 · 행복 -2",()=>{p.reputation+=2;p.happiness-=2;}),c("다른 가게로 간다","행복 -4",()=>{p.happiness-=4;})],()=>!/어인섬|용궁/.test(p.place.name));
+        if (r==="인어" && !p.fruit) return once("current","급류 속의 구조","급류에 휩쓸린 어선에서 구조 요청이 들립니다. 당신이라면 물살보다 빠르게 움직일 수 있습니다.",[c("헤엄쳐 선원을 구한다","명성 +5 · 항해술 +5 · 건강 -3",()=>{p.reputation+=5;sk("항해술",5);p.health-=3;}),c("안전한 물길을 알려 준다","항해술 +3",()=>sk("항해술",3))]) ||
+          once("reef","산호초 너머의 길","배가 지나지 못하는 암초 사이에 빠른 물길을 발견합니다.",[c("항로를 조사한다","항해술 +6",()=>sk("항해술",6)),c("어부에게 알려 준다","명성 +3",()=>p.reputation+=3)]);
+        if (r==="밍크족") return learn("electro","털끝에서 튀는 불꽃","밍크족 무술가가 전기를 주먹에 모으는 일렉트로를 가르칩니다.","일렉트로",25) ||
+          learn("sulong","보름달을 바라보는 수련","보름달 아래 본능을 통제하는 훈련을 합니다. 통제하지 못하면 몸을 해칠 수 있습니다.","스론",65,"무투술",()=>ab.includes("일렉트로")) ||
+          (ab.includes("스론") && p.health>=25 && p.age-(flags.raceSulongAge??-99)>=5 && Math.random()<0.25 ? scene("moon","보름달 아래의 습격","보름달이 떠오른 밤, 무장한 습격자가 나타납니다. 스론을 발동할 수 있습니다.",[c("스론으로 맞선다","승률 +10%p · 건강 -8",()=>battle({foe:"야간 습격자",base:-0.15,nonFatal:true})),c("달빛을 피해 숨는다","전투를 피한다",()=>{flags.raceSulongAge=p.age;})]) : null);
+        if (r==="거인족") return learn("ikoku","거인의 검기","거인족 전사가 거대한 무기로 바람을 가르는 위국의 자세를 보여 줍니다.","위국",45,"검술") ||
+          learn("hakoku","두 거인의 호흡","동료 거인과 나란히 서서 같은 순간 무기를 휘두르는 패국을 연습합니다.","패국",65,"검술",()=>ab.includes("위국")&&!!raceGiantAlly()) ||
+          once("giant_rescue","무너진 창고","무너진 들보 아래 사람들이 갇혔습니다. 거대한 몸으로 들보를 들어 올릴 수 있습니다.",[c("들보를 들어 올린다","명성 +5 · 건강 -4",()=>{p.reputation+=5;p.health-=4;}),c("구조대를 돕는다","명성 +2",()=>p.reputation+=2)]) ||
+          once("giant_ally","거인족 여행자","힘을 겨룰 상대를 찾아다니는 거인족 전사가 함께 여행하자고 제안합니다.",[c("동료로 맞이한다","거인족 동료 합류",()=>makeNpc({role:"동료",race:"거인족",power:50,rel:75,age:30})),c("작별한다","각자의 길을 간다",()=>{})],()=>p.combat>=45&&!raceGiantAlly());
+        if (r==="소인족") return once("tiny_spy","창문 아래의 틈","경비가 지키는 창고에 작은 환기구가 보입니다. 도난당한 물건을 찾을 수 있을 것 같습니다.",[c("환기구로 잠입한다","지식 +4 · 명성 +3",()=>{p.knowledge+=4;p.reputation+=3;}),c("경비에게 위치를 알린다","명성 +1",()=>p.reputation++)]) ||
+          once("tiny_escape","닫힌 철창","밀수꾼이 길을 막고 철창을 내립니다. 작은 몸이라면 틈을 빠져나갈 수 있습니다.",[c("철창 사이로 빠져나간다","건강 피해 없이 탈출",()=>log("작은 몸으로 철창을 빠져나감")),c("자물쇠를 부순다","전투력 +2 · 건강 -3",()=>{p.combat=clamp(p.combat+2);p.health-=3;})]);
+        if (r==="버커니어족" && flags.formerSlave && !worldFreed()) return once("identity","숨길 수 없는 혈통","옛 노예의 기록을 조사하던 정부 요원이 당신의 체격과 혈통을 알아봅니다.",[c("신분을 숨기고 떠난다","추적 위험 감소 · 재산 -10%",()=>{p.money=Math.floor(p.money*0.9);flags.raceHidden=true;}),c("정체를 부정하지 않는다","추적 위험 증가",()=>{flags.raceHidden=false;})]) ||
+          (!flags.raceHidden && flags.race_identity && p.age-(flags.racePursuitAge??-99)>=6 && Math.random()<0.35 ? scene("pursuit","세계정부의 추적","버커니어족 생존자를 찾는 정부 요원이 항구에 나타났습니다.",[c("신분을 위장한다","재산 -10% · 추적 중단",()=>{p.money=Math.floor(p.money*0.9);flags.raceHidden=true;}),c("추적자를 물리친다","전투 발생",()=>{flags.racePursuitAge=p.age;battle({foe:"세계정부 추적자",base:-0.12,loseHp:[10,22]});})]) : null);
+        return null;
+      }
       function myPower() {
         return (
           p.combat * 0.5 +
           specialPower() * 0.45 +
           comboBonus() * 70 +
-          Math.min(8, traitBonus("용기") * 0.4)
+          Math.min(8, traitBonus("용기") * 0.4) + racePower()
         );
       }
       function winChance(base, opts = {}) {
@@ -14042,7 +14096,7 @@
         if (/쿠마/.test(String(foe))) nonFatal = true;
         const raw = Math.min(
             0.97 + yubashiriBonus(),
-            winChance(base, { ignoreRaftelAutoWin }) + bonusChance,
+            winChance(base, { ignoreRaftelAutoWin }) + bonusChance + (raceSulong(foe, base) ? 0.10 : 0),
           ),
           floor =
             minChance == null
@@ -14056,7 +14110,7 @@
         // v66 전략 전투: 승패를 정하는 굴림만 턴제 전투 결과로 대신한다 (전략 전투가 꺼져 있거나 자동 사건이면 기존 굴림)
         const _tac =
           typeof tacBattleHook === "function"
-            ? tacBattleHook({ foe, base, ch, nonFatal })
+            ? tacBattleHook({ foe, base, ch, nonFatal, sulong: raceSulong(foe, base) })
             : null;
         const lordAliases = {
           카이도: /카이도|백수 해적단/,
@@ -14077,6 +14131,7 @@
           removeMod("yonko");
         }
         const ok = _tac ? !!_tac.won : Math.random() < ch;
+        if (raceSulong(foe, base)) { p.health = Math.max(1, p.health - 8); p.flags.raceSulongAge = p.age; log("스론 변신의 반동으로 건강 8 감소"); }
         const fp = foePower(base),
           mp = myPower();
         let extra = "";
@@ -14100,7 +14155,7 @@
           gainStanding(2);
           // 강한 상대를 이길수록 크게 성장한다
           if (fp >= 60) {
-            const g = Math.max(1, Math.min(6, Math.round((fp - 45) / 20)));
+            const g = Math.max(1, Math.min(6, Math.round((fp - 45) / 20))) + (["어인","거인족","밍크족","소인족","버커니어족"].includes(p.race) && fp >= 100 && Math.random() < 0.25 ? 1 : 0);
             p.combat = clamp(p.combat + g);
             let t = `전투력 +${g}`;
             if (p.fruit) {
@@ -14136,7 +14191,7 @@
           // 실력 차이가 클수록 큰 부상을 입는다
           const over = Math.max(0, Math.min(0.8, (fp - mp) / 120));
           p.health -= Math.round(
-            ri(loseHp[0], loseHp[1]) * diff().dmg * (1 + over),
+            ri(loseHp[0], loseHp[1]) * diff().dmg * (1 + over) * raceDamageFactor(),
           );
           if (lose) lose();
           if (nonFatal) {
@@ -18947,7 +19002,7 @@
             0,
             seaDanger(dest.sea) +
               (dest.sea !== p.sea ? 1 : 0) -
-              (opt.safer ? 1 : 0),
+              (opt.safer ? 1 : 0) - (p.race === "인어" && !p.fruit ? 1 : 0),
           );
         v.food = Math.max(0, v.food - ri(25, 45) - Math.floor(v.crew / 10) * 5);
         const list = [];
@@ -18975,7 +19030,7 @@
           (s, i) =>
             i <= sceneIndex || !String(sceneKey(s)).startsWith("arrive_"),
         );
-        p.health -= ri(10, 25);
+        p.health -= Math.round(ri(10, 25) * (!p.fruit && p.race === "인어" ? 0.25 : !p.fruit && p.race === "어인" ? 0.6 : 1));
         const d = rand(travelPlaces().filter((x) => x.name !== p.place.name));
         p.place = d;
         p.sea = d.sea;
@@ -18998,10 +19053,10 @@
         const FP = canonFoe("pirate", 1, dg >= 3 ? 3 : 2),
           FN = canonFoe("navy", 1, dg >= 3 ? 3 : 2);
         const v = p.vessel,
-          flee = 0.3 + v.speed * 0.1,
+          flee = Math.min(0.95, 0.3 + v.speed * 0.1 + (p.race === "인어" && !p.fruit ? 0.12 : 0)),
           nav = Math.min(
             0.45,
-            p.knowledge / 300 + (v.crew >= 10 ? 0.08 : 0) + skv("항해술") / 250,
+            p.knowledge / 300 + (v.crew >= 10 ? 0.08 : 0) + skv("항해술") / 250 + (p.race === "인어" && !p.fruit ? 0.10 : 0),
           );
         const pool = [
           {
@@ -28637,7 +28692,7 @@
         c = { ...c, detail: c.detail || "" };
         const t = c.type + " " + c.detail;
         if (
-          ["어인", "인어"].includes(p.race) &&
+          ["어인", "인어"].includes(p.race) && !p.fruit &&
           /익사|물에 빠|바다에 빠|휩쓸|침수|침몰|난파|저체온/.test(t)
         ) {
           const d = peacefulDeath();
@@ -28693,7 +28748,7 @@
           ) +
           sec(
             "종족 도감",
-            "인간·어인·인어·스카이피안·소인족: 초기 전투력 1~10 (소인족의 실제 나이 배율은 1.5배).<br>밍크족·거인족·버커니어족: 초기 전투력 12~22. 거인족의 실제 나이 배율은 3배. 버커니어족은 노예 가정에서 시작.<br>어인·인어: 차별 관련 세계 소식에서 행복 +2. 거인족: 외교 소식에서 명성 +1. 스카이피안: 전용 사건 존재.",
+            "인간·인어·스카이피안: 초기 전투력 1~10. 소인족 8~16, 어인·밍크족·버커니어족 12~22, 거인족 18~28.<br>종족별 수련·전투·생활 사건이 추가됩니다. 버커니어족은 노예 가정에서 시작하며 초기 건강 82~100.<br>어인·인어: 차별 관련 세계 소식에서 행복 +2. 거인족: 외교 소식에서 명성 +1. 스카이피안: 전용 사건 존재.",
           ) +
           sec(
             "악마의 열매 도감",
@@ -36408,6 +36463,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           mastery: Number(p.fruitMastery) || 0,
           combat: Number(p.combat) || 0,
           health: Math.max(1, Number(p.health) || 1),
+          race: p.race, raceMoves: ab.filter(x => ["어인 가라테·오천장 기와정권","일렉트로","스론","위국","패국"].includes(x)), giantAlly: !!raceGiantAlly(), raceDamage: raceDamageFactor(),
         };
       }
 
@@ -37250,6 +37306,13 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (awakened) a.desc += " · 각성";
           out.push(a);
         });
+        const moves = ab.raceMoves || [];
+        const racialMove = (id,name,dmg,cd,more={}) => out.push({id, name, group:"basic", icon:"⚡", dmg, cd, desc:"종족 전용 기술 · 재사용 "+cd+"턴", ...more});
+        if (ab.race === "어인" && moves.includes("어인 가라테·오천장 기와정권")) racialMove("race_karate","오천장 기와정권",1.65,3,{pierce:true});
+        if (ab.race === "밍크족" && moves.includes("일렉트로")) racialMove("race_electro","일렉트로",1.25,3,{weakenFoe:0.25});
+        if (ab.race === "거인족" && moves.includes("위국")) racialMove("race_ikoku","위국",1.85,4,{pierce:true});
+        if (ab.race === "거인족" && moves.includes("패국") && ab.giantAlly) racialMove("race_hakoku","패국 (합동)",2.15,5,{pierce:true});
+        if (ab.race === "소인족") racialMove("race_dodge","고속 회피",0.55,3,{evade:true,desc:"이번 턴 공격 회피 · 재사용 3턴"});
         for (const a of out) {
           a.hits = a.hits || 1;
           a.cd = a.cd || 0;
@@ -37275,7 +37338,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
 
       // ── 피해 계산 (예고 표시와 실제 실행이 같은 함수를 쓴다) ──
       function tacOutMult(st, a) {
-        let m = 1;
+        let m = st.ab.race === "거인족" ? 1.08 : 1;
+        if (st.sulong) m *= 1.25;
         if (a.dmg >= 0.6) {
           if (st.focus) m *= st.focus;
           if (st.buff && st.buff.n > 0) m *= st.buff.m;
@@ -37333,7 +37397,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           for (let i = 0; i < it.hits; i++) {
             let d = it.dmg * st.eStr * w;
             d *= 1 + (mods.exposed || 0);
-            d *= 1 - blk;
+            d *= (1 - blk) * (st.ab.raceDamage || 1);
             if (st.ab.logia && !st.boss) d *= 0.85;
             if (st.ab.rubber && it.kind === "atk") d *= 0.85;
             tot += Math.max(0, Math.round(d));
@@ -37447,6 +37511,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }));
         const st = {
           sim: !!sim,
+          sulong: !!info.sulong,
           foe: info.foe,
           base: info.base,
           ch: info.ch,
@@ -37784,7 +37849,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           ab.fruits.join("/"),
           ab.mastery,
           ab.awakened,
-          ab.logia,
+          ab.logia, info.sulong, ab.race, (ab.raceMoves || []).join("/"), ab.giantAlly, ab.raceDamage,
           Math.round(ab.health / 5),
           Math.round(ab.combat / 5),
         ].join("|");
