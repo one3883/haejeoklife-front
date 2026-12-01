@@ -6164,7 +6164,7 @@
           );
         buildExtraScenes();
         const racial = raceContentScene();
-        if (racial) scenes.unshift(racial);
+        if (racial) scenes.push(racial);
         scenes = finalizeScenes(scenes);
         if (_saga.length) scenes.unshift(..._saga);
       }
@@ -13988,7 +13988,7 @@
         return (p.npcs || []).find(n => n.alive && n.role === "동료" && n.race === "거인족" && n.power >= 45);
       }
       function raceSulong(foe, base) {
-        // 게임에는 달 위상 데이터가 없어 야간 전투 사건과 5턴 간격으로 제한한다.
+        // 달 위상 데이터 대신 보름달이 명시된 사건에서만 발동한다.
         const scene = typeof scenes !== "undefined" ? scenes[sceneIndex] : null;
         return p.race === "밍크족" && p.abilities.includes("스론") && base <= -0.1 && p.health >= 25 && p.age - (p.flags.raceSulongAge ?? -99) >= 5 && /보름달/.test((scene?.title || "") + (scene?.body || ""));
       }
@@ -14110,7 +14110,7 @@
         // v66 전략 전투: 승패를 정하는 굴림만 턴제 전투 결과로 대신한다 (전략 전투가 꺼져 있거나 자동 사건이면 기존 굴림)
         const _tac =
           typeof tacBattleHook === "function"
-            ? tacBattleHook({ foe, base, ch, nonFatal })
+            ? tacBattleHook({ foe, base, ch, nonFatal, sulong: raceSulong(foe, base) })
             : null;
         const lordAliases = {
           카이도: /카이도|백수 해적단/,
@@ -28692,7 +28692,7 @@
         c = { ...c, detail: c.detail || "" };
         const t = c.type + " " + c.detail;
         if (
-          ["어인", "인어"].includes(p.race) &&
+          ["어인", "인어"].includes(p.race) && !p.fruit &&
           /익사|물에 빠|바다에 빠|휩쓸|침수|침몰|난파|저체온/.test(t)
         ) {
           const d = peacefulDeath();
@@ -37338,7 +37338,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
 
       // ── 피해 계산 (예고 표시와 실제 실행이 같은 함수를 쓴다) ──
       function tacOutMult(st, a) {
-        let m = 1;
+        let m = st.ab.race === "거인족" ? 1.08 : 1;
+        if (st.sulong) m *= 1.25;
         if (a.dmg >= 0.6) {
           if (st.focus) m *= st.focus;
           if (st.buff && st.buff.n > 0) m *= st.buff.m;
@@ -37510,6 +37511,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }));
         const st = {
           sim: !!sim,
+          sulong: !!info.sulong,
           foe: info.foe,
           base: info.base,
           ch: info.ch,
@@ -37847,7 +37849,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           ab.fruits.join("/"),
           ab.mastery,
           ab.awakened,
-          ab.logia, ab.race, (ab.raceMoves || []).join("/"), ab.giantAlly, ab.raceDamage,
+          ab.logia, info.sulong, ab.race, (ab.raceMoves || []).join("/"), ab.giantAlly, ab.raceDamage,
           Math.round(ab.health / 5),
           Math.round(ab.combat / 5),
         ].join("|");
