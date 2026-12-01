@@ -3472,6 +3472,7 @@
         $("place").textContent = p.ship
           ? `${p.ship} · ${p.place.name}`
           : p.place.name;
+        window.NpcDialogue?.syncCanonicalAges?.();
         const lover = window.NpcDialogue?.canonLover();
         $("familyline").textContent =
           `${p.race} · ${p.family} · 부모: ${p.parentProfile?.occupation || "미상"} (${p.parentProfile?.rank || "미상"}) · 재산 ${p.parentProfile?.wealth || "미상"} · ${p.parents}${p.partner ? " · 배우자: " + p.partner : ""}${lover ? " · 연인: " + lover.name : ""}${p.children ? " · 자녀 " + p.children + "명" : ""}`;
@@ -15619,7 +15620,8 @@
       }
       function npcDesc(n) {
         const reunionHint = window.WorldMap?.hancockReunionHint?.(n);
-        return `${n.job}${n.rank ? " · " + n.rank : ""}${n.bounty ? ` · 현상금 ${money(n.bounty)}` : ""}${reunionHint ? " · " + reunionHint : ""}`;
+        const relation = window.NpcDialogue?.relationshipInfo?.(n);
+        return `${n.job}${n.rank ? " · " + n.rank : ""}${n.bounty ? ` · 현상금 ${money(n.bounty)}` : ""}${relation ? " · " + relation.stage + " (호감 " + relation.rel + " / 신뢰 " + relation.trust + ")" : ""}${reunionHint ? " · " + reunionHint : ""}`;
       }
       function myAff() {
         return p.job === "현상금 사냥꾼"
@@ -17050,6 +17052,7 @@
               desc: "평판은 조금 줄지만 가정이 안정된다.",
               run: () => {
                 sp.rel += 12;
+                window.NpcDialogue?.noteConflict?.(sp, -1, "위험한 일을 줄이기로 약속함");
                 gainStanding(-3);
                 p.happiness += 3;
                 log("가족을 위해 위험한 일을 줄이기로 함");
@@ -17061,9 +17064,11 @@
               run: () => {
                 if (sp.rel >= 70 && Math.random() < 0.6) {
                   sp.rel += 3;
+                  window.NpcDialogue?.noteConflict?.(sp, -1, "서로의 길을 이해함");
                   log(`${sp.name}${ga(sp.name)} 당신의 길을 이해해 줌`);
                 } else {
                   sp.rel -= 15;
+                  window.NpcDialogue?.noteConflict?.(sp, 1, "위험한 생활 방식 때문에 다툼");
                   log(`${sp.name}${wa(sp.name)} 크게 다툼`);
                 }
               },
@@ -17077,6 +17082,7 @@
                 sp.rel -= 30;
                 p.partner = null;
                 p.spouseId = null;
+                window.NpcDialogue?.separated?.(sp, "이혼");
                 p.happiness -= 10;
                 failRecord("이혼");
                 log(`${sp.name}${wa(sp.name)} 이혼함`);
@@ -47039,9 +47045,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="special-islands.js?v=6" defer></script>
-    <script src="npc-dialogue.js?v=5" defer></script>
+    <script src="npc-dialogue.js?v=6" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
-    <script src="npc-dialogue-hancock.js?v=6" defer></script>
+    <script src="npc-dialogue-hancock.js?v=7" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=3" defer></script>
     <script>
