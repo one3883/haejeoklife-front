@@ -8,11 +8,141 @@
   const npcKey = /^(?:npc_reunion_|npc_duel_|npc_enemy_)(.+)$/;
   const majorNpcKey = /^(?:saga_)?(?:rival_|rivalfinal_|teacher_|disciple_|spared_)/;
   const scale = n => Math.max(0, Math.min(100, n));
-  const state = n => (n.dialogue ||= { trust: 50, visits: 0, stages: [], usedAt: {} });
+  function state(n) {
+    const d = n.dialogue ||= {};
+    d.trust = scale(Number.isFinite(d.trust) ? d.trust : 50);
+    d.visits = Number.isFinite(d.visits) ? d.visits : 0;
+    d.stages = Array.isArray(d.stages) ? d.stages : [];
+    d.usedAt ||= {};
+    d.history = Array.isArray(d.history) ? d.history : [];
+    d.conflicts = Math.max(0, Number(d.conflicts) || 0);
+    if (!Number.isFinite(d.firstVisitAge)) {
+      const ages = [d.lastVisitAge, ...Object.values(d.usedAt)].filter(Number.isFinite);
+      if (ages.length) d.firstVisitAge = Math.min(...ages);
+    }
+    if (n.role === "연인" && !Number.isFinite(d.datingAge))
+      d.datingAge = d.usedAt["stage:dating"] ?? Math.max(0, p.age - 2);
+    return d;
+  }
+  function relationshipStage(n) {
+    const d = n.dialogue;
+    if (n.role === "배우자" && p.spouseId === n.id) return "부부";
+    if (n.role === "연인" && p.saga?.loverId === n.id) return "연인";
+    if (n.role === "전 배우자" || d.separated) return "이별한 사이";
+    if (n.rel >= 65 && d.trust >= 65) return "마음을 열기 시작한 상대";
+    if (n.rel >= 52 && d.trust >= 56) return "신뢰할 수 있는 지인";
+    return "경계하는 외부인";
+  }
+  function recordRelationship(n, kind, detail) {
+    const d = state(n);
+    d.history.push({ age: p.age, kind, detail });
+    if (d.history.length > 24) d.history.splice(0, d.history.length - 24);
+  }
+  function changeBond(n, role) {
+    if (n.role !== role) (n.bondHist ||= []).push({ a: realAge(), from: n.role, to: role });
+    n.role = role;
+    if (role === "연인") {
+      n.title = null;
+      (p.saga ||= {}).loverId = n.id;
+      p.saga.loverSince = realAge();
+      const d = state(n);
+      d.datingAge = p.age; d.separated = false;
+    }
+  }
+  function noteConflict(n, delta, detail) {
+    if (!profiles.get(n?.dialogueProfile)?.relationship) return;
+    const d = state(n);
+    d.conflicts = Math.max(0, d.conflicts + delta);
+    d.trust = scale(d.trust + (delta > 0 ? -5 : 3));
+    recordRelationship(n, delta > 0 ? "갈등" : "화해", detail);
+  }
+  function separated(n, kind) {
+    const profile = profiles.get(n?.dialogueProfile);
+    if (!profile?.relationship) return;
+    const d = state(n);
+    d.separated = true; d.separatedAge = p.age; d.datingAge = null; d.conflicts = 0;
+    d.trust = scale(d.trust - 18);
+    if (p.saga?.loverId === n.id) p.saga.loverId = null;
+    profile.relationship.onSeparate?.({ p, n, data: d });
+    recordRelationship(n, kind, n.name + "와 관계가 끝남");
+  }
+  function relationshipActions(ctx, config) {
+    const { n, data: d } = ctx;
+    const current = () => n.role === "연인" && p.saga?.loverId === n.id;
+    const married = () => n.role === "배우자" && p.spouseId === n.id;
+    const eligible = () => p.age >= 18 && n.age / (n.scale || 1) >= 18 &&
+      p.dream?.id === "romance" && p.dream.status !== "포기" && config.eligible(ctx);
+    const single = () => {
+      const lv = npcById(p.saga?.loverId);
+      return !current() && !married() && eligible() && (!lv?.alive || lv.role !== "연인" || lv.id === n.id);
+    };
+    const elapsed = () => p.age - (d.firstVisitAge ?? p.age);
+    const threshold = () => config.thresholds(ctx);
+    const ready = kind => p.age - (d.usedAt["relationship:" + kind] ?? -Infinity) >= 2;
+    const say = (id, fallback) => config.lines?.[id] || fallback;
+    const reject = (kind, line) => ({
+      reply: line, rel: -3, trust: -2, complete: () => {
+        d.usedAt["relationship:" + kind] = p.age;
+        recordRelationship(n, kind === "confess" ? "고백 거절" : "청혼 거절", line);
+        log(n.name + wa(n.name) + " 아직 마음이 맞지 않음");
+      }
+    });
+    return { label: "서로의 관계에 대해 이야기하기", cooldown: 1,
+      when: () => single() || current() || married(),
+      options: [
+        { label: () => d.separated || n.role === "전 배우자" ? "다시 만나고 싶다고 고백한다" : n.name + "에게 마음을 고백한다",
+          when: () => single() && n.rel >= 50 && d.trust >= 52 && ready("confess") && p.age - (d.separatedAge ?? -Infinity) >= 2,
+          resolve: () => {
+            const t = threshold();
+            if (n.rel < t.rel || d.trust < t.trust || d.conflicts > 1 || elapsed() < t.minYears ||
+                ((d.separated || n.role === "전 배우자") && (n.rel < 80 || d.trust < 80)))
+              return reject("confess", say("reject", "아직은 그 마음에 답할 준비가 되지 않았어."));
+            return { reply: say("accept", "나도 같은 마음이야."), rel: 3, trust: 2,
+              notice: "♥ " + n.name + "와 연인이 되었습니다",
+              complete: () => {
+                changeBond(n, "연인"); d.usedAt["relationship:confess"] = p.age;
+                recordRelationship(n, "연애", "서로의 마음을 확인함");
+                log(n.name + wa(n.name) + " 연인이 됨"); render();
+              }};
+          }},
+        { label: () => n.name + "에게 청혼한다", when: () => current() && eligible() && ready("propose"),
+          resolve: () => {
+            const t = threshold();
+            if (n.rel < (t.marryRel ?? 90) || d.trust < (t.marryTrust ?? 85) ||
+                p.age - (d.datingAge ?? p.age) < 2 || elapsed() < t.minYears + 2 || d.conflicts > 0)
+              return reject("propose", say("wait", "조금 더 함께할 시간이 필요해."));
+            return { reply: say("marry", "좋아. 함께 살아가자."),
+              complete: () => {
+                if (marry(n, { preserveIdentity: true }) === false) return;
+                (n.bondHist ||= []).push({ a: realAge(), from: "연인", to: "배우자" });
+                if (p.saga?.loverId === n.id) p.saga.loverId = null;
+                d.separated = false; d.marriageAge = p.age;
+                recordRelationship(n, "결혼", "평생을 함께하기로 약속함");
+                config.onMarry?.(ctx); render();
+              }, notice: () => p.spouseId === n.id ? "♥ " + n.name + "와 결혼했습니다" : undefined };
+          }},
+        { label: "상대의 마음을 믿고 불안했던 이유를 말한다",
+          when: () => current() || married() || (single() && d.conflicts > 0),
+          resolve: () => ({ reply: say("repair", "솔직하게 말해 줘서 고마워."), rel: 2, trust: 3,
+            complete: () => { if (d.conflicts > 0) noteConflict(n, -1, "서로의 입장을 듣고 화해함"); } }) },
+        { label: "다른 사람과 친하게 지내지 말라고 요구한다", when: () => current() || married(),
+          resolve: () => ({ reply: say("jealous", "내 마음을 믿지 못한다는 말이야?"), rel: -7,
+            complete: () => noteConflict(n, 1, "질투 때문에 서로 다툼") }) },
+        { label: "우리 관계를 여기서 끝내자고 말한다", when: () => current() || married(),
+          resolve: () => ({ reply: say("separate", "그 말이 진심이라면 더 붙잡지 않겠어."), rel: -22,
+            complete: () => {
+              const wasMarried = married();
+              changeBond(n, wasMarried ? "전 배우자" : "지인"); n.title = null;
+              if (wasMarried) { p.spouseId = null; p.partner = null; failRecord("이혼"); }
+              p.happiness -= 8; separated(n, wasMarried ? "이혼" : "이별");
+              log(n.name + wa(n.name) + (wasMarried ? " 이혼함" : " 헤어짐")); render();
+            }}) },
+      ] };
+  }
   const giftCost = 15000;
 
   function register(profile) {
-    const storyCount = profile.scenes.length + (profile.stages || []).length + (profile.storyScenes || []).length;
+    const storyCount = profile.scenes.length + (profile.stages || []).length + (profile.storyScenes || []).length + (profile.relationship ? 2 : 0);
     if (!profile.id || profiles.has(profile.id) || storyCount > 10 ||
         new Set((profile.stages || []).map(stage => stage.id)).size !== (profile.stages || []).length) {
       throw new Error("Invalid NPC dialogue profile: " + profile.id);
@@ -30,6 +160,8 @@
     // Annual invitations are profile-local: unrelated conversations must not block them.
     if (profile?.annualInvitation?.({ p, n }))
       return p.age - (n.dialogue?.lastVisitAge ?? -Infinity) >= 1;
+    if (profile?.relationship && n?.role === "배우자" && p.spouseId === n.id)
+      return p.age - (n.dialogue?.lastVisitAge ?? -Infinity) >= cooldown;
     return p.age - (p.flags.npcDialogueAge ?? -Infinity) >= cooldown;
   }
 
@@ -133,13 +265,14 @@
     const data = state(n);
     const prior = earlierMemory(n);
     data.visits++;
+    data.firstVisitAge ??= p.age;
     data.lastVisitAge = p.age;
     n.lastSeen = p.age;
     p.flags.npcDialogueAge = p.age;
 
     const player = p;
     const place = p.place?.name;
-    const hostile = ["원수", "적대"].includes(n.role) || opposed(myAff(), n.aff);
+    const hostile = ["원수", "적대"].includes(n.role) || (!profile?.relationship && opposed(myAff(), n.aff));
     const context = { p, n, data, hostile, scene, prior };
     const used = new Set();
     let left = limit;
@@ -155,6 +288,8 @@
       menu[id] = { ...menu[id], ...overrides };
     }
 
+    if (profile?.relationship) menu.relationship = relationshipActions(context, profile.relationship);
+    const rewardDelay = action => action.cooldown ?? profile?.rewardCooldown ?? 8;
     const active = () => !closed && p === player && !finished && n.alive &&
       p.age === n.lastSeen && p.place?.name === place;
     const done = () => {
@@ -174,7 +309,10 @@
           action();
         },
       }));
-      setEvent(n.name + " · " + n.role, reply + "\n\n남은 행동 " + left + " / " + limit,
+      const relation = profile?.relationship ? relationshipStage(n) : n.role;
+      const meter = profile?.relationship ? "\n\n호감도 " + Math.round(n.rel) + "/100 · 신뢰도 " + Math.round(data.trust) + "/100" +
+        (data.conflicts ? " · 해결하지 못한 갈등 " + data.conflicts + "건" : "") : "";
+      setEvent(n.name + " · " + relation, reply + meter + "\n\n남은 행동 " + left + " / " + limit,
         choices, "인물 대화", false);
       if (profile?.artTags && artRole !== n.role) {
         artRole = n.role;
@@ -191,9 +329,10 @@
 
     function use(id, action, outcome, stage = false) {
       if (left <= 0 || used.has(id) || (outcome.cost && outcome.cost > p.money)) return showMenu();
-      used.add(id);
-      left--;
-      const rewarded = p.age - (data.usedAt[id] ?? -Infinity) >= 8;
+      const rewarded = p.age - (data.usedAt[id] ?? -Infinity) >= rewardDelay(action);
+      if (outcome.resolve) outcome = { ...outcome, ...outcome.resolve(context) };
+      if (outcome.cost && outcome.cost > p.money) return showMenu();
+      used.add(id); left--;
       // 자주 반복해서 보상만 챙길 수 없도록 결과별 보상에 간격을 둔다.
       reply = typeof outcome.reply === "function" ? outcome.reply(context) : outcome.reply;
       const meaningful = rewarded || stage;
@@ -201,6 +340,10 @@
         if (outcome.cost) p.money -= outcome.cost;
         if (outcome.rel) n.rel = scale((n.rel ?? 50) + outcome.rel);
         if (outcome.trust) data.trust = scale(data.trust + outcome.trust);
+        if (profile?.relationship && !outcome.resolve && (outcome.trust ?? 0) <= -5) {
+          data.conflicts++;
+          recordRelationship(n, "갈등", "상대가 불편해하는 말을 꺼냄");
+        }
         if (outcome.skill) sk(...outcome.skill);
         if (outcome.memory) remember(n, outcome.memory);
       } else if (action.cost || outcome.cost) {
@@ -216,7 +359,8 @@
         outcome.complete?.(context);
         notice = typeof outcome.notice === "function" ? outcome.notice(context) : outcome.notice;
       } else {
-        notice = undefined;
+        if (meaningful) outcome.complete?.(context);
+        notice = meaningful ? (typeof outcome.notice === "function" ? outcome.notice(context) : outcome.notice) : undefined;
       }
       showMenu();
     }
@@ -226,13 +370,13 @@
       if (left) {
         for (const [id, action] of Object.entries(menu)) {
           if (used.has(id) || (action.when && !action.when(context))) continue;
-          const paid = action.cost && p.age - (data.usedAt[id] ?? -Infinity) >= 8;
+          const paid = action.cost && p.age - (data.usedAt[id] ?? -Infinity) >= rewardDelay(action);
           const label = paid ? action.label + " (" + action.cost.toLocaleString("ko-KR") + " 베리)" : action.label;
           options.push([label, () => {
             if (action.options) {
               display([...action.options
                 .filter(option => !option.when || option.when(context))
-                .map(option => [option.label, () => use(id, action, { ...action, ...option })]),
+                .map(option => [typeof option.label === "function" ? option.label(context) : option.label, () => use(id, action, { ...action, ...option })]),
                 ["다른 이야기를 고른다", showMenu]]);
             } else use(id, action, action);
           }]);
@@ -271,6 +415,7 @@
       const n = findNpc(profile);
       if (n?.alive === false) continue;
       const scene = profile.pendingScene?.({ p, n }) ||
+        profile.extraEncounter?.({ p, n }) ||
         (available(profile, n) && profile.encounter?.({ p, n }));
       if (scene) return scene;
     }
@@ -302,6 +447,16 @@
 
   window.NpcDialogue = {
     register, offer, reunion, encounter, canonLover, exclusiveLover, relationship,
+    relationshipInfo: n => profiles.get(n?.dialogueProfile)?.relationship && n.dialogue
+      ? { stage: relationshipStage(n), trust: Math.round(n.dialogue.trust ?? 50), rel: Math.round(n.rel ?? 50) } : null,
+    noteConflict, separated,
+    syncCanonicalAges() {
+      if (!p) return;
+      for (const n of p.npcs || []) {
+        const profile = profiles.get(n.dialogueProfile);
+        if (n.alive && n.dialogueCanonical && profile?.relationship && profile.age) n.age = profile.age({ p });
+      }
+    },
     registerGeneral(stages) { generalStages = stages; },
   };
 })();
