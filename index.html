@@ -1897,6 +1897,7 @@
         text-size-adjust: 100%;
       }
     </style>
+    <link rel="stylesheet" href="world-map.css?v=1" />
   </head>
   <body>
     <div class="wrap">
@@ -2257,6 +2258,7 @@
                   인생 정보</button
                 ><button class="btn secondary" onclick="openRelations()">
                   인연</button
+                ><button class="btn secondary" onclick="window.WorldMap?.open()" id="worldMapBtn">🗺 세계지도</button
                 ><button
                   class="btn secondary action-archive"
                   onclick="openArchive()"
@@ -11672,7 +11674,7 @@
           );
           const special = candidates.filter((x) => !birthAllowed(x));
           const normal = candidates.filter((x) => birthAllowed(x));
-          const dest = rand(
+          const dest = window.WorldMap?.preferred(candidates) || rand(
             special.length && (!normal.length || Math.random() < 0.75)
               ? special
               : normal,
@@ -16687,7 +16689,7 @@
         n.title = n.gender === "남성" ? "남편" : "아내";
         delete n.spouse;
         delete n.spouseGender;
-        if (n.aff === "해군") n.home ||= p.place?.name;
+        // Legacy spouses without a recorded location remain unknown; marriage records new locations.
       }
       function spouseNearby(n) {
         if (!n?.alive) return false;
@@ -18780,6 +18782,7 @@
           key: "ship_upgrade_" + vessel.type + "_" + vessel.name,
           major: true, keep: true, maxPerLife: 20, cooldown: 4, minAge: 18,
           title: "배 업그레이드",
+          specialPlace: at,
           body: `${at}의 기술자들이 당신의 배에 새로운 강화 공법을 적용할 수 있다고 제안합니다. 선체가 스스로 손상을 견디도록 보강하고, 더 빠르게 위협을 따돌릴 수 있도록 항해 장비도 손보기로 합니다.`,
           callbackValid: () => p.vessel === vessel && canUpgradeShip(vessel),
           choices: [{ title: "배 업그레이드를 한다", desc: "선체 손상 방지 · 항해술 +10 · 해상 도주 성공률 +10%p", run: () => {
@@ -18862,6 +18865,8 @@
           .filter((x) => x.sea === s && x.name !== here)
           .sort(() => Math.random() - 0.5)
           .slice(0, 2);
+        const mapDest = window.WorldMap?.preferred(destinations.filter(x => x.sea === s && x.name !== here));
+        if (mapDest && !same.some(x => x.name === mapDest.name)) same.splice(0, 1, mapDest);
         const out = [...same];
         // 해적왕 루트에 필요한 바다 방문이 운에만 좌우되지 않도록, 미방문 해역을 순서대로 확정 노출한다.
         const target = all.find((sea) => !visited.includes(sea) && sea !== s);
@@ -21285,6 +21290,7 @@
         }
         p = LifeScore.attach(d.p);
         relinkPlaces();
+        window.WorldMap?.restore(p);
         if (p.careerTrack && p.rankTitle) {
           const L = careerLadder(),
             i = L.indexOf(p.rankTitle);
@@ -30963,8 +30969,12 @@
           x.applied = true;
           if (x.summary) log(x.summary);
         }
-        if (p.ship)
-          body += `\n\n현재 당신은 ${p.crew || "선원들과 함께"} ${p.ship}을 타고 항해 중입니다. ${p.place.name === p.birthPlace?.name ? `고향 ${p.place.name}에 기항해 있습니다.` : `현재 기항한 ${p.place.name}에 머물고 있습니다.`}`;
+        if (p.ship) {
+          const route = p.worldMap?.voyage;
+          body += route
+            ? `\n\n${p.ship}을 타고 ${route.from}에서 ${route.to || "목적지 미정"}(으)로 항해 중입니다.`
+            : `\n\n현재 선박: ${p.ship}. ${p.place.name === p.birthPlace?.name ? "고향 " : ""}${p.place.name}에 머물고 있습니다.`;
+        }
         p.flags.yearEventShown = true;
         if (/^impel_/.test(String(x.key)) && !x._historyLogged) {
           x._historyLogged = true;
@@ -39147,7 +39157,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (!n) return n;
           if (!Array.isArray(n.mem)) n.mem = [];
           if (n.kidsN === undefined) n.kidsN = 0;
-          if (!n.home && !WITH_ME.includes(n.role)) {
+          if (!n.home && !WITH_ME.includes(n.role) && !(window.WorldMap?.model.tracked(n) && Object.prototype.hasOwnProperty.call(n, "mapFollow"))) {
             n.home =
               n.role === "부모" || n.role === "형제"
                 ? (p.birthPlace || p.place).name
@@ -39159,6 +39169,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
         function homeOf(n) {
           if (!n) return null;
+          if (window.WorldMap?.model.tracked(n) && Object.prototype.hasOwnProperty.call(n, "mapFollow"))
+            return window.WorldMap.location(n) || "위치 미상";
           if (n.role === "배우자" && !spouseNearby(n)) return n.home;
           if (WITH_ME.includes(n.role)) return p.place.name;
           if (n.role === "자녀" && !n.indep) return p.place.name;
@@ -39593,6 +39605,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           s.trips = s.trips || [];
           if (!s.trips.includes(dest.name)) s.trips.push(dest.name);
           s.lastTrip = dest.name;
+          window.WorldMap?.recordTrip(dest);
           if (chance(0.22) && npcsBy((n) => n.tripFriend).length < 3) {
             const n = peer({
               role: "친구",
@@ -46879,7 +46892,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
       })();
     </script>
-    <script src="place-events.js?v=20261127c" defer></script>
+    <script src="place-events.js?v=20261201map" defer></script>
     <!-- 회수 사건: 어린 시절 선택이 남긴 플래그(f_*)가 몇 년 뒤 돌아온다. place-events.js의 CB()를 쓰므로 그 뒤에 불러온다 -->
     <script src="callback-events.js?v=20261126b" defer></script>
     <script src="seed-events.js?v=20261127c" defer></script>
@@ -46892,15 +46905,17 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="canon-intervention.js?v=20261127d" defer></script>
     <script src="impel-down.js?v=20261128a" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
-    <script src="companion-events.js?v=20261130a" defer></script>
+    <script src="companion-events.js?v=20261201map" defer></script>
     <!-- 건강과 행복: 두 스탯이 사망 위험·싸움·수입에 실제로 영향을 준다. companion-events.js 뒤에 불러온다 -->
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=5" defer></script>
+    <script src="special-islands.js?v=6" defer></script>
     <script src="npc-dialogue.js?v=4" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
-    <script src="npc-dialogue-hancock.js?v=3" defer></script>
+    <script src="npc-dialogue-hancock.js?v=4" defer></script>
+    <script src="world-map-artwork.js?v=1" defer></script>
+    <script src="world-map.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

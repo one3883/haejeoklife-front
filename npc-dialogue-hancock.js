@@ -12,7 +12,7 @@
   const metBefore = ({ p, data }, id) => (data.usedAt["stage:" + id] ?? Infinity) < p.age;
 
   function present({ p, n }) {
-    const traveling = p.spouseId && p.spouseId === n?.id && n.dialogue?.travel === "together";
+    const traveling = p.spouseId && p.spouseId === n?.id && n.dialogue?.travel === "together" && (!window.WorldMap || window.WorldMap.follows(n));
     return p.age >= 18 && age() >= 18 && n?.alive !== false &&
       (n?.role !== "배우자" || p.spouseId === n.id) &&
       (p.place?.name === island || traveling) && p.status !== "천룡인";

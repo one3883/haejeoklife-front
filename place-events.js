@@ -6965,10 +6965,15 @@
       n.role = "동료";
       n.aff = ["해적", "해군", "혁명군"].includes(p.status) ? p.status : n.aff;
       n.home = null;
+      window.WorldMap?.setFollowing(n, true);
     }
     if (ef.npcLeave) {
       if (n.role === "동료") n.role = "친구";
       n.home = ef.npcLeave === true ? "먼 바다" : ef.npcLeave;
+      if (n.isCrewCompanion) n.isCrewCompanion = false;
+      if (Array.isArray(p.flags.crewCompanions)) p.flags.crewCompanions = p.flags.crewCompanions.filter(id => id !== n.id);
+      if (n.partyName === p.crew || n.partyName === "모험 파티") n.partyName = null;
+      window.WorldMap?.setFollowing(n, false);
     }
     if (ef.npcStory && typeof npcStory === "function") npcStory(n, cbFill(ef.npcStory));
     n.lastSeen = p.age;
