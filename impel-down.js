@@ -35,7 +35,8 @@ function escape(route){
  p.bounty=s.savedBounty??p.bounty??0;p.bountyIssued=s.savedBountyIssued??(p.bounty>0);
  delete p.flags.impelDown;
  achieve("임펠다운 탈옥");log(route+"로 임펠다운 탈옥");
- scenes.splice(sceneIndex+1, scenes.length, note("escaped","임펠다운 탈옥 성공","자유를 되찾았습니다. 기존 직업과 소속으로 돌아가며 수감 전 현상금이 복구되었습니다."));
+ const reunionHint=window.WorldMap?.hancockReunionHint?.(npcById(p.spouseId));
+ scenes.splice(sceneIndex+1, scenes.length, note("escaped","임펠다운 탈옥 성공","자유를 되찾았습니다. 기존 직업과 소속으로 돌아가며 수감 전 현상금이 복구되었습니다."+(reunionHint?"\n\n"+reunionHint:"")));
 }
 function attempt(route,bonus){
  const s=prison();const chance=Math.max(.05,Math.min(.85,.38-s.level*.055+p.combat*.003+s.plan*.055+s.allies*.035+bonus));

@@ -12,10 +12,19 @@
   const metBefore = ({ p, data }, id) => (data.usedAt["stage:" + id] ?? Infinity) < p.age;
 
   function present({ p, n }) {
-    const traveling = p.spouseId && p.spouseId === n?.id && n.dialogue?.travel === "together" && (!window.WorldMap || window.WorldMap.follows(n));
-    return p.age >= 18 && age() >= 18 && n?.alive !== false &&
-      (n?.role !== "배우자" || p.spouseId === n.id) &&
-      (p.place?.name === island || traveling) && p.status !== "천룡인";
+    if (p.age < 18 || age() < 18 || n?.alive === false || p.status === "천룡인" ||
+        p.job === "노예" || p.job === "수감자" || p.flags?.impelDown) return false;
+    if (n?.role !== "배우자") return p.place?.name === island;
+    if (p.spouseId !== n.id) return false;
+    if (!n.dialogue?.travel) return p.place?.name === island;
+    if (window.WorldMap && Object.prototype.hasOwnProperty.call(n, "mapFollow"))
+      return window.WorldMap.present(n);
+    return n.dialogue.travel === "together" || p.place?.name === island;
+  }
+
+  function annualInvitation({ p, n }) {
+    return !!n?.dialogue?.visits && n.role !== "배우자" &&
+      !npcById(p.spouseId)?.alive && p.place?.name === island && present({ p, n });
   }
 
   function attractedToLuffy() {
@@ -99,6 +108,7 @@
     exclusiveRomance: true,
     age,
     present,
+    annualInvitation,
     artTags,
     npc: () => ({
       name, gender: "여성", role: "지인", personality: "자존심이 강한",
@@ -237,14 +247,15 @@
     encounter: ({ p, n }) => {
       const place = p.place.name;
       const ready = () => p.place.name === place && present({ p, n }) &&
-        p.age - (p.seenScenes?.[audienceKey] ?? -Infinity) >= 4;
+        p.age - (p.seenScenes?.[audienceKey] ?? -Infinity) >= (annualInvitation({ p, n }) ? 1 : 4);
       if (!ready()) return null;
       if (spouseHere(p, n) && n.dialogue?.travel &&
           p.age - (p.flags.marriedAge ?? 0) >= 4 &&
           p.age - (p.flags.hancockAffectionAge ?? p.flags.marriedAge ?? 0) >= 8) {
         return affectionScene(p, n);
       }
-      const title = n?.role === "배우자" ? "핸콕과 마주하는 하루" :
+      const title = annualInvitation({ p, n }) ? "보아 핸콕의 초대" :
+        n?.role === "배우자" ? "핸콕과 마주하는 하루" :
         n?.role === "연인" ? "핸콕과의 약속 장소" : n ? "보아 핸콕의 초대" : "쿠자 여제의 접견";
       const body = !n ? "쿠자 전사들이 경계선을 넘지 말라고 경고합니다. 해안에서 허락을 기다리자, 마침 순찰을 나온 여제 보아 핸콕이 잠시 발걸음을 멈춥니다." :
         n.role === "배우자" ? "핸콕이 조용히 당신 곁에 앉아 찻잔을 건넵니다. 둘이 하루를 어떻게 보냈는지 이야기할 시간입니다." :
