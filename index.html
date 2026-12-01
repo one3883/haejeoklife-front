@@ -3218,6 +3218,9 @@
               ),
             );
         }
+        // 그레이 터미널의 출생 가정은 빈민 또는 고아로 제한한다.
+        if (place.name === "그레이 터미널" && !["가난한 가정", "고아원"].includes(fam))
+          fam = rand(["가난한 가정", "고아원"]);
         let parentProfile = makeParentProfile(fam);
         let wealth = {
           "가난한 가정": 150,
@@ -3389,6 +3392,10 @@
       }
       function normalize() {
         if (!p) return;
+        syncVisitedPlaces();
+        syncPlayerSpouse();
+        if (p.vessel?.upgraded) p.vessel.hull = p.vessel.maxHull;
+        if (forcedDeathCause()) p.health = 0;
         if (
           p.flags?.voidResearch &&
           !["학자", "과학자"].includes(p.job) &&
@@ -3417,11 +3424,7 @@
         if (
           isHighNoble() &&
           p.health < 1 &&
-          !(
-            p.flags.deathCause &&
-            (p.flags.deathCause.unavoidable ||
-              /^이무에게 (살해|처형)당함$/.test(p.flags.deathCause.type))
-          )
+          !forcedDeathCause()
         ) {
           p.health = 1;
           if (p.flags.deathCause) p.flags.deathCause = null;
@@ -4114,7 +4117,7 @@
       }
       function continueLife() {
         if (finished || awaiting) return;
-        if (p.flags.pendingDeath) {
+        if (p.flags.pendingDeath || forcedDeathCause()) {
           die();
           return;
         }
@@ -4183,7 +4186,7 @@
       }
       function newYear() {
         if (finished) return;
-        if (p.flags.pendingDeath) {
+        if (p.flags.pendingDeath || forcedDeathCause()) {
           die();
           return;
         }
@@ -8053,10 +8056,11 @@
             title: "다른 섬으로 이주한다",
             desc: "새로운 일자리와 삶을 찾는다.",
             run: () => {
-              travelToRandom();
+              const move = travelToRandom();
+              if (!move) return;
               setCareer("상점 점원", "민간인");
               p.money -= 250;
-              log("새로운 섬으로 이주함");
+              log(`${move.dest.name}${ro(move.dest.name)} ${move.revisited ? "다시 이주함" : "처음 이주함"}`);
             },
           },
         ];
@@ -8236,17 +8240,40 @@
         p.money += 250;
         log(`${p.crew}에 합류해 고향을 떠남. ${dest.name} 근해로 항해 시작`);
       }
+      // 과거 저장은 고향·여행 기록·명시적 도착 기록에서 복원한다.
+      function syncVisitedPlaces() {
+        if (!p) return [];
+        if (!Array.isArray(p.visitedPlaces)) {
+          const records = p.history || [];
+          const old = places.filter(x =>
+            records.some(line => typeof line === "string" && (
+              line.includes(`${x.name}에 도착함`) || line.includes(`${x.name}에 기항함`) ||
+              line.includes(`${x.name}에 표류함`) || line.includes(`${x.name}으로 이동함`) ||
+              line.includes(`${x.name}${ro(x.name)} 이주함`) || line.includes(`${x.name}(으)로 이주함`)
+            ))).map(x => x.name);
+          p.visitedPlaces = [...new Set([p.birthPlace?.name, ...(p.saga?.trips || []), ...old].filter(Boolean))];
+        }
+        for (const name of [p.birthPlace?.name, p.place?.name, ...(p.saga?.trips || [])])
+          if (name && !p.visitedPlaces.includes(name)) p.visitedPlaces.push(name);
+        return p.visitedPlaces;
+      }
       function travelToRandom() {
         if (p.job === "노예") {
           log("노예의 몸으로는 성지를 떠날 수 없음");
           return;
         }
+        const visited = syncVisitedPlaces();
         let dest = rand(travelPlaces().filter((x) => x.name !== p.place.name));
+        if (!dest) return null;
+        const revisited = visited.includes(dest.name);
         p.place = dest;
         p.sea = dest.sea;
+        markSea();
+        syncVisitedPlaces();
         if (p.ship) {
           log(`${p.ship}을 타고 ${dest.name}에 기항함`);
         }
+        return { dest, revisited };
       }
       /* ===================== v15 추가 시스템 ===================== */
       // ── 1. 사건 중복 억제 ──
@@ -11859,6 +11886,8 @@
         {
           const s = shipOfferScene();
           if (s) scenes.push(s);
+          const upgrade = shipUpgradeScene();
+          if (upgrade) scenes.push(upgrade);
         }
         if (
           p.fruit &&
@@ -14184,6 +14213,7 @@
           p.health = 0;
           p.flags.deathCause = {
             type: "이무에게 살해당함",
+            unavoidable: true,
             detail: `${p.rankTitle}의 몸으로 세계의 진짜 주인에게 칼을 겨눈 대가는 하나뿐이었습니다. 이무는 판게아 성의 홀에서 당신을 한순간에 지워 버렸습니다.`,
           };
           extra = "\n\n이무는 배신자를 결코 살려 두지 않았습니다.";
@@ -15194,6 +15224,7 @@
         p.newsQueue = p.newsQueue.slice(-6);
       }
       function markSea() {
+        syncVisitedPlaces();
         p.visitedSeas = p.visitedSeas || [];
         if (p.sea && p.sea !== "레드라인" && !p.visitedSeas.includes(p.sea))
           p.visitedSeas.push(p.sea);
@@ -15779,6 +15810,10 @@
         }
         n.role = "배우자";
         n.title = n.gender === "남성" ? "남편" : "아내";
+        if (n.aff === "해군") n.home ||= p.place.name;
+        delete n.spouse;
+        delete n.spouseGender;
+        delete n.marriedAt;
         p.partner = n.name;
         p.spouseId = n.id;
         n.rel = Math.max(n.rel, 70);
@@ -16642,8 +16677,23 @@
         };
       }
 
+      function isPlayerSpouse(n) {
+        return !!n && (n.role === "배우자" || n.id === p.spouseId);
+      }
+      function syncPlayerSpouse() {
+        const n = npcById(p.spouseId);
+        if (!n?.alive || n.role === "전 배우자") return;
+        n.role = "배우자";
+        n.title = n.gender === "남성" ? "남편" : "아내";
+        delete n.spouse;
+        delete n.spouseGender;
+        if (n.aff === "해군") n.home ||= p.place?.name;
+      }
       function spouseNearby(n) {
-        return n.dialogue?.travel !== "stay" || n.home === p.place?.name;
+        if (!n?.alive) return false;
+        if (n.aff === "해군" || n.dialogue?.travel === "stay")
+          return n.home === p.place?.name;
+        return true;
       }
 
       // ── 가족 사건 ──
@@ -17857,7 +17907,7 @@
                   gainStanding(7);
                   p.money += ri(324000, 1620000);
                   addNews(`'${p.crew}', ${foe}${eul(foe)} 격파`);
-                } else if (p.vessel)
+                } else if (p.vessel && !p.vessel.upgraded)
                   p.vessel.hull = Math.max(1, p.vessel.hull - 20);
               },
             },
@@ -18719,6 +18769,42 @@
       function seaDanger(s) {
         return s === "신세계" ? 3 : s === "그랜드 라인 전반부" ? 2 : 1;
       }
+      function canUpgradeShip(v = p.vessel) {
+        return !!v && !v.upgraded && ["워터 세븐", "에그헤드"].includes(p.place?.name) && p.age >= 18 && p.job !== "노예" && !p.flags.impelDown;
+      }
+      function shipUpgradeScene() {
+        if (!canUpgradeShip()) return null;
+        const vessel = p.vessel;
+        const at = p.place.name;
+        return {
+          key: "ship_upgrade_" + vessel.type + "_" + vessel.name,
+          major: true, keep: true, maxPerLife: 20, cooldown: 4, minAge: 18,
+          title: "배 업그레이드",
+          body: `${at}의 기술자들이 당신의 배에 새로운 강화 공법을 적용할 수 있다고 제안합니다. 선체가 스스로 손상을 견디도록 보강하고, 더 빠르게 위협을 따돌릴 수 있도록 항해 장비도 손보기로 합니다.`,
+          callbackValid: () => p.vessel === vessel && canUpgradeShip(vessel),
+          choices: [{ title: "배 업그레이드를 한다", desc: "선체 손상 방지 · 항해술 +10 · 해상 도주 성공률 +10%p", run: () => {
+            if (p.vessel !== vessel || !canUpgradeShip(vessel)) return;
+            vessel.upgraded = true;
+            vessel.hull = vessel.maxHull;
+            sk("항해술", 10);
+            achieve("배 업그레이드");
+            log(`${at}에서 배를 업그레이드함`);
+          } }, { title: "다음 기회로 미룬다", desc: "지금의 배를 그대로 사용한다.", run: () => log("배 업그레이드를 미룸") }],
+        };
+      }
+      function replacePurchasedVessel(type) {
+        const previous = p.vessel;
+        p.vessel = makeVessel(type);
+        if (previous) {
+          p.vessel.crew = Math.min(p.vessel.cap, previous.crew || 0);
+          p.vessel.food = previous.food ?? 70;
+          p.ship = p.vessel.name;
+        } else {
+          if (!p.ship) p.ship = p.vessel.name;
+          achieve("첫 배를 가짐");
+          offerShipJob();
+        }
+      }
       function shipOfferScene() {
         if (
           p.vessel ||
@@ -18913,7 +18999,7 @@
             },
             after: () => showScene(),
           });
-        if (v.hull < v.maxHull)
+        if (!v.upgraded && v.hull < v.maxHull)
           ch.push({
             title: "조선소에서 배를 수리한다",
             desc: `선체 ${v.hull}/${v.maxHull}`,
@@ -18987,7 +19073,7 @@
           minAge: 16,
           major: kingRoute,
           title: "항해 계획",
-          body: `${v.type} '${v.name}' — 선체 ${v.hull}/${v.maxHull} · 고용 선원 ${v.crew}명 · 식량 ${v.food}%\n${gl ? "로그 포스의 바늘이 다음 섬을 가리키고 있습니다." : "해도를 펼치고 다음 행선지를 고릅니다."}${kingRoute ? `\n\n해적왕 항해 — 방문한 바다 ${(p.visitedSeas || []).length}/6 · 남은 바다 ${missing.join(", ")}` : ""} 어디로 향할까요?`,
+          body: `${v.type} '${v.name}' — 선체 ${v.hull}/${v.maxHull}${v.upgraded ? " (강화 완료 · 수리 불필요 · 도주 +10%p)" : ""} · 고용 선원 ${v.crew}명 · 식량 ${v.food}%\n${gl ? "로그 포스의 바늘이 다음 섬을 가리키고 있습니다." : "해도를 펼치고 다음 행선지를 고릅니다."}${kingRoute ? `\n\n해적왕 항해 — 방문한 바다 ${(p.visitedSeas || []).length}/6 · 남은 바다 ${missing.join(", ")}` : ""} 어디로 향할까요?`,
           choices: ch,
         };
       }
@@ -19045,7 +19131,7 @@
       }
       function hullHit(n) {
         const v = p.vessel;
-        if (!v) return;
+        if (!v || v.upgraded) return;
         v.hull -= n;
         if (v.hull <= 0) shipwreck();
       }
@@ -19053,7 +19139,7 @@
         const FP = canonFoe("pirate", 1, dg >= 3 ? 3 : 2),
           FN = canonFoe("navy", 1, dg >= 3 ? 3 : 2);
         const v = p.vessel,
-          flee = Math.min(0.95, 0.3 + v.speed * 0.1 + (p.race === "인어" && !p.fruit ? 0.12 : 0)),
+          flee = Math.min(0.95, 0.3 + v.speed * 0.1 + (p.race === "인어" && !p.fruit ? 0.12 : 0) + (v.upgraded ? 0.10 : 0)),
           nav = Math.min(
             0.45,
             p.knowledge / 300 + (v.crew >= 10 ? 0.08 : 0) + skv("항해술") / 250 + (p.race === "인어" && !p.fruit ? 0.10 : 0),
@@ -21559,25 +21645,24 @@
               },
             });
         if (
-          !p.vessel &&
           p.age >= 18 &&
           p.status !== "해군" &&
           p.status !== "천룡인"
         )
-          for (const [k, t] of Object.entries(SHIP_TYPES))
+          for (const [k, t] of Object.entries(SHIP_TYPES)) {
+            if (p.vessel && t.price <= (SHIP_TYPES[p.vessel.type]?.price || 0)) continue;
             it.push({
               name: `배 — ${k}`,
               price: t.price,
               desc: `선체 ${t.hull} · 속도 ${t.speed} · 정원 ${t.cap}명 · 항해 사건이 생긴다.`,
               ok: true,
               buy: () => {
-                p.vessel = makeVessel(k);
-                if (!p.ship) p.ship = p.vessel.name;
-                achieve("첫 배를 가짐");
-                offerShipJob();
-                return `${k} '${p.vessel.name}'을(를) 샀습니다.`;
+                const replacing = !!p.vessel;
+                replacePurchasedVessel(k);
+                return `${k} '${p.vessel.name}'${eul(p.vessel.name)} ${replacing ? "새 배로 교체했습니다." : "샀습니다."}`;
               },
             });
+          }
         kids.forEach((n) =>
           it.push({
             name: `자녀 교육 — ${n.name}`,
@@ -21631,7 +21716,9 @@
               ? "노예는 아무것도 가질 수 없습니다."
               : finished
                 ? "인생이 끝났습니다."
-                : null;
+                : p.health <= 0 || p.flags.pendingDeath || forcedDeathCause()
+                  ? "사망이 확정되어 지출할 수 없습니다."
+                  : null;
         const a = p.assets || {};
         box.innerHTML = `<h2>지출 — 재산 ${money(p.money)}</h2><div class="small">보유: ${a.house ? HOUSES[a.house].name : "셋방"} · ${a.ride || "탈것 없음"} · ${a.diet ? "고급 식단" : "평범한 식단"}${p.vessel ? ` · 배 '${p.vessel.name}'` : ""}</div>${msg ? `<div class="notice" style="margin-top:8px">${msg}</div>` : ""}`;
         const list = document.createElement("div");
@@ -21646,7 +21733,7 @@
             b.disabled = !x.ok || lack;
             b.innerHTML = `<b>${b.disabled ? "🔒 " : ""}${x.name}${x.price ? ` — ${money(x.price)}` : ""}</b><small>${x.desc}${!x.ok ? `<br><span style="color:var(--red)">${x.why}</span>` : lack ? `<br><span style="color:var(--red)">돈이 부족합니다.</span>` : ""}</small>`;
             b.onclick = () => {
-              if (b.disabled) return;
+              if (b.disabled || finished || p.health <= 0 || p.flags.pendingDeath || forcedDeathCause()) return;
               p.money -= x.price;
               const r = x.buy();
               log(`${x.name}에 ${money(x.price)}${eul(money(x.price))} 씀`);
@@ -26761,7 +26848,7 @@
       DELAYED.promise_reunion = (d) => {
         const n = npcById(d.id);
         if (!n || !n.alive || p.age < 18) return null;
-        if (n.role === "배우자")
+        if (isPlayerSpouse(n))
           return {
             essential: true,
             key: "promise_" + n.id,
@@ -26789,9 +26876,16 @@
                   ? "함께 같은 길을 걷는다."
                   : "그를 돕기로 한다.",
               run: () => {
+                if (!n.alive || n.role === "전 배우자") return;
                 n.rel += 20;
-                n.role = "동료";
                 n.lastSeen = p.age;
+                if (isPlayerSpouse(n)) {
+                  p.happiness += 8;
+                  achieve("어린 시절의 약속을 지킴");
+                  log(`${n.name}${wa(n.name)} 배우자로서 어린 시절의 약속을 지킴`);
+                  return;
+                }
+                n.role = "동료";
                 p.happiness += 8;
                 achieve("어린 시절의 약속을 지킴");
                 if (
@@ -28328,6 +28422,10 @@
       }
 
       // ── 신의 기사단·오로성: 일반 사망은 막고 지정된 결투와 이무 사건에서는 사망할 수 있다 ──
+      function forcedDeathCause() {
+        const fatal = c => !!c && (c.unavoidable || /이무에게 (살해|처형|숙청|처단)당함/.test(c.type || ""));
+        return [p?.flags?.pendingDeath, p?.flags?.deathCause].find(fatal) || null;
+      }
       function isHighNoble() {
         return p.status === "천룡인" && (p.rankLevel || 0) >= 3;
       }
@@ -28407,6 +28505,7 @@
             p.health = 0;
             p.flags.deathCause = {
               type: "이무에게 처형당함",
+              unavoidable: true,
               detail:
                 "판게아 성 깊은 곳에서, 당신의 행적에 실망한 이무에게 '숙청'당했습니다. 그 죽음은 어떤 기록에도 남지 않았습니다.",
             };
@@ -30865,7 +30964,7 @@
           if (x.summary) log(x.summary);
         }
         if (p.ship)
-          body += `\n\n현재 당신은 ${p.crew || "선원들과 함께"} ${p.ship}을 타고 항해 중입니다. 고향이 아니라 현재 기항한 ${p.place.name}에서 생활하고 있습니다.`;
+          body += `\n\n현재 당신은 ${p.crew || "선원들과 함께"} ${p.ship}을 타고 항해 중입니다. ${p.place.name === p.birthPlace?.name ? `고향 ${p.place.name}에 기항해 있습니다.` : `현재 기항한 ${p.place.name}에 머물고 있습니다.`}`;
         p.flags.yearEventShown = true;
         if (/^impel_/.test(String(x.key)) && !x._historyLogged) {
           x._historyLogged = true;
@@ -30891,7 +30990,7 @@
         }
       }
       function finishScene() {
-        if (p.flags.pendingDeath) {
+        if (p.flags.pendingDeath || forcedDeathCause()) {
           die();
           return;
         }
@@ -31351,20 +31450,20 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (finished) return;
         if (
           isHighNoble() &&
-          !(
-            p.flags.deathCause &&
-            (p.flags.deathCause.unavoidable ||
-              /^이무에게 (살해|처형)당함$/.test(p.flags.deathCause.type))
-          )
+          !forcedDeathCause()
         ) {
           p.health = Math.max(1, p.health);
           p.flags.deathCause = null;
+          delete p.flags.pendingDeath;
           return;
         }
+        const fatal = forcedDeathCause();
+        if (fatal) p.health = 0;
         const pending = p.flags.pendingDeath;
-        const cause = pending || finishCause(deathDetails());
+        const cause = fatal || pending || finishCause(deathDetails());
         if (
           !pending &&
+          !fatal &&
           cause &&
           !VIOLENT.test(cause.type) &&
           !/살해|총격|독살|전투|교전|처형|공격|습격|총을 들/.test(
@@ -32405,6 +32504,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                     p.health = 0;
                     p.flags.deathCause = {
                       type: "이무에게 처형당함",
+                      unavoidable: true,
                       detail:
                         "성지의 벽 너머에서 보아서는 안 될 것을 보았습니다. 그 그림자와 눈이 마주친 순간, 모든 것이 끝났습니다.",
                     };
@@ -39698,8 +39798,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               e <= 45 &&
               !n.spouse &&
               !n.married &&
+              !isPlayerSpouse(n) &&
               !["배우자", "부모", "연인", "전 배우자"].includes(n.role) &&
-              chance(n.role === "자녀" ? 0.08 : 0.05)
+              chance(n.role === "자녀" ? 0.025 : 0.012)
             ) {
               const g = n.gender === "남성" ? "여성" : "남성";
               n.spouse = npcName(g);
@@ -39909,7 +40010,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const D = DELAYED;
         D.saga_wedding = (d) => {
           const n = npcById(d.id);
-          if (!alive(n) || !n.spouse) return null;
+          if (!alive(n) || !n.spouse || isPlayerSpouse(n) || n.role === "연인") return null;
           // 20세(턴 나이) 전에는 결혼식·청첩장 사건을 보여 주지 않는다
           if (p.age < 20) return null;
           const own = n.role === "자녀";
@@ -45446,6 +45547,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               if (/^promise_/.test(k)) {
                 const n = npcById(k.slice(8));
                 if (n && n.role === "전 배우자") return null;
+                if (isPlayerSpouse(n) && r.choices) return DELAYED.promise_reunion({ id: n.id });
+              }
+              if (/^(?:saga_)?wedding_/.test(k)) {
+                const n = npcById(k.replace(/^(?:saga_)?wedding_/, ""));
+                if (!n?.alive || !n.spouse || isPlayerSpouse(n) || n.role === "연인") return null;
               }
             } catch (e) {}
             return r;
