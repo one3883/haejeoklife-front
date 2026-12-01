@@ -25,8 +25,12 @@
       !p.flags.impelDown && !p.flags.pendingDeath && !finished;
   }
 
-  function available() {
-    return free() && p.age - (p.flags.npcDialogueAge ?? -Infinity) >= cooldown;
+  function available(profile, n) {
+    if (!free()) return false;
+    // Annual invitations are profile-local: unrelated conversations must not block them.
+    if (profile?.annualInvitation?.({ p, n }))
+      return p.age - (n.dialogue?.lastVisitAge ?? -Infinity) >= 1;
+    return p.age - (p.flags.npcDialogueAge ?? -Infinity) >= cooldown;
   }
 
   function findNpc(profile) {
@@ -35,14 +39,15 @@
   }
 
   function target(scene) {
-    if (!scene?.choices || !available()) return null;
+    if (!scene?.choices || !free()) return null;
     const key = String(sceneKey(scene));
     const profile = [...profiles.values()].find(profile => profile.scenes.includes(key));
     if (profile) {
       const n = findNpc(profile);
-      if (n?.alive === false || !profile.present({ p, n, key })) return null;
+      if (n?.alive === false || !available(profile, n) || !profile.present({ p, n, key })) return null;
       return { profile, n };
     }
+    if (!available()) return null;
     const id = key.match(npcKey)?.[1] || (majorNpcKey.test(key) && (scene.dialogueNpcId || scene.npc?.id));
     const n = id ? npcById(id) : null;
     if (!n?.alive || n.dialogueCanonical || n.age < 16 || !roles.has(n.role)) return null;
@@ -128,6 +133,7 @@
     const data = state(n);
     const prior = earlierMemory(n);
     data.visits++;
+    data.lastVisitAge = p.age;
     n.lastSeen = p.age;
     p.flags.npcDialogueAge = p.age;
 
@@ -265,7 +271,7 @@
       const n = findNpc(profile);
       if (n?.alive === false) continue;
       const scene = profile.pendingScene?.({ p, n }) ||
-        (available() && profile.encounter?.({ p, n }));
+        (available(profile, n) && profile.encounter?.({ p, n }));
       if (scene) return scene;
     }
     return null;

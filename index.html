@@ -15334,6 +15334,44 @@
           "길",
           "단테",
           "오렌",
+          "아론",
+          "브람",
+          "칼런",
+          "루벤",
+          "마티스",
+          "세드릭",
+          "다리안",
+          "엘로이",
+          "라울",
+          "타렌",
+          "브루노",
+          "오스틴",
+          "리오넬",
+          "제롬",
+          "로완",
+          "시몬",
+          "카스퍼",
+          "에밀",
+          "드레이크",
+          "하비에르",
+          "오스카",
+          "파비오",
+          "로이든",
+          "다미안",
+          "베른",
+          "에릭스",
+          "알빈",
+          "멜빈",
+          "타비오",
+          "벤트",
+          "코빈",
+          "아셀",
+          "루시안",
+          "에단",
+          "도리안",
+          "에이든",
+          "노르반",
+          "헤이든",
         ],
         여성: [
           "레나",
@@ -15354,6 +15392,44 @@
           "세라",
           "이리스",
           "포라",
+          "아델",
+          "비비안",
+          "클라라",
+          "로사",
+          "엘리나",
+          "모이라",
+          "테사",
+          "마렐",
+          "리디아",
+          "소피아",
+          "아멜리",
+          "니아",
+          "셀린",
+          "프레야",
+          "루이즈",
+          "나디아",
+          "베라",
+          "아일라",
+          "카밀라",
+          "에스텔",
+          "릴리아",
+          "로잘리",
+          "엘마",
+          "사비나",
+          "노라",
+          "칼리나",
+          "밀레나",
+          "아비가일",
+          "렐라",
+          "실비아",
+          "에일린",
+          "디아나",
+          "리젤",
+          "오델리아",
+          "벨라",
+          "아이린",
+          "루시아",
+          "페이라",
         ],
       };
       const NPC_LAST = [
@@ -15375,6 +15451,44 @@
         "델",
         "모리스",
         "벨",
+        "앵커",
+        "브룩스",
+        "윈터",
+        "스톤",
+        "메이슨",
+        "로웰",
+        "바넷",
+        "리드",
+        "하웰",
+        "애쉬",
+        "로즈",
+        "코럴",
+        "샌드",
+        "헌트",
+        "하트",
+        "밀러",
+        "카터",
+        "스펜서",
+        "포레스트",
+        "문",
+        "셰일",
+        "클리프",
+        "웰스",
+        "리프",
+        "마쉬",
+        "베일",
+        "던",
+        "레인",
+        "크레스트",
+        "파이크",
+        "메도우",
+        "서머",
+        "노스",
+        "베일리",
+        "로크우드",
+        "코스트",
+        "플린",
+        "버치",
       ];
       const PERSONALITIES = [
         "모험심이 강한",
@@ -15411,6 +15525,11 @@
           ...(p?.npcs || []).map((n) => n.name),
           ...(p?.delayed || []).map((d) => d.data?.name),
         ]);
+        // Fast path: avoid allocating the full cross product for every new NPC.
+        for (let attempt = 0; attempt < 24; attempt++) {
+          const candidate = rand(NPC_FIRST[g]) + " " + rand(NPC_LAST);
+          if (!used.has(candidate)) return candidate;
+        }
         const pool = NPC_FIRST[g]
           .flatMap((a) => NPC_LAST.map((b) => a + " " + b))
           .filter((n) => !used.has(n));
@@ -15499,7 +15618,8 @@
                 : "적대적";
       }
       function npcDesc(n) {
-        return `${n.job}${n.rank ? " · " + n.rank : ""}${n.bounty ? ` · 현상금 ${money(n.bounty)}` : ""}`;
+        const reunionHint = window.WorldMap?.hancockReunionHint?.(n);
+        return `${n.job}${n.rank ? " · " + n.rank : ""}${n.bounty ? ` · 현상금 ${money(n.bounty)}` : ""}${reunionHint ? " · " + reunionHint : ""}`;
       }
       function myAff() {
         return p.job === "현상금 사냥꾼"
@@ -16914,12 +17034,16 @@
         };
       }
       function spouseConflictScene(sp) {
+        const childCount = (p.npcs || []).filter((n) => n.alive && n.role === "자녀").length;
+        const worry = childCount > 1 ? "나랑 아이들은 매일 밤 불안해."
+          : childCount === 1 ? "나랑 아이는 매일 밤 불안해."
+          : "나는 매일 밤 불안해.";
         return {
           key: "fam_spouse",
           callbackValid: () => sp.alive && p.spouseId === sp.id && spouseNearby(sp),
           cooldown: 4,
           title: `${roleLabel(sp)}${wa(roleLabel(sp))}의 갈등`,
-          body: `${sp.name}${ga(sp.name)} 밤늦게 돌아온 당신을 붙잡았습니다. "언제까지 목숨을 걸고 살 거야? 나랑 아이들은 매일 밤 불안해."`,
+          body: `${sp.name}${ga(sp.name)} 밤늦게 돌아온 당신을 붙잡았습니다. "언제까지 목숨을 걸고 살 거야? ${worry}"`,
           choices: [
             {
               title: "위험한 일을 줄이겠다고 약속한다",
@@ -36661,7 +36785,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         "모래모래 열매": ["각성 모래 — 침식윤회", "burn"],
         "실실 열매": ["16발의 성스러운 흉탄 — 갓 스레드", "multi"],
         "떡떡 열매": ["떡 착", "stun"],
-        "새새 열매 모델 불사조": ["각성 불사조 — 재생의 불꽃 갑옷", "guard"],
+        "새새 열매 모델 불사조": ["각성 불사조 — 재생의 불꽃 갑옷", "heal"],
         "개개 열매 모델 오오쿠치노마카미": ["각성 오오쿠치노마카미 — 빙갑", "guard"],
         "독독 열매": ["각성 맹독 — 베놈 데몬", "burn"],
         "고양이고양이 열매 모델 표범": ["각성 표범 — 육왕총", "pierce"],
@@ -37366,13 +37490,16 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               cd: 4,
               desc: "이번 턴 공격을 피하며 반격 · 재사용 4턴",
             });
-          else if (type === "heal")
+          else if (type === "heal") {
+            const phoenixAwakened = !!awakenedMove && f === "새새 열매 모델 불사조";
             Object.assign(a, {
-              dmg: 0.5 * pw,
+              dmg: (phoenixAwakened ? 0.6 : 0.5) * pw,
               heal: 0.2 * pw,
               cd: 4,
-              desc: `체력 ${Math.round(20 * pw)}% 회복 + 공격 · 재사용 4턴`,
+              ...(phoenixAwakened ? { block: 0.5 } : {}),
+              desc: `체력 ${Math.round(20 * pw)}% 회복 + 공격${phoenixAwakened ? " · 받는 피해 -50%" : ""} · 재사용 4턴`,
             });
+          }
           else if (type === "stun")
             Object.assign(a, {
               dmg: 0.8 * pw,
@@ -46904,7 +47031,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="companion-battle.js?v=20261127d" defer></script>
     <script src="battle-visuals.js?v=20261201canon24" defer></script>
     <script src="canon-intervention.js?v=20261127d" defer></script>
-    <script src="impel-down.js?v=20261128a" defer></script>
+    <script src="impel-down.js?v=20261201reunion" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
     <script src="companion-events.js?v=20261201map" defer></script>
     <!-- 건강과 행복: 두 스탯이 사망 위험·싸움·수입에 실제로 영향을 준다. companion-events.js 뒤에 불러온다 -->
@@ -46912,11 +47039,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="special-islands.js?v=6" defer></script>
-    <script src="npc-dialogue.js?v=4" defer></script>
+    <script src="npc-dialogue.js?v=5" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
-    <script src="npc-dialogue-hancock.js?v=4" defer></script>
+    <script src="npc-dialogue-hancock.js?v=5" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
-    <script src="world-map.js?v=2" defer></script>
+    <script src="world-map.js?v=3" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

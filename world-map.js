@@ -79,6 +79,20 @@ function location(P,n){
  return follows(P,n)?nameOf(P.place):nameOf(n.home);
 }
 function present(P,n){return isAlive(n)&&location(P,n)===nameOf(P.place)&&(!inPrison(P)||follows(P,n));}
+function separatedHancock(P,n){
+ return !!P&&isAlive(n)&&n.id===P.spouseId&&n.role==="배우자"&&
+  (n.dialogueProfile==="hancock"||n.name==="보아 핸콕")&&n.dialogue?.travel==="together"&&
+  !follows(P,n);
+}
+function hancockReunionHint(P,n){
+ if(!separatedHancock(P,n))return "";
+ const home=location(P,n);
+ if(!home)return "핸콕과 헤어진 위치가 기록되어 있지 않습니다.";
+ if(inPrison(P))return `핸콕은 ${home}에서 기다리고 있습니다. 탈옥 후 재합류할 수 있습니다.`;
+ return home===nameOf(P.place)
+  ? `핸콕은 ${home}에 있습니다. 돌아온 인연 사건에서 다시 동행할 수 있습니다.`
+  : `핸콕은 ${home}에 남아 있습니다. 이 섬으로 돌아가면 다시 동행할 수 있습니다.`;
+}
 function uniqueNames(a){return [...new Set(a.filter(v=>typeof v==="string"&&v))];}
 function init(P){
  if(!P)return null;
@@ -208,6 +222,10 @@ function selfTest(){
  const han=P.npcs.at(-1);ok("핸콕 잔류",!follows(P,han));han.dialogue.travel="together";sync(P);ok("핸콕 동행",follows(P,han));
  P.flags.impelDown={level:3};P.place={name:"임펠다운"};sync(P);ok("수감·동행 분리",state(P).label==="수감 중"&&!follows(P,han)&&han.home==="A");
  delete P.flags.impelDown;P.place=B;sync(P,{settle:true});ok("정착 갱신",P.worldMap.residence==="B");
+ han.dialogueProfile="hancock";ok("핸콕 탈옥 후 위치 안내",!follows(P,han)&&location(P,han)==="A"&&hancockReunionHint(P,han).includes("A"));
+ P.place=A;sync(P);ok("핸콕 실제 재회 위치",present(P,han)&&!follows(P,han)&&hancockReunionHint(P,han).includes("돌아온 인연"));
+ han.mapFollow=true;sync(P);ok("핸콕 재합류",follows(P,han)&&!hancockReunionHint(P,han));
+ P.place=B;sync(P);
  startDrift(P);P.place=C;sync(P);ok("난파",state(P).label==="표류 후 도착");
  P.worldMap.preferred="B";ok("선택지 조건 검증",!requested(P,[C])&&requested(P,[B])===B);
  const saved=JSON.parse(JSON.stringify(P));ok("저장 상태 보존",saved.worldMap.route.length===P.worldMap.route.length&&saved.visitedPlaces.length===P.visitedPlaces.length);
@@ -221,12 +239,12 @@ function selfTest(){
  ok("해역·특수 장소 분리",regionOf({name:"어인섬",sea:A.sea})==="특수 장소"&&regionOf(A)===A.sea);
  return result;
 }
-const model={init,sync,initializeNpc,follows,location,present,canFollow,state,startVoyage,startDrift,requested,layout,regionalPoints,nearbyPlaces,detailLayout,regionOf,selfTest,tracked};
+const model={init,sync,initializeNpc,follows,location,present,canFollow,separatedHancock,hancockReunionHint,state,startVoyage,startDrift,requested,layout,regionalPoints,nearbyPlaces,detailLayout,regionOf,selfTest,tracked};
 if(typeof document==="undefined"){globalThis.WorldMapModel=model;return;}
 let labelEntries=[],resizeMap=null,lastLabelZoom=null;
 let initializing=false,overlay=null,clockBackup=null,selected=null,routeVisible=true,peopleVisible=true,observer=null,viewport=null,stage=null,pan={x:0,y:0,z:1},activePointers=new Map(),dragged=false,focusReturn=null;
 const current=()=>typeof p==="undefined"?null:p;
-const api={model,setFollowing:(n,follow)=>{const P=current();if(!P||!n)return;initializeNpc(P,n);n.mapEverCompanion=true;n.mapFollow=!!follow&&canFollow(P,n);if(n.mapFollow)n.home=nameOf(P.place);n.mapLink=signature(P,n);},restore:P=>{if(typeof syncVisitedPlaces==="function"&&!P.worldMap)syncVisitedPlaces();return sync(P);},recordTrip:dest=>{const P=current();if(!P||!dest?.name)return;const w=update(),here=nameOf(P.place);if(!w||!here||here===dest.name)return;w.route.push({from:here,to:dest.name,age:P.age,kind:"여행"},{from:dest.name,to:here,age:P.age,kind:"귀환"});if(!P.visitedPlaces.includes(dest.name))P.visitedPlaces.push(dest.name);},preferred:candidates=>requested(current(),eligibleDestinations().filter(x=>Array.isArray(candidates)&&candidates.some(c=>c.name===x.name))),present:n=>{const P=current();return !!P&&present(P,n);},follows:n=>{const P=current();return !!P&&follows(P,n);},location:n=>{const P=current();return P?location(P,n):null;},settle:()=>sync(current(),{settle:true}),open:openMap};
+const api={model,hancockReunionHint:n=>hancockReunionHint(current(),n),setFollowing:(n,follow)=>{const P=current();if(!P||!n)return;initializeNpc(P,n);n.mapEverCompanion=true;n.mapFollow=!!follow&&canFollow(P,n);if(n.mapFollow)n.home=nameOf(P.place);n.mapLink=signature(P,n);},restore:P=>{if(typeof syncVisitedPlaces==="function"&&!P.worldMap)syncVisitedPlaces();return sync(P);},recordTrip:dest=>{const P=current();if(!P||!dest?.name)return;const w=update(),here=nameOf(P.place);if(!w||!here||here===dest.name)return;w.route.push({from:here,to:dest.name,age:P.age,kind:"여행"},{from:dest.name,to:here,age:P.age,kind:"귀환"});if(!P.visitedPlaces.includes(dest.name))P.visitedPlaces.push(dest.name);},preferred:candidates=>requested(current(),eligibleDestinations().filter(x=>Array.isArray(candidates)&&candidates.some(c=>c.name===x.name))),present:n=>{const P=current();return !!P&&present(P,n);},follows:n=>{const P=current();return !!P&&follows(P,n);},location:n=>{const P=current();return P?location(P,n):null;},settle:()=>sync(current(),{settle:true}),open:openMap};
 window.WorldMap=api;
 function update(opts){if(initializing)return null;const P=current();if(P&&!P.worldMap&&typeof syncVisitedPlaces==="function")syncVisitedPlaces();return sync(P,opts);}
 function catalog(P){
@@ -249,10 +267,15 @@ function eligibleDestinations(){
 }
 function queueReunion(){
  const P=current(),w=P?.worldMap;
- if(!P||!w||!w.reunionAt||inPrison(P)||P.job==="노예"||finished||w.voyage||P.flags?.pendingDeath||P.health<=0)return;
+ if(!P||!w||inPrison(P)||P.job==="노예"||finished||w.voyage||P.flags?.pendingDeath||P.health<=0)return;
  const here=nameOf(P.place);
- if(w.reunionAt!==here){w.reunionAt=null;return;}
+ // A loaded save or an earlier declined reunion can still recover the spouse at her actual location.
+ const han=(P.npcs||[]).find(n=>separatedHancock(P,n)&&location(P,n)===here);
+ const hancockRetry=han&&w.hancockReunionAge!==P.age;
+ if(w.reunionAt!==here&&!hancockRetry){w.reunionAt=null;return;}
  w.reunionAt=null;
+ if(han&&w.hancockReunionAge===P.age&&scenes?.some(s=>s.key?.startsWith("map_reunion_")&&!s.applied&&s.specialPlace===here))return;
+ if(han)w.hancockReunionAge=P.age;
  const list=(P.npcs||[]).filter(n=>tracked(n)&&isAlive(n)&&!follows(P,n)&&location(P,n)===here&&(!n.dialogueCanonical||n.dialogue?.travel==="together"));
  if(!list.length)return;
  const valid=n=>isAlive(n)&&!follows(P,n)&&location(P,n)===here&&tracked(n);
@@ -449,6 +472,8 @@ function openMap(){
  for(const n of npcs){if(!isAlive(n)||(w.voyage&&follows(P,n)))continue;const loc=location(P,n);if(!loc)continue;const list=counts.get(loc)||[];list.push(n);counts.set(loc,list);}
  const worldNames=new Set([...places.map(x=>x.name),"성지 마리조아","라프텔","임펠다운"].filter(x=>x!=="임펠 다운"));
  const total=worldNames.size,visited=[...worldNames].filter(x=>known.has(x)||x==="임펠다운"&&known.has("임펠 다운")).length;
+ const han=npcs.find(n=>separatedHancock(P,n));
+ if(han)summary.append(el("div","small",hancockReunionHint(P,han)));
  const st=state(P);summary.append(el("strong",null,`${finished?"사망 · ":""}${st.label}`),el("div",null,st.detail),el("div","small",`출생지 ${birth||"미상"} · 거주지 ${w.residence||"기록 없음"} · 방문 ${visited}/${total}곳 (${total?Math.round(visited/total*100):0}%)`));
  if(w.voyage){summary.append(el("div","small",`동행: ${npcs.filter(n=>follows(P,n)).map(n=>n.name).join(", ")||"없음"}`));}
  if(P.vessel)summary.append(el("div","small",`선박 ${P.vessel.name||P.vessel.type||"미상"} · 선체 ${P.vessel.hull??"?"}/${P.vessel.maxHull??"?"}`));
