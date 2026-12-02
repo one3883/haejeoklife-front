@@ -10127,24 +10127,10 @@
           const locals = (imprisoned ? [] : (ev.local ? ev.local() : []))
             .filter(s => s && !interventionTitles.has(s.title));
           const replace = locals.some((s) => s.replacesNews);
-          const visibleMilestone = !!window.CanonIntervention?.hasMilestone(ev.id) ||
-            interventions.length > 0;
           // Resolve the local conflict before reporting its canonical outcome.
           out.push(...interventions);
           let produced = false;
-          if (
-            !replace &&
-            (!ev.when || ev.when()) &&
-            !["ace_exec", "marineford", "imu"].includes(ev.id) &&
-            !(ev.id === "tiger" && p.job === "노예") &&
-            ev.id !== "dressrosa" &&
-            !visibleMilestone &&
-            Math.random() < 0.3
-          ) {
-            (ev.effect || (() => {}))();
-            (CANON_PERSONAL[ev.id] || (() => {}))();
-            produced = true;
-          } else if (!replace && (!ev.when || ev.when())) {
+          if (!replace && (!ev.when || ev.when())) {
             pending[ev.id] = p.age;
             out.push({
               essential: true,
@@ -31136,6 +31122,29 @@
         return im;
       }
 
+      // 세계 소식은 원작의 진행과 별개로 출력만 제한한다.
+      // 실제 표시된 다른 연간 사건만 세며, 해가 바뀌거나 저장해도 간격을 유지한다.
+      function isCanonNewsScene(x) {
+        return !!x && !x.choices && /^canon_/.test(String(x.key || "")) &&
+          /^세계의 소식 — /.test(String(x.title || ""));
+      }
+      function canonNewsGap(P) {
+        const f = P.flags || (P.flags = {});
+        if (!Number.isFinite(f.canonNewsGap)) {
+          // 구 저장에서 소식 출력 여부가 확인되면 보수적으로 다시 6개부터 센다.
+          const hadNews = (P.eventArchive || []).some(x => /세계의 소식 — /.test(String(x.t || "")));
+          f.canonNewsGap = hadNews ? 0 : 6;
+        }
+        return Math.max(0, Math.min(6, f.canonNewsGap));
+      }
+      function shouldShowCanonNews(P, random = Math.random) {
+        return canonNewsGap(P) >= 6 && random() < 0.25;
+      }
+      function recordCanonNewsSpacing(P, x) {
+        if (x._canonGapCounted) return;
+        x._canonGapCounted = true;
+        P.flags.canonNewsGap = isCanonNewsScene(x) ? 0 : Math.min(6, canonNewsGap(P) + 1);
+      }
       function showScene() {
         if (!scenes.length) {
           finishScene();
@@ -31171,6 +31180,16 @@
           showScene();
           return;
         }
+        // 숨겨진 소식도 해당 위치에서 원작 효과를 적용한다. 날짜나 후속 원작 사건을 미루지 않는다.
+        // 출력하지 않으므로 자동 사건 칩/기본 견문 보상/기록/간격 카운트는 생성하지 않는다.
+        if (isCanonNewsScene(x) && !x._canonGapCounted && !shouldShowCanonNews(p)) {
+          if (x.effect && !x.applied) {
+            x.effect();
+            x.applied = true;
+          }
+          finishScene();
+          return;
+        }
         if (x._annualQueued && !x._annualRecorded) {
           recordAnnualSceneShown?.(x);
           x._annualRecorded = true;
@@ -31204,6 +31223,7 @@
           setEvent(title, body, x.choices, "올해의 사건", false);
         }) || x.choices;
         setEvent(title, body, choices, "올해의 사건");
+        recordCanonNewsSpacing(p, x);
         showArtFor(x);
         const ac = $("autoChips");
         if (ac) {
@@ -44148,10 +44168,54 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           )
             out.push(bigOrderScene());
         }
+        // 60세 이후, 기존 취미와 숙련도를 재사용하는 소일거리.
+        // 한 번 나온 의뢰는 별도 단계의 후속 의뢰로만 회수한다. 직업·연봉은 바꾸지 않는다.
+        const ELDER_HOBBY_JOBS = {
+          낚시: ["새벽의 낚시 손님", "단골 식당 주인이 당신이 낚은 생선을 보고 찾아왔습니다. 신선한 생선을 조금씩 공급해 달라는 부탁입니다.", "낚은 생선을 판매한다", "동네 아이에게 낚시를 가르친다"],
+          그림: ["골목의 작은 화가", "여행자가 당신이 그린 마을 풍경 앞에서 걸음을 멈춥니다. 고향에 가져갈 그림 한 점을 부탁합니다.", "풍경화를 그려 판매한다", "이웃에게 그림을 선물한다"],
+          음악: ["해질녘의 연주", "오래 연주해 온 악기 소리를 들은 작은 가게 주인이 저녁 손님들을 위해 연주해 달라고 부탁합니다.", "저녁 공연을 맡는다", "아이들과 함께 무료로 연주한다"],
+          요리: ["그리운 손맛", "오랫동안 다듬어 온 요리 솜씨를 아는 이웃이 가족 잔치에 내놓을 음식을 부탁합니다.", "잔치 음식을 만들어 판매한다", "이웃에게 비법을 알려 준다"],
+          목공: ["오래된 나무 상자", "상인이 당신이 만든 나무 상자를 눈여겨봅니다. 여행 중 쓸 튼튼한 상자 몇 개를 만들어 달라고 합니다.", "나무 상자 제작을 맡는다", "아이들에게 작은 목공품을 나눠 준다"],
+          원예: ["작은 텃밭의 결실", "정성껏 키운 화분과 채소를 본 이웃들이 장터에 내놓아 보라고 권합니다.", "남은 채소와 화분을 판다", "이웃들에게 모종을 나눠 준다"],
+          독서: ["책을 읽어 주는 노인", "책 읽기를 어려워하는 아이들을 둔 이웃이 찾아옵니다. 글을 읽고 쓰는 법을 가르쳐 달라는 부탁입니다.", "소규모 글 읽기 수업을 연다", "무료로 이야기를 읽어 준다"],
+        };
+        function elderHobbyIncomeScenes(out) {
+          const s = S();
+          const eligible = () => p.age >= 60 && free() && !p.flags?.impelDown &&
+            !onShip() && ["civ", "retired"].includes(who()) && !drowned();
+          if (!eligible()) return;
+          const hobby = s.hobby;
+          const data = ELDER_HOBBY_JOBS[hobby];
+          const level = Math.max(0, Number(s.hobbyLv) || 0, Math.floor((Number(p.flags?.hobbySkill) || 0) / 3));
+          const pay = Math.min(180000, 12000 + Math.floor(Math.min(28, level)) * 6000);
+          const key = "old_hobby_" + hobby;
+          if (data && level >= 3 && p.health >= 25 &&
+              (!done(key) || (!done(key + "_return") && every(key, 5)))) {
+            const returning = done(key);
+            const k = returning ? key + "_return" : key;
+            const valid = () => eligible() && S().hobby === hobby && p.health >= 25;
+            out.push(mk(k, returning ? "다시 찾아온 작은 의뢰" : data[0],
+              returning ? "몇 해 전 당신의 솜씨를 기억한 사람들이 다시 찾아왔습니다. 몸에 무리가 가지 않는 선에서 작은 일을 부탁합니다." : data[1],
+              [
+                {title: data[2], desc: "소액 수입 · 행복↑ · 건강 조금↓", run: () => {
+                  p.money += pay; p.happiness += 3; p.health -= 2; s.hobbyLv += 1;
+                  log(hobby + " 솜씨를 살려 " + money(pay) + "의 수입을 얻음");
+                }},
+                {title: data[3], desc: "행복↑ · 관계↑", run: () => {
+                  p.happiness += 5; p.relationship += 3;
+                  log(hobby + "의 즐거움을 이웃과 나눔");
+                }},
+                {title: "이번에는 쉬어 간다", desc: "건강↑", run: () => {
+                  p.health += 3; log("작은 의뢰를 사양하고 휴식함");
+                }},
+              ], {min:60, valid}));
+          }
+        }
         function oldPool(out) {
           const a = p.age,
             s = S();
           if (a < 60 || !free()) return;
+          elderHobbyIncomeScenes(out);
           // 노화와 만성 질환 (한 가지씩, 습관에 따라 덜 생긴다)
           const ills = [
             {
@@ -45553,7 +45617,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 : p.age >= 16 && annualSceneRange(p, scenes)[1] >= 8
                   ? chance(0.5) ? 3 : 2
                   : chance(0.35) ? 2 : 1;
-          out.push(...opt.slice(0, n));
+          // 기존 연간 상한 안에서 노년기 취미 의뢰 한 자리만 우선한다.
+          const hobbyIncome = p.age >= 60 ? opt.find(x => /^saga_old_hobby_/.test(x.key)) : null;
+          if (hobbyIncome && n > 0) out.push(hobbyIncome, ...opt.filter(x => x !== hobbyIncome).slice(0, n - 1));
+          else out.push(...opt.slice(0, n));
           return out;
         }
         // 반복 사건 방지: 같은 사건이 여러 번 나왔거나, 꿈을 이룬 뒤에는 이미 본 일반 사건을 다시 꺼내지 않는다
