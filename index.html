@@ -5795,12 +5795,12 @@
             if (saga) _saga.push(saga);
           }
         }
-        if (age > 80 && !p.flags.imuDefeated && !floodSafe()) {
+        if (age > canonFloodDeadline() && !p.flags.imuDefeated && !floodSafe()) {
           scenes = [floodScene()];
           return;
         }
         if (
-          age > 80 &&
+          age > canonFloodDeadline() &&
           !p.flags.imuDefeated &&
           floodSafe() &&
           !p.flags.survivedFlood
@@ -5825,7 +5825,6 @@
           freeSlave("세계정부가 무너지며 성지의 노예들이 모두 풀려남");
         }
         if (p.job === "노예") {
-          const reservedNews = canonScenes();
           slaveYear();
           window.appendNobleHouseSeed?.(scenes);
           // 노예 생활 사건에 표시를 해 두고, 탈출하면 남은 것은 건너뛴다
@@ -5840,7 +5839,6 @@
           });
           // 빈 해는 finishScene의 안전망으로 넘긴다. 반복 금지 사건을 필수로 승격하지 않는다.
           scenes = finalizeScenes(scenes);
-          scenes.push(...reservedNews);
           return;
         }
         // 어린 시절(0~15세)은 나이 구간별 전용 사건 엔진으로 진행한다.
@@ -5884,11 +5882,10 @@
           scenes.push(nobleIncident);
         }
         // 특별한 선택 없이도 세계에서 벌어지는 일을 접한다. 사건은 직업과 나이, 해역을 고려해 구성한다.
-        const canonList = canonScenes();
         let extraCount = Math.max(
           0,
           age < 16
-            ? (Math.random() < 0.3 ? 1 : 0) - canonList.length
+            ? (Math.random() < 0.3 ? 1 : 0)
             : Math.random() < 0.72 ? 2 : 1,
         );
         for (let i = 0; i < extraCount; i++) scenes.push(randomScene(age));
@@ -6162,7 +6159,6 @@
         if (racial) scenes.push(racial);
         scenes = finalizeScenes(scenes);
         if (_saga.length) scenes.unshift(..._saga);
-        scenes.push(...canonList);
       }
       function childCareScene() {
         return {
@@ -8561,6 +8557,7 @@
         {
           id: "c_totland",
           label: "빅맘의 수명세",
+          end: "wano",
           mult: 0.9,
           country: "토트랜드",
           yearly: () => {
@@ -10128,7 +10125,8 @@
         if (!p) return;
         const f = p.flags || (p.flags = {});
         p.canonSeen ||= {};
-        if (f.canonTimelineVersion === 1) return;
+        if (f.canonTimelineVersion === 1 && !fresh) return;
+        if (f.canonTimelineVersion !== 1) {
         const oldPending = f.canonNewsPending || {};
         for (const [id, age] of Object.entries(oldPending))
           if (p.canonSeen[id] === age) delete p.canonSeen[id];
@@ -10138,14 +10136,15 @@
         for (let i=0;i<CANON_EVENTS.length;i++) if (p.canonSeen[CANON_EVENTS[i].id] !== undefined) last=i;
         for (let i=0;i<CANON_EVENTS.length;i++) {
           const ev=CANON_EVENTS[i];
+          if (ev.year <= (p.birthYear ?? 1500)) { p.canonSeen[ev.id]=0; continue; }
           if (p.canonSeen[ev.id] !== undefined) continue;
-          if (ev.year <= (p.birthYear ?? 1500)) p.canonSeen[ev.id]=0;
-          else if (i<last) {
+          if (i<last) {
             const next=CANON_EVENTS.slice(i+1).find(e=>p.canonSeen[e.id]!==undefined);
             p.canonSeen[ev.id]=next ? p.canonSeen[next.id] : 0;
           }
         }
         f.canonTimelineVersion=1;
+        }
         if (p.canonSeen.dressrosa !== undefined) f.doffyArrestNews=true;
         if (p.canonSeen.egghead !== undefined) f.vegapunkBroadcast=true;
         // 새 출생에는 역사적 정세만 반영한다. 과거의 개인적 피해/전투는 재생하지 않는다.
@@ -10192,8 +10191,7 @@
           choices:null, effect:()=>applyCanonMilestone(ev), summary:ev.title,
         };
       }
-      function canonScenes(offer = false) {
-        if (!offer) return [];
+      function canonScenes() {
         const ev=nextCanonMilestone();
         if (!ev) return [];
         const pending=p.flags.canonNewsPending ||= {};
@@ -10275,17 +10273,14 @@
       }
       function strawPhase() {
         if (seenCanon("luffy_departure") && !seenCanon("sabaody")) return 1;
-        if (
-          seenCanon("return") &&
-          (!seenCanon("egghead") || p.age - p.canonSeen.egghead <= 2)
-        )
-          return 2;
+        if (seenCanon("return")) return 2;
         return 0;
       }
       function luffyBounty() {
         const n = p.place.name,
           ph = strawPhase();
         if (ph === 1) {
+          if (!seenCanon("crocodile")) return "이스트 블루의 신인 해적";
           if (seenCanon("enies")) return "현상금 3억 베리의 해적";
           if (p.sea === "이스트 블루") return "현상금 3천만 베리의 신인 해적";
           return "현상금 1억 베리의 해적";
@@ -10338,43 +10333,17 @@
           p.place?.name === "성지 마리조아"
         )
           return false;
-        const y = canonYear(),
-          n = p.place?.name;
-        if (seenCanon("luffy_departure") && !seenCanon("sabaody")) {
-          return [
-            "쉘즈 타운",
-            "오렌지 마을",
-            "시롭 마을",
-            "코코야시 마을",
-            "로그타운",
-            "드럼섬",
-            "나노하나",
-            "알바나",
-            "모크 타운",
-            "엔젤 아일랜드",
-            "워터 세븐",
-            "롱 링 롱 랜드",
-            "샤본디 제도",
-          ].includes(n);
-        }
-        if (
-          y >= 1524 &&
-          seenCanon("return") &&
-          (!seenCanon("egghead") || p.age - p.canonSeen.egghead <= 2)
-        ) {
-          return [
-            "샤본디 제도",
-            "어인섬",
-            "드레스로자 왕도",
-            "홀케이크 아일랜드",
-            "꽃의 도읍",
-            "쿠리",
-            "조우",
-            "엘바프",
-            "엘바프 항구",
-          ].includes(n);
-        }
-        return false;
+        const n = p.place?.name;
+        if (!seenCanon("luffy_departure") || (seenCanon("sabaody") && !seenCanon("return"))) return false;
+        const route = seenCanon("egghead") ? ["엘바프","엘바프 항구"]
+          : seenCanon("wano") ? ["에그헤드","꽃의 도읍","쿠리","와노쿠니"]
+          : seenCanon("totland") ? ["조우","꽃의 도읍","쿠리","와노쿠니","에비스 마을"]
+          : seenCanon("dressrosa") ? ["조우","홀케이크 아일랜드"]
+          : seenCanon("return") ? ["샤본디 제도","어인섬","펑크 해저드","드레스로자 왕도","그린 비트"]
+          : seenCanon("enies") ? ["워터 세븐","롱 링 롱 랜드","스릴러 바크","샤본디 제도"]
+          : seenCanon("crocodile") ? ["나노하나","알바나","모크 타운","엔젤 아일랜드","워터 세븐","롱 링 롱 랜드"]
+          : ["쉘즈 타운","오렌지 마을","시모츠키 마을","시롭 마을","발라티에","코코야시 마을","로그타운","드럼섬","나노하나","알바나"];
+        return route.includes(n);
       }
       function strawHatScene() {
         if (!luffyReunionEligible() || Math.random() >= 0.65) return null;
@@ -15204,6 +15173,11 @@
       }
 
       // ── 수몰과 이무 ──
+      function canonFloodDeadline() {
+        if (p.flags.survivedFlood) return 80;
+        if (!seenCanon("egghead")) return Infinity;
+        return Math.max(80, p.canonSeen.egghead + 25);
+      }
       function floodScene() {
         return {
           essential: true,
@@ -15225,8 +15199,8 @@
       function seaRiseScene() {
         if (
           p.flags.imuDefeated ||
-          p.age < 70 ||
-          p.age > 80 ||
+          p.age < canonFloodDeadline() - 10 ||
+          p.age > canonFloodDeadline() ||
           !seenCanon("egghead")
         )
           return null;
@@ -15257,7 +15231,7 @@
           p.flags.imuDefeated ||
           p.flags.imuDone ||
           p.age < 55 ||
-          p.age > 79 ||
+          p.age > canonFloodDeadline() - 1 ||
           !imuEligible() ||
           !seenCanon("egghead")
         )
@@ -28974,8 +28948,8 @@
           p.flags.floodOffer ||
           p.flags.imuDefeated ||
           floodSafe() ||
-          p.age < 78 ||
-          p.age > 80
+          p.age < canonFloodDeadline() - 2 ||
+          p.age > canonFloodDeadline()
         )
           return null;
         p.flags.floodOffer = true;
@@ -31356,7 +31330,7 @@
         if (previous?._canonGapCounted && !isCanonNewsScene(previous) && !previous._canonLocal &&
             !previous._canonOfferTried && !scenes.some(x=>x?._canonReserved && !x.applied)) {
           previous._canonOfferTried=true;
-          scenes.push(...canonScenes(true));
+          scenes.push(...canonScenes());
         }
         sceneIndex++;
         if (sceneIndex < scenes.length) {
@@ -39351,7 +39325,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const free = () => p.job !== "노예";
         // 세계가 물에 잠긴 뒤(기존 '세계의 수몰')에는 여행·이사·고향 방문이 불가능하다
         const drowned = () =>
-          !!(p && p.age > 80 && !(p.flags && p.flags.imuDefeated));
+          !!(p && p.age > canonFloodDeadline() && !(p.flags && p.flags.imuDefeated));
         // ── 지금의 처지: 신분·직업·나이·장소에 따라 사건과 내용이 달라진다 ──
         const onShip = () => !!(p && p.ship);
         function who() {
@@ -47325,10 +47299,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
       })();
     </script>
-    <script src="place-events.js?v=20261202annual" defer></script>
+    <script src="place-events.js?v=20261202newsEra" defer></script>
     <!-- 회수 사건: 어린 시절 선택이 남긴 플래그(f_*)가 몇 년 뒤 돌아온다. place-events.js의 CB()를 쓰므로 그 뒤에 불러온다 -->
     <script src="callback-events.js?v=20261126b" defer></script>
-    <script src="seed-events.js?v=20261127c" defer></script>
+    <script src="seed-events.js?v=20261202newsEra" defer></script>
     <script src="seed-sequels.js?v=1" defer></script>
     <script src="ranking.js?v=score1" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
@@ -47336,8 +47310,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="pixel-avatar.js?v=20261202weapons" defer></script>
     <script src="companion-battle.js?v=20261127d" defer></script>
     <script src="battle-visuals.js?v=20261202weapons" defer></script>
-    <script src="canon-intervention.js?v=20261202timeline" defer></script>
-    <script src="impel-down.js?v=20261202timeline" defer></script>
+    <script src="canon-intervention.js?v=20261202newsEra" defer></script>
+    <script src="impel-down.js?v=20261202newsEra" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
     <script src="companion-events.js?v=20261201map" defer></script>
     <!-- 건강과 행복: 두 스탯이 사망 위험·싸움·수입에 실제로 영향을 준다. companion-events.js 뒤에 불러온다 -->
