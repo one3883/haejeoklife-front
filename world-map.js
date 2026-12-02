@@ -184,6 +184,14 @@ function state(P){
  return {label:"방문 중",detail:`${here||"현재 위치 미상"} · 거주지 ${w.residence||"기록 없음"}`};
 }
 function requested(P,candidates){const n=P?.worldMap?.preferred;return n&&Array.isArray(candidates)?candidates.find(x=>x.name===n)||null:null;}
+function eligibleMapDestinations(P,all,{special=false,finished=false,birthAllowed=()=>true}={}){
+ if(!P||finished||P.health<=0||P.flags?.pendingDeath||P.age<16||P.job==="노예"||P.status==="천룡인"||inPrison(P)||P.worldMap?.voyage)return [];
+ const here=nameOf(P.place);
+ const valid=all.filter(x=>x.name!==here&&!/임펠|마리조아/.test(x.name)&&(!special||birthAllowed(x)));
+ const near=nearbyPlaces(P.place,valid.filter(x=>x.sea===P.sea),all);
+ const home=valid.find(x=>x.name===nameOf(P.birthPlace));
+ return home&&!near.some(x=>x.name===home.name)?[...near,home]:near;
+}
 function layout(list){
  const out=new Map(),points=regionalPoints(list);
  for(const p of list){
@@ -235,11 +243,16 @@ function selfTest(){
  const local=Array.from({length:12},(_,i)=>({name:"섬 "+i,sea:A.sea}));const graph=[A,...local,C];const near=nearbyPlaces(A,[...local,C],graph);
  ok("근접 목적지 최대 4곳·같은 해역",near.length===4&&near.every(x=>x.sea===A.sea));
  ok("근접 항로는 화면 크기·후보 순서와 독립",JSON.stringify(near.map(x=>x.name))===JSON.stringify(nearbyPlaces(A,[...local].reverse(),graph).map(x=>x.name)));
+ const traveler={age:20,health:90,place:A,birthPlace:C,sea:A.sea,status:"민간인",flags:{},worldMap:{preferred:C.name}};
+ const candidates=eligibleMapDestinations(traveler,graph);
+ ok("다른 해역 고향 추가·근접 4곳 유지",candidates.length===5&&requested(traveler,candidates)===C);
+ ok("이동 금지 장소 제외 유지",!eligibleMapDestinations(traveler,graph.filter(x=>x!==C)).some(x=>x===C));
+ traveler.flags.impelDown={level:1};ok("수감 중 목적지 지정 제한",eligibleMapDestinations(traveler,graph).length===0);
  const d=detailLayout(local,300,regionalPoints(graph));ok("모바일 상세 지도 여유 간격",d.cols===2&&d.height>=6*78&&d.points.size===12);
  ok("해역·특수 장소 분리",regionOf({name:"어인섬",sea:A.sea})==="특수 장소"&&regionOf(A)===A.sea);
  return result;
 }
-const model={init,sync,initializeNpc,follows,location,present,canFollow,separatedHancock,hancockReunionHint,state,startVoyage,startDrift,requested,layout,regionalPoints,nearbyPlaces,detailLayout,regionOf,selfTest,tracked};
+const model={init,sync,initializeNpc,follows,location,present,canFollow,separatedHancock,hancockReunionHint,state,startVoyage,startDrift,requested,layout,regionalPoints,nearbyPlaces,eligibleMapDestinations,detailLayout,regionOf,selfTest,tracked};
 if(typeof document==="undefined"){globalThis.WorldMapModel=model;return;}
 let labelEntries=[],resizeMap=null,lastLabelZoom=null;
 let initializing=false,overlay=null,clockBackup=null,selected=null,routeVisible=true,peopleVisible=true,observer=null,viewport=null,stage=null,pan={x:0,y:0,z:1},activePointers=new Map(),dragged=false,focusReturn=null;
@@ -258,12 +271,8 @@ function catalog(P){
  return [...new Map(list.filter(x=>x?.name).map(x=>[x.name,x])).values()];
 }
 function eligibleDestinations(){
- const P=current();
- if(!P||finished||P.health<=0||P.flags?.pendingDeath||P.age<16||P.job==="노예"||P.status==="천룡인"||inPrison(P)||P.worldMap?.voyage)return [];
- const special=!birthAllowed(P.place);
- const all=travelPlaces();
- const valid=all.filter(x=>x.name!==P.place.name&&x.sea===P.sea&&!/임펠|마리조아/.test(x.name)&&(!special||birthAllowed(x)));
- return nearbyPlaces(P.place,valid,all);
+ const P=current();if(!P)return [];
+ return eligibleMapDestinations(P,travelPlaces(),{special:!birthAllowed(P.place),finished,birthAllowed});
 }
 function queueReunion(){
  const P=current(),w=P?.worldMap;
@@ -297,21 +306,27 @@ function decorateMove(sc){
  const key=String(sc.key||"");
  if(key!=="voyage"&&key!=="island_move_offer"&&!/^special_.*_leave$/.test(key))return;
  sc.choices=sc.choices.filter(c=>!c._mapInjected);
+ if(sc._mapOriginalBody!==undefined)sc.body=sc._mapOriginalBody;
  for(const c of sc.choices)delete c._mapPreferred;
  const dest=requested(P,eligibleDestinations());if(!dest)return;
  let existing=sc.choices.find(c=>String(c.title||"").startsWith(dest.name)&&/출항|떠난다/.test(c.title));
  if(existing){existing._mapPreferred=true;return;}
  const origin=nameOf(P.place),valid=()=>nameOf(P.place)===origin&&eligibleDestinations().some(x=>x.name===dest.name);
+ const hometown=dest.name===nameOf(P.birthPlace);
  let c;
  if(key==="voyage"){
   if(!P.vessel)return;
-  c={title:`${dest.name}(으)로 출항한다`,desc:"세계지도에서 지정한 가까운 목적지",_mapPreferred:true,run:()=>{if(valid()&&P.vessel)voyage(dest);}};
+  c={title:`${dest.name}(으)로 출항한다`,desc:hometown?"세계지도 지정 · 고향으로 귀항":"세계지도에서 지정한 가까운 목적지",_mapPreferred:true,run:()=>{if(valid()&&P.vessel)voyage(dest);}};
  }else if(key==="island_move_offer"){
   c={title:`${dest.name}으로 떠난다`,desc:"지도 지정 · 이동 비용 5만 베리",_mapPreferred:true,req:{money:50000},run:()=>{if(!valid()||P.money<50000)return;P.flags.islandOfferAge=P.age;P.money-=50000;arrive(dest);P.knowledge+=2;log(`${dest.name}으로 이동함`);}};
  }else{
   c={title:`${dest.name}으로 떠난다`,desc:"지도 지정 · 기존 배편 이용",_mapPreferred:true,run:()=>{if(valid())arrive(dest);}};
  }
  c._mapInjected=true;
+ if(hometown&&key!=="voyage"){
+  sc._mapOriginalBody??=sc.body;
+  sc.body=sc._mapOriginalBody+"\n\n고향 "+dest.name+"으로 향하는 배편도 알아볼 수 있습니다.";
+ }
  sc.choices.unshift(c);
  // No cached destination text: choice list always reflects the current reservation.
 }
@@ -476,6 +491,12 @@ function openMap(){
  if(han)summary.append(el("div","small",hancockReunionHint(P,han)));
  const st=state(P);summary.append(el("strong",null,`${finished?"사망 · ":""}${st.label}`),el("div",null,st.detail),el("div","small",`출생지 ${birth||"미상"} · 거주지 ${w.residence||"기록 없음"} · 방문 ${visited}/${total}곳 (${total?Math.round(visited/total*100):0}%)`));
  if(w.voyage){summary.append(el("div","small",`동행: ${npcs.filter(n=>follows(P,n)).map(n=>n.name).join(", ")||"없음"}`));}
+ const home=eligibleDestinations().find(x=>x.name===birth);
+ if(home)summary.append(button("고향 "+birth+" 목적지 지정",()=>{
+  if(!eligibleDestinations().some(x=>x.name===birth))return;
+  w.preferred=birth;
+  switchRegion(regionOf(home),birth);
+ },"btn secondary"));
  if(P.vessel)summary.append(el("div","small",`선박 ${P.vessel.name||P.vessel.type||"미상"} · 선체 ${P.vessel.hull??"?"}/${P.vessel.maxHull??"?"}`));
  if(w.interruptedVoyage&&!w.voyage)summary.append(el("div","small","저장 당시 항해는 기존 저장 방식에 따라 중단되었습니다. 다음 항해 사건에서 다시 출항할 수 있습니다."));
  if(w.partial)historyList.append(el("li",null,"구버전 저장: 확인된 위치만 표시하며 과거 경로는 추정하지 않습니다."));
@@ -489,7 +510,7 @@ function openMap(){
   if(!region)detail.append(button("이 해역 자세히 보기",()=>switchRegion(regionOf(loc),loc.name)));
   if(eligibleDestinations().some(x=>x.name===loc.name)){
    detail.append(button(w.preferred===loc.name?"목적지 지정 취소":"다음 섬 이동 목적지로 지정",()=>{w.preferred=w.preferred===loc.name?null:loc.name;showDetail();drawMap();}));
-  }else if(loc.name!==here&&!finished)detail.append(el("div","small","현재 위치 기준 가까운 이동 가능 장소 4곳만 지정할 수 있습니다."));
+  }else if(loc.name!==here&&!finished)detail.append(el("div","small","가까운 이동 가능 장소 4곳과 방문 가능한 고향을 지정할 수 있습니다."));
  }
  function switchRegion(next,place=null){
   region=next;pan={x:0,y:0,z:1};dragged=false;
@@ -571,7 +592,7 @@ function openMap(){
    const g=peopleVisible?counts.get(loc.name)||[]:[],text=(loc.name===here?"● ":"")+loc.name+(g.length?" · "+g.length+"명":"");
    occupiedList.append(button(text,()=>{if(region){selected=loc.name;showDetail();drawMap();}else switchRegion(regionOf(loc),loc.name);},"wm-occupied-chip"));
   }
-  if(region&&near.size&&shown.some(x=>near.has(x.name)))hint.textContent="금색 테두리: 현재 위치에서 가까운 이동 후보 (최대 4곳).";
+  if(region&&near.size&&shown.some(x=>near.has(x.name)))hint.textContent="금색 테두리: 가까운 이동 후보 최대 4곳 및 고향.";
   else hint.textContent=region?"섬을 누르면 위치와 인물 정보를 확인할 수 있습니다.":"해역을 눌러 상세 지도로 이동하세요. 섬 배치와 근접 항로는 게임용 도식입니다.";
   clampPan();
  }

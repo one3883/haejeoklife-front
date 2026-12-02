@@ -10,7 +10,7 @@
   const scale = n => Math.max(0, Math.min(100, n));
   function state(n) {
     const d = n.dialogue ||= {};
-    d.trust = scale(Number.isFinite(d.trust) ? d.trust : 50);
+    d.trust = scale(Number.isFinite(d.trust) ? d.trust : (profiles.get(n.dialogueProfile)?.initialTrust ?? 50));
     d.visits = Number.isFinite(d.visits) ? d.visits : 0;
     d.stages = Array.isArray(d.stages) ? d.stages : [];
     d.usedAt ||= {};

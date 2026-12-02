@@ -41,8 +41,7 @@
 
   function attractedToLuffy() {
     // canonSeen은 뉴스가 예약될 때도 기록되므로 아직 화면에 나오지 않은 장면은 제외한다.
-    return luffyBondWorld() && seenCanon("sabaody") &&
-      !scenes.some(scene => scene?.key === "canon_sabaody" && !scene.applied);
+    return luffyBondWorld() && canonNewsApplied("sabaody");
   }
 
   function courtshipAllowed({ p, n }) {
@@ -71,7 +70,7 @@
       data?.visits > 0 && !data.teamUp && p.age > (data.firstVisitAge ?? data.lastVisitAge ?? p.age) &&
       (data.trust >= 55 || metBefore({ p, data }, "border"));
     if (!ready()) return null;
-    const warlord = seenCanon("reverie") || canonYear() > 1524 ? "전 칠무해" : "칠무해";
+    const warlord = canonNewsApplied("reverie") ? "전 칠무해" : "칠무해";
     return {
       key: teamUpKey, specialPlace: place.name, tags: artTags({ n }), essential: true,
       callbackValid: ready,
@@ -179,6 +178,7 @@
     age,
     present,
     annualInvitation,
+    initialTrust: 40,
     rewardCooldown: 1,
     onDialogueUpdate: updateBoundaries,
     relationship: {
@@ -215,7 +215,7 @@
     artTags,
     npc: () => ({
       name, gender: "여성", role: "지인", personality: "자존심이 강한",
-      age: age(), aff: "해적", job: "아마존 릴리의 황제", power: 93, rel: 44,
+      age: age(), aff: "해적", job: "아마존 릴리의 황제", power: 93, rel: 34,
     }),
     opening: byRelationship(
       "그대가 섬에 발을 들였다는 보고를 받았다. 무슨 용건인지는 여기서 말하라.",

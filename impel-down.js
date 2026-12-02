@@ -93,28 +93,33 @@ function pool(s){
  choice("운명을 받아들인다","사망",()=>{p.health=0;p.flags.deathCause={type:"임펠다운에서 처형",detail:"세계정부의 사형 선고가 집행되었습니다."};})]));
  return list;
 }
+function prisonInterventions(){
+ if(!active()||canonNewsApplied("marineford"))return [];
+ const out=[];
+ if(!p.flags.impelLuffySeen){
+ const e=event("luffy","밀짚모자 루피의 침입","에이스를 구하려는 루피의 침입으로 임펠다운이 혼란에 빠졌습니다.",[
+ choice("혼란을 틈타 탈옥한다","특별 탈옥 기회",()=>attempt("루피의 침입",.42)),choice("감방에 남는다","안전 · 기회 포기",()=>happy(-3))]);
+ e.effect=()=>{p.flags.impelLuffySeen=true;};out.push(e);
+ }
+ if(!p.flags.impelTeachSeen){
+ const e=event("teach","검은수염의 방문","검은수염 해적단이 임펠다운에 나타났습니다. LEVEL 6의 죄수들 사이에서 소동이 일어납니다.",[
+ choice("소동을 이용한다","탈옥 기회 · 부상 위험",()=>attempt("검은수염의 방문",.25)),choice("몸을 숨긴다","안전 · 행복 감소",()=>happy(-2))]);
+ e.effect=()=>{p.flags.impelTeachSeen=true;};out.push(e);
+ }
+ return out;
+}
+window.ImpelDownCanon={forMilestone:id=>id==="ace_exec"?prisonInterventions():[]};
 const oldBuild=buildYearScenes;
 buildYearScenes=function(){
  const s=prison();if(!s)return oldBuild.apply(this,arguments);
  scenes=[];sceneIndex=0;
- if(canonYear()>=1524&&!p.flags.doffyArrestNews){
- const ev=CANON_EVENTS.find(e=>e.id==="dressrosa");
- if(ev){const news=note("doffy_news","세계의 소식 — "+ev.title,ev.body);news.effect=()=>{if(!seenCanon("dressrosa")){p.canonSeen=p.canonSeen||{};p.canonSeen.dressrosa=p.age;(ev.effect||(()=>{}))();(CANON_PERSONAL.dressrosa||(()=>{}))();}p.flags.doffyArrestNews=true;};scenes.push(news);}
- }
- if(canonYear()>=1522&&canonYear()<1524&&!seenCanon("marineford")&&!p.flags.impelLuffySeen){
- if(!seenCanon("crocodile")){
- const ev=CANON_EVENTS.find(e=>e.id==="crocodile");
- if(ev){const news=note("crocodile_news","세계의 소식 — "+ev.title,ev.body);news.effect=()=>{p.canonSeen=p.canonSeen||{};p.canonSeen.crocodile=p.age;(ev.effect||(()=>{}))();(CANON_PERSONAL.crocodile||(()=>{}))();};scenes.push(news);}
- }
- p.flags.impelLuffySeen=true;
- scenes.push(event("luffy","밀짚모자 루피의 침입","에이스를 구하려는 루피의 침입으로 임펠다운이 혼란에 빠졌습니다.",[
- choice("혼란을 틈타 탈옥한다","특별 탈옥 기회",()=>attempt("루피의 침입",.42)),choice("감방에 남는다","안전 · 기회 포기",()=>happy(-3))]));
- }
- if(canonYear()>=1522&&canonYear()<1524&&!seenCanon("marineford")&&!p.flags.impelTeachSeen){
- p.flags.impelTeachSeen=true;
- scenes.push(event("teach","검은수염의 방문","검은수염 해적단이 임펠다운에 나타났습니다. LEVEL 6의 죄수들 사이에서 소동이 일어납니다.",[
- choice("소동을 이용한다","탈옥 기회 · 부상 위험",()=>attempt("검은수염의 방문",.25)),choice("몸을 숨긴다","안전 · 행복 감소",()=>happy(-2))]));
- }
+ // A prisoner receives the same ordered world news as a free player.
+ // If captured after Ace's announcement, the prison encounter remains possible
+ // until the Summit War news has actually been applied.
+ if(canonNewsApplied("ace_exec")&&!canonNewsApplied("marineford"))
+  scenes.push(...prisonInterventions());
+ scenes.push(...canonScenes());
+ if(canonNewsApplied("dressrosa"))p.flags.doffyArrestNews=true;
  const signal=p.arcs?.signal;
  if(signal && !signal.done && signal.node==="song" && npcById(signal.npc)?.alive){
    const knock=window.__arcScene(window.__ARCS.signal,signal);
@@ -126,7 +131,7 @@ buildYearScenes=function(){
  else scenes.push(note("quiet_"+p.age,"수감 "+(p.age-s.age)+"년째","당신은 감방에서 배급을 기다리며 하루하루를 견딥니다."));
 };
 const oldFit=fitScene;
-fitScene=function(s){if(active())return s&&(/^(impel_|battle_)/.test(String(s.key)))?s:null;return oldFit.apply(this,arguments);};
+fitScene=function(s){if(active())return s&&(/^(impel_|battle_)/.test(String(s.key))||(/^canon_/.test(String(s.key))&&!s.choices&&/^세계의 소식/.test(s.title||"")))?s:null;return oldFit.apply(this,arguments);};
 const oldDrift=annualDrift;
 annualDrift=function(){if(!active())return oldDrift.apply(this,arguments);hp(-Math.max(2,3+prison().level-(prison().hidden?2:0)-(p.focus==="휴식"?1:0)));if(p.focus==="감옥에서 단련"){p.combat+=1;hp(-1);}happy(-2);normalize();};
 const oldFocus=focusOptions;
