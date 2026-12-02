@@ -70,16 +70,50 @@
     const { n, data: d } = ctx;
     const current = () => n.role === "연인" && p.saga?.loverId === n.id;
     const married = () => n.role === "배우자" && p.spouseId === n.id;
-    const eligible = () => p.age >= 18 && n.age / (n.scale || 1) >= 18 &&
-      p.dream?.id === "romance" && p.dream.status !== "포기" && config.eligible(ctx);
-    const single = () => {
-      const lv = npcById(p.saga?.loverId);
-      return !current() && !married() && eligible() && (!lv?.alive || lv.role !== "연인" || lv.id === n.id);
+    const eligibilityReason = () => {
+      if (p.age < 18 || n.age / (n.scale || 1) < 18) return "성인이 된 뒤 고백할 수 있습니다.";
+      if (p.dream?.id !== "romance" || p.dream.status === "포기") return "꿈 '뜨거운 사랑하기'가 필요합니다.";
+      const sp = npcById(p.spouseId);
+      if (sp?.alive && sp.role === "배우자" && sp.id !== n.id) return "현재 배우자가 있습니다.";
+      if (!config.eligible(ctx)) return config.ineligibleReason?.(ctx) || "현재 관계에서는 연애할 수 없습니다.";
+      return "";
     };
+    const eligible = () => !eligibilityReason();
+    const singleReason = () => {
+      const why = eligibilityReason();
+      if (why) return why;
+      const lv = npcById(p.saga?.loverId);
+      if (lv?.alive && lv.role === "연인" && lv.id !== n.id) return "현재 연인 " + lv.name + "와의 관계를 먼저 정리해야 합니다.";
+      return "";
+    };
+    const single = () => !current() && !married() && !singleReason();
     const elapsed = () => p.age - (d.firstVisitAge ?? p.age);
     const threshold = () => config.thresholds(ctx);
     const ready = kind => p.age - (d.usedAt["relationship:" + kind] ?? -Infinity) >= 2;
     const say = (id, fallback) => config.lines?.[id] || fallback;
+    const remaining = (age, years) => Math.max(0, years - (p.age - (age ?? -Infinity)));
+    const attemptReason = () => {
+      const reason = singleReason();
+      if (reason) return reason;
+      const wait = Math.max(remaining(d.usedAt["relationship:confess"], 2), remaining(d.separatedAge, 2));
+      if (wait) return "다시 고백하려면 " + wait + "년 더 기다려야 합니다.";
+      if (n.rel < 50 || d.trust < 52) return "고백을 시도하려면 호감도 50, 신뢰도 52가 필요합니다.";
+      return "";
+    };
+    const confessionStatus = () => {
+      if (current() || married()) return "";
+      const reason = attemptReason();
+      const t = threshold();
+      const rel = Math.max(t.rel, d.separated || n.role === "전 배우자" ? 80 : 0);
+      const trust = Math.max(t.trust, d.separated || n.role === "전 배우자" ? 80 : 0);
+      const needed = [];
+      if (n.rel < rel) needed.push("호감도 " + rel);
+      if (d.trust < trust) needed.push("신뢰도 " + trust);
+      if (elapsed() < t.minYears) needed.push("첫 만남 후 " + (t.minYears - elapsed()) + "년 더");
+      if (d.conflicts > 1) needed.push("갈등 해소");
+      const hint = needed.length ? "고백 성공 조건: " + needed.join(" · ") : "고백 성공 조건 충족";
+      return (reason ? "고백 제한: " + reason + "\n" : "") + hint;
+    };
     const reject = (kind, line) => ({
       reply: line, rel: -3, trust: -2, complete: () => {
         d.usedAt["relationship:" + kind] = p.age;
@@ -87,11 +121,11 @@
         log(n.name + wa(n.name) + " 아직 마음이 맞지 않음");
       }
     });
-    return { label: "서로의 관계에 대해 이야기하기", cooldown: 1,
+    const relationship = { label: "서로의 관계에 대해 이야기하기", cooldown: 1,
       when: () => single() || current() || married(),
       options: [
-        { label: () => d.separated || n.role === "전 배우자" ? "다시 만나고 싶다고 고백한다" : n.name + "에게 마음을 고백한다",
-          when: () => single() && n.rel >= 50 && d.trust >= 52 && ready("confess") && p.age - (d.separatedAge ?? -Infinity) >= 2,
+        { id: "confess", label: () => d.separated || n.role === "전 배우자" ? "다시 만나고 싶다고 고백한다" : (config.confessLabel || n.name + "에게 마음을 고백한다"),
+          when: () => single() && !attemptReason(),
           resolve: () => {
             const t = threshold();
             if (n.rel < t.rel || d.trust < t.trust || d.conflicts > 1 || elapsed() < t.minYears ||
@@ -105,7 +139,7 @@
                 log(n.name + wa(n.name) + " 연인이 됨"); render();
               }};
           }},
-        { label: () => n.name + "에게 청혼한다", when: () => current() && eligible() && ready("propose"),
+        { id: "propose", label: () => config.proposeLabel || n.name + "에게 청혼한다", when: () => current() && eligible() && ready("propose"),
           resolve: () => {
             const t = threshold();
             if (n.rel < (t.marryRel ?? 90) || d.trust < (t.marryTrust ?? 85) ||
@@ -138,6 +172,12 @@
               log(n.name + wa(n.name) + (wasMarried ? " 이혼함" : " 헤어짐")); render();
             }}) },
       ] };
+    if (config.directMilestones) {
+      relationship.direct = relationship.options.filter(o => o.id === "confess" || o.id === "propose");
+      relationship.options = relationship.options.filter(o => !relationship.direct.includes(o));
+      relationship.status = confessionStatus;
+    }
+    return relationship;
   }
   const giftCost = 15000;
 
@@ -263,6 +303,7 @@
       if (profile.age && n.dialogueCanonical) n.age = profile.age({ p });
     }
     const data = state(n);
+    profile?.onDialogueUpdate?.({ p, n, data });
     const prior = earlierMemory(n);
     data.visits++;
     data.firstVisitAge ??= p.age;
@@ -312,7 +353,8 @@
       const relation = profile?.relationship ? relationshipStage(n) : n.role;
       const meter = profile?.relationship ? "\n\n호감도 " + Math.round(n.rel) + "/100 · 신뢰도 " + Math.round(data.trust) + "/100" +
         (data.conflicts ? " · 해결하지 못한 갈등 " + data.conflicts + "건" : "") : "";
-      setEvent(n.name + " · " + relation, reply + meter + "\n\n남은 행동 " + left + " / " + limit,
+      const progress = menu.relationship?.status?.();
+      setEvent(n.name + " · " + relation, reply + meter + (progress ? "\n" + progress : "") + "\n\n남은 행동 " + left + " / " + limit,
         choices, "인물 대화", false);
       if (profile?.artTags && artRole !== n.role) {
         artRole = n.role;
@@ -362,14 +404,22 @@
         if (meaningful) outcome.complete?.(context);
         notice = meaningful ? (typeof outcome.notice === "function" ? outcome.notice(context) : outcome.notice) : undefined;
       }
+      profile?.onDialogueUpdate?.(context);
       showMenu();
     }
 
     function showMenu() {
       const options = [];
       if (left) {
+        // Milestones stay visible in the first menu, independently of the questions/repair submenu.
+        for (const milestone of menu.relationship?.direct || []) {
+          const id = "relationship:" + milestone.id;
+          if (!used.has(id) && milestone.when(context))
+            options.push([milestone.label(context), () => use(id, menu.relationship, milestone)]);
+        }
         for (const [id, action] of Object.entries(menu)) {
           if (used.has(id) || (action.when && !action.when(context))) continue;
+          if (action.options && !action.options.some(option => !option.when || option.when(context))) continue;
           const paid = action.cost && p.age - (data.usedAt[id] ?? -Infinity) >= rewardDelay(action);
           const label = paid ? action.label + " (" + action.cost.toLocaleString("ko-KR") + " 베리)" : action.label;
           options.push([label, () => {

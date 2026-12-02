@@ -11,6 +11,16 @@
   const age = () => canonYear() - 1493;
   const has = (data, id) => data.stages.includes(id);
   const metBefore = ({ p, data }, id) => (data.usedAt["stage:" + id] ?? Infinity) < p.age;
+  // Once the player respects her boundaries or earns her confidence, introductory
+  // disrespectful options do not come back even if relationship scores later fall.
+  function updateBoundaries({ n, data }) {
+    if (has(data, "confidence") || has(data, "respect") ||
+        (n.rel >= 65 && data.trust >= 65) ||
+        ["연인", "배우자", "전 배우자"].includes(n.role) || data.separated ||
+        data.history?.some(entry => ["연애", "결혼", "이별", "이혼"].includes(entry.kind)))
+      data.hancockBoundariesUnderstood = true;
+  }
+  const earlyQuestions = ({ data }) => !data.hancockBoundariesUnderstood;
 
   function present({ p, n }) {
     if (p.age < 18 || age() < 18 || n?.alive === false || p.status === "천룡인" ||
@@ -25,7 +35,8 @@
 
   function annualInvitation({ p, n }) {
     return !!n?.dialogue?.visits && n.role !== "배우자" &&
-      !npcById(p.spouseId)?.alive && p.place?.name === island && present({ p, n });
+      !(npcById(p.spouseId)?.alive && npcById(p.spouseId)?.role === "배우자") &&
+      p.place?.name === island && present({ p, n });
   }
 
   function attractedToLuffy() {
@@ -35,7 +46,8 @@
   }
 
   function courtshipAllowed({ p, n }) {
-    return p.gender === "남성" && !npcById(p.spouseId)?.alive &&
+    const spouse = npcById(p.spouseId);
+    return p.gender === "남성" && !(spouse?.alive && spouse.role === "배우자") &&
       !isBloodRelative(n) && (!n.spouse || n.spouse === p.name);
   }
 
@@ -168,8 +180,13 @@
     present,
     annualInvitation,
     rewardCooldown: 1,
+    onDialogueUpdate: updateBoundaries,
     relationship: {
       eligible: courtshipAllowed,
+      ineligibleReason: ({ p }) => p.gender !== "남성" ? "핸콕의 연애 루트는 남성 플레이어 전용입니다." : "현재 관계에서는 핸콕에게 고백할 수 없습니다.",
+      directMilestones: true,
+      confessLabel: "핸콕에게 고백한다",
+      proposeLabel: "핸콕에게 청혼한다",
       thresholds: () => attractedToLuffy()
         ? { rel: 90, trust: 85, marryRel: 94, marryTrust: 90, minYears: 6 }
         : { rel: 75, trust: 75, marryRel: 90, marryTrust: 85, minYears: 2 },
@@ -226,8 +243,8 @@
           "오늘 저녁에는 전사들 앞에 서야 한다. 그 뒤에 그대와 함께 있어도 되겠느냐?",
           "섬의 일은 내가 챙긴다. 함께 정할 일이라면 먼저 그대와 의논하마.") },
         { label: "밀짚모자를 향한 마음을 존중한다", when: () => attractedToLuffy(), rel: 2, trust: 4, reply: "그 마음까지 그대가 존중해 주리라고는 생각지 못했다." },
-        { label: "여제라는 지위를 이용해 달라고 한다", rel: -5, trust: -5, reply: "내 지위만 보고 찾아온 것이냐? 무례하구나." },
-        { label: "과거 이야기를 억지로 캐묻는다", rel: -7, trust: -8, reply: "말하고 싶지 않다고 했다. 그만두어라." },
+        { label: "여제라는 지위를 이용해 달라고 한다", when: earlyQuestions, rel: -5, trust: -5, reply: "내 지위만 보고 찾아온 것이냐? 무례하구나." },
+        { label: "과거 이야기를 억지로 캐묻는다", when: earlyQuestions, rel: -7, trust: -8, reply: "말하고 싶지 않다고 했다. 그만두어라." },
         { label: "서로의 미래와 여제의 책임을 이야기한다", when: ({ n }) => ["연인", "배우자"].includes(n.role), rel: 2, trust: 4, reply: "쿠자의 안전은 여전히 내 책임이다. 그대와 의논할 수 있어 기쁘구나." },
         { label: "다음엔 둘이 어디에서 만날지 묻는다", when: ({ n }) => n.role === "연인", reply: "온 섬에 알릴 일도 아니지. 해안의 망루에서 보자. 그대와 처음 약속했던 곳이다." },
         { label: "결혼식 날에 대해 묻는다", when: ({ n }) => n.role === "배우자", reply: "전사들 앞에서 그대 손을 잡았을 때다. 그 손이 내 손만큼 떨리는 걸 그제야 알았느니라." },
