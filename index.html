@@ -8570,7 +8570,7 @@
         {
           id: "c_dressrosa",
           label: "도플라밍고 체제의 그늘",
-          fromYear: 1514,
+          start: "dressrosa_rule",
           end: "dressrosa",
           country: "드레스로자",
           yearly: () => {
@@ -10193,11 +10193,12 @@
         };
       }
       function canonScenes(offer = false) {
+        if (!offer) return [];
         const ev=nextCanonMilestone();
         if (!ev) return [];
         const pending=p.flags.canonNewsPending ||= {};
         if (!pending[ev.id]) {
-          if (!offer || !shouldShowCanonNews(p)) return [];
+          if (!shouldShowCanonNews(p)) return [];
           pending[ev.id]={age:p.age, completed:[]};
         }
         // 예약 시점의 위치가 아닌 실제 표시 시점에 개입·지역 사건을 구성한다.
@@ -26258,7 +26259,7 @@
         }
         if (
           ["콜보산", "그레이 터미널", "후샤 마을"].includes(n) &&
-          cy >= 1512 &&
+          cy >= 1511 &&
           cy <= 1518 &&
           age >= 6 &&
           luffyBondWorld() &&
@@ -26268,10 +26269,10 @@
           add(
             K(
               "p_threeboys",
-              cy === 1512 && !seenCanon("gray")
+              seenCanon("shanks_foosha") && !seenCanon("gray")
                 ? "산속의 세 소년"
                 : "산속의 두 형제",
-              cy === 1512 && !seenCanon("gray")
+              seenCanon("shanks_foosha") && !seenCanon("gray")
                 ? "콜보산 숲에서 세 소년이 자기들보다 몇 배는 큰 호랑이와 싸우고 있습니다. 주근깨 소년, 모자를 쓴 소년, 그리고 밀짚모자를 쓴 꼬마입니다."
                 : "콜보산 숲에서 주근깨 소년 에이스와 밀짚모자를 쓴 루피가 호랑이와 맞서고 있습니다. 두 형제는 당신을 발견하고 함께하자고 손짓합니다.",
               [
@@ -27712,14 +27713,34 @@
         신세계: 3,
         레드라인: 3,
       };
+      // 일반 조우/스카우트만 시대 필터를 사용한다. 고정 루트의 foe 문자열은 건드리지 않는다.
+      function canonFoeActive(x) {
+        const y=canonYear(), g=x.g, n=x.n;
+        if (g==="아론 일당") return seenCanon("arlong") && !seenCanon("crocodile");
+        if (g==="바로크 워크스") return y>=x.f && !seenCanon("crocodile");
+        if (g==="돈키호테 패밀리") return y>=x.f && !seenCanon("dressrosa");
+        if (g==="백수 해적단") return seenCanon("oden") && y>=x.f && !seenCanon("wano");
+        if (g==="흰수염 해적단") return y>=x.f && !seenCanon("marineford");
+        if (g==="CP9") return y>=x.f && !seenCanon("enies");
+        if (g==="CP0") return seenCanon("newera");
+        if (/아오키지 대장|아카이누 대장/.test(n)) return y>=x.f && !seenCanon("newera");
+        if (/후지토라|료쿠규/.test(n)) return seenCanon("newera");
+        if (/스모커 준장/.test(n)) return seenCanon("crocodile") && !seenCanon("newera");
+        if (/스모커 중장/.test(n)) return seenCanon("newera");
+        if (/스모커 대령/.test(n)) return y>=x.f && !seenCanon("crocodile");
+        if (g==="크리크 해적단" || g==="알비다 해적단" || g==="해군 153지부")
+          return y>=x.f && !seenCanon("crocodile");
+        if (g==="버기 해적단") return y>=x.f && !seenCanon("crocodile");
+        if (g==="검은수염 해적단" && /시류/.test(n)) return seenCanon("ace_exec");
+        if (x.f>=1524 && !seenCanon("return")) return false;
+        return x.f<=y && y<=x.t2;
+      }
       function canonFoe(kind, minT, maxT) {
         if (kind === "cp" && p.status === "해군") kind = "pirate";
         if (worldFreed() && (kind === "cp" || kind === "navy")) kind = "pirate";
-        const cy = canonYear(),
-          ok = (x) =>
+        const ok = (x) =>
             x.k === kind &&
-            x.f <= cy &&
-            cy <= x.t2 &&
+            canonFoeActive(x) &&
             x.t >= minT &&
             x.t <= maxT;
         let c = CANON_FOES.filter(
@@ -27729,8 +27750,7 @@
           c = CANON_FOES.filter(
             (x) =>
               x.k === kind &&
-              x.f <= cy &&
-              cy <= x.t2 &&
+              canonFoeActive(x) &&
               (!x.s || x.s.includes(p.sea)),
           );
         if (c.length) {
@@ -33026,8 +33046,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       // ── 해적의 스카우트: 원작 해적단 ──
       // 지금 바다·시대에 실제로 활동하는 원작 해적단 중에서 고른다
       function canonCrewName() {
-        const cy = canonYear(),
-          act = (x) => x.k === "pirate" && x.f <= cy && cy <= x.t2;
+        const act = (x) => x.k === "pirate" && canonFoeActive(x);
         let c = CANON_FOES.filter(
           (x) =>
             act(x) &&
@@ -33039,11 +33058,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           c = CANON_FOES.filter(
             (x) => act(x) && x.t <= 3 && x.g !== "바로크 워크스",
           );
-        if (!c.length)
-          c = CANON_FOES.filter(
-            (x) => x.k === "pirate" && x.g !== "바로크 워크스",
-          );
-        return rand(c).g;
+        return c.length ? rand(c).g : rand(NPC_CREWS);
       }
       // 어린 시절 사건에서 접촉한 해적단이 무작위 가상 해적단이면 원작 해적단으로 바꾼다
       function canonizeContact(crew) {
