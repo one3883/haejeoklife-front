@@ -10092,6 +10092,41 @@
             ),
         },
       ];
+      // 일반 뉴스만 연속 구간 단위로 합친다. 지역 사건/개입 전투 앞뒤의 순서를 유지한다.
+      function compactCanonNews(list) {
+        const result = [];
+        let batch = [];
+        const flush = () => {
+          if (batch.length === 1) result.push(batch[0]);
+          else if (batch.length > 1) {
+            const news = batch;
+            const headlines = news.map(x => x.title.slice("세계의 소식 — ".length));
+            result.push({
+              key: "canon_digest_" + news.map(x => x.key.slice(6)).join("_"),
+              essential: true,
+              title: "세계의 소식 — 올해의 주요 소식 (" + news.length + "건)",
+              body: news.map((x,i) => "【" + headlines[i] + "】\n" + x.body).join("\n\n"),
+              choices: null,
+              effect: () => {
+                // 각 이정표의 원래 효과·개인 반응·pending 해제를 순서대로 한 번씩 실행한다.
+                for (const x of news) {
+                  if (x.applied) continue;
+                  x.effect();
+                  x.applied = true;
+                }
+              },
+              summary: "세계의 주요 소식 " + news.length + "건을 접함 — " + headlines.join(" · "),
+            });
+          }
+          batch = [];
+        };
+        for (const x of list) {
+          if (x._canonDigestEligible && !x.choices && !x.tags) batch.push(x);
+          else { flush(); result.push(x); }
+        }
+        flush();
+        return result;
+      }
       // 유년기 소식 속도 유지, 성인기는 도래한 원작 이정표를 순서대로 처리한다.
       // 개별 when/replace/pending 및 소식 생략 조건은 유지한다.
       function canonScenes() {
@@ -10149,6 +10184,7 @@
             out.push({
               essential: true,
               key: "canon_" + ev.id,
+              _canonDigestEligible: !["ace_exec", "marineford", "imu"].includes(ev.id) && !interventions.length && !locals.length,
               tags: ev.id === "marineford" ? ["Summit War"] : undefined,
               title: "세계의 소식 — " + ev.title,
               body: ev.body + personalCanonTail(ev.id),
@@ -10170,7 +10206,7 @@
           });
           if (produced) shown++;
         }
-        return out;
+        return p.age >= 16 ? compactCanonNews(out) : out;
       }
 
       // ── 5. 밀짚모자 해적단과의 만남 ──
@@ -44148,10 +44184,74 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           )
             out.push(bigOrderScene());
         }
+        // 60세 이후, 기존 취미와 숙련도를 재사용하는 소일거리.
+        // 한 번 나온 의뢰는 별도 단계의 후속 의뢰로만 회수한다. 직업·연봉은 바꾸지 않는다.
+        const ELDER_HOBBY_JOBS = {
+          낚시: ["새벽의 낚시 손님", "단골 식당 주인이 당신이 낚은 생선을 보고 찾아왔습니다. 신선한 생선을 조금씩 공급해 달라는 부탁입니다.", "낚은 생선을 판매한다", "동네 아이에게 낚시를 가르친다"],
+          그림: ["골목의 작은 화가", "여행자가 당신이 그린 마을 풍경 앞에서 걸음을 멈춥니다. 고향에 가져갈 그림 한 점을 부탁합니다.", "풍경화를 그려 판매한다", "이웃에게 그림을 선물한다"],
+          음악: ["해질녘의 연주", "오래 연주해 온 악기 소리를 들은 작은 가게 주인이 저녁 손님들을 위해 연주해 달라고 부탁합니다.", "저녁 공연을 맡는다", "아이들과 함께 무료로 연주한다"],
+          요리: ["그리운 손맛", "오랫동안 다듬어 온 요리 솜씨를 아는 이웃이 가족 잔치에 내놓을 음식을 부탁합니다.", "잔치 음식을 만들어 판매한다", "이웃에게 비법을 알려 준다"],
+          목공: ["오래된 나무 상자", "상인이 당신이 만든 나무 상자를 눈여겨봅니다. 여행 중 쓸 튼튼한 상자 몇 개를 만들어 달라고 합니다.", "나무 상자 제작을 맡는다", "아이들에게 작은 목공품을 나눠 준다"],
+          원예: ["작은 텃밭의 결실", "정성껏 키운 화분과 채소를 본 이웃들이 장터에 내놓아 보라고 권합니다.", "남은 채소와 화분을 판다", "이웃들에게 모종을 나눠 준다"],
+          독서: ["책을 읽어 주는 노인", "책 읽기를 어려워하는 아이들을 둔 이웃이 찾아옵니다. 글을 읽고 쓰는 법을 가르쳐 달라는 부탁입니다.", "소규모 글 읽기 수업을 연다", "무료로 이야기를 읽어 준다"],
+        };
+        function elderLeisureScenes(out) {
+          const s = S();
+          const eligible = () => p.age >= 60 && free() && !p.flags?.impelDown &&
+            !onShip() && ["civ", "retired"].includes(who()) && !drowned();
+          if (!eligible()) return;
+          const hobby = s.hobby;
+          const data = ELDER_HOBBY_JOBS[hobby];
+          const level = Math.max(0, Number(s.hobbyLv) || 0, Math.floor((Number(p.flags?.hobbySkill) || 0) / 3));
+          const pay = Math.min(180000, 12000 + Math.floor(Math.min(28, level)) * 6000);
+          const key = "old_hobby_" + hobby;
+          if (data && level >= 3 && p.health >= 25 &&
+              (!done(key) || (!done(key + "_return") && every(key, 5)))) {
+            const returning = done(key);
+            const k = returning ? key + "_return" : key;
+            const valid = () => eligible() && S().hobby === hobby && p.health >= 25;
+            out.push(mk(k, returning ? "다시 찾아온 작은 의뢰" : data[0],
+              returning ? "몇 해 전 당신의 솜씨를 기억한 사람들이 다시 찾아왔습니다. 몸에 무리가 가지 않는 선에서 작은 일을 부탁합니다." : data[1],
+              [
+                {title: data[2], desc: "소액 수입 · 행복↑ · 건강 조금↓", run: () => {
+                  p.money += pay; p.happiness += 3; p.health -= 2; s.hobbyLv += 1;
+                  log(hobby + " 솜씨를 살려 " + money(pay) + "의 수입을 얻음");
+                }},
+                {title: data[3], desc: "행복↑ · 관계↑", run: () => {
+                  p.happiness += 5; p.relationship += 3;
+                  log(hobby + "의 즐거움을 이웃과 나눔");
+                }},
+                {title: "이번에는 쉬어 간다", desc: "건강↑", run: () => {
+                  p.health += 3; log("작은 의뢰를 사양하고 휴식함");
+                }},
+              ], {min:60, valid}));
+          }
+          const leisure = [
+            ["old_market_memory", "낡은 물건의 값", "오래 간직해 온 생활 도구를 본 골동품 상인이 값을 치르겠다고 합니다. 추억이 담긴 물건을 계속 가지고 있을지 고민됩니다.", "필요 없는 물건을 정리한다", "추억을 간직한다", 24000, "오래된 물건을 정리함", "추억이 담긴 물건을 간직함"],
+            ["old_small_lesson", "마을의 작은 스승", "동네의 젊은이들이 당신에게 살아오며 배운 일들을 들려 달라고 찾아옵니다. 큰 보수는 아니지만 감사의 사례를 준비했다고 합니다.", "경험을 나누고 사례를 받는다", "사례 없이 가르친다", 18000, "경험을 나누고 사례를 받음", "젊은이들에게 무료로 경험을 전함"],
+            ["old_tea_time", "오후의 찻자리", "같은 나이대의 이웃이 따뜻한 차를 들고 찾아왔습니다. 서두르지 않고 이야기를 나눌 수 있는 시간이 생겼습니다.", "이웃을 맞이한다", "혼자 조용히 쉰다", 0, "이웃과 차를 마심", "혼자 조용히 쉼"],
+            ["old_walk", "천천히 걷는 아침", "오래 걸으면 쉽게 지치지만, 집 앞 골목은 여전히 익숙합니다. 아침 햇살이 드는 길을 천천히 걸어 보고 싶습니다.", "가볍게 산책한다", "집에서 푹 쉰다", 0, "아침에 가볍게 산책함", "집에서 푹 쉼"],
+          ].filter(x => !done(x[0]));
+          if (leisure.length && chance(0.45)) {
+            const [key,title,body,first,second,reward,log1,log2] = rand(leisure);
+            out.push(mk(key,title,body,[
+              {title:first,desc:reward?"소액 수입 · 행복↑":"행복↑ · 관계 또는 건강↑",run:()=>{
+                if(reward)p.money+=reward;
+                p.happiness+=3; if(key==="old_walk")p.health+=2; else if(!reward)p.relationship+=3;
+                log(log1);
+              }},
+              {title:second,desc:reward?"행복↑↑":"건강↑",run:()=>{
+                if(reward)p.happiness+=5;else p.health+=3;
+                log(log2);
+              }},
+            ],{min:60,valid:eligible}));
+          }
+        }
         function oldPool(out) {
           const a = p.age,
             s = S();
           if (a < 60 || !free()) return;
+          elderLeisureScenes(out);
           // 노화와 만성 질환 (한 가지씩, 습관에 따라 덜 생긴다)
           const ills = [
             {
@@ -45553,7 +45653,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 : p.age >= 16 && annualSceneRange(p, scenes)[1] >= 8
                   ? chance(0.5) ? 3 : 2
                   : chance(0.35) ? 2 : 1;
-          out.push(...opt.slice(0, n));
+          // 노년기에 수입/여가 후보가 생기면 선택지 한 자리를 우선 배정하되 연간 상한은 유지한다.
+          const leisure = p.age >= 60 ? opt.find(x => /^saga_old_(hobby_|market_memory$|small_lesson$|tea_time$|walk$)/.test(x.key)) : null;
+          if (leisure && n > 0) out.push(leisure, ...opt.filter(x => x !== leisure).slice(0, n - 1));
+          else out.push(...opt.slice(0, n));
           return out;
         }
         // 반복 사건 방지: 같은 사건이 여러 번 나왔거나, 꿈을 이룬 뒤에는 이미 본 일반 사건을 다시 꺼내지 않는다
