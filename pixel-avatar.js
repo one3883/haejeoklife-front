@@ -13,7 +13,7 @@
   "use strict";
   const box = document.getElementById("sceneArt");
   if (!box || typeof showArtFor !== "function") return;
-  window.PIXEL_AVATAR_VERSION = "20261201-canon24";
+  window.PIXEL_AVATAR_VERSION = "20261202-player-weapons";
 
   /* ---------------- 공용 도구 ---------------- */
   const hash = (s) => {
@@ -276,6 +276,123 @@
     return f;
   }
 
+  /* ---------------- 사용 기술 → 손에 든 무기 (표시 전용) ---------------- */
+  const WEAPON_ALIASES = Object.freeze({
+    "화도 일문자":"화도 일문자", "화도일문자":"화도 일문자", "와도 이치몬지":"화도 일문자",
+    "엔마":"엔마", "키코쿠":"키코쿠", "시구레":"시구레", "유바시리":"유바시리",
+    "라그니르 (철뢰)":"라그니르 (철뢰)", "라그니르(철뢰)":"라그니르 (철뢰)", "라그니르":"라그니르 (철뢰)", "철뢰":"라그니르 (철뢰)",
+    "명도•슈스이":"슈스이", "명도 슈스이":"슈스이", "슈스이":"슈스이", "명도·슈스이":"슈스이",
+    "요루":"요루", "흑도 요루":"요루", "흑도•요루":"요루", "흑도·요루":"요루",
+    "무라쿠모기리":"무라쿠모기리", "총운":"무라쿠모기리", "총운(무라쿠모기리)":"무라쿠모기리"
+  });
+  const PREVIEW_WEAPONS = Object.freeze(["요루","엔마","명도•슈스이","화도 일문자","유바시리","키코쿠","라그니르 (철뢰)","시구레","무라쿠모기리"]);
+  const FALLBACK_ORDER = ["화도 일문자","엔마","키코쿠","시구레","유바시리","라그니르 (철뢰)"];
+  const weaponKey = name => typeof name === "string" && Object.prototype.hasOwnProperty.call(WEAPON_ALIASES,name.trim()) ? WEAPON_ALIASES[name.trim()] : null;
+  function resolveWeapon(P) {
+    const abilities = Array.isArray(P?.abilities) ? P.abilities : [];
+    // 본편 tacAbilities()와 동일하게 TAC_SWORDS의 첫 번째 등록 기술을 우선.
+    const order = typeof TAC_SWORDS !== "undefined" ? TAC_SWORDS : FALLBACK_ORDER;
+    for (const name of order) if (abilities.includes(name)) {
+      const key = weaponKey(name); if (key) return key;
+    }
+    // 주력 목록 밖의 등록 명검 및 구 저장 이름은 외형에만 반영.
+    for (const name of abilities) { const key = weaponKey(name); if (key) return key; }
+    return null;
+  }
+
+  // 손 원점의 정수 픽셀 도안. 몸과 같은 캔버스에 합성하여 모션과 분리되지 않는다.
+  function drawWeapon(P, key, handX, handY, stage, skin) {
+    const x = handX + 1, y = handY;
+    const scale = {infant:.47, child:.65, teen:.83, adult:1, elder:.94}[stage] || 1;
+    const len = n => Math.max(3,Math.round(n*scale));
+    const tail = Math.min(4,42-y);
+    const q = (dx,dy,w,h,col) => P(x+dx,y+dy,w,h,col);
+    const outline="#20202b", gold="#d8b13a", lightGold="#ffdf7a";
+    const grip = (col,wrap,pommel) => {
+      q(-1,-3,2,tail+3,outline); q(0,-3,1,tail+3,col);
+      q(0,-2,1,1,wrap); q(0,Math.min(2,tail-1),1,1,wrap);
+      q(-1,tail,2,1,pommel);
+    };
+    const blade = (length,width,core,edge,curve,detail) => {
+      const n=len(length);
+      for(let i=0;i<n;i++){
+        const shift=curve?Math.floor(i/Math.max(5,Math.round(8*scale))):0;
+        const w=i===n-1?1:i===n-2?Math.min(2,width):width;
+        const dx=shift-Math.floor(w/2),dy=-5-i;
+        q(dx,dy,w,1,core); if(w>1)q(dx+w-1,dy,1,1,edge);
+        if(detail)detail(dx,dy,w,i);
+      }
+    };
+    switch(key){
+      case "요루":{
+        const n=len(23);
+        for(let i=0;i<n;i++){
+          const shift=Math.floor(i/Math.max(5,Math.round(8*scale)));
+          const w=i===n-1?1:i>=n-3?2:i<3?3:stage==="infant"?3:5;
+          const dx=shift-Math.floor(w/2);
+          q(dx,-5-i,w,1,outline);
+          if(w>=3)q(dx+1,-5-i,w-2,1,"#363746");
+          if(w>1)q(dx+w-1,-5-i,1,1,"#686b79");
+        }
+        grip("#5b3424",gold,lightGold);
+        q(-3,-5,7,2,gold);q(-3,-6,1,3,lightGold);q(3,-6,1,3,lightGold);
+        q(-1,-7,2,3,gold);q(0,-5,1,1,"#a33b50");q(0,tail,1,1,lightGold);
+        break;
+      }
+      case "엔마":
+        blade(16,3,"#cbd0df","#f2f4fa",true);
+        grip("#733aab","#d4a6eb",gold);
+        q(-2,-4,5,1,"#b98a45");q(-1,-5,3,1,gold);q(-1,-3,3,1,"#c49a51");q(0,-4,1,1,"#f3ce80");
+        break;
+      case "슈스이":
+        blade(17,4,"#252633","#5b5d6b",true,(dx,dy,w,i)=>{if(w>=3)q(dx+(i%4<2?0:1),dy,1,1,"#b33e46");});
+        grip("#282431","#9d3c46",gold);q(-2,-4,5,1,"#b1843a");q(-1,-5,3,1,"#71422e");
+        break;
+      case "화도 일문자":
+        blade(15,3,"#c8d1df","#ffffff",true);
+        grip("#eee9db","#b9b8bc","#ede5d1");
+        q(-1,-5,3,1,gold);q(-2,-4,5,1,"#b89b58");q(-1,-3,3,1,lightGold);
+        break;
+      case "유바시리":
+        blade(14,2,"#abbccf","#f0f5ff",true);
+        grip("#242733",gold,gold);q(-1,-4,3,1,gold);q(-1,-5,1,1,lightGold);q(1,-3,1,1,gold);
+        break;
+      case "키코쿠":
+        blade(20,3,"#aeb6c9","#e8edf6",true);
+        grip("#25242b","#e3ded8","#39343a");
+        q(-3,-5,6,2,"#d0c6b4");q(-2,-6,4,1,"#e5dfd2");q(-3,-4,1,2,"#8d8175");q(2,-4,1,2,"#8d8175");
+        break;
+      case "시구레":
+        blade(15,3,"#658db1","#c9e4f5",true);
+        grip("#315b53","#d6dacf",gold);q(-2,-4,5,1,"#a98e4f");
+        break;
+      case "라그니르 (철뢰)":{
+        const n=len(19),w=stage==="infant"?5:stage==="child"?7:9,h=stage==="infant"?4:stage==="child"?5:7;
+        q(-1,-n,2,n+tail+1,"#63432d");q(0,-n,1,n+tail,"#aa7845");
+        q(-1,-Math.round(n*.58),2,Math.max(2,Math.round(4*scale)),"#e7e4da");
+        q(0,-Math.round(n*.58)+1,1,1,"#b8b5b2");
+        const left=-Math.floor(w/2)+1,top=-n-h+2;
+        q(left,top,w,h,"#1d222b");q(left+1,top+1,w-2,h-2,"#353c49");
+        q(left+1,top+1,w-2,1,"#59636f");q(left+w-2,top+2,1,h-3,"#151a20");
+        q(left,top+1,1,h-2,"#11161e");q(left+w-1,top+1,1,h-2,"#11161e");
+        break;
+      }
+      case "무라쿠모기리":{
+        const n=len(18);
+        q(-1,-n,2,n+tail+1,"#604337");q(0,-n,1,n+tail+1,"#ad8150");q(-1,-n,3,2,gold);
+        const m=len(8);
+        for(let i=0;i<m;i++){
+          const dx=Math.floor(i/2),w=i===m-1?1:Math.min(4,m-i+1);
+          q(dx-1,-n-1-i,w,1,"#c2cbd8");if(w>1)q(dx+w-2,-n-1-i,1,1,"#f4f7fc");
+        }
+        break;
+      }
+      default:return;
+    }
+    // 손가락이 손잡이 일부를 덮도록 마지막에 그린다.
+    P(handX,handY,1,1,skin);
+  }
+
   /* ---------------- 스프라이트 그리기 (격자 1칸 = 1px) ---------------- */
   const GW = 32, GH = 44;
   function build(a, blink, breath) {
@@ -399,13 +516,13 @@
       P(bx, by, 4, 4, "#a07a3a"); P(bx, by + 3, 4, 1, "#7d5c28"); P(bx + 3, by, 1, 4, "#7d5c28");
       P(bx + 1, by - 1, 2, 1, "#7d5c28");
     }
-    if (has("sword")) { P(tx - d.aw - 1, tBot - 2, 1, Math.min(d.lh, 6), "#c9ccd2"); P(tx - d.aw - 1, tBot - 3, 1, 1, "#26262a"); P(tx - d.aw - 2, tBot - 2, 3, 1, GOLD); }
-    if (has("book")) { P(rHandX - 1, handY - 1, 3, 3, "#7a3b2a"); P(rHandX, handY - 1, 1, 3, "#e8dcc0"); }
-    if (has("rod")) {
+    if (!a.weapon && has("sword")) { P(tx - d.aw - 1, tBot - 2, 1, Math.min(d.lh, 6), "#c9ccd2"); P(tx - d.aw - 1, tBot - 3, 1, 1, "#26262a"); P(tx - d.aw - 2, tBot - 2, 3, 1, GOLD); }
+    if (!a.weapon && has("book")) { P(rHandX - 1, handY - 1, 3, 3, "#7a3b2a"); P(rHandX, handY - 1, 1, 3, "#e8dcc0"); }
+    if (!a.weapon && has("rod")) {
       for (let i = 0; i < 7; i++) P(rHandX + 1 + (i >> 1), handY - 1 - i, 1, 1, "#7a5a3a");
       P(rHandX + 5, handY - 8, 1, 4, "#d9d9d9");
     }
-    if (a.cane) P(rHandX + 1, handY, 1, bottom - handY, "#7a5a3a");
+    if (!a.weapon && a.cane) P(rHandX + 1, handY, 1, bottom - handY, "#7a5a3a");
 
     // ── 머리 ──
     P(hx, ht, d.hw, d.hh, skin);
@@ -550,6 +667,8 @@
       P(Math.round(ccx - rx + 2), Math.round(ccy - ry + 1), 1, 2, "#ffffff");
     }
 
+    if (a.weapon) drawWeapon(P, a.weapon, rHandX, handY, a.stage, skin);
+
     // ── 배경 위에서도 잘 보이도록 옅은 외곽선 ──
     const img = g.getImageData(0, 0, GW, GH), D = img.data;
     const solid = (x, y) => x >= 0 && y >= 0 && x < GW && y < GH && D[(y * GW + x) * 4 + 3] > 200;
@@ -617,7 +736,7 @@
     });
     if (a.stage === "elder" && (a.stageAge >= 75 || a.outfit.kind === "retiree" || a.outfit.kind === "casual")) a.cane = a.stageAge >= 70;
     a.size = a.race === "거인족" ? 1.3 : a.race === "소인족" ? 0.55 : 1;
-    a.akey = hash(JSON.stringify([a.look, a.stage, a.gender, a.race, a.outfit, a.cane, a.stageAge >= 30, a.ageReal >= 80])).toString(36);
+    a.akey = hash(JSON.stringify([a.look, a.stage, a.gender, a.race, a.outfit, a.cane, a.stageAge >= 30, a.ageReal >= 80, a.weapon || null])).toString(36);
     a.off = hash(a.id) % 997;
     return a;
   }
@@ -633,7 +752,7 @@
       id: "player", look, race: P.race, gender: P.gender, stageAge: P.age, ageReal: realA,
       status: P.status, job: P.job, track: P.careerTrack, rank: P.rankTitle, tier: tierOf(job, lvl),
       captain: P.status === "해적" && (P.rankTitle === "선장" || !!(P.flags && (P.flags.ownCrew || P.flags.warlord || P.flags.pirateKingAchieved))),
-      player: true,
+      player: true, weapon: resolveWeapon(P),
     });
   }
   window.inheritChildLook = function(P,n,sp) {
@@ -667,6 +786,10 @@
     const P=G("p"),a=npcActor(P,n,playerActor(P),false),sp=sprite(a,false,0);
     const c=document.createElement("canvas");c.width=GW;c.height=GH;c.getContext("2d").drawImage(sp.c,0,0);c.setAttribute("aria-label",n.name);return c;
   };
+  // 검수 페이지도 본편과 동일한 플레이어·캐시·무기 판정을 이용한다.
+  window.PlayerWeaponSD = Object.freeze({ names: PREVIEW_WEAPONS, resolve: resolveWeapon,
+    preview(P, blink = false, breath = false) { const sp = sprite(playerActor(P),blink,breath), c = document.createElement("canvas"); c.width=GW; c.height=GH; c.getContext("2d").drawImage(sp.c,0,0); return c; }
+  });
   // Canonical foes are deterministic, ordinary characters retain the original generator.
   window.drawBattleSD = function(name, player, variant) {
     const P=G("p");let a;
@@ -748,7 +871,7 @@
     const f = P.flags || {};
     return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel,
       f.ownCrew ? 1 : 0, f.warlord ? 1 : 0, f.pirateKingAchieved ? 1 : 0, P.place && P.place.name, P.ship ? 1 : 0,
-      sceneCtx, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, famSig(P)].join("|");
+      sceneCtx, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
   }
   function resize() {
     const r = box.getBoundingClientRect();
@@ -787,9 +910,12 @@
     const W = cv.width, H = cv.height;
     ctx2d.clearRect(0, 0, W, H);
     ctx2d.imageSmoothingEnabled = false;
-    const u = (() => { const uf = (H * 0.35) / 28; return uf >= 3 ? Math.round(uf) : uf; })();
+    const baseU = (() => { const uf = (H * 0.35) / 28; return uf >= 3 ? Math.round(uf) : uf; })();
+    const slotUnits = frames.map(fr => (fr.a.weapon ? GW : fr.a.canonId ? 30 : 15) * fr.a.size + 3);
+    const armed = frames.some(fr => fr.a.weapon);
+    const u = armed ? Math.min(baseU, W * 0.94 / slotUnits.reduce((a,b)=>a+b,0)) : baseU;
     const ground = Math.round(H * 0.94);
-    const slots = frames.map((fr) => (fr.a.canonId ? 30 : 15) * u * fr.a.size + 3 * u);
+    const slots = slotUnits.map(n=>n*u);
     let total = slots.reduce((s, v) => s + v, 0);
     let x = W * 0.03;
     x = Math.max(W * 0.03, Math.min(W * 0.97 - total, x));
@@ -840,7 +966,7 @@
     if (!visible()) return; // 보이지 않으면 멈춘다 (다시 보이면 kick()이 깨운다)
     const now = performance.now();
     const P = G("p");
-    if (now - lastSigCheck > 400 || !cast) {
+    if (now - lastSigCheck > 400 || !cast || resolveWeapon(P) !== cast.pl.weapon) {
       lastSigCheck = now;
       if (!cw) resize();
       const sig = computeSig(P);
