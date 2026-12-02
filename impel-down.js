@@ -113,12 +113,10 @@ const oldBuild=buildYearScenes;
 buildYearScenes=function(){
  const s=prison();if(!s)return oldBuild.apply(this,arguments);
  scenes=[];sceneIndex=0;
- // A prisoner receives the same ordered world news as a free player.
- // If captured after Ace's announcement, the prison encounter remains possible
- // until the Summit War news has actually been applied.
+ // World news is now reserved by the common scene-completion scheduler.
+ // Prison participation remains possible after Ace’s announcement until the Summit War news.
  if(canonNewsApplied("ace_exec")&&!canonNewsApplied("marineford"))
   scenes.push(...prisonInterventions());
- scenes.push(...canonScenes());
  if(canonNewsApplied("dressrosa"))p.flags.doffyArrestNews=true;
  const signal=p.arcs?.signal;
  if(signal && !signal.done && signal.node==="song" && npcById(signal.npc)?.alive){
