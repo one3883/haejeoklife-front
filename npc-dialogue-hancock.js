@@ -185,6 +185,7 @@
       eligible: courtshipAllowed,
       ineligibleReason: ({ p }) => p.gender !== "남성" ? "핸콕의 연애 루트는 남성 플레이어 전용입니다." : "현재 관계에서는 핸콕에게 고백할 수 없습니다.",
       directMilestones: true,
+      allowEarlyConfession: true,
       confessLabel: "핸콕에게 고백한다",
       proposeLabel: "핸콕에게 청혼한다",
       thresholds: () => attractedToLuffy()

@@ -97,7 +97,7 @@
       if (reason) return reason;
       const wait = Math.max(remaining(d.usedAt["relationship:confess"], 2), remaining(d.separatedAge, 2));
       if (wait) return "다시 고백하려면 " + wait + "년 더 기다려야 합니다.";
-      if (n.rel < 50 || d.trust < 52) return "고백을 시도하려면 호감도 50, 신뢰도 52가 필요합니다.";
+      if (!config.allowEarlyConfession && (n.rel < 50 || d.trust < 52)) return "고백을 시도하려면 호감도 50, 신뢰도 52가 필요합니다.";
       return "";
     };
     const confessionStatus = () => {
