@@ -43,13 +43,23 @@ function setup(st){
  dst.replaceChildren();dst.classList.add("battle-stage");
  if(bg){bg.className="battle-bg";bg.removeAttribute("style");bg.alt="";dst.append(bg);}
  else if(showArt&&src){const b=getComputedStyle(src).backgroundImage;if(b!=="none"){const el=document.createElement("div");el.className="battle-bg";el.style.backgroundImage=b;el.style.backgroundSize="cover";dst.append(el);}}
- const floor=document.createElement("div");floor.className="battle-floor";dst.append(floor,me,foe);stage={st,dst,me,foe};
+ const floor=document.createElement("div");floor.className="battle-floor";dst.append(floor,me,foe);stage={st,dst,me,foe,weapon:window.PlayerWeaponSD?.resolve(p)};
 }
 function pulse(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);const token=Symbol();el[cls]=token;setTimeout(()=>{if(el[cls]===token)el.classList.remove(cls)},430);}
 const open=tacOpenFight;tacOpenFight=function(){const r=open.apply(this,arguments);try{if(tacCur)setup(tacCur);}catch(e){console.warn("Battle art",e);}return r;};
+// 장착 상태가 바뀌면 같은 전투 배우의 캔버스만 갱신한다. 모션/전투 상태는 그대로 둔다.
+function refreshPlayer(st){
+ if(stage?.st!==st||!window.PlayerWeaponSD||!stage.me.isConnected)return;
+ const weapon=window.PlayerWeaponSD.resolve(p);
+ if(weapon===stage.weapon)return;
+ const next=window.drawBattleSD(p.name,true),old=stage.me.querySelector("canvas");
+ if(next&&old){old.replaceWith(next);stage.weapon=weapon;}
+}
+const renderFight=tacRender;tacRender=function(st){const r=renderFight.apply(this,arguments);try{refreshPlayer(st);}catch(e){console.warn("Battle weapon refresh",e);}return r;};
 const fx=tacFx;tacFx=function(st){
  try{
   if(stage?.st===st){
+   refreshPlayer(st);
    const f=st.fx||[],intent=actualMoves.get(st);actualMoves.delete(st);
    if(f.some(x=>["hit","slash","crit"].includes(x))){pulse(stage.me,"battle-dash");pulse(stage.foe,"battle-hurt");}
    if(f.includes("hurt")||intent?.hits){pulse(stage.foe,"battle-dash");if(f.includes("hurt"))pulse(stage.me,"battle-hurt");}
