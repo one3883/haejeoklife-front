@@ -1,19 +1,31 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>원작 인물 SD 검수실 — ONE PIECE LIFE</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SD 캐릭터 및 무기 검수실 — ONE PIECE LIFE</title>
 <style>
 :root{color-scheme:light dark;--paper:#eaf2f5;--card:#fff;--ink:#162d3e;--muted:#4f6977;--line:#b4c9d2;--water:#c9e3e7;--ground:#8caaa8}
 @media(prefers-color-scheme:dark){:root{--paper:#101c29;--card:#1b2e3b;--ink:#edf4f7;--muted:#afc6d2;--line:#496270;--water:#314e63;--ground:#536d70}}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:16px}h1{font-size:24px;margin:0 0 6px}p{margin:5px 0 12px;color:var(--muted)}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}button,select{font:inherit;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;min-height:40px}button:hover{outline:2px solid #5c99ab}button:focus-visible,select:focus-visible{outline:2px solid #d6a13b}#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:12px}.card{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px;min-width:0}.card h2{margin:0;font-size:17px}.card small{color:var(--muted)}.arena{position:relative;overflow:hidden;isolation:isolate;height:150px;display:flex;align-items:flex-end;justify-content:space-around;background:linear-gradient(var(--water) 0 76%,var(--ground) 76%);border-radius:8px;margin:8px 0}.unit{position:relative;width:42%;height:100%;display:flex;align-items:flex-end;justify-content:center}.unit canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 2px 1px #0006)}.unit span{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);background:#172634dc;color:white;font-size:10px;padding:1px 4px;white-space:nowrap;border-radius:3px}.canon{--dash:35%}.npc{--dash:-35%}.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.controls button{padding:6px 1px;font-size:12px}.moves{display:flex;gap:4px;margin-top:6px}.moves select{min-width:0;flex:1;font-size:12px;padding:4px}.moves button{font-size:12px;white-space:nowrap}.dash{animation:dash 360ms ease-in-out}.hurt{animation:hurt 320ms ease-out}.guard:after{content:"";position:absolute;inset:10%;border:3px solid #8beaff;border-radius:50%;box-shadow:0 0 14px #70cfff;animation:shield 400ms ease-out both}.ko{opacity:.45;transform:translateY(12%) rotate(-12deg);transition:350ms}
 @keyframes dash{0%,100%{transform:translateX(0)}45%{transform:translateX(var(--dash))}}@keyframes hurt{0%,100%{transform:translateX(0);opacity:1}25%{transform:translateX(-6px);opacity:.35}50%{transform:translateX(6px);opacity:1}75%{transform:translateX(-3px);opacity:.5}}@keyframes shield{0%{opacity:0;transform:scale(.7)}30%{opacity:1}100%{opacity:0;transform:scale(1.2)}}@media(max-width:520px){main{padding:9px}#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.card{padding:6px}.card h2{font-size:14px}.arena{height:118px}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.moves{flex-wrap:wrap}.moves select{width:100%;flex-basis:100%}.moves button{width:100%}}@media(prefers-reduced-motion:reduce){.unit,.unit:after{animation:none!important;transition:none!important}}
+#weapon-review{margin:16px 0 20px}#weapon-review .arena{height:220px}#weapon-review .unit{width:42%;height:100%;--dash:85%}#weapon-review .unit canvas{width:100%;height:var(--weapon-size,76.9%)}#weapon-review label{display:flex;flex-direction:column;gap:3px;font-size:13px}#weapon-review .controls{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}#weapon-result{white-space:pre-wrap;overflow-wrap:anywhere}
 </style></head><body>
 <main><h1>원작 인물 SD 검수실</h1><p>왼쪽은 원작 캐릭터, 오른쪽은 기존 생성 엔진의 일반 NPC입니다. 동일한 32×44 픽셀 영역으로 체형과 크기를 비교합니다. 원작 기술 효과는 검수용으로 직접 재생하며 실전에서 기술을 추가하지 않습니다.</p>
+<section class="card" id="weapon-review"><h2>플레이어 SD 무기 검수</h2>
+<p>실제 사용 기술 배열을 모의 변경하며 본편과 같은 무기 판정·픽셀 캐시를 사용합니다. 요루·무라쿠모기리는 외형만 검수하며 획득 사건을 추가하지 않습니다.</p>
+<div class="toolbar" id="weapon-inputs">
+<label>사용중인 무기<select id="weapon-select"><option value="">맨손</option></select></label>
+<label>나이(턴)<select id="weapon-age"><option value="2">2 · 유아</option><option value="8">8 · 어린이</option><option value="15">15 · 청소년</option><option value="35" selected>35 · 성인</option><option value="75">75 · 노년</option></select></label>
+<label>종족<select id="weapon-race"></select></label>
+<label>체형<select id="weapon-gender"><option>남성</option><option>여성</option></select></label>
+</div>
+<div class="arena" id="weapon-arena"><div class="unit canon" id="weapon-player"><span>플레이어</span></div><div class="unit npc" id="weapon-target"><span>상대</span></div></div>
+<div class="controls" id="weapon-controls"></div>
+<p role="status" id="weapon-result" aria-live="polite"></p></section>
 <div class="toolbar"><button id="idle">전체 기본 자세</button><button id="check">픽셀 경계 검사</button><button id="allhit">전체 공격 모션</button><span id="status" role="status" aria-live="polite"></span></div>
 <div id="grid"></div></main><div id="sceneArt" hidden></div>
 <script>
 let p={name:"검수용 일반 NPC",birthYear:1500,birthPlace:{name:"후샤 마을"},place:{name:"후샤 마을"},age:35,gender:"남성",race:"인간",job:"민간인",status:"민간인",flags:{},npcs:[]},showArt=false,finished=false;
 function showArtFor(){} 
 </script>
-<script src="canon-sd.js?v=1"></script><script src="pixel-avatar.js?v=20261201canon24"></script>
+<script src="canon-sd.js?v=1"></script><script src="pixel-avatar.js?v=20261202weapons"></script>
 <script>
 (()=>{"use strict";
 const grid=document.getElementById("grid"),status=document.getElementById("status"),A=window.CanonSD,cards=[];
@@ -24,6 +36,47 @@ function pulse(unit,cls){unit.classList.remove("ko",cls);void unit.offsetWidth;u
 function unit(cls,canvas,label){const u=el("div","unit "+cls);u.append(canvas,el("span",null,label));return u;}
 function restore(c){c.me.classList.remove("dash","hurt","guard","ko");c.npc.classList.remove("dash","hurt","guard","ko");c.me.querySelector("canvas")?.replaceWith(A.copy(c.d.id));c.arena.querySelectorAll(".canon-sd-fx").forEach(x=>x.remove());}
 function effect(c){restore(c);const move=c.sel.value,type=A.effectFor(c.d.id,move);if(type==="leopard"){c.me.querySelector("canvas")?.replaceWith(A.copy(c.d.id,"leopard"));setTimeout(()=>{c.me.querySelector("canvas")?.replaceWith(A.copy(c.d.id));},440);}pulse(c.me,"dash");pulse(c.npc,"hurt");A.playEffect(c.arena,type,1);}
+// 기존 전투와 동일하게 완성된 캔버스 전체를 이동·피격·방어시킨다.
+const W=window.PlayerWeaponSD;
+const races=["인간","거인족","소인족","어인","인어","밍크족","버커니어족","스카이피안"];
+const ages=[2,8,15,35,75], genders=["남성","여성"];
+const $=id=>document.getElementById(id), weaponSel=$("weapon-select"), raceSel=$("weapon-race"), player=$("weapon-player"), target=$("weapon-target"), result=$("weapon-result");
+const state={name:"검수 플레이어",birthYear:1500,birthPlace:{name:"후샤 마을"},age:35,gender:"남성",race:"인간",job:"민간인",status:"민간인",flags:{},npcs:[],abilities:[]};
+if(W){
+ for(const name of W.names){const o=el("option",null,name);o.value=name;weaponSel.append(o);}
+ for(const name of races){const o=el("option",null,name);o.value=name;raceSel.append(o);}
+ target.prepend(window.drawCompanionSD({id:"weapon-target",name:"상대",age:35,gender:"남성",race:"인간",job:"민간인",aff:"민간인",role:"친구"}));
+ let breath=false;
+ function drawPlayer(){state.age=Number($("weapon-age").value);state.race=raceSel.value;state.gender=$("weapon-gender").value;state.abilities=weaponSel.value?[weaponSel.value]:[];const canvas=W.preview(state,false,breath);const old=player.querySelector("canvas");if(old)old.replaceWith(canvas);else player.prepend(canvas);player.style.setProperty("--weapon-size",state.race==="거인족"?"100%":state.race==="소인족"?"42.3%":"76.9%");result.textContent="현재 표시: "+(W.resolve(state)||"맨손");}
+ function reset(){player.classList.remove("dash","hurt","guard","ko");target.classList.remove("dash","hurt","guard","ko");}
+ function inspect(){
+  reset();let n=0,ok=0,errors=[];
+  for(const race of races)for(const age of ages)for(const gender of genders)for(const blink of [false,true])for(const breathe of [false,true]){
+   const base={...state,look:undefined,race,age,gender,abilities:[]};const bare=W.preview(base,blink,breathe),bw=bare.width,bh=bare.height,bd=bare.getContext("2d").getImageData(0,0,bw,bh).data;
+   for(const name of W.names){
+    n++;
+    try{
+     const c=W.preview({...base,abilities:[name]},blink,breathe),w=c.width,h=c.height,d=c.getContext("2d").getImageData(0,0,w,h).data;
+     const solid=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&d[(y*w+x)*4+3]>200;
+     const queue=[],seen=new Set();for(let k=0;k<w*h;k++)if(d[k*4+3]>200&&bd[k*4+3]>200){queue.push(k);seen.add(k);}
+     for(let i=0;i<queue.length;i++){const k=queue[i],x=k%w,y=Math.floor(k/w);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy,idx=ny*w+nx;if(solid(nx,ny)&&!seen.has(idx)){seen.add(idx);queue.push(idx);}}}
+     let added=0;
+     for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(solid(x,y)){if(x===0||y===0||x===w-1||y===h-1)throw Error("경계");const k=y*w+x;if(bd[k*4+3]<200){added++;if(!seen.has(k))throw Error("손과 분리");}}
+     if(!added)throw Error("무기 누락");ok++;
+    }catch(e){if(errors.length<8)errors.push(name+" "+race+" "+age+" "+gender+" "+e.message);}
+   }
+  }
+  const state2={...state,abilities:["엔마"]},bytes=()=>{const c=W.preview(state2);return c.getContext("2d").getImageData(0,0,c.width,c.height).data;};
+  const enma=bytes();state2.abilities=["요루"];const yoru=bytes();state2.abilities=[];const empty=bytes();
+  const swap=!enma.every((v,i)=>v===yoru[i])&&!yoru.every((v,i)=>v===empty[i])&&W.resolve(state2)===null;
+  const nonweapon=W.resolve({...state,abilities:["고무고무 열매","무장색 패기","육식","흑도 일섬"]})===null;
+  const priority=W.resolve({...state,abilities:["엔마","화도 일문자"]})==="화도 일문자";
+  result.textContent=ok+"/"+n+" 무기 프레임 통과 · 교체/해제 "+(swap?"통과":"실패")+" · 비무기 제외 "+(nonweapon?"통과":"실패")+" · 주력 순서 "+(priority?"통과":"실패")+(errors.length?" · "+errors.join(", "):"");
+ }
+ $("weapon-inputs").addEventListener("change",()=>{reset();drawPlayer();});
+ $("weapon-controls").append(btn("기본",()=>{reset();breath=false;drawPlayer()}),btn("공격",()=>{reset();pulse(player,"dash");pulse(target,"hurt")}),btn("방어",()=>{reset();pulse(player,"guard")}),btn("피격",()=>{reset();pulse(player,"hurt")}),btn("호흡 전환",()=>{breath=!breath;drawPlayer()}),btn("무기 해제",()=>{weaponSel.value="";reset();drawPlayer()}),btn("전체 경계 검사",inspect));
+ drawPlayer();
+}else result.textContent="무기 엔진을 불러오지 못했습니다.";
 for(const d of A.list){
  const card=el("article","card"),title=el("h2",null,d.name),note=el("small",null,native.has(d.id)?"기존 고유 기술 효과 연결":"고유 기술은 검수 재생용 · 실전 일반 공격 유지"),arena=el("div","arena");
  const me=unit("canon",A.copy(d.id),"원작"),npc=unit("npc",window.drawCompanionSD({id:"sd-review-npc",name:"일반 NPC",age:35,gender:"남성",race:"인간",job:"민간인",aff:"민간인",role:"친구"}),"일반 NPC");arena.append(me,npc);
