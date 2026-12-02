@@ -97,7 +97,7 @@
       if (reason) return reason;
       const wait = Math.max(remaining(d.usedAt["relationship:confess"], 2), remaining(d.separatedAge, 2));
       if (wait) return "다시 고백하려면 " + wait + "년 더 기다려야 합니다.";
-      if (n.rel < 50 || d.trust < 52) return "고백을 시도하려면 호감도 50, 신뢰도 52가 필요합니다.";
+      if (n.rel < 50 || d.trust < 52) return "아직 마음을 털어놓기에는 서로가 낯섭니다.";
       return "";
     };
     const confessionStatus = () => {
@@ -107,12 +107,12 @@
       const rel = Math.max(t.rel, d.separated || n.role === "전 배우자" ? 80 : 0);
       const trust = Math.max(t.trust, d.separated || n.role === "전 배우자" ? 80 : 0);
       const needed = [];
-      if (n.rel < rel) needed.push("호감도 " + rel);
-      if (d.trust < trust) needed.push("신뢰도 " + trust);
-      if (elapsed() < t.minYears) needed.push("첫 만남 후 " + (t.minYears - elapsed()) + "년 더");
-      if (d.conflicts > 1) needed.push("갈등 해소");
-      const hint = needed.length ? "고백 성공 조건: " + needed.join(" · ") : "고백 성공 조건 충족";
-      return (reason ? "고백 제한: " + reason + "\n" : "") + hint;
+      if (n.rel < rel) needed.push("아직 서로에게 마음을 충분히 열지 못한 듯합니다.");
+      if (d.trust < trust) needed.push("좀 더 깊은 신뢰를 쌓아야 할 듯합니다.");
+      if (elapsed() < t.minYears) needed.push("함께한 시간이 조금 더 필요해 보입니다.");
+      if (d.conflicts > 1) needed.push("아직 풀지 못한 마음의 응어리가 있습니다.");
+      const hint = needed.length ? needed[0] : "예전보다 한결 편안하게 당신을 바라봅니다.";
+      return (reason ? reason + "\n" : "") + hint;
     };
     const reject = (kind, line) => ({
       reply: line, rel: -3, trust: -2, complete: () => {
