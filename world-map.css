@@ -82,3 +82,8 @@
  .wm-tools{gap:4px}.wm-legend{gap:4px 8px}.wm-summary{font-size:12px}
  .wm-marker{min-width:24px;height:24px}.wm-island-hit{min-width:44px;height:40px}
 }
+
+/* Native vertical scrolling for second-level map at 100% zoom. */
+.wm-viewport.regional.wm-native-scroll{overflow-x:hidden;overflow-y:auto;touch-action:pan-y;cursor:auto;scrollbar-width:auto;overscroll-behavior-y:contain}
+.wm-viewport.regional.wm-native-scroll .wm-stage{position:relative;transform:none}
+.wm-viewport.regional.wm-native-scroll .wm-marker,.wm-viewport.regional.wm-native-scroll .wm-island-hit,.wm-viewport.regional.wm-native-scroll .wm-marker-label{touch-action:pan-y}

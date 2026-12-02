@@ -127,7 +127,13 @@ buildYearScenes=function(){
  }
  s.seen=s.seen||{};
  const candidates=pool(s).filter(x=>x.key!==s.last&&(s.seen[x.key]===undefined||p.age-s.seen[x.key]>=4));
- if(candidates.length){const e=candidates[Math.floor(Math.random()*candidates.length)];s.last=e.key;s.seen[e.key]=p.age;if(e.key==="impel_execution")s.executionSeen=true;scenes.push(e);}
+ if(candidates.length){
+  const count=youngAdultYear()?Math.min(3,candidates.length):1;
+  for(let j=0;j<count;j++){
+   const e=candidates.splice(Math.floor(Math.random()*candidates.length),1)[0];
+   s.last=e.key;s.seen[e.key]=p.age;if(e.key==="impel_execution")s.executionSeen=true;scenes.push(e);
+  }
+ }
  else scenes.push(note("quiet_"+p.age,"수감 "+(p.age-s.age)+"년째","당신은 감방에서 배급을 기다리며 하루하루를 견딥니다."));
 };
 const oldFit=fitScene;

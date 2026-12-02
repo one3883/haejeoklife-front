@@ -364,7 +364,22 @@ arrive=function(dest){
 const oldYear=newYear;
 newYear=function(){if(overlay)return;const w=update();if(w){w.drift=null;if(w.voyage){w.interruptedVoyage=w.voyage;w.voyage=null;}}return oldYear.apply(this,arguments);};
 const oldBuild=buildYearScenes;
-buildYearScenes=function(){const v=oldBuild.apply(this,arguments);update();queueReunion();return v;};
+buildYearScenes=function(){
+ const P=current(),active=P&&youngAdultYear();
+ const before=active?{...(P.seenScenes||{})}:null;
+ const counts=active?{...(P.saga?.cnt||{})}:null;
+ const v=oldBuild.apply(this,arguments);update();queueReunion();
+ if(active){
+  const old=scenes,kept=youngAdultQueue(old),keys=new Set(kept.map(s=>String(sceneKey(s))));
+  for(const s of old.filter(Boolean)){
+   const k=String(sceneKey(s));if(keys.has(k))continue;
+   if(P.seenScenes?.[k]===P.age){if(before[k]===undefined)delete P.seenScenes[k];else P.seenScenes[k]=before[k];}
+   if(P.saga?.cnt?.[k]>(counts[k]||0)){if(counts[k]===undefined)delete P.saga.cnt[k];else P.saga.cnt[k]=counts[k];}
+  }
+  scenes=youngAdultReserve(kept);
+ }
+ return v;
+};
 const oldShow=showScene;
 showScene=function(){update();decorateMove(scenes?.[sceneIndex]);return oldShow.apply(this,arguments);};
 const oldFinish=finishScene;
@@ -384,6 +399,13 @@ function button(text,fn,cls="btn secondary"){const b=el("button",cls,text);b.typ
 function makeSvg(tag,attrs){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs||{}))e.setAttribute(k,String(v));return e;}
 function clampPan(){
  if(!viewport||!stage)return;
+ const native=viewport.classList.contains("regional")&&pan.z===1;
+ viewport.classList.toggle("wm-native-scroll",native);
+ if(native){
+  pan.x=0;pan.y=0;stage.style.transform="none";stage.style.setProperty("--wm-inverse","1");
+  if(lastLabelZoom!==1){lastLabelZoom=1;positionLabels();}
+  return;
+ }
  const w=viewport.clientWidth,h=viewport.clientHeight,sw=stage.offsetWidth*pan.z,sh=stage.offsetHeight*pan.z;
  pan.x=sw<=w?(w-sw)/2:Math.min(0,Math.max(w-sw,pan.x));
  pan.y=sh<=h?(h-sh)/2:Math.min(0,Math.max(h-sh,pan.y));
@@ -414,13 +436,15 @@ function positionLabels(){
 }
 function zoom(z,x,y){
  if(!viewport)return;
- const old=pan.z;pan.z=Math.min(5,Math.max(1,z));
+ const old=pan.z;
+ if(viewport.classList.contains("wm-native-scroll")&&z>1){pan.y=-viewport.scrollTop;viewport.scrollTop=0;viewport.classList.remove("wm-native-scroll");}
+ pan.z=Math.min(5,Math.max(1,z));
  pan.x=x-(x-pan.x)*pan.z/old;pan.y=y-(y-pan.y)*pan.z/old;clampPan();
 }
 function installGestures(v){
  const point=e=>({x:e.clientX-v.getBoundingClientRect().left,y:e.clientY-v.getBoundingClientRect().top});
- v.addEventListener("wheel",e=>{e.preventDefault();const q=point(e);zoom(pan.z*Math.exp(-e.deltaY*.002),q.x,q.y);},{passive:false});
- v.addEventListener("pointerdown",e=>{if(e.button!==0&&e.pointerType==="mouse")return;if(!activePointers.size)dragged=false;activePointers.set(e.pointerId,point(e));});
+ v.addEventListener("wheel",e=>{if(v.classList.contains("wm-native-scroll")&&!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const q=point(e);zoom(pan.z*Math.exp(-e.deltaY*.002),q.x,q.y);},{passive:false});
+ v.addEventListener("pointerdown",e=>{if(v.classList.contains("wm-native-scroll")){dragged=false;return;}if(e.button!==0&&e.pointerType==="mouse")return;if(!activePointers.size)dragged=false;activePointers.set(e.pointerId,point(e));});
  v.addEventListener("pointermove",e=>{
   if(!activePointers.has(e.pointerId))return;
   const old=activePointers.get(e.pointerId),q=point(e),others=[...activePointers.entries()].filter(([id])=>id!==e.pointerId);
@@ -513,7 +537,7 @@ function openMap(){
   }else if(loc.name!==here&&!finished)detail.append(el("div","small","가까운 이동 가능 장소 4곳과 방문 가능한 고향을 지정할 수 있습니다."));
  }
  function switchRegion(next,place=null){
-  region=next;pan={x:0,y:0,z:1};dragged=false;
+  region=next;pan={x:0,y:0,z:1};dragged=false;viewport.scrollTop=0;activePointers.clear();
   if(place)selected=place;
   else if(region&&regionOf(byName.get(selected))!==region){selected=all.find(x=>regionOf(x)===region&&x.name===here)?.name||all.find(x=>regionOf(x)===region)?.name||null;}
   heading.textContent=region||"세계지도";
@@ -535,6 +559,7 @@ function openMap(){
   const shown=region?all.filter(x=>regionOf(x)===region):all;
   const width=Math.max(160,viewport.clientWidth||320);
   viewport.classList.toggle("regional",!!region);stage.classList.toggle("regional",!!region);
+  viewport.classList.toggle("wm-native-scroll",!!region&&pan.z===1);
   if(region){
    const d=detailLayout(shown,width,points);coords=d.points;
    // A detailed map fills the available screen; long maps pan vertically.

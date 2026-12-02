@@ -16,6 +16,7 @@ function allowedSpecialScene(s,d){
  if(k.startsWith("special_"))return k.startsWith("special_"+d[0]+"_");
  if(k.startsWith("intervention_"))return k==="intervention_"+d[0];
  if(/^(battle_|impel_)/.test(k))return true;
+ if(/^(hk_ryuo|hk_foresight|hk_coat|hk_kamusari)$/.test(k))return true;
  if(/^(dream_pick|dream_repick|dream_cross|dream_done|dream_after_completion)$/.test(k))return true;
  // 세계적 사건은 어느 지역에서든 전달된다. 일반 섬 사건은 계속 차단한다.
  if((s.tags||[]).includes("world-news") || (s.tags||[]).includes("world") || /^세계의 소식/.test(String(s.title||"")))return true;

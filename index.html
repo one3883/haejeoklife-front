@@ -1897,7 +1897,7 @@
         text-size-adjust: 100%;
       }
     </style>
-    <link rel="stylesheet" href="world-map.css?v=2" />
+    <link rel="stylesheet" href="world-map.css?v=3" />
   </head>
   <body>
     <div class="wrap">
@@ -4213,6 +4213,7 @@
           if (finished || p.flags.pendingDeath) return;
         }
         p.flags.yearEventShown = false;
+        p.flags.yearEventCount = 0;
         buildYearScenes();
         showScene();
       }
@@ -5894,7 +5895,7 @@
         scenes.push(...canonList);
         let extraCount = Math.max(
           0,
-          (age < 16
+          (youngAdultYear() ? ri(4,7) : age < 16
             ? Math.random() < 0.3
               ? 1
               : 0
@@ -8305,7 +8306,7 @@
         if (/^(cel_knight_up|cel_gorousei)$/.test(k)) return 4;
         if (/^(cel_knight|cel_duty|job_formcrew|직업을 바꿀 기회)$/.test(k)) return 3;
         if (/^(ship_offer|island_move_offer|job_recruit|job_bigbounty|현상금 의뢰|slave_escape|slave_crew_rescue|void_offer|void_progress_|martial_|companion_offer_|fr_work|hk_train|rokushiki_special_training)/.test(k)) return 2;
-        if (/^(fr_awaken|powerpower_awaken|hk_ryuo|hk_foresight|hk_coat|dream_|fruit_crew|sword_daz|sword_ryuma|pirate_king_route_ship)/.test(k)) return 0;
+        if (/^(fr_awaken|powerpower_awaken|hk_ryuo|hk_foresight|hk_coat|hk_kamusari|dream_|fruit_crew|sword_daz|sword_ryuma|pirate_king_route_ship)/.test(k)) return 0;
         return null;
       }
       function progressionPriority(s) {
@@ -8369,7 +8370,7 @@
           const mi = out
               .map((s, i) => (isMinor(s) ? i : -1))
               .filter((i) => i >= 0),
-            allow = p.age < 16 ? 1 : Math.random() < 0.5 ? 1 : 0;
+            allow = youngAdultYear() ? ri(2,5) : p.age < 16 ? 1 : Math.random() < 0.5 ? 1 : 0;
           if (mi.length > allow) {
             const keep = new Set(
               mi.sort(() => Math.random() - 0.5).slice(0, allow),
@@ -8383,7 +8384,7 @@
               .map((s, i) => (!s.choices ? i : -1))
               .filter((i) => i >= 0),
             ess = autos.filter((i) => out[i].essential).length,
-            allow = Math.max(0, (Math.random() < 0.5 ? 1 : 2) - ess),
+            allow = Math.max(0, (youngAdultYear() ? ri(3,6) : Math.random() < 0.5 ? 1 : 2) - ess),
             opt = autos.filter((i) => !out[i].essential);
           if (opt.length > allow) {
             const keep = new Set(
@@ -8396,7 +8397,8 @@
         const optional = out
           .map((s, i) => (!s.essential && !s.promotion ? i : -1))
           .filter((i) => i >= 0);
-        if (optional.length > MAX_YEAR_SCENES) {
+        const optionalLimit = youngAdultYear() ? 12 : MAX_YEAR_SCENES;
+        if (optional.length > optionalLimit) {
           const drop = new Set(
             optional
               .sort(
@@ -8407,7 +8409,7 @@
                   (out[x].keep ? 1 : 0) - (out[y].keep ? 1 : 0) ||
                   Math.random() - 0.5,
               )
-              .slice(0, optional.length - MAX_YEAR_SCENES),
+              .slice(0, optional.length - optionalLimit),
           );
           for (let i = out.length - 1; i >= 0; i--)
             if (drop.has(i)) out.splice(i, 1);
@@ -10047,7 +10049,7 @@
           delete pending[id];
         }
         const imprisoned = !!p.flags.impelDown;
-        const limit = Math.random() < 0.3 ? 0 : Math.random() < 0.2 ? 2 : 1;
+        const limit = youngAdultYear() ? ri(2,4) : Math.random() < 0.3 ? 0 : Math.random() < 0.2 ? 2 : 1;
         let shown = 0;
         for (const ev of CANON_EVENTS) {
           if (p.canonSeen[ev.id] !== undefined) continue;
@@ -10082,6 +10084,7 @@
             !(ev.id === "tiger" && p.job === "노예") &&
             ev.id !== "dressrosa" &&
             !visibleMilestone &&
+            !youngAdultYear() &&
             Math.random() < 0.3
           ) {
             (ev.effect || (() => {}))();
@@ -11923,6 +11926,8 @@
           const s = fruitScene();
           if (s) scenes.push(s);
         }
+        const kamusari = kamusariScene();
+        if (kamusari) scenes.push(kamusari);
         if (
           (p.haki || []).length &&
           p.age >= 14 &&
@@ -11930,8 +11935,9 @@
           (["무장색", "견문색", "패왕색"].some(
             (h, i) =>
               p.haki.includes(h) &&
-              (p.hakiLv?.[h] || 0) >= 40 &&
-              !p.flags[["ryuo", "foresight", "conqCoat"][i]],
+              (p.hakiLv?.[h] || 0) >= 55 &&
+              !p.flags[["ryuo", "foresight", "conqCoat"][i]] &&
+              !p.abilities.includes(["무장색: 류오","견문색: 미래 예지","패휘감"][i]),
           ) ||
             (p.age -
               (p.flags.lastHakiTrainingAge ?? p.seenScenes?.hk_train ?? -99) >=
@@ -15232,7 +15238,61 @@
 
       /* ===================== v18 추가 시스템 ===================== */
       // ── 공용 도구 ──
-      const MAX_YEAR_SCENES = 5; // 한 해에 보여줄 비필수 사건의 최대 수 (필수 사건은 제외)
+      const MAX_YEAR_SCENES = 5; // 일반 연령대의 비필수 사건 상한
+      function youngAdultYear() { return p.age >= 20 && p.age <= 30; }
+      function youngAdultProtected(s) {
+        return s.essential || s.promotion || s.aftermath ||
+          /^(battle_|arrive_|canon_|intervention_|impel_|map_reunion_)/.test(String(sceneKey(s)));
+      }
+      function youngAdultQueue(list) {
+        if (!youngAdultYear()) return list;
+        list = list.filter(Boolean);
+        const mandatory = list.filter(youngAdultProtected).length;
+        const optional = list.map((s,index)=>({s,index})).filter(x=>!youngAdultProtected(x.s));
+        const allowed = Math.max(0, 12 - mandatory);
+        const keep = new Set(optional.sort((a,b)=>progressionPriority(b.s)-progressionPriority(a.s) ||
+          Number(!!b.s.keep)-Number(!!a.s.keep) || a.index-b.index).slice(0,allowed).map(x=>x.index));
+        return list.filter((s,index)=>youngAdultProtected(s)||keep.has(index));
+      }
+      function youngAdultReserve(list) {
+        if (!youngAdultYear() || p.flags.impelDown || p.job === "노예") return list;
+        const keys = new Set(list.map(s=>String(sceneKey(s))));
+        const target = Math.max(5, Math.min(12, list.length));
+        for (let tries=0;list.length<target&&tries<24;tries++) {
+          const prior = (p.worldEventsSeen || []).slice();
+          const s = randomScene(p.age);
+          if (!s) continue;
+          const key = String(sceneKey(s)), last = p.seenScenes?.[key];
+          if (keys.has(key) || BANNED_TITLES.has(s.title) ||
+              (last!==undefined && p.age-last<Math.max(s.minCooldown??4,s.cooldown??8)) ||
+              !fitScene(s) || (s.choices && p.age<(s.minAge??13))) {
+            p.worldEventsSeen=prior;
+            continue;
+          }
+          keys.add(key);
+          (p.seenScenes ||= {})[key]=p.age;
+          list.push(s);
+        }
+        return list;
+      }
+      function youngAdultFiller(index) {
+        const captive = p.flags.impelDown || p.job === "노예";
+        const scenes = captive ? [
+          ["배급을 기다리는 시간","정해진 배급 시간에 맞추어 남은 힘을 아낍니다."],
+          ["잠깐의 휴식","좁은 생활 공간에서 짧은 휴식을 취합니다."],
+          ["하루의 끝","고된 일과를 마치고 다음 날을 준비합니다."],
+          ["조용한 생각","오래된 기억을 떠올리며 마음을 다잡습니다."],
+          ["버티는 시간","오늘 해야 할 일을 끝내고 몸을 추스릅니다."]
+        ] : [
+          ["새로운 일과","이곳에서 해야 할 일을 정리하고 시간을 보냅니다."],
+          ["뜻밖의 여유","바쁜 생활 속에서 잠시 여유를 얻습니다."],
+          ["지난날의 기록","올해 겪은 일을 되짚어 봅니다."],
+          ["앞으로의 계획","앞으로 무엇을 하고 싶은지 생각합니다."],
+          ["한 해의 마무리","하루하루 쌓인 경험을 떠올립니다."]
+        ];
+        const [title,body] = scenes[index % scenes.length];
+        return {key:"year_minimum_event",essential:true,title,body,choices:null,summary:title};
+      }
       function uid() {
         return Math.random().toString(36).slice(2, 9);
       }
@@ -18927,10 +18987,14 @@
       function canUpgradeShip(v = p.vessel) {
         return !!v && !v.upgraded && ["워터 세븐", "에그헤드"].includes(p.place?.name) && p.age >= 18 && p.job !== "노예" && !p.flags.impelDown;
       }
+      function shipUpgradeCost(v) {
+        return Math.round((SHIP_TYPES[v.type] || SHIP_TYPES["소형 범선"]).price * 0.5);
+      }
       function shipUpgradeScene() {
         if (!canUpgradeShip()) return null;
         const vessel = p.vessel;
         const at = p.place.name;
+        const cost = shipUpgradeCost(vessel);
         return {
           key: "ship_upgrade_" + vessel.type + "_" + vessel.name,
           major: true, keep: true, maxPerLife: 20, cooldown: 4, minAge: 18,
@@ -18938,8 +19002,9 @@
           specialPlace: at,
           body: `${at}의 기술자들이 당신의 배에 새로운 강화 공법을 적용할 수 있다고 제안합니다. 선체가 스스로 손상을 견디도록 보강하고, 더 빠르게 위협을 따돌릴 수 있도록 항해 장비도 손보기로 합니다.`,
           callbackValid: () => p.vessel === vessel && canUpgradeShip(vessel),
-          choices: [{ title: "배 업그레이드를 한다", desc: "선체 손상 방지 · 항해술 +10 · 해상 도주 성공률 +10%p", run: () => {
-            if (p.vessel !== vessel || !canUpgradeShip(vessel)) return;
+          choices: [{ title: "배 업그레이드를 한다", desc: `비용 ${cost.toLocaleString()} 베리 · 선체 손상 방지 · 항해술 +10 · 해상 도주 성공률 +10%p`, req:{money:cost}, run: () => {
+            if (p.vessel !== vessel || !canUpgradeShip(vessel) || p.money < cost) return;
+            p.money -= cost;
             vessel.upgraded = true;
             vessel.hull = vessel.maxHull;
             sk("항해술", 10);
@@ -19908,6 +19973,21 @@
           ) || pickFresh(pool, 4)
         );
       }
+      function kamusariReady() {
+        return p.age >= 30 && !p.fruit && !(p.extraFruits || []).some(Boolean) &&
+          !p.job?.includes("수감") && p.job !== "노예" && !p.flags.impelDown &&
+          !p.abilities.includes("카무사리") && skv("검술") >= 50 &&
+          ["무장색","견문색","패왕색"].every(h=>(p.haki || []).includes(h)&&(p.hakiLv?.[h] || 0)>=50);
+      }
+      function kamusariScene() {
+        if (!kamusariReady()) return null;
+        return {key:"hk_kamusari",essential:true,major:true,title:"검술의 극의 — 카무사리",
+          body:"세 가지 패기와 검술이 하나로 어우러지는 순간, 검 끝에서 강렬한 의지가 뻗어 나갑니다. 그 일격을 다듬어 카무사리를 완성할 수 있습니다.",
+          callbackValid:kamusariReady,
+          choices:[{title:"패기를 검에 집중해 카무사리를 완성한다",run:()=>{
+            if(!kamusariReady())return;addAbility("카무사리");achieve("카무사리를 익힘");log("카무사리를 익힘");
+          }},{title:"아직은 수련을 이어간다",run:()=>log("카무사리 습득을 미룸")}]};
+      }
       function hakiScene() {
         syncHaki();
         const L = p.hakiLv,
@@ -20039,7 +20119,7 @@
             });
           }
         }
-        if ((L.무장색 || 0) >= 40 && !p.flags.ryuo)
+        if (p.haki.includes("무장색") && (L.무장색 || 0) >= 55 && !p.flags.ryuo && !p.abilities.includes("무장색: 류오"))
           pool.push({
             essential: true,
             key: "hk_ryuo",
@@ -20048,12 +20128,12 @@
             choices: null,
             effect: () => {
               p.flags.ryuo = true;
-              p.abilities.push("무장색: 류오");
+              addAbility("무장색: 류오");
               L.무장색 = Math.min(100, L.무장색 + 5);
             },
             summary: "무장색 패기의 고급 기술 '류오'를 익힘",
           });
-        if ((L.견문색 || 0) >= 40 && !p.flags.foresight)
+        if (p.haki.includes("견문색") && (L.견문색 || 0) >= 55 && !p.flags.foresight && !p.abilities.includes("견문색: 미래 예지"))
           pool.push({
             essential: true,
             key: "hk_foresight",
@@ -20062,12 +20142,12 @@
             choices: null,
             effect: () => {
               p.flags.foresight = true;
-              p.abilities.push("견문색: 미래 예지");
+              addAbility("견문색: 미래 예지");
               L.견문색 = Math.min(100, L.견문색 + 5);
             },
             summary: "견문색 패기로 미래를 엿보게 됨",
           });
-        if ((L.패왕색 || 0) >= 40 && !p.flags.conqCoat)
+        if (p.haki.includes("패왕색") && (L.패왕색 || 0) >= 55 && !p.flags.conqCoat && !p.abilities.includes("패휘감"))
           pool.push({
             essential: true,
             key: "hk_coat",
@@ -20076,7 +20156,7 @@
             choices: null,
             effect: () => {
               p.flags.conqCoat = true;
-              p.abilities.push("패휘감");
+              addAbility("패휘감");
               L.패왕색 = Math.min(100, L.패왕색 + 5);
             },
             summary: "패왕색 패기를 공격에 두르게 됨",
@@ -20638,7 +20718,10 @@
                       loseHp: [25, 50],
                     })
                   )
+                  {
                     p.flags.bestSword = true;
+                    awardYoru();
+                  }
                   else p.flags.swordDuelNext = p.age + ri(3, 5);
                 },
               },
@@ -29003,7 +29086,7 @@
           `<h2>게임 설명</h2><div class="small">ONE PIECE LIFE는 원피스 세계에서 한 사람의 일생을 사는 시뮬레이션입니다. 항목을 눌러 펼쳐 보세요.</div>` +
           sec(
             "진행 방식",
-            `• 모든 종족의 해원력은 한 턴에 1년씩 진행됩니다. 실제 나이와 수명에는 거인족 3배, 소인족 1.5배가 적용됩니다.<br>• 선택지가 있는 사건에서는 시간이 멈추고, 선택지 없는 사건은 잠시 뒤 저절로 넘어갑니다.<br>• <b>일시정지</b>는 다시 누를 때까지 유지됩니다. <b>자동 진행: 꺼짐</b>으로 두면 <b>다음 장면</b> 버튼으로만 진행합니다. 한 해가 끝난 화면에서 '다음 장면'을 누르면 바로 다음 해로 넘어갑니다.<br>• 한 해에 나오는 사건은 꼭 필요한 사건(원작 사건, 가족의 죽음 등)을 빼고 최대 4개, 사소한 선택지는 최대 1개, 선택지 없는 사건은 1~2개입니다. 같은 자동 사건은 다음 해에 다시 나오지 않습니다.<br>• <b>올해의 초점</b>은 매년 자동으로 적용되는 활동입니다(공부, 훈련, 열매 수련, 패기 수련 등). 언제든 바꿀 수 있습니다.<br>• <b>사건 다시 보기</b>로 지나간 사건의 본문·선택·결과를 다시 볼 수 있습니다.`,
+            `• 모든 종족의 해원력은 한 턴에 1년씩 진행됩니다. 실제 나이와 수명에는 거인족 3배, 소인족 1.5배가 적용됩니다.<br>• 선택지가 있는 사건에서는 시간이 멈추고, 선택지 없는 사건은 잠시 뒤 저절로 넘어갑니다.<br>• <b>일시정지</b>는 다시 누를 때까지 유지됩니다. <b>자동 진행: 꺼짐</b>으로 두면 <b>다음 장면</b> 버튼으로만 진행합니다. 한 해가 끝난 화면에서 '다음 장면'을 누르면 바로 다음 해로 넘어갑니다.<br>• 일반 연령대에는 비필수 사건이 최대 5개 나옵니다. 인간 기준 20~30세에는 연간 사건 5~12개를 목표로 하며, 한 해 세계의 소식이 여러 번 전달될 수 있습니다. 필수 후속 장면은 생략하지 않습니다. 같은 자동 사건은 다음 해에 다시 나오지 않습니다.<br>• <b>올해의 초점</b>은 매년 자동으로 적용되는 활동입니다(공부, 훈련, 열매 수련, 패기 수련 등). 언제든 바꿀 수 있습니다.<br>• <b>사건 다시 보기</b>로 지나간 사건의 본문·선택·결과를 다시 볼 수 있습니다.`,
             true,
           ) +
           sec(
@@ -29065,7 +29148,7 @@
           ) +
           sec(
             "패기",
-            `• <b>견문색</b>: 16세 이상, 전투력 35 이상. <b>무장색</b>: 16세 이상, 전투력 45 이상. 연 20% 확률로 '패기의 문턱' 사건이 찾아오고, 스물다섯 살 사건 등에서도 배울 수 있습니다.<br>• <b>육식</b>: 18세 이상, 전투력 35 이상.<br>• <b>패왕색</b>: 해군 대장·해적 선장·현상금 사냥꾼 최고 직급·혁명군 참모총장이 되면 자동으로 발현됩니다(그 밖에는 매우 드묾).<br>• '패기 수련' 초점과 수련 사건으로 숙련도가 오르고, 40에 도달하면 류오(무장색)·미래 예지(견문색)·패휘감(패왕색)을 얻습니다.`,
+            `• <b>견문색</b>: 16세 이상, 전투력 35 이상. <b>무장색</b>: 16세 이상, 전투력 45 이상. 연 20% 확률로 '패기의 문턱' 사건이 찾아오고, 스물다섯 살 사건 등에서도 배울 수 있습니다.<br>• <b>육식</b>: 18세 이상, 전투력 35 이상.<br>• <b>패왕색</b>: 해군 대장·해적 선장·현상금 사냥꾼 최고 직급·혁명군 참모총장이 되면 자동으로 발현됩니다(그 밖에는 매우 드묾).<br>• '패기 수련' 초점과 수련 사건으로 숙련도가 오르고, 각 패기 숙련도 55에 도달하면 류오(무장색)·미래 예지(견문색)·패휘감(패왕색)을 얻고 전투 기술이 강화됩니다. 세 패기와 검술이 각각 50 이상인 비능력자(30세 이상)는 카무사리를 배울 수 있습니다.`,
           ) +
           sec(
             "악마의 열매",
@@ -31082,6 +31165,12 @@
           return;
         }
         let x = scenes[sceneIndex];
+        if (x && youngAdultYear() && (p.flags.yearEventCount || 0) >= 12 &&
+            !x._yearCounted && !youngAdultProtected(x)) {
+          scenes.splice(sceneIndex, 1);
+          showScene();
+          return;
+        }
         if (x && x.key !== "year_minimum_event" && !fitScene(x)) {
           scenes.splice(sceneIndex, 1);
           showScene();
@@ -31131,6 +31220,10 @@
             : `\n\n현재 선박: ${p.ship}. ${p.place.name === p.birthPlace?.name ? "고향 " : ""}${p.place.name}에 머물고 있습니다.`;
         }
         p.flags.yearEventShown = true;
+        if (!x._yearCounted) {
+          x._yearCounted = true;
+          p.flags.yearEventCount = (p.flags.yearEventCount || 0) + 1;
+        }
         if (/^impel_/.test(String(x.key)) && !x._historyLogged) {
           x._historyLogged = true;
           log(x.title);
@@ -31166,6 +31259,12 @@
         }
         sceneIndex++;
         if (sceneIndex < scenes.length) {
+          showScene();
+          return;
+        }
+        if (youngAdultYear() && (p.flags.yearEventCount || 0) < 5 && !finished && p.health > 0) {
+          scenes = [youngAdultFiller(p.flags.yearEventCount || 0)];
+          sceneIndex = 0;
           showScene();
           return;
         }
@@ -34579,7 +34678,15 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       }
 
       // ── 꿈: 모든 명검 모으기 (10세에 '최강의 검사'를 고른 사람) ──
+      const YORU = "흑도 요루";
+      function awardYoru() {
+        if (p.abilities.includes(YORU)) return;
+        addAbility(YORU);
+        achieve("흑도 요루를 손에 넣음");
+        log("쥬라큘 미호크에게서 흑도 요루를 손에 넣음");
+      }
       const MEIKEN = [
+        YORU,
         "키코쿠",
         "시구레",
         "유바시리",
@@ -34609,7 +34716,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           ) {
             const c = {
               title: DREAMS.blades.name,
-              desc: `세상의 명검(${MEIKEN.join(", ")})을 모두 손에 넣는다. 좀비 류마와 롤로노아 조로가 가진 검도 있다.`,
+              desc: `세상의 명검(${MEIKEN.join(", ")})을 모두 손에 넣는다. 좀비 류마, 롤로노아 조로, 쥬라큘 미호크가 가진 검도 있다.`,
               _pe: { traits: ["야심"] },
               run: () => {
                 setDream("blades");
@@ -34631,6 +34738,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       }
       // 명검을 노리는 사람 앞에는 좀비 류마(슈스이)와 조로(화도 일문자·엔마)가 나타난다
       function bladeScene() {
+        if (p.flags.bestSword && !p.abilities.includes(YORU)) awardYoru();
         // 명검의 주인은 쉽게 만나지 못한다: 18세 이후, 한 번 만나면 3~5년 간격, 해마다 15% 확률
         if (
           p.age < 18 ||
@@ -34721,6 +34829,16 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               },
             ],
           };
+        if (!p.abilities.includes(YORU) && p.combat >= 90 && p.age >= 22)
+          return {key:"blade_mihawk",essential:true,major:true,tags:["Mihawk"],
+            title:"흑도 요루를 건 결투",
+            body:"세계 최강의 검사 쥬라큘 미호크가 흑도 요루를 뽑아 듭니다. 명검을 모두 모으려면 그의 검을 얻어야 합니다.",
+            callbackValid:()=>p.dream?.id==="blades"&&!p.abilities.includes(YORU)&&!p.flags.impelDown,
+            choices:[{title:"미호크에게 결투를 신청한다",desc:"승리하면 흑도 요루를 얻는다." + oddsText(-0.45),run:()=>{
+              if(p.abilities.includes(YORU))return;
+              p.flags.bladeNext=p.age+ri(3,5);
+              if(battle({foe:"세계 최강의 검사 쥬라큘 미호크",base:-0.45,loseHp:[25,50]}))awardYoru();
+            }},{title:"아직은 물러난다",run:()=>{p.flags.bladeNext=p.age+ri(3,5);log("미호크와의 결투를 미룸");}}]};
         return null;
       }
       {
@@ -34821,6 +34939,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (p.abilities.includes("화도 일문자")) p.abilities.splice(i, 1);
           else p.abilities[i] = "화도 일문자";
         }
+        if (p.flags?.bestSword && !p.abilities.includes(YORU)) addAbility(YORU);
       }
       {
         const _lg67 = loadGame;
@@ -36714,6 +36833,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
 
       // ── 캐릭터 능력 읽기 (p를 바꾸지 않는다) ──
       const TAC_SWORDS = [
+        "흑도 요루",
+        "명도•슈스이",
         "화도 일문자",
         "엔마",
         "키코쿠",
@@ -36735,6 +36856,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           arm: lv("무장색"),
           obs: lv("견문색"),
           king: lv("패왕색"),
+          ryuo: !!p.flags?.ryuo || ab.includes("무장색: 류오"),
+          foresight: !!p.flags?.foresight || ab.includes("견문색: 미래 예지"),
+          conqCoat: !!p.flags?.conqCoat || ab.includes("패휘감"),
+          kamusari: ab.includes("카무사리") && !fruits.length,
           rokushiki: ab.includes("육식"),
           sword: swords.length
             ? Math.max(40, swordSkill)
@@ -37393,36 +37518,38 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             id: "arm",
             group: "haki",
             icon: "⬛",
-            name: "무장 경화 강타",
-            dmg: 1.6 + armF * 0.3,
+            name: ab.ryuo ? "류오 — 내부 파괴" : "무장 경화 강타",
+            dmg: (ab.ryuo ? 2.25 : 1.6) + armF * 0.3,
             pierce: true,
             cd: 3,
-            desc: "방어를 무시하는 강타 · 재사용 3턴",
+            desc: ab.ryuo ? "방어 무시 · 내부 파괴로 피해 증가 · 재사용 3턴" : "방어를 무시하는 강타 · 재사용 3턴",
           });
         if (ab.obs)
           out.push({
             id: "obs",
             group: "haki",
             icon: "👁️",
-            name: "견문색 — 미래 예측",
-            dmg: 0.4,
+            name: ab.foresight ? "견문색 — 미래 예지" : "견문색 — 기척 읽기",
+            dmg: ab.foresight ? 0.65 : 0.4,
             evade: true,
-            cd: 5,
-            desc: "이번 턴 적의 공격을 모두 피함 · 재사용 5턴",
+            critNext: !!ab.foresight,
+            cd: ab.foresight ? 3 : 5,
+            desc: ab.foresight ? "이번 턴 공격 회피 · 다음 공격 치명타 확정 · 재사용 3턴" : "이번 턴 적의 공격을 모두 피함 · 재사용 5턴",
           });
         if (ab.king)
           out.push({
             id: "king",
             group: "haki",
             icon: "👑",
-            name: "패왕색 위압",
-            dmg: 0.4 + kingF * 0.3,
+            name: ab.conqCoat ? "패휘감 — 패왕색 강타" : "패왕색 위압",
+            dmg: (ab.conqCoat ? 2.0 : 0.4) + kingF * 0.3,
+            pierce: !!ab.conqCoat,
             intimidate: true,
             cd: 4,
-            desc:
-              st.boss || st.tier === "strong"
+            desc: (ab.conqCoat ? "방어 무시 강타 · " : "") +
+              (st.boss || st.tier === "strong"
                 ? "적의 이번 행동 위력 -50% (강자는 버틴다) · 재사용 4턴"
-                : "적이 위압당해 이번 턴 행동 불가 · 재사용 4턴",
+                : "적이 위압당해 이번 턴 행동 불가 · 재사용 4턴"),
           });
         if (ab.sword) {
           const sf = Math.min(1.5, ab.sword / 100);
@@ -37450,6 +37577,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               desc: "3연타 강력한 검술 · 재사용 4턴",
             });
         }
+        if (ab.kamusari && ab.sword >= 50 && ab.arm && ab.obs && ab.king)
+          out.push({id:"kamusari",group:"haki",icon:"⚔️",name:"카무사리",dmg:2.75+kingF*0.35,pierce:true,slash:true,weakenFoe:0.35,cd:5,
+            desc:"방어 무시 검격 · 적의 이번 행동 위력 -35% · 재사용 5턴"});
         if (ab.rokushiki) {
           out.push({
             id: "shigan",
@@ -47077,25 +47207,25 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="seed-events.js?v=20261127c" defer></script>
     <script src="seed-sequels.js?v=1" defer></script>
     <script src="ranking.js?v=score1" defer></script>
-    <script src="collection.js?v=20261125a" defer></script>
+    <script src="collection.js?v=20261202skills" defer></script>
     <script src="canon-sd.js?v=1" defer></script>
     <script src="pixel-avatar.js?v=20261201canon24" defer></script>
     <script src="companion-battle.js?v=20261127d" defer></script>
     <script src="battle-visuals.js?v=20261201canon24" defer></script>
     <script src="canon-intervention.js?v=20261202timeline" defer></script>
-    <script src="impel-down.js?v=20261202timeline" defer></script>
+    <script src="impel-down.js?v=20261202young" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
     <script src="companion-events.js?v=20261201map" defer></script>
     <!-- 건강과 행복: 두 스탯이 사망 위험·싸움·수입에 실제로 영향을 준다. companion-events.js 뒤에 불러온다 -->
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=6" defer></script>
-    <script src="npc-dialogue.js?v=8" defer></script>
+    <script src="special-islands.js?v=7" defer></script>
+    <script src="npc-dialogue.js?v=9" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=9" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
-    <script src="world-map.js?v=4" defer></script>
+    <script src="world-map.js?v=5" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
