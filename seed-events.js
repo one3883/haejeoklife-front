@@ -542,7 +542,7 @@ SEED("후샤 마을", [
    대화재(해원력 1512년) 이전 거주가 전제인 02-01·02-04는 1511년까지만 나온다. 회수의 무대는 이주자 생활권이다. */
 SEED("그레이 터미널", [
   {
-    key: "sd0201", age: 7, when: { maxYear: 1511 },
+    key: "sd0201", age: 7, when: { beforeCanon: "gray" },
     title: "죽은 시계에 맞춰 먹는 저녁",
     body: "고철 더미의 시계 여섯 개가 전부 다른 시간을 가리킵니다. 솥지기 모다는 그중 하나에 맞춰 죽을 푸고 뚜껑을 닫습니다. 오늘 처음 온 아이는 아무리 기다려도 자기 저녁이 오지 않는다고 웁니다.",
     choices: [
@@ -779,7 +779,7 @@ SEED("그레이 터미널", [
     ],
   },
   {
-    key: "sd0204", age: 6, when: { maxYear: 1511 },
+    key: "sd0204", age: 6, when: { beforeCanon: "gray" },
     title: "집을 입고 달리는 아이",
     body: "폐돛을 덮은 집 밑에서 비를 피합니다. 소나기가 그치기도 전에 이웃 토막이 돛을 등에 두르고 뜁니다. 알고 보니 우리 지붕과 저 집 외투는 같은 천 한 장입니다.",
     choices: [
@@ -3496,7 +3496,7 @@ SEED("코코야시 마을", [
     ],
   },
   {
-    key: "sd0802", age: 6, when: { minYear: 1512, maxYear: 1521 },
+    key: "sd0802", age: 6, when: { afterCanon: "arlong", beforeCanon: "crocodile" },
     title: "누가 제일 비싸요",
     body: "아이 사야가 자기와 어른 몸에 가격표를 붙입니다. 장사 놀이인 줄 알고 웃었더니 엄마가 표를 떼며 웁니다. 사야는 이 값을 다 내야 같이 살 수 있다고 들었습니다.",
     choices: [
@@ -3504,7 +3504,7 @@ SEED("코코야시 마을", [
         result: "아직 태어나지 않은 동생 얼굴까지 그리자 엄마가 그림을 접어 가슴에 넣습니다.",
         effect: { relationship: 3, happiness: -2, memory: "가격표 대신 그린 얼굴", log: "사야와 가격표 대신 식구 얼굴을 그림" },
         back: {
-          age: 24, when: { minYear: 1522 }, title: "그 시절의 값",
+          age: 24, when: { afterCanon: "crocodile" }, title: "그 시절의 값",
           body: "성장한 사야의 동생이 자신도 그 시절 값을 냈는지 묻습니다.",
           choices: [
             { title: "그림을 보여 준다", desc: "옛 아픔을 꺼낸다",
@@ -3528,7 +3528,7 @@ SEED("코코야시 마을", [
         result: "사야는 돈을 받으니 오히려 팔려 가는 것 같다며 돌려줍니다. 둘은 동전을 흙에 묻고 그 위에 놀이터 선을 긋습니다.",
         effect: { relationship: 2, money: -10, memory: "흙에 묻은 동전 한 닢", log: "사야와 동전을 묻고 놀이터 선을 그음" },
         back: {
-          age: 21, when: { minYear: 1522 }, title: "놀이터의 동전",
+          age: 21, when: { afterCanon: "crocodile" }, title: "놀이터의 동전",
           body: "옛 놀이터에 묻힌 동전 때문에 땅값 이야기가 돕니다.",
           choices: [
             { title: "한 닢을 파내 준다", desc: "놀이터 추억을 판다",
@@ -3552,7 +3552,7 @@ SEED("코코야시 마을", [
         result: "엄마가 돈을 걷는 진짜 이유를 아이 말로 설명합니다. 사야는 자기 장난감에만 가격표를 붙여도 된다고 정합니다.",
         effect: { knowledge: 2, happiness: -2, log: "사야 엄마에게 가격표의 이유를 들음" },
         back: {
-          age: 26, when: { minYear: 1522 }, title: "기념관의 가격표",
+          age: 26, when: { afterCanon: "crocodile" }, title: "기념관의 가격표",
           body: "마을 기념관이 사야 몸에 붙던 가격표를 찾습니다.",
           choices: [
             { title: "사야의 목소리로 뜻을 남긴다", desc: "사야가 다시 아파한다",
@@ -3897,7 +3897,7 @@ SEED("고사 마을", [
   // 고사 파괴 직후 현장 접근 가능한 생존자·피난민만. 유년기 나이가 사건 연도에 맞아야 한다.
   {
     key: "sd0901",
-    when: { minYear: 1522, maxYear: 1522 },
+    when: { afterCanon: "crocodile", beforeCanon: "newera" },
     age: 12,
     title: "주소가 물 위로 떠올랐다",
     body: "뒤집힌 고사 마을의 잔해에서 문패가 떠오릅니다. 우체부 벤은 수취인보다 주소가 먼저 살아 돌아왔다며 젖은 편지를 내밉니다. 집주인을 아는 아이는 당신뿐입니다.",
@@ -4027,7 +4027,7 @@ SEED("고사 마을", [
   // 무너진 건물 안으로 아이를 들이지 않는다. 어른이 현장을 확인한다.
   {
     key: "sd0902",
-    when: { minYear: 1522 },
+    when: { afterCanon: "crocodile" },
     age: 9,
     title: "웃층의 우물",
     body: "뿌리째 뒤집힌 집에서 두레박 줄이 위로 늘어졌습니다. 피난 온 아이 에노는 우물이 하늘에 생겼다며 빈 양동이를 당깁니다. 위에서 진짜 물방울이 떨어집니다.",
@@ -4165,7 +4165,7 @@ SEED("고사 마을", [
   // 피난촌의 창작 행사. 동생의 생환은 A에서 발견된 경우에만 저장한다.
   {
     key: "sd0903",
-    when: { minYear: 1522 },
+    when: { afterCanon: "crocodile" },
     age: 11,
     title: "한 짝만 난 운동회",
     body: "고사 피난처의 달리기 날, 신발이 한 짝씩밖에 없는 아이들이 서로 반대 발을 찾습니다. 라쿠는 양발에 맞는 신발을 얻었는데 출발선에서 한 짝을 벗습니다.",
@@ -4299,7 +4299,7 @@ SEED("고사 마을", [
   // 키에는 이웃 할머니. 육지 안전선에서 관찰하며 소품 유실 여부를 계승한다.
   {
     key: "sd0904",
-    when: { minYear: 1522 },
+    when: { afterCanon: "crocodile" },
     age: 7,
     title: "물고기가 먹어 버린 벽지",
     body: "고사 앞바다의 물고기가 집 벽지를 뜯어 갑니다. 할머니 키에는 가족 키를 표시한 벽이라며 마지막 한 조각을 붙잡고 있습니다. 물이 차오릅니다.",
@@ -4445,7 +4445,7 @@ SEED("고사 마을", [
   // 피난 수송로가 열린 뒤. 동물 소유·생사와 하비가 실제 운반한 물건을 분기별로 저장한다.
   {
     key: "sd0905",
-    when: { minYear: 1522 },
+    when: { afterCanon: "crocodile" },
     age: 14,
     title: "주인 없는 배달부",
     body: "고사 이재민 짐을 나르던 당나귀 모루가 빈 수레로만 돌아옵니다. 도둑으로 몰린 소년 하비는 목적지에서 자기도 짐을 본 적이 없다고 합니다. 매번 멍에만 젖어 있습니다.",
@@ -4575,7 +4575,7 @@ SEED("고사 마을", [
   // ‘없는 사람’을 사망 처리하지 않는다. 귀환자는 실종 상태였던 창작 인물 한정.
   {
     key: "sd0906",
-    when: { minYear: 1522 },
+    when: { afterCanon: "crocodile" },
     age: 13,
     title: "검은 선까지 저녁을 먹자",
     body: "피난 부엌에는 벽의 물 자국까지만 죽을 퍼 담는 버릇이 생겼습니다. 솥이 바뀌자 같은 선까지 채워도 세 그릇이 남습니다. 주방장 차보는 없는 세 사람의 이름을 부릅니다.",
@@ -6421,7 +6421,7 @@ SEED("오하라", [
         }
       }
     ],
-    when: { maxYear: 1501 }
+    when: { beforeCanon: "ohara" }
   },
   // 소멸 전 외지 발송분만. 플레이어는 사건 전 떠나는 가족과 동행하며 원작의 피난·생존자를 바꾸지 않는다.
   {
@@ -6551,7 +6551,7 @@ SEED("오하라", [
         }
       }
     ],
-    when: { maxYear: 1501 }
+    when: { beforeCanon: "ohara" }
   },
   // 민간 지리 습작. 포네그리프·세계정부 기밀과 무관. 파괴 시점 전 출항과 지도 소재 기록.
   {
@@ -6681,7 +6681,7 @@ SEED("오하라", [
         }
       }
     ],
-    when: { maxYear: 1501 }
+    when: { beforeCanon: "ohara" }
   },
   // 마리는 여행 중인 보호자 가족의 언니 또는 의언니. 외지에 도착한 사본·기억만 회수. 사망한 가족의 새 대사를 지어내지 않는다.
   {
@@ -6811,7 +6811,7 @@ SEED("오하라", [
         }
       }
     ],
-    when: { maxYear: 1501 }
+    when: { beforeCanon: "ohara" }
   },
   // 견학과 귀환 모두 파괴 이전에 종료하고 이후 별도 출항했거나, 파괴 전에 외지에 정착한 가족만. 성인 재현지는 타 섬.
   {
@@ -6941,7 +6941,7 @@ SEED("오하라", [
         }
       }
     ],
-    when: { maxYear: 1501 }
+    when: { beforeCanon: "ohara" }
   },
   // 사설 민속 기록. 섬에 남은 사람이 생존했다는 증거로 쓰지 않는다. 플레이어의 사전 출항과 해외 인쇄소 접수 필수.
   {
@@ -7075,7 +7075,7 @@ SEED("오하라", [
         }
       }
     ],
-    when: { maxYear: 1501 }
+    when: { beforeCanon: "ohara" }
   }
 ]);
 
@@ -8826,7 +8826,7 @@ SEED("플레반스", [
         }
       }
     ],
-    when: { maxYear: 1507 }
+    when: { beforeCanon: "flevance" }
   },
   // 개인 소품은 출항한 화물에 실린 것만. 현지 아이가 이후 살아 나왔음을 전제하지 않는다.
   {
@@ -8960,7 +8960,7 @@ SEED("플레반스", [
         }
       }
     ],
-    when: { maxYear: 1507 }
+    when: { beforeCanon: "flevance" }
   },
   // 멸망 이전 실제 출항한 정기선. 성인 귀향 관광 노선은 활성하지 않는다.
   {
@@ -9102,7 +9102,7 @@ SEED("플레반스", [
         }
       }
     ],
-    when: { maxYear: 1507 }
+    when: { beforeCanon: "flevance" }
   },
   // 사전 해외 판매·출항 시점 명시. 악기 부품이 백연이라는 단정이나 치료 효과 없음.
   {
@@ -9237,7 +9237,7 @@ SEED("플레반스", [
         }
       }
     ],
-    when: { maxYear: 1507 }
+    when: { beforeCanon: "flevance" }
   },
   // 봉쇄 전 거래. 약방의 도움은 생활 지원이며 질병 치료가 아니다. 플레이어는 미리 출국한다.
   {
@@ -9379,7 +9379,7 @@ SEED("플레반스", [
         }
       }
     ],
-    when: { maxYear: 1507 }
+    when: { beforeCanon: "flevance" }
   },
   // 파티는 현지에 남은 친구. 성인기에 생환·재회를 부여하지 않는다. 유품은 파괴 전 반출 경로가 있을 때만.
   {
@@ -9513,7 +9513,7 @@ SEED("플레반스", [
         }
       }
     ],
-    when: { maxYear: 1507 }
+    when: { beforeCanon: "flevance" }
   }
 ]);
 
@@ -22332,7 +22332,7 @@ SEED("드레스로자 왕도", [
               effect: { happiness: 4, health: -1, log: "번갈아 춤" }
             }
           ],
-          when: { minYear: 1524 },
+          when: { afterCanon: "dressrosa" },
           away: {
             body: "되돌아온 무용수의 초상 없는 공연보가 현지 극장에 도착했습니다.",
             choices: [
@@ -22373,7 +22373,7 @@ SEED("드레스로자 왕도", [
               effect: { knowledge: 4, happiness: -1, log: "짧은 독무로 안무를 바꿈" }
             }
           ],
-          when: { minYear: 1524 },
+          when: { afterCanon: "dressrosa" },
           away: {
             body: "외지 악단이 쉼을 오류로 지웠습니다.",
             choices: [
@@ -22422,7 +22422,7 @@ SEED("드레스로자 왕도", [
               effect: { knowledge: 4, health: -1, log: "그림을 배우에게 줌" }
             }
           ],
-          when: { minYear: 1524 },
+          when: { afterCanon: "dressrosa" },
           away: {
             body: "두 이주 가족이 구두 그림을 찾습니다.",
             choices: [
@@ -22445,7 +22445,7 @@ SEED("드레스로자 왕도", [
         }
       }
     ],
-    when: { minYear: 1514, maxYear: 1523 }
+    when: { afterCanon: "dressrosa_rule", beforeCanon: "dressrosa" }
   },
   // 민간 하급 경기와 경기 종료 후 통로에 한정. 선수 승패·원작 대회 결과 고정.
   {
@@ -22609,7 +22609,7 @@ SEED("드레스로자 왕도", [
               effect: { knowledge: 4, happiness: -1, log: "마차를 인수해 자기 일로 돌림" }
             }
           ],
-          when: { minYear: 1524 },
+          when: { afterCanon: "dressrosa" },
           away: {
             body: "돌아온 짐꾼이 외지 거래처에서 과거 임금을 찾습니다.",
             choices: [
@@ -22650,7 +22650,7 @@ SEED("드레스로자 왕도", [
               effect: { relationship: 4, happiness: -1, log: "공연을 멈추고 남은 수익을 나눔" }
             }
           ],
-          when: { minYear: 1524 },
+          when: { afterCanon: "dressrosa" },
           away: {
             body: "이곳 공연이 장난감 노동을 웃음거리로 팝니다.",
             choices: [
@@ -22691,7 +22691,7 @@ SEED("드레스로자 왕도", [
               effect: { knowledge: 4, happiness: -1, log: "두 사람이 원할 때 만날 빈 마차를 마련함" }
             }
           ],
-          when: { minYear: 1524 },
+          when: { afterCanon: "dressrosa" },
           away: {
             body: "되돌아온 사람이 여기 꽃집 앞에 멈췄습니다.",
             choices: [
@@ -22710,7 +22710,7 @@ SEED("드레스로자 왕도", [
         }
       }
     ],
-    when: { minYear: 1514, maxYear: 1523 }
+    when: { afterCanon: "dressrosa_rule", beforeCanon: "dressrosa" }
   },
   // 움직임은 창작 의상 도구의 바람 장치. 실제 인간 장난감 관객 등장 시 시대 관문 적용.
   {
@@ -23008,7 +23008,7 @@ SEED("드레스로자 왕도", [
               effect: { knowledge: 4, health: -1, log: "벽을 그대로 두고 맞은편에 실제 식탁을 폄" }
             }
           ],
-          when: { minYear: 1524 },
+          when: { afterCanon: "dressrosa" },
           away: {
             body: "동생이 이곳 전시에서 자기 어린 얼굴만 봅니다.",
             choices: [
@@ -23053,7 +23053,7 @@ SEED("드레스로자 왕도", [
               effect: { knowledge: 4, health: -1, log: "세 자리의 날짜를 나눠 씀" }
             }
           ],
-          when: { minYear: 1524 },
+          when: { afterCanon: "dressrosa" },
           away: {
             body: "이주한 당신에게 세 번째 의자를 어떻게 할지 묻습니다.",
             choices: [
@@ -23092,7 +23092,7 @@ SEED("드레스로자 왕도", [
               effect: { knowledge: 4, happiness: -1, log: "막 안 그림을 가족에게 떼어 주고 빈 벽으로 영업하게 함" }
             }
           ],
-          when: { minYear: 1524 },
+          when: { afterCanon: "dressrosa" },
           away: {
             body: "벽화 공개권이 이곳 화랑에 팔렸습니다.",
             choices: [
@@ -23111,7 +23111,7 @@ SEED("드레스로자 왕도", [
         }
       }
     ],
-    when: { minYear: 1514, maxYear: 1523 }
+    when: { afterCanon: "dressrosa_rule", beforeCanon: "dressrosa" }
   }
 ]);
 
@@ -41034,7 +41034,7 @@ SEED("바르티고", [
         }
       }
     ],
-    when: { maxYear: 1523 }
+    when: { beforeCanon: "reverie" }
   },
   // 실명과 기지 위치 비공개.
   {
@@ -41158,7 +41158,7 @@ SEED("바르티고", [
         }
       }
     ],
-    when: { maxYear: 1523 }
+    when: { beforeCanon: "reverie" }
   },
   // 군사 이동 세부 제외. 민간 대피 기록.
   {
@@ -41286,7 +41286,7 @@ SEED("바르티고", [
         }
       }
     ],
-    when: { maxYear: 1523 }
+    when: { beforeCanon: "reverie" }
   },
   // 민간 생활 회의.
   {
@@ -41410,7 +41410,7 @@ SEED("바르티고", [
         }
       }
     ],
-    when: { maxYear: 1523 }
+    when: { beforeCanon: "reverie" }
   },
   // 피난 가족 관계 기록.
   {
@@ -41534,7 +41534,7 @@ SEED("바르티고", [
         }
       }
     ],
-    when: { maxYear: 1523 }
+    when: { beforeCanon: "reverie" }
   },
   // 위치·거점 정보 제외. 해체 후 재방문 금지.
   {
@@ -41667,7 +41667,7 @@ SEED("바르티고", [
         }
       }
     ],
-    when: { maxYear: 1523 }
+    when: { beforeCanon: "reverie" }
   }
 ]);
 
