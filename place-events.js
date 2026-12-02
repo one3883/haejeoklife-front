@@ -6296,8 +6296,10 @@
     if (Array.isArray(w.notFlags) && w.notFlags.some((x) => f[x])) return false;
     return true;
   }
-  // 원작 연도 조건: when.minYear / when.maxYear (해원력, canonYear())
+  // 원작 뉴스 단계가 같은 해의 서로 다른 사건도 구분한다. 기존 연도 조건은 뉴스 시대를 읽는다.
   function yearOk(w) {
+    if (w.afterCanon !== undefined && !seenCanon(w.afterCanon)) return false;
+    if (w.beforeCanon !== undefined && seenCanon(w.beforeCanon)) return false;
     if (w.minYear === undefined && w.maxYear === undefined) return true;
     const y = typeof canonYear === "function" ? canonYear() : null;
     if (y === null) return true;
@@ -6310,7 +6312,7 @@
     if (typeof p === "undefined" || !p) return false;
     const w = d.when || {};
     if (p.age < Math.max(6, w.minAge ?? 6) || p.age > Math.min(12, w.maxAge ?? 12)) return false;
-    return flagsOk(w);
+    return yearOk(w) && flagsOk(w);
   }
 
   // 성향 반영: 선언형 선택지(_pe)는 traitPlan대로 올린다. 한 선택지는 성향마다 +1까지만(9절).
