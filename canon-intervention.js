@@ -74,7 +74,7 @@ function scene(a){
  if(adult&&loot&&wanted())cs.push(choice("혼란을 틈타 "+loot+"을 확보한다","재산과 현상금 증가 · 주민 관계 감소",()=>{reward(ri(100000,400000),true);p.relationship-=5;p.health-=ri(1,8);tie(ally,-8,a);}));
  cs.push(choice("관여하지 않고 몸을 숨긴다","전투 위험 회피 · 개입 기회 포기",()=>{p.happiness-=1;log(title+"을 멀리서 지켜봄");}));
  for(const c of cs){const run=c.run;c.run=()=>{state().done[id]=true;run();};}
- return {key:"intervention_"+id,essential:true,tags:["Luffy Battle"],title,body:body+" 당신은 이 사건에 직접 개입할 수 있습니다. 원작의 큰 결말은 바뀌지 않습니다.",choices:cs,callbackValid:()=>!blocked()&&p.canonSeen?.[milestone]===p.age&&here(a)&&!state().done[id]};
+ return {key:"intervention_"+id,essential:true,tags:["Luffy Battle"],title,body:body+" 당신은 이 사건에 직접 개입할 수 있습니다. 원작의 큰 결말은 바뀌지 않습니다.",choices:cs,callbackValid:()=>!blocked()&&canonMilestoneInProgress(milestone)&&here(a)&&!state().done[id]};
 }
 window.CanonIntervention={
  hasMilestone:id=>arcs.some(a=>a[1]===id),
