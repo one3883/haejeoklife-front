@@ -6413,7 +6413,8 @@
           const k = String(typeof sceneKey === "function" ? sceneKey(s) : s.key || s.title);
           const last = seen[k];
           if ((last === undefined || p.age - last >= PLACE_REPEAT_GAP) && (cnt[k] || 0) < PLACE_MAX_PER_LIFE) {
-            cnt[k] = (cnt[k] || 0) + 1;
+            if (p.age < 16) cnt[k] = (cnt[k] || 0) + 1;
+            else s._annualPlaceCandidate = true;
             return s;
           }
         }

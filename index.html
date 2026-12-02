@@ -5837,16 +5837,8 @@
             )
               x._slaveOnly = true;
           });
-          const pre = scenes.slice();
+          // 빈 해는 finishScene의 안전망으로 넘긴다. 반복 금지 사건을 필수로 승격하지 않는다.
           scenes = finalizeScenes(scenes);
-          if (!scenes.length) {
-            const f =
-              pre.find((x) => x && String(sceneKey(x)).length) || pre[0];
-            if (f) {
-              f.essential = true;
-              scenes = [f];
-            }
-          }
           return;
         }
         // 어린 시절(0~15세)은 나이 구간별 전용 사건 엔진으로 진행한다.
@@ -5894,13 +5886,9 @@
         scenes.push(...canonList);
         let extraCount = Math.max(
           0,
-          (age < 16
-            ? Math.random() < 0.3
-              ? 1
-              : 0
-            : Math.random() < 0.72
-              ? 2
-              : 1) - canonList.length,
+          age < 16
+            ? (Math.random() < 0.3 ? 1 : 0) - canonList.length
+            : Math.random() < 0.72 ? 2 : 1,
         );
         for (let i = 0; i < extraCount; i++) scenes.push(randomScene(age));
         if (age >= 18 && age % 3 !== 0 && Math.random() < 0.28)
@@ -7072,12 +7060,16 @@
         let seen = new Set(p.worldEventsSeen || []);
         let fresh = pool.filter((e) => !seen.has(e.id));
         if (!fresh.length) {
-          p.worldEventsSeen = [];
+          if (age < 16) p.worldEventsSeen = [];
           fresh = pool;
         }
-        let chosen = rand(fresh);
-        p.worldEventsSeen.push(chosen.id);
-        p.worldEventsSeen = p.worldEventsSeen.slice(-30);
+        const chosen = rand(fresh);
+        if (age < 16) {
+          p.worldEventsSeen.push(chosen.id);
+          p.worldEventsSeen = p.worldEventsSeen.slice(-30);
+        } else {
+          chosen._annualWorldCandidate = true;
+        }
         return chosen;
       }
       function schoolYearChoice() {
@@ -8313,6 +8305,72 @@
         if (s.promotion || /^(voyage$|haki_learn$|ship_offer$|island_move_offer$|직업을 바꿀 기회$|job_formcrew$|cel_knight$|rokushiki_special_training$|fr_awaken$|powerpower_awaken$|dream_|fruit_crew$)/.test(k)) return 2;
         return progressionCooldown(s) !== null ? 1 : 0;
       }
+      // p.age는 인간 환산 턴 나이. realAge()/canonYear()는 변경하지 않는다.
+      function annualSceneRange(player, candidates = []) {
+        const a = player.age, f = player.flags || {}, map = player.worldMap || {};
+        if (a < 16) return [0, MAX_YEAR_SCENES];
+        if (player.job === "노예" || f.impelDown || /수감/.test(player.job || ""))
+          return [1, 3];
+        const base = a < 20 ? [3, 5] : a <= 30 ? [5, 12] : a <= 40 ? [4, 8] : a <= 60 ? [3, 6] : [2, 5];
+        const here = player.place?.name;
+        const settled = !!here && map.residence === here;
+        const recentSail = !!map.voyage || !!map.interruptedVoyage ||
+          (map.route || []).slice(-3).some(r => r.kind === "항해" && a - r.age <= 2);
+        let delta = 0;
+        if (f.retired || player.job === "은퇴자") delta -= 2;
+        else if (player.status === "해적") delta += recentSail ? 2 : settled ? 0 : 1;
+        else if (["해군", "혁명군"].includes(player.status)) delta += 1;
+        else if (player.job === "현상금 사냥꾼") delta += 1;
+        else if (player.status === "민간인" && !recentSail) delta -= settled ? 2 : 1;
+        if (!f.retired && player.job !== "은퇴자") {
+          if (/^(사황|해적왕|대장|원수|총사령관|신의 기사단장|오로성)$/.test(player.rankTitle || "") ||
+              f.pirateKingAchieved) delta += 1;
+          if (candidates.some(s => s && /^intervention_(?!reunion_)/.test(String(sceneKey(s))))) delta += 1;
+        }
+        const lo = Math.max(1, Math.min(12, base[0] + delta));
+        return [lo, Math.max(lo, Math.min(12, base[1] + delta))];
+      }
+      function annualSceneCategory(s) {
+        const k = String(sceneKey(s)), t = s.title || "";
+        if (/^(dream_|fr_|hk_|haki_|fruit_|powerpower_|sword_|martial_|rokushiki|void_)/.test(k)) return "dream";
+        if (/^(fam_|npc_|companion_|promise_|saga_(romance|love|wedding|family|friend|rival|child|disciple|teacher|heir))/.test(k) ||
+            /연인|배우자|가족|친구|고백|동료|결혼|자녀|손주/.test(t)) return "relation";
+        if (/^(job[x_]|fight_|battle_|hz_|voyage$|ship_|revo_|cel_duty|bounty_|pirate_king_)/.test(k) ||
+            /전투|임무|승진|현상금|항해|해적단|훈련|의뢰/.test(t)) return "career";
+        if (/^(pl_|pe_|sea_|world_|canon_|intervention_|arr_|island_|news_)/.test(k) ||
+            /세계|왕국|섬|항구|마을/.test(t)) return "region";
+        return "daily";
+      }
+      function annualScenePriority(s) {
+        const k = String(sceneKey(s));
+        if (s.callback || /^arc_|^cb_|^seed_back_/.test(k)) return 3;
+        if (/^dream_(done|goal|pick)|^fr_awaken|^powerpower_awaken|^hk_(ryuo|foresight|coat)|^sword_daz/.test(k)) return 2;
+        return progressionPriority(s);
+      }
+      // 기존 중요도를 유지하고 같은 우선순위에서는 부족한 범주를 우대한다.
+      function chooseAnnualOptional(out, limit) {
+        const weights = {career:3, region:2, relation:1, dream:1, daily:1};
+        const counts = {career:0, region:0, relation:0, dream:0, daily:0};
+        const pool = out.filter(s => !s.essential && !s.promotion);
+        const kept = new Set();
+        while (pool.length && kept.size < limit) {
+          const high = Math.max(...pool.map(annualScenePriority));
+          const eligible = pool.filter(s => annualScenePriority(s) === high);
+          const scores = eligible.map(s => {
+            const cat = annualSceneCategory(s);
+            const fresh = p.seenScenes[sceneKey(s)] === undefined ? 1.25 : 1;
+            return weights[cat] / (1 + counts[cat]) * (s.keep ? 2 : 1) * fresh;
+          });
+          let pick = Math.random() * scores.reduce((a,b) => a+b,0), i = 0;
+          for (; i < scores.length - 1 && pick >= scores[i]; i++) pick -= scores[i];
+          const s = eligible[i];
+          counts[annualSceneCategory(s)]++;
+          kept.add(s);
+          pool.splice(pool.indexOf(s), 1);
+        }
+        return out.filter(s => s.essential || s.promotion || kept.has(s));
+      }
+      let recordAnnualSceneShown = null;
       function finalizeScenes(list) {
         p.seenScenes = p.seenScenes || {};
         const out = [],
@@ -8355,21 +8413,14 @@
           keys.add(k);
           out.push(s);
         }
-        if (!out.length) {
-          for (let i = 0; i < 8; i++) {
-            const r = randomScene(p.age);
-            if (r.choices && p.age < 13) continue;
-            if (!keys.has(sceneKey(r))) {
-              out.push(r);
-              break;
-            }
-          }
-        }
+        // 빈 해는 기존 finishScene 안전망으로 진행한다. 필터 밖 대체 사건은 금지한다.
+        const range = annualSceneRange(p, out);
+        const yearLimit = p.age < 16 ? MAX_YEAR_SCENES : ri(range[0], range[1]);
         {
           const mi = out
               .map((s, i) => (isMinor(s) ? i : -1))
               .filter((i) => i >= 0),
-            allow = p.age < 16 ? 1 : Math.random() < 0.5 ? 1 : 0;
+            allow = p.age < 16 ? 1 : Math.max(1, Math.min(4, Math.floor(yearLimit / 3)));
           if (mi.length > allow) {
             const keep = new Set(
               mi.sort(() => Math.random() - 0.5).slice(0, allow),
@@ -8383,8 +8434,8 @@
               .map((s, i) => (!s.choices ? i : -1))
               .filter((i) => i >= 0),
             ess = autos.filter((i) => out[i].essential).length,
-            allow = Math.max(0, (Math.random() < 0.5 ? 1 : 2) - ess),
-            opt = autos.filter((i) => !out[i].essential);
+            allow = Math.max(0, (Math.random() < 0.5 ? 1 : 2) - (p.age < 16 ? ess : 0)),
+            opt = autos.filter((i) => !out[i].essential && !out[i].promotion && (p.age < 16 || annualScenePriority(out[i]) === 0));
           if (opt.length > allow) {
             const keep = new Set(
               opt.sort(() => Math.random() - 0.5).slice(0, allow),
@@ -8396,6 +8447,12 @@
         const optional = out
           .map((s, i) => (!s.essential && !s.promotion ? i : -1))
           .filter((i) => i >= 0);
+        if (p.age >= 16) {
+          const chosen = optional.length > yearLimit ? chooseAnnualOptional(out, yearLimit) : out;
+          // 실제 출력까지 유효하지 않은 후보는 생애 횟수를 소모하지 않는다.
+          chosen.forEach(s => { s._annualQueued = true; });
+          return chosen;
+        }
         if (optional.length > MAX_YEAR_SCENES) {
           const drop = new Set(
             optional
@@ -10035,8 +10092,8 @@
             ),
         },
       ];
-      // 원작 사건은 '예정 연도'가 된 뒤 순서대로 풀려나며, 한 해에 최대 1~2개만 일어난다.
-      // 그래서 원작에선 같은 해에 몰려 있던 사건들도 게임에서는 1년 남짓 간격으로 이어진다.
+      // 유년기 소식 속도 유지, 성인기는 도래한 원작 이정표를 순서대로 처리한다.
+      // 개별 when/replace/pending 및 소식 생략 조건은 유지한다.
       function canonScenes() {
         const y = canonYear(),
           out = [];
@@ -10047,7 +10104,7 @@
           delete pending[id];
         }
         const imprisoned = !!p.flags.impelDown;
-        const limit = Math.random() < 0.3 ? 0 : Math.random() < 0.2 ? 2 : 1;
+        const limit = p.age < 16 ? (Math.random() < 0.3 ? 0 : Math.random() < 0.2 ? 2 : 1) : Infinity;
         let shown = 0;
         for (const ev of CANON_EVENTS) {
           if (p.canonSeen[ev.id] !== undefined) continue;
@@ -11838,7 +11895,9 @@
             });
           }
         }
-        if (Math.random() < 0.3) {
+        // 지역 후보를 더 자주 검토하되 재추첨으로 풀을 소모하지 않는다.
+        const density = age >= 16 ? annualSceneRange(p, scenes)[1] : 0;
+        if (Math.random() < (age < 16 ? 0.3 : density >= 8 ? 0.75 : 0.45)) {
           const ps = placeScene();
           if (ps) scenes.push(ps);
         }
@@ -11896,7 +11955,7 @@
         if (nobleDuty) scenes.push(nobleDuty);
         else if (
           p.age >= 16 &&
-          Math.random() < (p.status === "천룡인" ? 0.85 : 0.5)
+          Math.random() < (p.status === "천룡인" ? 0.85 : density >= 8 ? 0.78 : 0.5)
         ) {
           const s = jobScene();
           if (s) scenes.push(s);
@@ -12051,7 +12110,8 @@
           if (s) scenes.unshift(s);
         } catch (e) {}
         try {
-          if (Math.random() < 0.4) {
+          // 반복 수련/열매 확률은 그대로 둔다.
+          if (Math.random() < (density >= 8 ? 0.65 : 0.4)) {
             const s = jobExtraScene();
             if (s) scenes.push(s);
           }
@@ -31111,6 +31171,10 @@
           showScene();
           return;
         }
+        if (x._annualQueued && !x._annualRecorded) {
+          recordAnnualSceneShown?.(x);
+          x._annualRecorded = true;
+        }
         if (progressionCooldown(x) !== null && !x._progressShown) {
           x._progressShown = true;
           const k = sceneKey(x);
@@ -31188,9 +31252,11 @@
               title,
               body,
               effect: () => {
-                if (captive) p.health += 1;
-                else if (p.age < 16) p.knowledge += 1;
-                else p.happiness += 1;
+                // 빈 성인 해를 반복 성장 보상으로 대체하지 않는다.
+                if (p.age < 16) {
+                  if (captive) p.health += 1;
+                  else p.knowledge += 1;
+                }
               },
               summary: title,
             },
@@ -45484,9 +45550,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 ? chance(0.55)
                   ? 2
                   : 1
-                : chance(0.35)
-                  ? 2
-                  : 1;
+                : p.age >= 16 && annualSceneRange(p, scenes)[1] >= 8
+                  ? chance(0.5) ? 3 : 2
+                  : chance(0.35) ? 2 : 1;
           out.push(...opt.slice(0, n));
           return out;
         }
@@ -45635,17 +45701,17 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         // 필수 사건이지만 제안·기념일처럼 되풀이되는 것들
         const RECUR_ESS =
           /^(revo_recruit|fam_anniv|strong_foe|job_kuma|현상금 의뢰)/;
-        function pruneRepeats() {
+        function pruneRepeats(list = scenes) {
           const s = S(),
             seen = p.seenScenes || {},
             ep = epilogueActive();
-          for (let i = scenes.length - 1; i >= 0; i--) {
-            const x = scenes[i];
+          for (let i = list.length - 1; i >= 0; i--) {
+            const x = list[i];
             if (x && progressionCooldown(x) !== null) continue;
             // keep 표시 사건(항해 계획 등)은 일반 사건의 '평생 한 번' 대신 maxPerLife번까지 나온다(간격은 minCooldown)
             if (x && x.keep && !x.essential) {
               if ((S().cnt[String(sceneKey(x))] || 0) >= (x.maxPerLife ?? 99))
-                scenes.splice(i, 1);
+                list.splice(i, 1);
               continue;
             }
             if (!x || x.promotion || x.saga || x.kid) continue;
@@ -45683,35 +45749,51 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               )
                 drop = true;
             }
-            if (drop) scenes.splice(i, 1);
+            if (drop) list.splice(i, 1);
           }
         }
 
         {
           appendLifeSagaScenes = function () {
             try {
-              pruneRepeats();
               sagaScenes().forEach((x) => scenes.push(x));
             } catch (e) {
               console.error("saga scenes", e);
             }
           };
           const _fin = finalizeScenes;
-          finalizeScenes = function () {
-            const out = _fin.apply(this, arguments);
-            try {
-              const s = S();
-              out.forEach((x) => {
+          // 모든 생성기 후보가 모인 뒤 기존 생애 반복 규칙을 한 번 적용한다.
+          finalizeScenes = function (list) {
+            const candidates = list.slice();
+            pruneRepeats(candidates);
+            const out = _fin.call(this, candidates);
+            if (p.age < 16) {
+              out.forEach(x => {
                 const k = String(sceneKey(x));
-                if (progressionCooldown(x) === null) s.cnt[k] = (s.cnt[k] || 0) + 1;
+                if (progressionCooldown(x) === null) S().cnt[k] = (S().cnt[k] || 0) + 1;
               });
-              const keys = Object.keys(s.cnt);
-              if (keys.length > 900)
-                keys
-                  .slice(0, keys.length - 900)
-                  .forEach((k) => delete s.cnt[k]);
-            } catch (e) {}
+              trimSceneCounts();
+            }
             return out;
+          };
+          function trimSceneCounts() {
+            const cnt = S().cnt, keys = Object.keys(cnt);
+            if (keys.length > 900) keys.slice(0, keys.length - 900).forEach(k => delete cnt[k]);
+          }
+          recordAnnualSceneShown = function (x) {
+            const k = String(sceneKey(x));
+            if (progressionCooldown(x) === null) {
+              (p.seenScenes ||= {})[k] = p.age;
+              S().cnt[k] = (S().cnt[k] || 0) + 1;
+              trimSceneCounts();
+            }
+            if (x._annualWorldCandidate) {
+              p.worldEventsSeen = [...(p.worldEventsSeen || []).filter(id => id !== x.id), x.id].slice(-30);
+            }
+            if (x._annualPlaceCandidate) {
+              const cnt = (p.flags.pePlaceCount ||= {});
+              cnt[k] = (cnt[k] || 0) + 1;
+            }
           };
         }
         {
@@ -47071,7 +47153,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
       })();
     </script>
-    <script src="place-events.js?v=20261201map" defer></script>
+    <script src="place-events.js?v=20261202annual" defer></script>
     <!-- 회수 사건: 어린 시절 선택이 남긴 플래그(f_*)가 몇 년 뒤 돌아온다. place-events.js의 CB()를 쓰므로 그 뒤에 불러온다 -->
     <script src="callback-events.js?v=20261126b" defer></script>
     <script src="seed-events.js?v=20261127c" defer></script>
