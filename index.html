@@ -3153,7 +3153,7 @@
           let ok = true;
           try {
             ok = confirm(
-              "저장된 인생이 있습니다. 새로 시작하면 저장 데이터가 지워집니다. 계속할까요?",
+              STORY_PAGE ? "저장된 스토리가 있습니다. 새 모험으로 시작하면 이 스토리 저장만 지워집니다. 계속할까요?" : "저장된 인생이 있습니다. 새로 시작하면 저장 데이터가 지워집니다. 계속할까요?",
             );
           } catch (e) {}
           if (!ok) return;
@@ -31952,6 +31952,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       initSaveUI();
       loadLegends();
       if (STORY_PAGE) {
+        $("yearBar").setAttribute("aria-label","스토리 진행률");
         $("setupTitle").textContent="루피 스토리 모드 — 이스트 블루";
         const setup=$("setup");
         setup.querySelector(".setupgrid").hidden=true;
@@ -31962,7 +31963,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         $("ranking-home").style.display="none";
         const note=setup.querySelector(".notice");if(note)note.textContent="자유 인생의 저장과 별도로 진행됩니다. 현재 이스트 블루까지 플레이할 수 있습니다.";
         const random=setup.querySelector("button[onclick*=birthplace]");if(random)random.style.display="none";
-        const style=document.createElement("style");style.textContent="#focusPanel,#focusMiniPc,.focusMini,.action-shop,button[onclick=\\\"endYearEarly()\\\"],#ranking-death {display:none!important}";document.head.appendChild(style);
+        const style=document.createElement("style");style.textContent='#focusPanel,#focusMiniPc,.focusMini,.action-shop,button[onclick="endYearEarly()"],#ranking-death {display:none!important}';document.head.appendChild(style);
         const nav=document.createElement("a");nav.href="index.html";nav.className="btn secondary";nav.textContent="자유 인생으로 돌아가기";$("game").querySelector(".actions")?.appendChild(nav);
       }
       {
@@ -47458,7 +47459,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking.js?v=score1" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
     <script src="canon-sd.js?v=20261203wave2" defer></script>
-    <script src="pixel-avatar.js?v=20261203wave2" defer></script>
+    <script src="pixel-avatar.js?v=20261204story" defer></script>
     <script src="companion-battle.js?v=20261127d" defer></script>
     <script src="battle-visuals.js?v=20261203wave2" defer></script>
     <script src="canon-intervention.js?v=20261202newsEra" defer></script>
