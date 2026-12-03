@@ -104,5 +104,5 @@ const fx=tacFx;tacFx=function(st){
  }catch(e){console.warn("Battle visual effect",e);}
  return fx.apply(this,arguments);
 };
-window.battleSupportVisual=function(st,n,t,msg){try{if(stage?.st!==st||!window.drawCompanionSD)return;const el=actor(window.drawCompanionSD(n),"battle-support",n.name);const effect=document.createElement("span");effect.className="battle-effect";effect.textContent=n.name+" · "+msg;stage.dst.append(el,effect);if(t==="hit"||t==="break")pulse(stage.foe,"battle-hurt");if(t==="heal"||t==="guard")pulse(stage.me,"battle-guard");setTimeout(()=>{el.remove();effect.remove()},450);}catch(e){}};
+window.battleSupportVisual=function(st,n,t,msg){try{if(stage?.st!==st||!window.drawCompanionSD)return;const el=actor(window.drawCompanionSD(n),"battle-support",n.name);const effect=document.createElement("span");effect.className="battle-effect";effect.textContent=n.name+" · "+msg;stage.dst.append(el,effect);if(st.allyCanon==="zoro"&&window.ZoroRoute?.npc()===n&&t==="hit")window.CanonSD?.playEffect(stage.dst,"triple",1);if(t==="hit"||t==="break")pulse(stage.foe,"battle-hurt");if(t==="heal"||t==="guard")pulse(stage.me,"battle-guard");setTimeout(()=>{el.remove();effect.remove()},450);}catch(e){}};
 })();

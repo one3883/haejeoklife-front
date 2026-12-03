@@ -14244,6 +14244,7 @@
         fatalOnLoss = false, maxChance = 1,
         ignoreRaftelAutoWin = false,
         extra: bonusChance = 0,
+        sparring = false, allyCanon = null,
       }) {
         // 쿠마와의 전투에서는 져도 목숨을 잃지 않는다
         // v66 전략 전투: 다시 실행할 때는 턴제 전투를 치른 상대 이름을 그대로 쓴다
@@ -14267,8 +14268,17 @@
         // v66 전략 전투: 승패를 정하는 굴림만 턴제 전투 결과로 대신한다 (전략 전투가 꺼져 있거나 자동 사건이면 기존 굴림)
         const _tac =
           typeof tacBattleHook === "function"
-            ? tacBattleHook({ foe, base, ch, nonFatal, sulong: raceSulong(foe, base) })
+            ? tacBattleHook({ foe, base, ch, nonFatal, sparring, allyCanon, sulong: !sparring && raceSulong(foe, base) })
             : null;
+        if (sparring) {
+          const won = _tac ? !!_tac.won : Math.random() < ch;
+          // This is a controlled bout, not a canonical defeat or an achievement.
+          scenes.splice(sceneIndex + 1, 0, {essential:true,key:"battle_sparring_"+p.age,tags:scenes[sceneIndex]?.tags,
+            title:won?"대련 우세 — 조로":"대련 종료 — 조로",
+            body:won?"이번에는 당신이 한 수 앞섰습니다. 조로가 검을 거두고 다음 승부를 약속합니다.":"조로가 먼저 검을 거두고 당신의 자세를 고쳐 줍니다. 승부는 다음에도 이어집니다.",
+            choices:null,effect:()=>{},summary:null});
+          return won;
+        }
         const lordAliases = {
           카이도: /카이도|백수 해적단/,
           빅맘: /빅맘|빅 맘|샬롯 링링/,
@@ -16946,6 +16956,7 @@
       }
       function spouseNearby(n) {
         if (!n?.alive) return false;
+        if (n.dialogueProfile === "zoro") return !!window.ZoroRoute?.spouseNearby(n);
         if (n.aff === "해군" || n.dialogue?.travel === "stay")
           return n.home === p.place?.name;
         return true;
@@ -17223,6 +17234,7 @@
         };
       }
       function canHaveChild(sp) {
+        if (sp?.dialogueProfile === "zoro" && !window.ZoroRoute?.familyAllowed(sp)) return false;
         return !!(
           sp &&
           sp.alive &&
@@ -19713,6 +19725,7 @@
         p.flags.voyages = (p.flags.voyages || 0) + 1;
         if (first && p.visitedSeas.length > 1) achieve(`${dest.sea} 첫 항해`);
         log(`${dest.name}에 도착함`);
+        window.ZoroRoute?.onArrival(dest);
         CrewPolicy.onArrival(dest);
         if (p.arcs?.poster?.flagPort === dest.name)
           log("생선 가게 앞에 당신이 맡긴 깃발이 펄럭임");
@@ -32225,6 +32238,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
 
       /* ===================== v53: 세계 최강의 검사에게 도전하는 자들 ===================== */
       CUSTOM_SCENE_ART["Zoro"] = "assets/scene-zoro.webp";
+      CUSTOM_SCENE_ART["Zoro relationship"] = "assets/scene-zoro-relationship.webp";
+      CUSTOM_SCENE_ART["Zoro husband"] = "assets/scene-zoro-husband.webp";
       ART_LABEL.zoro = "조로";
       CUSTOM_SCENE_ART["Garp"] = "assets/scene-garp.jpg";
       ART_LABEL.garp = "가프";
@@ -32243,6 +32258,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         );
       }
       function swordChallengeScene() {
+        // An active partner is a recurring friendly rival, even after earlier victories.
+        if (p.flags.bestSword && window.ZoroRoute?.protectedBond()) {
+          const friendly = window.ZoroRoute.rivalScene();
+          if (friendly) return friendly;
+        }
         if (
           !p.flags.bestSword ||
           p.job === "노예" ||
@@ -32252,7 +32272,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         )
           return null;
         const eligible = ["zoro", "shanks"].filter(
-          (id) => !swordChallengerDefeated(id),
+          (id) => !swordChallengerDefeated(id) && (id !== "zoro" || !window.ZoroRoute?.protectedBond() && window.ZoroRoute?.canChallenge()),
         );
         if (!eligible.length) return null;
         const firstVisits = eligible.filter((id) => !p.flags.swordChallengersMet?.[id]);
@@ -32263,7 +32283,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           callbackValid: () =>
             p.flags.bestSword &&
             !p.flags.impelDown &&
-            !swordChallengerDefeated(challenger),
+            !swordChallengerDefeated(challenger) && (challenger !== "zoro" || !window.ZoroRoute?.protectedBond() && window.ZoroRoute?.canChallenge()),
           effect: () => {
             p.flags.swordChallengeAge = p.age;
             (p.flags.swordChallengersMet ||= {})[challenger] = true;
@@ -32286,6 +32306,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 title: "검을 뽑아 도전을 받는다",
                 desc: "세계 최강의 자리를 걸고 싸운다." + oddsText(-0.3),
                 run: () => {
+                  if (window.ZoroRoute?.protectedBond() || !window.ZoroRoute?.canChallenge()) return;
                   if (
                     battle({
                       foe: "삼도류 검사 롤로노아 조로",
@@ -34902,12 +34923,13 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             p.abilities.includes("화도 일문자") && p.abilities.includes("엔마")
           ) &&
           p.combat >= 70 &&
-          p.age >= 22
+          p.age >= 22 && !window.ZoroRoute?.protectedBond() && window.ZoroRoute?.canChallenge()
         )
           return {
             essential: true,
             major: true,
             key: "blade_zoro",
+            callbackValid: () => !window.ZoroRoute?.protectedBond() && window.ZoroRoute?.canChallenge(),
             tags: ["Zoro"],
             title: "롤로노아 조로와의 결투",
             body: "세 자루의 검을 찬 초록 머리의 검사가 당신 앞을 막아섰습니다. 롤로노아 조로입니다. 그의 허리에는 하얀 칼집의 '화도 일문자'와 검은 칼집의 '엔마'가 꽂혀 있습니다. \"내 검이 탐난다고? 좋아. 이기면 가져가 봐라.\"",
@@ -34918,6 +34940,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                   "이기면 '화도 일문자'와 '엔마'를 얻는다. (검술 +20 · 엔마: 최대 승률 한도 +1%) 져도 목숨은 잃지 않는다." +
                   oddsText(-0.3),
                 run: () => {
+                  if (window.ZoroRoute?.protectedBond() || !window.ZoroRoute?.canChallenge()) return;
                   p.flags.bladeNext = p.age + ri(3, 5);
                   if (
                     battle({
@@ -36656,8 +36679,13 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             {
               title: "전투를 신청한다",
               desc:
-                "박람회의 결투라 목숨까지 잃지는 않는다." + oddsText(st.base),
+                (st.id === "zoro" && window.ZoroRoute?.protectedBond() ? "연인·부부 사이의 안전한 대련." : "박람회의 결투라 목숨까지 잃지는 않는다.") + oddsText(st.base),
               run: () => {
+                if (st.id === "zoro" && window.ZoroRoute?.protectedBond()) {
+                  const n = window.ZoroRoute.npc();
+                  if (n?.alive) window.ZoroRoute.friendlySpar(n);
+                  return;
+                }
                 if (
                   battle({
                     foe: st.foe,
@@ -38038,6 +38066,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }));
         const st = {
           sim: !!sim,
+          sparring: !!info.sparring, allyCanon: info.allyCanon || null,
           sulong: !!info.sulong,
           foe: info.foe,
           base: info.base,
@@ -47396,6 +47425,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=20261202confess" defer></script>
     <script src="npc-dialogue-law.js?v=20261203lawfix" defer></script>
+    <script src="npc-dialogue-zoro.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=4" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
