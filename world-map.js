@@ -378,7 +378,7 @@ endYearEarly=function(){if(overlay)return;return oldEnd.apply(this,arguments);};
 const oldSpouseNearby=spouseNearby;
 spouseNearby=function(n){if(!current()||!n||!Object.prototype.hasOwnProperty.call(n,"mapFollow"))return oldSpouseNearby.apply(this,arguments);return present(current(),n);};
 const oldTrim=trimRepeatedChoices;
-trimRepeatedChoices=function(choices){const r=oldTrim.apply(this,arguments);if(!r||!choices)return r;for(const c of choices)if(c._mapPreferred&&!r.some(x=>x.title===c.title))r.unshift(c);return r;};
+trimRepeatedChoices=function(choices){const r=oldTrim.apply(this,arguments);if(!r||!choices)return r;for(const c of choices)if((c._mapPreferred||c._romancePriority)&&!r.some(x=>x.title===c.title))r.unshift(c);return r;};
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=String(text);return e;}
 function button(text,fn,cls="btn secondary"){const b=el("button",cls,text);b.type="button";b.addEventListener("click",fn);return b;}
 function makeSvg(tag,attrs){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs||{}))e.setAttribute(k,String(v));return e;}

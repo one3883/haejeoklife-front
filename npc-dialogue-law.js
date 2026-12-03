@@ -41,6 +41,7 @@
   }
   const annualInvitation = ctx => present(ctx) && (!!ctx.n?.dialogue?.visits || (news("egghead") && route(ctx.p.place)));
   const lines = (guest, lover, spouse) => ({n}) => n.role === "배우자" ? spouse : n.role === "연인" ? lover : guest;
+  const eventGap = d => p.age - Math.max(d?.lawLastEvent??-Infinity,d?.lawTeamAge??-Infinity,d?.lawAffectionAge??-Infinity) >= 2;
   const artTags = ({n}) => [n?.role === "배우자" ? "Law husband" : n?.role === "연인" ? "Law relationship" : "Law"];
   const gain = (n,r,t) => { n.rel = Math.min(100,n.rel+r); n.dialogue.trust = Math.min(100,n.dialogue.trust+t); };
   function memory(n,t) { npcStory(n,t); log(t); }
@@ -63,25 +64,25 @@
     const place = p.place?.name, d = n?.dialogue;
     const ready = () => !!d?.visits && present({p,n}) && p.place?.name === place &&
       ["지인","연인","배우자"].includes(n.role) && d.trust >= 58 &&
-      p.age > (d.firstVisitAge ?? p.age) && p.age-(d.lawTeamAge ?? -Infinity)>=8;
+      eventGap(d) && p.age-(d.lawTeamAge ?? -Infinity)>=8;
     if (!ready()) return null;
     return {key:teamUpKey,specialPlace:place,tags:artTags({n}),essential:true,callbackValid:ready,
       title:"트라팔가 로와 협공",body:"하트 해적단을 노리는 해적들이 길을 막았습니다. 로가 키코쿠를 뽑고 손을 펼칩니다. “ROOM. 뒤쪽은 맡겨도 되겠지?”",
       choices:[{title:"로와 협공한다",desc:"수술수술 열매의 엄호로 승률이 오릅니다.",run:()=>{
         if (!ready()) return;
-        d.lawTeamAge=p.age;
+        d.lawTeamAge=p.age;d.lawLastEvent=p.age;
         const won=battle({foe:"하트 해적단을 노린 해적단",base:-0.08,extra:0.18,loseHp:[9,17],nonFatal:true});
         if(won)gain(n,7,10);
         const aftermath=won?"로가 샴블즈로 적의 위치를 바꾸고 키코쿠로 퇴로를 막았습니다. “제법이군. 다음에도 부탁하지.”":"로가 샴블즈로 당신을 빼내고 상처를 살폈습니다.";
         const result=scenes[sceneIndex+1]; if(result?.key?.startsWith("battle_"))result.body+="\n\n"+aftermath;
         memory(n,won?"로와 협공해 해적단을 물리침":"로에게 부상을 치료받음");
-      }},{title:"부상자와 주민을 대피시킨다",run:()=>{if(!ready())return;d.lawTeamAge=p.age;gain(n,3,5);memory(n,"로가 싸우는 동안 부상자를 대피시킴");}}]};
+      }},{title:"부상자와 주민을 대피시킨다",run:()=>{if(!ready())return;d.lawTeamAge=p.age;d.lawLastEvent=p.age;gain(n,3,5);memory(n,"로가 싸우는 동안 부상자를 대피시킴");}}]};
   }
   function affection({p,n}) {
     const place=p.place.name,d=n.dialogue;
-    const ready=()=>present({p,n})&&p.place?.name===place&&["연인","배우자"].includes(n.role)&&p.age-(d.lawAffectionAge??d.datingAge??p.age)>=5;
+    const ready=()=>present({p,n})&&p.place?.name===place&&["연인","배우자"].includes(n.role)&&eventGap(d)&&p.age-(d.lawAffectionAge??d.datingAge??p.age)>=5;
     if(!ready())return null;
-    const finish=(t,r,tr)=>{if(!ready())return;d.lawAffectionAge=p.age;gain(n,r,tr);p.happiness+=2;memory(n,t);};
+    const finish=(t,r,tr)=>{if(!ready())return;d.lawAffectionAge=p.age;d.lawLastEvent=p.age;gain(n,r,tr);p.happiness+=2;memory(n,t);};
     return {key:affectionKey,specialPlace:place,tags:artTags({n}),essential:true,callbackValid:ready,
       title:n.role==="배우자"?"로와 보내는 부부의 저녁":"로와 둘만의 저녁",
       body:"로가 의학서를 덮고 옆자리를 비웁니다. “오늘은 환자도 없고 베포도 잠들었어. 조금 쉬어도 되겠지.”",
@@ -89,6 +90,7 @@
         {title:"가볍게 입맞춘다",run:()=>finish("로와 입맞춤을 나눔",4,1)},
         {title:"다음 항해 계획을 함께 이야기한다",run:()=>finish("로와 다음 항해를 의논함",2,4)}]};
   }
+  window.LawRoute = { route };
   NpcDialogue.register({
     id:"law",name,scenes:[meetingKey],storyScenes:[travelKey,affectionKey,teamUpKey],
     exclusiveRomance:true,age,present,annualInvitation,initialTrust:38,rewardCooldown:1,
@@ -130,7 +132,7 @@
       {id:"promise",label:"선원들의 비밀과 약속을 지킨다",when:({data})=>data.trust>=54,rel:4,trust:7,memory:{id:"law_promise",text:"로와 하트 해적단의 비밀을 지킴"},reply:"입이 무거운 녀석은 믿을 만하지."},
       {id:"corazon",label:"코라손에 관한 이야기를 조용히 들어준다",when:({data})=>data.trust>=65,rel:5,trust:7,memory:{id:"law_corazon",text:"코라손과 플레반스에 관한 로의 이야기를 들음"},reply:"그 사람이 없었다면 지금의 나는 없었겠지. …들어줘서 고맙다."}
     ],
-    pendingScene:travelScene,extraEncounter:ctx=>{const n=ctx.n;return fullDialogue(ctx.p,n) && n?.dialogue && ctx.p.age-(n.dialogue.lastVisitAge??-Infinity)>=2 ? teamUp(ctx) : null;},
+    pendingScene:travelScene,parallelEncounter:ctx=>{const n=ctx.n;return fullDialogue(ctx.p,n)&&n?.dialogue?.visits&&eventGap(n.dialogue)?affection(ctx)||teamUp(ctx):null;},
     encounter:ctx=>{
       const {p,n}=ctx,place=p.place?.name;
       const full=fullDialogue(p,n), gap=(news("egghead")||n)?1:4;
@@ -150,7 +152,6 @@
             win:()=>{p.reputation+=6;log("트라팔가 로와의 승부에서 이김");},
             lose:()=>log("트라팔가 로와의 승부에서 패배함")});
         }},{title:"가벼운 대화만 하기",run:()=>{if(!ready())return;mark();p.knowledge+=2;log("트라팔가 로와 항구에서 가볍게 이야기를 나눔");}}]};
-      const a=n?.dialogue&&affection(ctx);if(a)return a;
       return {key:meetingKey,specialPlace:place,tags:artTags({n}),essential:true,minAge:18,callbackValid:ready,
         title:!n?"하트 해적단과의 만남":n.role==="배우자"?"로와 다시 만난 하루":n.role==="연인"?"로와의 항구 데이트":"하트 해적단과의 재회",
         body:!n?"정박지에서 의료품을 옮기는 베포와 마주쳤습니다. 그 뒤에서 얼룩무늬 모자를 쓴 선장이 당신을 살핍니다.":"로가 잠시 선원들에게 일을 맡기고 당신을 향해 다가옵니다.",

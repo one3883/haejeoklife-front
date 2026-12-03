@@ -6,9 +6,12 @@ const data={
  "스릴러 바크":["thriller","안개 속의 거대한 배","짙은 안개 속에서 기묘한 저택과 움직이는 그림자가 보입니다.","조심스럽게 주변을 살핀다","안전한 선착장으로 물러난다"],
  "아마존 릴리":["amazon","쿠자 전사들의 경계","섬의 경계를 지키는 쿠자 전사들이 외부인의 움직임을 살핍니다.","거리를 두고 통행 허가를 요청한다","해안에서 조용히 기다린다"],
  "펑크 해저드":["punk","위험한 연구섬","극단적인 기후와 버려진 시설 때문에 이동하기 어렵습니다.","안전한 통로를 조사한다","위험 구역을 피한다"],
+ "쿠라이가나 섬":["kurai","폐허와 검의 섬","어두운 숲 너머로 오래된 성의 첨탑이 보입니다. 검을 든 휴먼드릴들이 숲속에서 움직입니다.","성으로 향하는 길을 살핀다","해안가에서 쉬어 간다"],
  "에그헤드":["egg","미래섬의 시설","첨단 시설이 늘어선 섬에서 출입이 통제된 구역을 발견합니다.","허용된 구역을 둘러본다","통제 구역에서 물러난다"]
 };
-const current=()=>p&&p.place&&data[p.place.name];
+// 신규 출생은 금지하되 기존에 이곳에서 태어난 어린이 저장은 성인이 될 때까지 원래 흐름을 유지한다.
+const legacyChild=()=>p?.age<16&&p?.birthPlace?.name==="쿠라이가나 섬"&&p.place?.name==="쿠라이가나 섬";
+const current=()=>p&&p.place&&!legacyChild()&&data[p.place.name];
 const oldFit=fitScene;
 function allowedSpecialScene(s,d){
  const k=String(sceneKey(s));
@@ -17,13 +20,14 @@ function allowedSpecialScene(s,d){
  if(k.startsWith("special_"))return k.startsWith("special_"+d[0]+"_");
  if(k.startsWith("intervention_"))return k==="intervention_"+d[0];
  if(/^(battle_|impel_)/.test(k))return true;
- if(/^(dream_pick|dream_repick|dream_cross|dream_done|dream_after_completion)$/.test(k))return true;
+ if(/^(dream_pick|dream_repick|dream_cross|dream_done|dream_after_completion|dream_romance_interest)$/.test(k))return true;
  // 세계적 사건은 어느 지역에서든 전달된다. 일반 섬 사건은 계속 차단한다.
  if((s.tags||[]).includes("world-news") || (s.tags||[]).includes("world") || /^세계의 소식/.test(String(s.title||"")))return true;
  return false;
 }
 fitScene=function(s){
  if(!s)return null;
+ if(legacyChild())return s.specialPlace&&s.specialPlace!==p.place.name?null:oldFit.apply(this,arguments);
  const d=current(),k=String(sceneKey(s));
  if(d&&!allowedSpecialScene(s,d))return null;
  if(p&&p.place&&!birthAllowed(p.place)&&!d&&!p.flags.impelDown&&!/^(impel_|battle_)/.test(k))return null;
@@ -91,6 +95,29 @@ function extraScenes(group,name,valid,isAmazon){
  });
 }
 
+function kuraiScenes(valid) {
+ if(p.age<16||p.health<=0||p.flags.pendingDeath||p.job==="노예"||p.status==="천룡인"||/수감/.test(p.job||""))return [];
+ const out=[], f=p.flags.specialEventSeen||(p.flags.specialEventSeen={});
+ const due=id=>p.age-(typeof f[id]==="number"?f[id]:-Infinity)>=5;
+ const mark=id=>{f[id]=p.age;};
+ const mihawkAlive=()=>!p.flags.mihawkDead&&!(p.npcs||[]).some(n=>/쥬라큘 미호크|미호크/.test(n.name)&&n.alive===false);
+ if(due("kurai_mihawk")&&mihawkAlive()) {
+  const ready=()=>valid()&&due("kurai_mihawk")&&mihawkAlive();
+  out.push({key:"special_kurai_mihawk",specialPlace:"쿠라이가나 섬",tags:["Mihawk"],essential:true,minAge:16,title:"미호크와의 대화",body:"낡은 성의 문이 열립니다. 미호크가 긴 검을 벽에 세운 채 당신을 바라봅니다. 당신의 검과 꿈에 관한 질문을 해 볼 기회입니다.",callbackValid:ready,choices:[
+   {title:"검사의 길에 대해 묻는다",desc:"검술과 지식 상승",run:()=>{if(!ready())return;mark("kurai_mihawk");sk("검술",3);p.knowledge+=2;log("미호크에게 검사의 길에 관한 조언을 들음");}},
+   {title:"조용히 차를 마시며 이야기한다",desc:"지식과 행복 상승",run:()=>{if(!ready())return;mark("kurai_mihawk");p.knowledge+=3;p.happiness+=2;log("미호크와 조용히 이야기를 나눔");}},
+   {title:"수련을 방해하지 않고 돌아간다",run:()=>{if(!ready())return;mark("kurai_mihawk");log("미호크에게 인사를 건네고 돌아감");}}
+  ]});
+ }
+ if(due("kurai_baboon")) {
+  const ready=()=>valid()&&due("kurai_baboon");
+  out.push({key:"special_kurai_baboon",specialPlace:"쿠라이가나 섬",essential:true,minAge:16,title:"원숭이 비비와의 전투",body:"인간의 싸움을 흉내 내는 개코원숭이 휴먼드릴들이 검을 들고 앞을 막습니다. 상대의 움직임을 따라 하는 녀석들에게 정면으로 도전할지 다른 길을 찾을지 결정해야 합니다.",callbackValid:ready,choices:[
+   {title:"휴먼드릴과 맞서 싸운다",desc:"전투 경험 · 패배 시 부상"+oddsText(0.35),run:()=>{if(!ready())return;mark("kurai_baboon");battle({foe:"휴먼드릴 무리",base:0.35,loseHp:[4,10],nonFatal:true,win:()=>{p.combat+=4;sk("검술",2);},lose:()=>{p.combat+=2;}});}},
+   {title:"숲길을 돌아 우회한다",desc:"안전하게 길을 찾음",run:()=>{if(!ready())return;mark("kurai_baboon");p.knowledge+=1;log("휴먼드릴 무리를 피해 우회함");}}
+  ]});
+ }
+ return out;
+}
 function dedicated(){
  const d=current();if(!d)return [];
  const name=p.place.name, key="special_"+d[0]+"_", valid=()=>p.place.name===name&&!p.flags.impelDown;
@@ -108,7 +135,7 @@ function dedicated(){
  ...(dest?[{title:dest.name+"으로 떠난다",desc:"다른 장소로 이동",run:()=>arrive(dest)}]:[]),
  {title:"이곳에 더 머문다",desc:"현재 장소 유지",run:()=>log(name+"에 머무름")}
  ]};
- return [visit,...extraScenes(visitData[0],name,visitValid,d[0]==="amazon"),leave];
+ return [visit,...(d[0]==="kurai"?kuraiScenes(valid):extraScenes(visitData[0],name,visitValid,d[0]==="amazon")),leave];
 }
 const oldBuild=buildYearScenes;
 buildYearScenes=function(){
@@ -125,7 +152,8 @@ arrive=function(dest){
  if(current()&&!p.flags.impelDown){
  const own=dedicated();
  const encounter=window.NpcDialogue?.encounter();
- if(encounter)own.splice(own.length-1,0,encounter);
+ if(encounter)own.splice(0,0,encounter);
+ own.splice(own.length-1,0,...(window.NpcDialogue?.parallelEncounters()||[]));
  scenes.splice(sceneIndex+1,0,...own.filter(s=>!scenes.slice(sceneIndex+1).some(x=>sceneKey(x)===s.key)));
  }
  return r;

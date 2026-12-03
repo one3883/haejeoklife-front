@@ -3060,6 +3060,7 @@
             "아마존 릴리",
             "펑크 해저드",
             "에그헤드",
+            "쿠라이가나 섬",
             "임펠다운",
             "임펠 다운",
           ].includes(x.name)
@@ -3998,7 +3999,7 @@
         if (!choices) return null;
         const recent = new Set((p.recentChoices || []).slice(0, 8));
         const fresh = choices.filter(
-          (c) => !recent.has(c.title) || KEEP_CHOICE.test(c.title),
+          (c) => c._romancePriority || !recent.has(c.title) || KEEP_CHOICE.test(c.title),
         );
         const pool = fresh.length >= 2 ? fresh : choices;
         const seen = new Set();
@@ -10187,6 +10188,7 @@
             npcDie(n,"정상전쟁");
         }
         delete p.flags.canonNewsPending[ev.id];
+        window.RomanceRoute?.onCanonMilestone(ev.id);
       }
       function canonNewsScene(ev) {
         return {
@@ -11772,13 +11774,17 @@
       }
       function buildExtraScenes() {
         const age = p.age;
+        window.RomanceRoute?.syncArrival();
+        const romanceIntro=window.RomanceRoute?.introScene();
+        if(romanceIntro) scenes.push(romanceIntro);
+        const romanceDest=window.RomanceRoute?.destination();
         if (
           age >= 16 &&
           p.job !== "노예" &&
           p.status !== "천룡인" &&
           !/수감/.test(p.job) &&
-          age - (p.flags.islandOfferAge ?? -99) >= 2 &&
-          Math.random() < 0.35
+          (romanceDest ? age - (p.flags.islandOfferAge ?? -99) >= 1 :
+            age - (p.flags.islandOfferAge ?? -99) >= 2 && Math.random() < 0.35)
         ) {
           const candidates = travelPlaces().filter(
             (x) =>
@@ -11788,7 +11794,7 @@
           );
           const special = candidates.filter((x) => !birthAllowed(x));
           const normal = candidates.filter((x) => birthAllowed(x));
-          const dest = window.WorldMap?.preferred(candidates) || rand(
+          const dest = romanceDest || window.WorldMap?.preferred(candidates) || rand(
             special.length && (!normal.length || Math.random() < 0.75)
               ? special
               : normal,
@@ -11806,7 +11812,7 @@
                 p.status !== "천룡인" &&
                 !/수감/.test(p.job) &&
                 p.place.name !== dest.name &&
-                p.sea === dest.sea,
+                (p.sea === dest.sea || window.RomanceRoute?.destination()?.name === dest.name),
               choices: [
                 {
                   title: `${dest.name}으로 떠난다`,
@@ -11848,6 +11854,7 @@
           if (reunion) scenes.push(reunion);
           const encounter = window.NpcDialogue?.encounter();
           if (encounter) scenes.push(encounter);
+          scenes.push(...(window.NpcDialogue?.parallelEncounters() || []));
         }
         if (p.job === "의사 견습" && p.age >= 18 && p.rankLevel >= 1) {
           const rare = p.rankLevel >= 3 && p.knowledge >= 75;
@@ -19184,6 +19191,8 @@
           );
           if (e) out.push(e);
         }
+        const romanceDest=window.RomanceRoute?.destination();
+        if(romanceDest)out.unshift(romanceDest);
         return out
           .filter((x, i, a) => a.findIndex((y) => y.name === x.name) === i)
           .slice(0, 4);
@@ -19726,6 +19735,7 @@
         if (first && p.visitedSeas.length > 1) achieve(`${dest.sea} 첫 항해`);
         log(`${dest.name}에 도착함`);
         window.ZoroRoute?.onArrival(dest);
+        window.RomanceRoute?.syncArrival();
         CrewPolicy.onArrival(dest);
         if (p.arcs?.poster?.flagPort === dest.name)
           log("생선 가게 앞에 당신이 맡긴 깃발이 펄럭임");
@@ -20552,6 +20562,7 @@
         }
         p.dream = { id, since: p.age, status: "진행" };
         log(`꿈을 정함: ${DREAMS[id].name}`);
+        if(id==="romance")window.RomanceRoute?.queueIntro();
       }
       function dreamPickScene(retry) {
         let ids = Object.keys(DREAMS)
@@ -31259,6 +31270,7 @@
           return;
         }
         let x = scenes[sceneIndex];
+        window.RomanceRoute?.prepareMove(x);
         if (x && x.key !== "year_minimum_event" && !fitScene(x)) {
           scenes.splice(sceneIndex, 1);
           showScene();
@@ -47420,14 +47432,15 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=20261203wani" defer></script>
-    <script src="npc-dialogue.js?v=20261203lawfix" defer></script>
+    <script src="special-islands.js?v=20261203kurai" defer></script>
+    <script src="npc-dialogue.js?v=20261203romance" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=20261202confess" defer></script>
-    <script src="npc-dialogue-law.js?v=20261203lawfix" defer></script>
-    <script src="npc-dialogue-zoro.js?v=1" defer></script>
+    <script src="npc-dialogue-law.js?v=20261203eventcd" defer></script>
+    <script src="npc-dialogue-zoro.js?v=2" defer></script>
+    <script src="romance-route.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
-    <script src="world-map.js?v=4" defer></script>
+    <script src="world-map.js?v=5" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */

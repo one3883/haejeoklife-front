@@ -2,6 +2,8 @@
   "use strict";
   const name = "롤로노아 조로", meeting = "dialogue_zoro_meeting", travel = "dialogue_zoro_travel";
   const news = id => canonNewsApplied(id), age = () => canonYear() - 1503;
+  const trainingPeriod = () => news("sabaody") && !news("return");
+  const trainingIsland = "쿠라이가나 섬";
   const npc = () => (p.npcs || []).find(n => n.dialogueProfile === "zoro") || (p.npcs || []).find(n => n.name === name);
   const lover = (n, P=p) => !!n?.alive && n.role === "연인" && P.saga?.loverId === n.id;
   const married = (n,P=p) => !!n?.alive && n.role === "배우자" && P.spouseId === n.id;
@@ -14,7 +16,7 @@
     : news("wano") ? ["에그헤드","꽃의 도읍","쿠리","에비스 마을"]
     : news("dressrosa") ? ["조우","꽃의 도읍","쿠리","에비스 마을"] // 조로는 홀케이크 원정에 불참
     : news("return") ? ["샤본디 제도","어인섬","펑크 해저드","드레스로자 왕도","그린 비트"]
-    : news("sabaody") ? ["크라이가나 섬","시케아르 왕국"] // 수련기, 구현된 지명에 한해
+    : news("sabaody") ? [trainingIsland] // 수련기는 쿠라이가나 섬에서만
     : news("enies") ? ["워터 세븐","롱 링 롱 랜드","스릴러 바크","샤본디 제도"]
     : news("crocodile") ? ["나노하나","알바나","모크 타운","엔젤 아일랜드","워터 세븐"]
     : news("luffy_departure") ? ["쉘즈 타운","오렌지 마을","시롭 마을","발라티에","코코야시 마을","로그타운","드럼섬","나노하나","알바나"]
@@ -30,7 +32,8 @@
   const location = place => mainRoute().includes(place) ? "main" : stray().includes(place) ? "stray" : null;
   const free = P => P.age >= 18 && age() >= 18 && P.status !== "천룡인" && !["노예","수감자"].includes(P.job) && !P.flags?.impelDown && !P.flags?.pendingDeath;
   const alive = n => n?.alive !== false && !p.flags?.zoroDead;
-  const here = (P,n) => free(P) && alive(n) && !!location(P.place?.name);
+  const trainingHere = P => trainingPeriod() && P.place?.name === trainingIsland;
+  const here = (P,n) => (free(P) || (trainingHere(P) && P.age >= 16 && age() >= 18 && P.status !== "천룡인" && !["노예","수감자"].includes(P.job) && !P.flags?.impelDown && !P.flags?.pendingDeath)) && alive(n) && !!location(P.place?.name);
   function present({p:P,n}) {
     if (!here(P,n)) return false;
     if (n?.role === "배우자" && P.spouseId !== n.id) return false;
@@ -67,7 +70,8 @@
   }
   function event(ctx,id,title,body,choices,condition=()=>true,cd=8) {
     const {p:P,n}=ctx, place=P.place.name, d=n.dialogue, turn=P.age, role=n.role;
-    const ready=()=>p===P && P.age===turn && P.place.name===place && n.alive && n.role===role && present({p:P,n}) && condition() && P.age-(d.zoroEvents?.[id]??-Infinity)>=cd;
+    const ready=()=>p===P && P.age===turn && P.place.name===place && n.alive && n.role===role && present({p:P,n}) && condition() && P.age-(d.zoroEvents?.[id]??-Infinity)>=cd &&
+      (id==="travel" || P.age-(d.zoroLastEvent??-Infinity)>=2);
     if(!ready())return null;
     return {key:"dialogue_zoro_"+id,title,body,tags:tags({n}),specialPlace:place,minAge:18,cooldown:cd,keep:true,maxPerLife:id==="rival"?99:cd>=30?1:3,callbackValid:ready,
       choices:choices.map(x=>({...x,run:()=>{if(!ready()||(x.req?.money||0)>P.money)return; (d.zoroEvents||={})[id]=P.age;d.zoroLastEvent=P.age;x.run();}}))};
@@ -125,24 +129,27 @@
   function encounter(ctx) {
     const {p:P,n}=ctx,place=P.place.name,turn=P.age;
     if(!here(P,n))return null;
-    if(!full(P,n) && Math.random()>=0.12)return null;
+    if(!trainingHere(P) && !full(P,n) && Math.random()>=0.12)return null;
     if(location(place)==="stray") {
       const prior=P.flags.zoroStrayRoll;
       if(prior?.age!==turn||prior.place!==place)P.flags.zoroStrayRoll={age:turn,place,ok:Math.random()<0.09};
       if(!P.flags.zoroStrayRoll.ok)return null;
       P.flags.zoroStrayMeeting={age:turn,place};
     }
-    const d=n?.dialogue;
-    if(d?.visits && turn-(d.lastVisitAge??-Infinity)>=2 && turn-(d.zoroLastEvent??-Infinity)>=2 && Math.random()<0.5) {
-      const pool=bonded(n,P)?[...relationshipEvents(ctx),...general(ctx),...(!P.flags.bestSword?[rivalScene()].filter(Boolean):[])]:general(ctx);
-      if(pool.length)return pool[Math.floor(Math.random()*pool.length)];
-    }
+    // 대화는 전용 사건과 별개의 연간 접견으로 유지한다.
     const ready=()=>P===p&&P.age===turn&&P.place.name===place&&present({p:P,n});
-    return {key:meeting,title:!n?"롤로노아 조로와의 만남":married(n,P)?"조로와 다시 만난 하루":lover(n,P)?"조로와의 재회":"조로와의 만남",body:location(place)==="stray"?"엉뚱한 골목에서 초록 머리 검사가 방향을 묻습니다. 길을 잃은 조로입니다.":"수련을 마친 초록 머리 검사가 당신 쪽을 돌아봅니다. 당신에게 잠시 이야기할 시간이 생겼습니다.",tags:tags({n}),specialPlace:place,minAge:18,essential:true,callbackValid:ready,choices:[c("가볍게 인사하고 돌아간다","각자의 모험을 이어간다",()=>{if(ready())log("조로와 인사를 나눔");})]};
+    return {key:meeting,title:trainingHere(P)?"쿠라이가나 섬의 조로":!n?"롤로노아 조로와의 만남":married(n,P)?"조로와 다시 만난 하루":lover(n,P)?"조로와의 재회":"조로와의 만남",body:trainingHere(P)?"미호크의 성 아래 공터에서 조로가 수련을 마치고 검을 내려놓습니다. 같은 섬에 머무는 동안 다시 만날 기회가 있습니다.":location(place)==="stray"?"엉뚱한 골목에서 초록 머리 검사가 방향을 묻습니다. 길을 잃은 조로입니다.":"수련을 마친 초록 머리 검사가 당신 쪽을 돌아봅니다. 당신에게 잠시 이야기할 시간이 생겼습니다.",tags:tags({n}),specialPlace:place,minAge:trainingHere(P)?16:18,essential:true,callbackValid:ready,choices:[c("가볍게 인사하고 돌아간다","각자의 모험을 이어간다",()=>{if(ready())log("조로와 인사를 나눔");})]};
+  }
+  function parallelEncounter(ctx) {
+    const {p:P,n}=ctx,d=n?.dialogue;
+    if(!free(P)||!full(P,n)||!d?.visits||!present(ctx)||P.age-(d.zoroLastEvent??-Infinity)<2)return null;
+    if(!trainingHere(P)&&Math.random()>=0.5)return null;
+    const pool=bonded(n,P)?[...relationshipEvents(ctx),...general(ctx),...(!P.flags.bestSword?[rivalScene()].filter(Boolean):[])]:general(ctx);
+    return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
   }
   NpcDialogue.register({id:"zoro",name,scenes:[meeting],storyScenes:[travel,"dialogue_zoro_rival","dialogue_zoro_lost","dialogue_zoro_team"],exclusiveRomance:true,age,present,
-    annualInvitation:({p:P,n})=>here(P,n)&&full(P,n),initialTrust:40,rewardCooldown:1,
-    relationship:{eligible,allowExistingWithoutDream:true,directMilestones:true,allowEarlyConfession:true,confessLabel:"조로에게 고백한다",proposeLabel:"조로에게 청혼한다",thresholds:()=>({rel:74,trust:80,marryRel:90,marryTrust:90,minYears:2}),
+    annualInvitation:({p:P,n})=>here(P,n)&&(trainingHere(P)||full(P,n)),initialTrust:40,rewardCooldown:1,
+    relationship:{eligible,allowExistingWithoutDream:true,directMilestones:true,allowEarlyConfession:true,confessLabel:"조로에게 고백한다",proposeLabel:"조로에게 청혼한다",thresholds:()=>({rel:74,trust:85,marryRel:90,marryTrust:90,minYears:2}),
       lines:{reject:"…지금은 아직 아니다. 네 마음을 가볍게 받고 싶진 않아.",accept:"네 등은 믿는다. …그리고 네가 곁에 있는 것도 나쁘지 않아. 같은 마음이다.",wait:"평생을 약속하는 거잖아. 조금 더 시간을 갖자.",marry:"좋아. 내 꿈은 그대로다. 네 꿈도 포기하지 마. 같이 돌아올 곳을 만들자.",repair:"말을 안 해서 미안하다. 이번엔 제대로 듣지.",jealous:"동료는 동료야. 널 믿고 있으니 너도 날 믿어.",separate:"…알았다. 네가 선택한 길을 막진 않겠다."},
       onMarry:ctx=>{delete ctx.data.zoroTravel;ctx.data.travel="stay";ctx.n.home=ctx.p.place.name;window.WorldMap?.setFollowing(ctx.n,false);const e=travelScene(ctx);if(e&&!scenes.slice(sceneIndex+1).some(x=>x.key===e.key))scenes.splice(sceneIndex+1,0,e);},
       onSeparate:({n,data})=>{data.travel="stay";delete data.zoroTravel;delete data.zoroFamilyPlan;window.WorldMap?.setFollowing(n,false);}},
@@ -158,7 +165,7 @@
       date:{label:"조로와 항구를 걷는다",cost:5000,when:({p:P,n,data})=>bonded(n,P)&&P.money>=5000&&data.trust>=65,rel:4,trust:3,reply:lines("길은 이쪽 아닌가?","…손 잡아. 또 길 잃으면 귀찮으니까.","오늘은 네가 길을 골라.")},
       affection:{label:"조로와 애정행각",when:({n})=>bonded(n),options:[{label:"손을 잡는다",rel:3,trust:2,reply:"…그래, 잡아."},{label:"포옹한다",rel:4,trust:2,reply:"잠깐만. 검부터 내려놓고."},{label:"입맞춘다",rel:4,trust:1,reply:"…이쪽으로 와."}]}
     },
-    pendingScene:ctx=>ctx.n?.dialogue&&present(ctx)?travelScene(ctx):null,encounter
+    pendingScene:ctx=>ctx.n?.dialogue&&present(ctx)?travelScene(ctx):null,encounter,parallelEncounter
   });
-  window.ZoroRoute={npc,age,location,present,bonded,rivalScene,friendlySpar:spar,canChallenge:()=>age()>=18&&alive(npc()),protectedBond:()=>bonded(npc()),spouseNearby:n=>married(n)&&present({p,n}),onArrival:dest=>{const n=npc();if(married(n)&&n.dialogue?.zoroTravel==="together"&&location(dest.name)==="main"&&alive(n)){n.home=dest.name;n.lastSeen=p.age;log("조로와 밀짚모자 해적단 항로에서 다시 합류함");}},familyAllowed:n=>!!n.dialogue?.zoroFamilyPlan && n.gender!==p.gender,stage:n=>n.rel>=65&&n.dialogue.trust>=65?"마음을 연 사이":n.rel>=52&&n.dialogue.trust>=56?"등을 맡길 수 있는 사이":n.dialogue.visits>=2?"수련 및 모험을 함께하는 사이":"낯선 사람",_test:{general,relationshipEvents,spar,travelScene,encounter}};
+  window.ZoroRoute={npc,age,location,present,bonded,trainingPeriod,trainingHere,routePlaces:mainRoute,rivalScene,friendlySpar:spar,canChallenge:()=>age()>=18&&alive(npc()),protectedBond:()=>bonded(npc()),spouseNearby:n=>married(n)&&present({p,n}),onArrival:dest=>{const n=npc();if(married(n)&&n.dialogue?.zoroTravel==="together"&&location(dest.name)==="main"&&alive(n)){n.home=dest.name;n.lastSeen=p.age;log("조로와 밀짚모자 해적단 항로에서 다시 합류함");}},familyAllowed:n=>!!n.dialogue?.zoroFamilyPlan && n.gender!==p.gender,stage:n=>n.rel>=65&&n.dialogue.trust>=65?"마음을 연 사이":n.rel>=52&&n.dialogue.trust>=56?"등을 맡길 수 있는 사이":n.dialogue.visits>=2?"수련 및 모험을 함께하는 사이":"낯선 사람",_test:{general,relationshipEvents,spar,travelScene,encounter}};
 })();
