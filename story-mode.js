@@ -1,7 +1,7 @@
 /* 루피 스토리 모드 — 공용 게임 엔진의 사건 데이터 및 진행 어댑터. */
 const LuffyStory = (function storyEngine(){
 "use strict";
-const chapters=["후샤 마을","쉘즈타운","오렌지 마을","시롭 마을","바라티에","코코야시 마을","로그타운"];
+const chapters=["후샤 마을","쉘즈타운","오렌지 마을","시롭 마을","바라티에","코코야시 마을","로그타운","리버스 마운틴","위스키 피크","리틀 가든","드럼섬","나노하나","유바","알바나","모크 타운","엔젤 아일랜드","롱 링 롱 랜드","워터 세븐","에니에스 로비","워터 세븐","스릴러 바크","샤본디 제도","아마존 릴리","임펠다운","마린포드","아마존 릴리","루스카이나","샤본디 제도"];
 const n=(id,chapter,title,body,extra={})=>({id,chapter,title,body,...extra});
 const rest=(id,chapter)=>n(id,chapter,"잠시 쉬어 가는 항해","다음 여정까지 여유가 생겼다.",{rest:true});
 const fight=(foe,level,win,extra={})=>({foe,level,win,...extra});
@@ -48,7 +48,118 @@ n("scaffold",6,"처형대의 번개","버기에게 붙잡혀 처형대에 올랐
 n("smoker",6,"스모커의 추격","연기를 사용하는 스모커를 주먹으로 막기는 어려웠다. 드래곤이 나타나 탈출할 틈이 생겼다."),
 n("dreams",6,"다섯 개의 꿈","루피, 조로, 나미, 우솝, 상디가 배 위에서 각자의 꿈을 다짐한다."),
 rest("rest_9",6),
-n("end",6,"위대한 항로로","리버스 마운틴을 향해 출항한다. 이스트 블루에서의 첫 모험은 끝났지만 해적왕의 꿈은 이제부터다.")
+n("end",6,"위대한 항로로","리버스 마운틴을 향해 출항한다. 이스트 블루에서의 첫 모험은 끝났지만 해적왕의 꿈은 이제부터다."),
+n("gl_mountain",7,"거꾸로 흐르는 바다","나미의 지시에 따라 메리호를 산 위로 흐르는 해류에 올렸다. 정상 너머에서 위대한 항로의 물결이 기다린다.",{"effect":{"knowledge":3}}),
+n("gl_laboon",7,"고래 라분","거대한 고래가 배를 삼켰다. 등대지기 크로커스에게 라분이 오래전 헤어진 해적단을 기다린다는 이야기를 들었다.",{}),
+n("gl_promise",7,"다시 만날 약속","라분과 다시 승부할 날을 약속하고 머리에 밀짚모자 해적단의 표식을 그렸다.",{"effect":{"happiness":3,"bond":2}}),
+n("gl_logpose",7,"새로운 나침반","일반 나침반이 통하지 않는다. 크로커스가 알려 준 로그 포스로 다음 섬을 향한다.",{"effect":{"knowledge":4}}),
+rest("gl_rest_logpose",7),
+n("gl_welcome",8,"환영의 연회","위스키 피크 주민들이 해적을 반갑게 맞는다. 잔치가 끝난 뒤 조로는 주민들의 정체가 현상금 사냥꾼임을 알아챈다.",{}),
+n("gl_bounty_hunters",8,"바로크 워크스","조로가 사냥꾼들을 쓰러뜨렸다. 혼란이 가라앉기도 전에 미스 웬즈데이와 이가람이 추격당한다.",{}),
+n("gl_vivi",8,"공주의 정체","미스 웬즈데이는 알라바스타의 공주 비비였다. 크로커다일이 나라를 무너뜨리려 한다는 사실을 듣고 그녀를 데려다주기로 한다.",{"effect":{"bond":3}}),
+n("gl_robin_warning",8,"수수께끼의 미스 올 선데이","바로크 워크스의 간부가 배에 나타나 다음 항로에 관한 경고를 남긴다. 일당은 자기 힘으로 항로를 개척하기로 한다.",{}),
+rest("gl_rest_robin_warning",8),
+n("gl_giants",9,"태고의 섬","공룡이 돌아다니는 섬에서 백 년 동안 결투를 이어 온 거인 도리와 브로기를 만난다.",{}),
+n("gl_giant_trap",9,"거인의 명예","Mr.3의 계략으로 거인들의 결투가 망가졌다. 동료들마저 밀랍에 갇히자 당신은 함정을 부수러 뛰어든다.",{}),
+n("gl_mr3",9,"밀랍의 함정","Mr.3가 밀랍으로 가짜 모습을 만들고 앞을 막는다.",{"battle":{"foe":"Mr.3","level":56,"win":"밀랍 함정을 부수고 동료들을 구했다."}}),
+n("gl_giant_farewell",9,"거인들의 배웅","도리와 브로기가 섬 앞바다의 거대한 물고기를 막아 길을 열어 준다.",{"effect":{"bond":3}}),
+rest("gl_rest_giant_farewell",9),
+n("gl_nami_fever",9,"갑작스러운 고열","나미가 고열로 쓰러졌다. 비비는 조국으로 가는 길을 늦추더라도 의사가 있는 섬을 찾아야 한다고 말한다.",{"effect":{"happiness":-3}}),
+n("gl_winter",10,"눈 덮인 왕국","의사를 찾으러 겨울섬에 왔다. 달튼에게 산꼭대기의 닥터 쿠레하 이야기를 듣는다.",{}),
+n("gl_climb",10,"눈보라 속의 등반","나미와 상디를 데리고 드럼 록을 오른다. 손끝이 얼어붙고 바위가 미끄럽다.",{"choices":[{"label":"온 힘을 다해 오른다","effect":{"health":-8,"combat":4}},{"label":"쉬어 갈 발판을 찾으며 오른다","effect":{"health":-3,"knowledge":3}}]}),
+n("gl_doctor",10,"순록 의사","닥터 쿠레하와 순록 쵸파가 동료들을 치료했다. 쵸파에게 닥터 히루루크의 이야기를 듣는다.",{"effect":{"health":12}}),
+n("gl_wapol",10,"와포루의 귀환","왕국을 버렸던 와포루가 돌아와 히루루크의 깃발까지 짓밟으려 한다.",{"battle":{"foe":"와포루","level":60,"win":"와포루를 날려 버리고 깃발을 지켰다."}}),
+n("gl_chopper",10,"눈 위에 피어난 벚꽃","히루루크의 꿈이 드럼섬의 하늘을 분홍빛으로 물들였다. 쵸파는 바다로 나가겠다고 결심한다.",{"join":"쵸파","effect":{"happiness":6,"bond":4}}),
+rest("gl_rest_chopper",10),
+n("gl_ace",11,"불주먹 에이스","나노하나에서 스모커를 피하다 형 에이스와 재회했다. 에이스는 검은수염을 찾고 있으며, 당신에게 작은 종이를 건네준다.",{"tags":["ace"],"effect":{"happiness":5}}),
+n("gl_desert",11,"사막의 여정","동료들과 비비를 따라 사막을 건넌다. 물과 식량을 어떻게 나눌지 결정해야 한다.",{"choices":[{"label":"동료들에게 물을 먼저 나눈다","effect":{"health":-3,"bond":4}},{"label":"그늘을 찾아 쉬며 이동한다","effect":{"health":3,"knowledge":2}}]}),
+n("gl_yuba",12,"모래에 묻힌 도시","유바에 남은 토토는 홀로 우물을 파고 있다. 반란군은 이미 이곳을 떠났다.",{}),
+n("gl_vivi_argument",12,"비비와의 약속","비비가 모든 사람을 살리고 싶다고 호소한다. 일당도 목숨을 걸고 함께 싸우겠다고 답하고 크로커다일을 막으러 간다.",{"effect":{"bond":5}}),
+n("gl_rainbase",12,"레인 베이스의 함정","크로커다일의 함정에 갇혔지만 상디가 빈틈을 만들어 구출한다. 당신은 모래 능력자와 처음 맞서지만 깊은 상처를 입는다.",{"effect":{"health":-15,"combat":3},"tags":["crocodile"]}),
+n("gl_water_weakness",12,"모래의 약점","로빈에게 구조된 뒤 물에 젖은 모래라면 주먹이 통한다는 사실을 떠올린다.",{"effect":{"knowledge":5,"fruitMastery":2}}),
+n("gl_civilwar",13,"알바나의 내전","왕국군과 반란군이 충돌한다. 비비와 동료들은 폭발물을 찾고 당신은 크로커다일을 쫓는다.",{}),
+n("gl_crocodile",13,"왕궁 지하의 결전","물을 빼앗겨도 포기할 수 없다. 피에 젖은 주먹으로 크로커다일에게 마지막 승부를 건다.",{"battle":{"foe":"크로커다일","level":75,"win":"크로커다일을 쓰러뜨렸다. 알라바스타에 다시 비가 내린다."},"bounty":100000000,"canon":"crocodile"}),
+n("gl_alabasta_feast",13,"왕궁의 연회","며칠 동안 잠든 뒤 눈을 뜨니 왕궁에 음식이 가득하다. 비비와 주민들은 일당에게 고마움을 전한다.",{"effect":{"health":15,"happiness":6}}),
+n("gl_vivi_farewell",13,"말하지 않아도 동료","해군이 지켜보는 항구에서 비비에게 말로 작별할 수 없다. 일당은 팔에 새긴 표식을 들어 올린다.",{"effect":{"bond":6}}),
+n("gl_robin_join",13,"일곱 번째 항해자","배에 숨어 있던 니코 로빈이 동행을 청한다. 살아갈 이유를 찾으려는 고고학자를 받아들인다.",{"join":"로빈"}),
+rest("gl_rest_robin_join",13),
+n("gl_falling_ship",14,"하늘에서 떨어진 배","하늘에서 오래된 배가 떨어졌다. 로그 포스의 바늘이 하늘을 향하는 이유를 알아내려 자야로 향한다.",{}),
+n("gl_bellamy_mock",14,"꿈을 비웃는 마을","베라미 일당이 하늘섬을 믿는 당신과 조로를 비웃는다. 무의미한 싸움은 피한다.",{"effect":{"bond":2}}),
+n("gl_cricket",14,"황금향을 찾는 남자","몽블랑 크리켓에게 녹 업 스트림과 황금향 전설을 듣는다.",{"effect":{"knowledge":4}}),
+n("gl_bellamy",14,"빼앗긴 황금","베라미가 크리켓의 황금을 빼앗았다. 약속을 지키기 위해 황금을 되찾으러 간다.",{"battle":{"foe":"베라미","level":58,"win":"베라미를 쓰러뜨리고 황금을 돌려주었다."}}),
+n("gl_knockup",14,"하늘로 솟는 배","메리호를 개조하고 거대한 해류가 솟구치는 순간 배를 올려 보낸다.",{"effect":{"happiness":3,"knowledge":2}}),
+n("gl_cloudsea",15,"구름 위의 바다","하늘섬 주민 코니스와 만났다. 다이얼과 구름으로 이루어진 낯선 문화를 경험한다.",{"effect":{"knowledge":4}}),
+n("gl_upperyard",15,"신의 섬 어퍼 야드","일당은 금지된 땅으로 들어간다. 샨디아와 하늘섬 주민의 오랜 갈등에 휘말린다.",{}),
+n("gl_ordeals",15,"신관들의 시련","에넬의 신관들이 길을 막는다. 동료들과 각자의 길로 나뉘어 황금향을 찾는다.",{"battle":{"foe":"신관 사토리","level":65,"win":"시련을 돌파하고 동료들과 합류했다."}}),
+n("gl_enel_immune",15,"통하지 않는 번개","번개로 모두를 압도한 에넬의 공격이 당신에게는 통하지 않는다. 고무인 몸으로 맞설 기회다.",{"tags":["enel"],"effect":{"fruitMastery":3}}),
+n("gl_golden_bell",15,"황금종을 울려라","거대한 황금 구체가 팔에 붙었지만 방주 맥심을 막아야 한다.",{"battle":{"foe":"에넬","level":76,"win":"황금종을 울렸다. 종소리가 아래 바다까지 전해졌다."}}),
+n("gl_sky_farewell",15,"구름 아래로","샨디아와 하늘섬 주민이 함께 연회를 연다. 황금을 조금 챙기고 푸른 바다로 돌아간다.",{"effect":{"money":1000000,"happiness":6}}),
+rest("gl_rest_sky_farewell",15),
+n("gl_foxy",16,"데비 백 파이트","폭시 해적단이 동료를 걸고 승부하자고 한다. 쵸파를 되찾기 위해 마지막 승부에 나선다.",{}),
+n("gl_foxy_fight",16,"느릿느릿 광선","폭시의 능력에 걸리면 움직임이 느려진다. 상대의 속임수를 간파해야 한다.",{"battle":{"foe":"폭시","level":63,"win":"동료를 되찾고 승부를 끝냈다."}}),
+rest("gl_rest_foxy_fight",16),
+n("gl_aokiji",16,"해군 대장 아오키지","로빈의 과거를 아는 아오키지와 마주친다. 동료를 지키려 덤비지만 얼어붙고 만다. 아오키지는 목숨을 거두지 않고 떠난다.",{"tags":["aokiji"],"effect":{"health":-12,"combat":4}}),
+n("gl_merry_damage",17,"수리할 수 없는 배","갈레라 컴퍼니의 조선공들은 메리호의 용골이 이미 망가졌다고 말한다.",{}),
+n("gl_franky_family",17,"사라진 수리 비용","프랑키 패밀리가 우솝에게서 돈을 빼앗았다. 일당은 우솝을 구하러 프랑키 하우스로 향한다.",{"effect":{"money":-200000,"happiness":-4}}),
+n("gl_usopp_duel",17,"동료와의 결투","메리호를 포기할 수 없는 우솝과 선장으로서 결단해야 하는 당신이 맞선다. 결투 끝에 우솝은 해적단을 떠난다.",{"away":["우솝"],"effect":{"happiness":-8}}),
+n("gl_robin_depart",17,"로빈의 실종","아이스버그 습격 사건의 배후로 CP9의 정체가 드러났다. 로빈은 동료들을 살리려 자발적으로 떠났다.",{"away":["로빈"]}),
+n("gl_lucci_first",17,"CP9의 힘","루치 일행의 육식에 밀려 건물 밖으로 날아갔다. 나미에게 로빈의 진심을 전해 듣고 다시 일어난다.",{"tags":["lucci"],"effect":{"health":-8,"combat":4}}),
+n("gl_sea_train",17,"폭풍을 가르는 바다열차","아쿠아 라구나가 덮쳐오지만 로켓맨을 타고 에니에스 로비로 향한다.",{}),
+n("gl_justice_island",18,"사법의 섬","정문을 넘어 로빈이 있는 사법의 탑으로 향한다.",{"choices":[{"label":"정면에서 길을 연다","effect":{"combat":3,"health":-4}},{"label":"동료들과 호흡을 맞춘다","effect":{"bond":4}}]}),
+n("gl_gear2",18,"기어 2","블루노의 육식에 대응하기 위해 혈류를 가속하는 새 기술을 선보인다.",{"ability":"기어 2","effect":{"fruitMastery":3,"health":-4}}),
+n("gl_blueno",18,"철괴를 부수는 주먹","블루노가 철괴로 공격을 버티려 한다.",{"battle":{"foe":"블루노","level":70,"win":"기어 2의 속도로 블루노를 쓰러뜨렸다."}}),
+n("gl_flag",18,"세계정부에 대한 선전포고","로빈이 자신을 포기하려 한다. 저격왕이 세계정부 깃발을 불태우자 로빈은 살아가고 싶다는 마음을 드러낸다.",{"effect":{"bond":6}}),
+n("gl_keys",18,"수갑의 열쇠","동료들이 CP9와 싸우며 로빈의 해루석 수갑을 열 열쇠를 모은다.",{}),
+n("gl_gear3",18,"기어 3","뼈에 공기를 불어넣어 거대한 주먹을 만들어 낸다. 강한 힘에는 반동이 따른다.",{"ability":"기어 3","effect":{"fruitMastery":3}}),
+n("gl_lucci",18,"롭 루치와의 결전","루치가 로빈에게 다가가는 길을 막는다. 동료들의 목소리를 들으며 마지막 힘을 모은다.",{"battle":{"foe":"롭 루치","level":85,"win":"루치를 쓰러뜨렸다. 로빈을 구할 길이 열렸다."},"returning":["로빈"]}),
+n("gl_buster_call",18,"버스터 콜","군함들의 포격으로 섬이 무너진다. 궁지에서 메리호의 목소리를 듣고 바다로 뛰어든다.",{"effect":{"health":-8}}),
+n("gl_merry_goodbye",19,"메리호의 마지막 항해","워터 세븐으로 돌아오는 길에 메리호가 더는 버티지 못한다. 일당은 함께했던 배를 바다로 떠나보낸다.",{"effect":{"happiness":-10,"bond":5},"ship":"없음"}),
+n("gl_garp",19,"할아버지 가프","가프가 찾아와 아버지가 혁명가 드래곤이라는 사실을 알려 준다. 코비와 헤르메포도 다시 만난다.",{"tags":["garp"],"effect":{"knowledge":4}}),
+n("gl_new_bounty",19,"새로운 수배서","에니에스 로비 사건으로 전원의 수배서가 발행된다. 당신의 현상금은 3억 베리가 되었다.",{"bounty":300000000,"canon":"enies"}),
+n("gl_sunny",19,"사우전드 써니호","프랑키와 조선공들이 보물나무 아담으로 만든 새 배를 공개했다. 프랑키도 꿈을 이루기 위해 합류한다.",{"join":"프랑키","ship":"사우전드 써니호","effect":{"happiness":6}}),
+n("gl_usopp_return",19,"다시 돌아온 저격수","출항 직전 우솝이 자신의 잘못을 인정하며 사과한다. 일당은 그를 다시 배에 태운다.",{"returning":["우솝"],"effect":{"bond":5}}),
+rest("gl_rest_usopp_return",19),
+n("gl_brook",20,"말하는 해골","안개 속 유령선에서 음악을 좋아하는 해골 브룩을 만난다. 그림자를 빼앗겨 햇빛에 나설 수 없다고 한다.",{}),
+n("gl_zombies",20,"그림자를 빼앗기다","겟코 모리아가 그림자를 훔쳐 좀비를 만든다. 당신의 그림자는 거인 오즈에게 들어갔다.",{}),
+n("gl_oars",20,"거인 좀비 오즈","동료들이 힘을 합쳐 오즈를 막는다. 그림자를 받아들인 당신도 전투에 뛰어든다.",{"battle":{"foe":"오즈","level":84,"win":"동료들과 오즈의 움직임을 멈췄다."}}),
+n("gl_moria",20,"아침이 오기 전에","모리아가 수많은 그림자를 흡수한다. 해가 뜨기 전에 동료들의 그림자를 되찾아야 한다.",{"battle":{"foe":"겟코 모리아","level":88,"win":"모리아를 쓰러뜨려 그림자들이 주인에게 돌아갔다."}}),
+n("gl_kuma",20,"아무 일도 없었다","쿠마가 나타나 쓰러진 당신을 노린다. 조로가 동료를 지키기 위해 대신 고통을 감당한다.",{"tags":["kuma"],"effect":{"bond":6}}),
+n("gl_brook_join",20,"라분에게 돌아갈 노래","브룩이 기다리던 고래가 라분이라는 사실을 알게 된다. 브룩은 그 약속을 지키기 위해 동료가 된다.",{"join":"브룩","effect":{"happiness":5}}),
+rest("gl_rest_brook_join",20),
+n("gl_supernovas",21,"초신성들이 모인 섬","하치와 케이미의 안내로 코팅 장인을 찾는다. 샤본디에는 억대 현상금의 신인 해적들이 모여 있다.",{}),
+n("gl_auction",21,"인간 경매장","케이미가 납치되어 경매장에 끌려갔다. 일당은 그녀를 구하러 간다.",{}),
+n("gl_punch",21,"천룡인을 때리다","하치가 천룡인에게 총을 맞았다. 당신은 분노를 참지 못하고 천룡인을 주먹으로 날린다.",{"canon":"sabaody","effect":{"bond":3}}),
+n("gl_rayleigh",21,"명왕 레일리","레일리가 경매장의 혼란을 정리하고 코팅을 맡아 주겠다고 한다. 해군 대장이 섬으로 오고 있다.",{"tags":["rayleigh"],"effect":{"knowledge":3}}),
+n("gl_px",21,"파시피스타의 추격","동료들과 함께 쿠마를 닮은 병기를 막아선다.",{"battle":{"foe":"파시피스타","level":90,"win":"전원이 힘을 합쳐 파시피스타 한 대를 쓰러뜨렸다."}}),
+n("gl_scatter",21,"흩어진 밀짚모자 일당","키자루와 또 다른 파시피스타 앞에서 일당은 한계에 달했다. 쿠마가 동료들을 하나씩 다른 곳으로 날려 보낸다.",{"away":["조로","나미","우솝","상디","쵸파","로빈","프랑키","브룩"],"ship":"없음","effect":{"happiness":-18,"health":-10},"tags":["kuma"]}),
+n("gl_kuja",22,"여인섬의 이방인","낯선 숲에서 눈을 떴다. 마거릿 일행에게 도움을 받지만 남자가 들어갈 수 없는 섬이었다.",{}),
+n("gl_arena",22,"쿠자의 투기장","핸콕의 자매와 싸우던 중 석상이 된 은인들을 지키려 패왕색이 무의식적으로 터져 나온다.",{"effect":{"combat":3},"tags":["hancock"]}),
+n("gl_hancock",22,"해적 여제의 비밀","자매의 등에 있는 비밀을 가려 준 덕분에 핸콕이 마음을 연다. 그녀는 당신의 부탁을 들어주기로 한다.",{"tags":["hancock"],"effect":{"health":8}}),
+n("gl_ace_news",22,"형의 처형 소식","신문을 통해 에이스가 임펠다운에 수감되었으며 곧 처형된다는 소식을 듣는다. 핸콕에게 도움을 요청한다.",{"canon":"ace_exec","effect":{"happiness":-6}}),
+n("gl_prison_entry",23,"대감옥 잠입","핸콕의 도움으로 임펠다운에 들어왔다. 에이스가 있는 최하층을 찾아야 한다.",{}),
+n("gl_buggy_alliance",23,"뜻밖의 협력자","버기와 Mr.3를 만났다. 각자의 목적은 다르지만 감옥의 아래층으로 나아간다.",{}),
+n("gl_bonclay",23,"다시 만난 봉쿠레","봉쿠레와 재회했다. 추격을 피해 더 깊은 층으로 내려간다.",{"effect":{"happiness":3}}),
+n("gl_magellan",23,"독독 열매의 서장","마젤란의 독에 쓰러져 극한지옥에 갇힌다. 봉쿠레는 당신을 포기하지 않는다.",{"tags":["magellan"],"effect":{"health":-25}}),
+n("gl_ivankov",23,"기적의 치료","이반코프의 치료를 견뎌 내고 다시 일어선다. 에이스가 이미 마린포드로 이송됐다는 사실을 알게 된다.",{"effect":{"health":20,"combat":3}}),
+n("gl_escape_team",23,"탈옥 동맹","징베와 크로커다일을 풀어 주고 함께 출구로 향한다. 새로운 적을 쓰러뜨리는 것보다 탈출이 중요하다.",{}),
+n("gl_prison_escape",23,"정의의 문","Mr.3의 밀랍으로 독을 막으며 동료들과 군함을 빼앗는다. 봉쿠레가 남아 정의의 문을 열어 준다.",{"effect":{"happiness":-5,"health":-4}}),
+n("gl_war",24,"정상전쟁","흰수염 해적단과 해군의 전쟁 한가운데에 도착했다. 처형대의 에이스를 향해 달린다.",{"tags":["whitebeard"]}),
+n("gl_war_push",24,"처형대를 향해","해군의 포위망이 앞을 막는다. 흰수염 산하 해적들이 만든 틈을 타 전진한다.",{"choices":[{"label":"몸을 던져 길을 돌파한다","effect":{"health":-8,"combat":4}},{"label":"동맹의 엄호를 받아 전진한다","effect":{"health":-3,"knowledge":3}}]}),
+n("gl_conqueror",24,"터져 나온 패왕색","처형이 시작되려는 순간 무의식적으로 패왕색이 터져 나온다. 주변 병사들이 쓰러진다.",{"effect":{"combat":3},"haki":["패왕색"]}),
+n("gl_garp_bridge",24,"가프의 선택","가프가 처형대로 가는 길을 막지만 손자를 차마 막지 못한다. 당신은 발걸음을 멈추지 않는다.",{"tags":["garp"]}),
+n("gl_ace_freed",24,"풀려난 에이스","Mr.3의 도움으로 수갑을 풀었다. 형과 함께 전장을 빠져나갈 길을 찾는다.",{"tags":["ace"],"effect":{"happiness":6}}),
+n("gl_ace_death",24,"형이 남긴 마지막 말","아카이누의 공격으로부터 당신을 지킨 에이스가 치명상을 입었다. 형의 마지막 인사를 들으며 아무것도 할 수 없었다.",{"tags":["ace"],"effect":{"happiness":-30,"health":-10}}),
+n("gl_war_end",24,"전쟁의 끝","징베와 동료들이 의식을 잃은 당신을 구하고 로의 잠수함으로 옮긴다. 흰수염이 쓰러지고 샹크스가 전쟁을 끝낸다.",{"canon":"marineford","tags":["law"],"effect":{"health":10}}),
+n("gl_brothers",25,"세 형제의 기억","눈을 뜬 뒤 에이스를 잃었다는 사실을 받아들일 수 없다. 어린 시절 사보와 에이스와 나눴던 맹세가 떠오른다.",{"effect":{"happiness":-5}}),
+n("gl_jinbe",25,"아직 남아 있는 것","징베가 당신에게 아직 지키고 싶은 것이 남아 있다고 일깨운다. 흩어진 동료들의 얼굴이 떠오른다.",{"effect":{"happiness":10,"bond":5}}),
+n("gl_message",25,"3D2Y","레일리의 제안으로 마린포드에 다시 찾아가 종을 울리고 동료들에게 2년 뒤 재회하자는 신호를 보낸다.",{"canon":"newera","tags":["rayleigh"]}),
+n("gl_training_start",26,"레일리의 수련","루스카이나의 거대한 맹수들 사이에서 패기의 기초를 배운다. 동료를 지킬 힘을 기르기로 결심한다.",{"tags":["rayleigh"]}),
+n("gl_training_focus",26,"두 해의 목표","레일리에게서 세 가지 패기의 원리를 배웠다. 남은 시간에 어떤 훈련에 더 집중할까?",{"choices":[{"label":"무장색과 체력을 집중 단련한다","effect":{"combat":8,"health":-5},"hakiFocus":"무장색"},{"label":"견문색과 감각을 집중 단련한다","effect":{"knowledge":6,"health":-3},"hakiFocus":"견문색"}]}),
+n("gl_timeskip",26,"2년 후","맹수들과 싸우고 수련을 거듭한 두 해가 지났다. 약속의 날, 당신은 샤본디로 돌아갈 준비를 마쳤다.",{"age":19,"haki":["무장색","견문색","패왕색"],"effect":{"health":20,"combat":8,"fruitMastery":5},"bounty":400000000}),
+n("gl_fake_crew",27,"가짜 밀짚모자 일당","샤본디에 돌아오니 밀짚모자 일당을 사칭하는 해적들이 모여 있다. 당신은 그들을 지나 진짜 동료들을 찾아간다.",{}),
+n("gl_reunion",27,"다시 모인 밀짚모자 일당","각자의 섬에서 수련을 마친 동료들이 써니호로 돌아온다. 더 강해진 여덟 동료와 다시 만났다.",{"returning":["조로","나미","우솝","상디","쵸파","로빈","프랑키","브룩"],"ship":"사우전드 써니호","canon":"return","effect":{"happiness":15,"bond":8}}),
+n("gl_new_px",27,"2년 전과 다른 힘","해군의 파시피스타가 다시 길을 막는다. 이제는 패기를 담은 주먹으로 맞설 수 있다.",{"battle":{"foe":"파시피스타","level":72,"win":"수련의 성과를 보여 주며 파시피스타를 쓰러뜨렸다."}}),
+n("gl_fishman_departure",27,"다시 시작하는 항해","코팅을 마친 써니호가 바닷속으로 잠긴다. 다음 목적지는 해저 1만 미터의 어인섬이다.",{"effect":{"happiness":4}})
 ];
 const general=[
 {id:"long",title:"긴 항해",body:"물과 식량을 아끼며 항해하다가 마침내 육지가 보였다.",options:[{label:"항해를 돕는다",effect:{knowledge:2,health:-1}},{label:"갑판에서 휴식한다",effect:{health:4}}]},
@@ -68,8 +179,8 @@ return {chapters,story,general};
 })();
 
 function createAdapter(E,A){
-  const crewMeta={"조로":{job:"검사",age:19,power:36},"나미":{job:"항해사",age:18,power:10,gender:"여성"},"우솝":{job:"저격수",age:17,power:12},"상디":{job:"요리사",age:19,power:36}};
-  const locations=["후샤 마을","쉘즈 타운","오렌지 마을","시롭 마을","발라티에","코코야시 마을","로그타운"];
+  const crewMeta={"조로":{job:"검사",age:19,power:36},"나미":{job:"항해사",age:18,power:10,gender:"여성"},"우솝":{job:"저격수",age:17,power:12},"상디":{job:"요리사",age:19,power:36},"쵸파":{job:"의사",age:15,power:24},"로빈":{job:"고고학자",age:28,power:40,gender:"여성"},"프랑키":{job:"조선공",age:34,power:47},"브룩":{job:"음악가",age:88,power:45}};
+  const locations=["후샤 마을","쉘즈 타운","오렌지 마을","시롭 마을","발라티에","코코야시 마을","로그타운","리버스 마운틴","위스키 피크","리틀 가든","드럼섬","나노하나","유바","알바나","모크 타운","엔젤 아일랜드","롱 링 롱 랜드","워터 세븐","에니에스 로비","워터 세븐","스릴러 바크","샤본디 제도","아마존 릴리","임펠다운","마린포드","아마존 릴리","루스카이나","샤본디 제도"];
   function state(P){return P.story;}
   function current(P){return E.story[state(P).index];}
   function active(P){return (P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&!n.storyAway);}
@@ -113,11 +224,17 @@ function createAdapter(E,A){
   function syncCrew(P,node){
     if(node.join&&!P.npcs.some(n=>n.storyCrew&&n.name===node.join))A.join(P,node.join,crewMeta[node.join]);
     for(const n of P.npcs.filter(n=>n.storyCrew)){
-      if(node.away?.includes(n.name)){n.storyAway=true;A.away(P,n);}
+      if(node.away?.includes(n.name)){n.storyAway=true;A.away(P,n,node.id);}
       if(node.returning?.includes(n.name)){n.storyAway=false;A.returning(P,n);}
       if(n.name==="나미"&&node.clear==="namiTemporary")n.title="항해사";
     }
     if(node.ship)A.ship(P,node.ship);
+    if(node.age && P.age<node.age){const d=node.age-P.age;P.age=node.age;for(const n of P.npcs.filter(n=>n.storyCrew))n.age+=d;}
+    if(node.bounty){P.bounty=node.bounty;P.bountyIssued=true;}
+    if(node.ability){P.abilities ||= [];if(!P.abilities.includes(node.ability))P.abilities.push(node.ability);}
+    if(node.haki){P.haki ||= [];P.hakiLv ||= {};for(const h of node.haki){if(!P.haki.includes(h))P.haki.push(h);P.hakiLv[h]=Math.max(P.hakiLv[h]||0,node.age?30:10);}}
+    if(node.age && P.story.hakiFocus)P.hakiLv[P.story.hakiFocus]=40;
+    if(node.canon){P.canonSeen ||= {};P.canonSeen[node.canon]=P.age;}
     if(P.vessel)P.vessel.crew=Math.min(P.vessel.cap||99,1+active(P).length);
   }
   function advance(P,i){
@@ -138,7 +255,7 @@ function createAdapter(E,A){
       effects(P,{combat:2,fruitMastery:1,happiness:2});A.log(b.win);s.attempts=0;
     }else{
       const o=node.choices?.[i];if(node.choices&&!o||!node.choices&&i!==0)return false;
-      if(o)effects(P,o.effect);effects(P,node.effect);A.log(node.title+(o?" — "+o.label:""));
+      if(o){effects(P,o.effect);if(o.hakiFocus)s.hakiFocus=o.hakiFocus;}effects(P,node.effect);A.log(node.title+(o?" — "+o.label:""));
     }
     syncCrew(P,node);s.index++;return true;
   }
@@ -156,29 +273,33 @@ function createAdapter(E,A){
     const event=ready(P);
     let list;
     if(node.rest)list=options(P,event).map((o,i)=>({title:o.label,desc:"",impact:chips({...o.effect,...(event.id==="training"||event.id==="zoro"&&i===0?{martial:i===0?3:1}:{})})}));
-    else if(node.battle)list=[{title:s.attempts>=2?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2?"이스트 블루의 이야기를 이어갑니다.":A.odds(node.battle),impact:s.attempts>=2?chips({combat:2,fruitMastery:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
+    else if(node.battle)list=[{title:s.attempts>=2?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2?"원작의 이야기를 이어갑니다.":A.odds(node.battle),impact:s.attempts>=2?chips({combat:2,fruitMastery:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
     else list=node.choices?node.choices.map(o=>({title:o.label,desc:"",impact:chips({...node.effect,...o.effect})})):[{title:"다음 장면",desc:"",impact:[...chips(node.effect),...(node.join||node.returning?[["♥ 동료 합류","rel"]]:[]),...(node.away?[["동료 일시 이탈","risk"]]:[]),...(node.ship?[["⛵ 선박 변경","big"]]:[])]}];
-    const tags=node.id==="dreams"?["The Dreams of Five People"]:node.battle?[node.battle.foe==="해왕류"?"seaking":"battle"]:node.id==="mihawk"?["mihawk"]:node.id==="join_zoro"?["zoro"]:node.id==="sanji"?["sanji"]:["luffy"];
+    const milestones=[...(node.bounty?[["▲ 현상금","up"]]:[]),...(node.age?[["2년 경과","big"]]:[]),...(node.haki?[["▲ 패기","up"]]:[]),...(node.ability?[["▲ "+node.ability,"up"]]:[])];
+    if(milestones.length)for(const o of list)o.impact=[...(o.impact||[]),...milestones];
+    const tags=node.tags|| (node.id==="dreams"?["The Dreams of Five People"]:node.battle?[node.battle.foe==="해왕류"?"seaking":"battle"]:node.id==="mihawk"?["mihawk"]:node.id==="join_zoro"?["zoro"]:node.id==="sanji"?["sanji"]:["luffy"]);
     return {key:"story_"+node.id,essential:true,tags,title:event.title,body:event.body+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>advance(P,i),_romancePriority:true}))};
   }
   return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips};
 
 }
+const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
+function storyDestination(name){return places.find(x=>x.name===name)||STORY_ONLY_PLACES[name];}
 const NativeLuffyStory = createAdapter(LuffyStory,{
   pick:xs=>xs[Math.floor(Math.random()*xs.length)],
-  arrival:(P,name)=>{const dest=places.find(x=>x.name===name)||(name==="발라티에"?{name,country:"이스트 블루 해상",sea:"이스트 블루",canon:"본편"}:null);if(!dest)throw Error("스토리 목적지 없음: "+name);const x=arrivalScene(dest);x.tags=["island_"+name];const effects=[[["🎲 결과가 갈림","risk"],["⚔ 전투 가능","risk"]],[["▲ 지식","up"],["▲ 관계","up"]],[["▲ 건강","up"],["▲ 선체","up"]]];x.choices.forEach((c,i)=>c.impact=effects[i]);return x;},
+  arrival:(P,name)=>{const dest=storyDestination(name);if(!dest)throw Error("스토리 목적지 없음: "+name);const x=arrivalScene(dest);x.tags=["island_"+name];if(["임펠다운","마린포드","루스카이나","아마존 릴리","에니에스 로비"].includes(name)){x.choices=[{title:"이야기를 이어간다",desc:"현재 상황에 맞춰 이동합니다.",impact:[["스토리 진행","big"]],run:()=>arrive(dest)}];return x;}const effects=[[["🎲 결과가 갈림","risk"],["⚔ 전투 가능","risk"]],[["▲ 지식","up"],["▲ 관계","up"]],[["▲ 건강","up"],["▲ 선체","up"]]];x.choices.forEach((c,i)=>c.impact=effects[i]);return x;},
   place:(P,name)=>{
-    const dest=places.find(x=>x.name===name)||(name==="발라티에"?{name:"발라티에",country:"이스트 블루 해상",sea:"이스트 블루",canon:"본편"}:null);
+    const dest=storyDestination(name);
     if(!dest)throw Error("스토리 목적지 없음: "+name);
     if(P.place?.name!==dest.name){P.place=dest;P.sea=dest.sea;markSea();log(dest.name+"에 도착함");}
-    for(const n of P.npcs||[])if(n.storyCrew&&n.storyAway){n.home="코코야시 마을";n.mapFollow=false;}
+    for(const n of P.npcs||[])if(n.storyCrew&&n.storyAway)n.mapFollow=false;
   },
   career:P=>{setCareer("해적","해적"); P.rankTitle="선장"; P.rankLevel=Math.max(0,careerLadder().indexOf("선장")); for(const e of CANON_EVENTS){P.canonSeen[e.id]=Math.max(0,e.year-P.birthYear);if(e.id==="luffy_departure")break;}},
   fruit:P=>eatFirstFruit("고무고무 열매"),
-  ship:(P,name)=>{P.ship=name;P.vessel=makeVessel("소형 범선",name);P.vessel.crew=1;},
-  join:(P,name,m)=>{const n=makeNpc({name,role:"동료",title:m.job,job:m.job,age:m.age,gender:m.gender||"남성",power:m.power,rel:65,aff:"해적"});n.storyCrew=true; n.canonId=({조로:"zoro",나미:"nami",우솝:"usopp",상디:"sanji"})[name];registerCompanionNpc(n,"밀짚모자 해적단",false);},
-  away:(P,n)=>{n.mapFollow=false;n.home="코코야시 마을";n.isCrewCompanion=false;P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==n.id);},
-  returning:(P,n)=>{n.isCrewCompanion=true;registerCompanionNpc(n,"동료와 재회",false);},
+  ship:(P,name)=>{if(name==="없음"){P.ship=null;P.vessel=null;return;}P.ship=name;P.vessel=makeVessel(name==="사우전드 써니호"?"브리간틴":"소형 범선",name);P.vessel.crew=1;},
+  join:(P,name,m)=>{const n=makeNpc({name,role:"동료",title:m.job,job:m.job,age:m.age,gender:m.gender||"남성",power:m.power,rel:65,aff:"해적"});n.storyCrew=true; n.canonId=({조로:"zoro",나미:"nami",우솝:"usopp",상디:"sanji",쵸파:"chopper",로빈:"robin",프랑키:"franky",브룩:"brook"})[name];n.mapFollow=true;n.home=P.place.name;registerCompanionNpc(n,"밀짚모자 해적단",false);},
+  away:(P,n,id)=>{const scattered={조로:"쿠라이가나 섬",나미:"웨더리아",우솝:"보잉 열도",상디:"카마바카 왕국",쵸파:"토리노 왕국",로빈:"테킬라 울프",프랑키:"발지모아",브룩:"나마쿠라 섬"};n.mapFollow=false;n.home=id==="gl_scatter"?scattered[n.name]:id==="nami_leaves"?"코코야시 마을":P.place.name;n.isCrewCompanion=false;P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==n.id);},
+  returning:(P,n)=>{n.mapFollow=true;n.home=P.place.name;n.isCrewCompanion=true;registerCompanionNpc(n,"동료와 재회",false);},
   train:(P,n)=>sk("무투술",n),
   log:line=>log(line),
   odds:b=>`예상 승률 ${Math.round(Math.max(winChance(.55-b.level/75),Math.max(.05,Math.min(.9,.35+diff().odds)))*100)}%`,
@@ -197,7 +318,7 @@ function storyPresent(record=true){
   const x=NativeLuffyStory.scene(p);
   if(!x){
     scenes=[];sceneIndex=0;
-    setEvent("17세 — 이스트 블루 완주","동료들과 위대한 항로로 향합니다. 다음 사가는 추후 추가됩니다. 지금까지의 모험은 저장됩니다.",null,"스토리 모드",record);
+    setEvent("19세 — 그랜드 라인 전반부 완주","밀짚모자 일당이 다시 모였습니다. 다음 목적지는 어인섬입니다. 이후 스토리는 다음 업데이트에서 이어집니다. 지금까지의 모험은 저장됩니다.",null,"스토리 모드",record);
     showArtFor({tags:["luffy"]});
     if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
     $("continueBtn").disabled=true;const fill=$("yearProgress");if(fill)fill.style.width="100%";paused=true;saveGame(false);return;
