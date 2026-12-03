@@ -82,7 +82,8 @@ function appoint(source){
  return true;
 }
 function offerScene(){
- const r=record(), pending=r.pending;
+ const r=p.flags.warlordRecord, pending=r?.pending;
+ if(!pending)return null;
  const valid=()=>!!(r.pending===pending&&pending&&!r.offerResolved&&pirate()&&!supreme()&&!abolished()&&!worldFreed()&&!p.flags.warlord);
  if(!valid())return null;
  return {key:OFFER,essential:true,major:true,minAge:16,title:"세계정부의 제안",
@@ -106,12 +107,12 @@ function challenge(id){
  const timeOk=()=>moria?moriaAtThriller():lawActive();
  const placeOk=()=>moria?here==="스릴러 바크":["펑크 해저드","드레스로자 왕도","그린 비트"].includes(here);
  const valid=()=>p.age>=16&&!p.flags.impelDown&&!p.flags.pendingDeath&&p.job!=="노예"&&p.status!=="천룡인"&&p.place?.name===here&&timeOk()&&placeOk()&&!record().defeated?.[id]&&p.age-(p.flags[key+"Age"]??-Infinity)>=4&&(moria||canOffer())&&
-  (moria||!window.NpcDialogue?.relationship("law"));
+  (moria||(!window.NpcDialogue?.relationship("law")&&!scenes.some((s,i)=>i>=sceneIndex&&s?.key==="dialogue_law_casual")));
  if(!valid())return null;
  return {key,specialPlace:here,major:true,keep:true,cooldown:4,maxPerLife:4,minAge:16,callbackValid:valid,
   tags:moria?["Moria"]:["Law"],title:moria?"스릴러 바크의 지배자, 겟코 모리아":"왕하칠무해 트라팔가 로",
   body:moria?"스릴러 바크에서 겟코 모리아와 마주쳤습니다. 그는 당신의 그림자를 빼앗아 자신의 좀비 군단에 이용하려 합니다.":"하트 해적단의 선장 트라팔가 로가 앞을 가로막습니다. 칠무해의 자리에 오르고 싶다면 그와 정면으로 겨뤄야 합니다.",
-  choices:[{title:name+"와 싸운다".replace("와 싸운다",moria?"와 싸운다":"와 싸운다"),desc:"강적과의 실전"+oddsText(moria?-.19:-.26),run:()=>{
+  choices:[{title:name+"와 싸운다",desc:"강적과의 실전"+oddsText(moria?-.19:-.26),run:()=>{
    if(!valid())return;
    const won=battle({foe:name,base:moria?-.19:-.26,loseHp:[18,35],nonFatal:true,
     win:()=>{p.reputation+=6;gainStanding(5);log(name+" 격파");}});
@@ -153,6 +154,7 @@ function protectedScene(s){
  return /^(fight_navy_ship|hz_navy(?:_|$)|callback_pursuit_help|impact_patrol)/.test(k)||
   /^(첫 현상금 수배서|현상금이 올라가다|대장급 추격|최고 전력의 해군 추격|해군 정예 부대의 추격|칠무해급 인물의 개입|해군의 추격|해군과의 조우)/.test(t)||
   (/^strong_foe$/.test(k)&&/해군 본부가 거물|현상금과 악명/.test(body))||
+  (/현상금 사냥꾼|수배서/.test(body)&&/당신의 현상금|당신의 수배서|당신을 노리|당신을 쫓/.test(body)&&/사냥꾼|해군/.test(body))||
   (/현상금 사냥꾼/.test(t+" "+body)&&/당신(?:을|의 현상금|의 행적)|당신에게/.test(body)&&/추격|노리|쫓|붙잡/.test(body));
 }
 const oldBattle=battle;
@@ -165,11 +167,18 @@ battle=function(o){
 };
 const oldFit=fitScene;
 fitScene=function(s){if(protectedScene(s))return null;return oldFit.apply(this,arguments);};
+// 이미 일반 제안을 처리했거나 대기 중이면 흔들흔들 루트의 중복 칠무해 제안은 생략한다.
+const oldSRoute=sRouteScene;
+sRouteScene=function(){
+ const sc=oldSRoute.apply(this,arguments);
+ if(!abolished()&&sc?.title==="세계정부의 제안"&&p.sRoute?.id==="흔들흔들 열매"&&
+   (p.flags.warlord||supreme()||record().offerResolved||record().pending))return null;
+ return sc;
+};
 const oldBounty=bountyScene;
 bountyScene=function(){return active()?null:oldBounty.apply(this,arguments);};
 const oldPursuit=bountyPursuitScene;
-bountyPursuitScene=function(){if(active())return null;const s=oldPursuit.apply(this,arguments);
- if(s?.title==="칠무해급 인물의 개입"&&/겟코 모리아/.test(s.body)&&!moriaActive())return null;return s;};
+bountyPursuitScene=function(){return active()?null:oldPursuit.apply(this,arguments);};
 const oldCombat=combatEncounterScene;
 combatEncounterScene=function(){return active()?null:oldCombat.apply(this,arguments);};
 const oldStrong=strongFoeScene;
@@ -222,7 +231,7 @@ arrive=function(dest){const r=oldArrive.apply(this,arguments);
 };
 // 흔들흔들 열매의 전용 제안은 기존 진행 및 민간인→선장 전환을 유지한다.
 function fruitOffer(){
- if(p.flags.warlord||supreme()||record().offerResolved||abolished()||worldFreed())return false;
+ if(p.flags.warlord||supreme()||record().offerResolved||record().pending||abolished()||worldFreed())return false;
  if(p.status!=="해적")becomeCaptain("");
  return appoint("quake");
 }
