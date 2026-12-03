@@ -13,7 +13,7 @@
   "use strict";
   const box = document.getElementById("sceneArt");
   if (!box || typeof showArtFor !== "function") return;
-  window.PIXEL_AVATAR_VERSION = "20261202-player-weapons";
+  window.PIXEL_AVATAR_VERSION = "20261203-canon-wave2";
 
   /* ---------------- 공용 도구 ---------------- */
   const hash = (s) => {
@@ -698,7 +698,7 @@
 
   /* ---------------- 장면 판단 ---------------- */
   const ENCOUNTER = new Set(["mihawk", "summit war", "shanks", "bigmom", "teach", "kaido", "imu", "luffy", "zoro", "garp", "sanji", "ryuma", "seaking"]);
-  let sceneCtx = "calm";
+  let sceneCtx = "calm", sceneCanonId = null;
   function classify(x, phase) {
     if (phase === "birth") return "birth";
     if (phase === "death") return "death";
@@ -779,12 +779,12 @@
       captain: n.aff === "해적" && /선장/.test(String(n.rank || "")),
     });
     const canonId = window.CanonSD?.npcId(n);
-    if (canonId) { a.canonId = canonId; a.canonVariant = window.CanonSD.variantFor(canonId, n.rank || n.name); a.size = 1; a.stage = "adult"; }
+    if (canonId) { a.canonId = canonId; a.canonVariant = window.CanonSD.variantFor(canonId, n.rank || n.name); a.size = ["magellan","katakuri","moria"].includes(canonId) ? 1.12 : 1; a.stage = "adult"; }
     return a;
   }
   window.drawCompanionSD = function(n) {
     const P=G("p"),a=npcActor(P,n,playerActor(P),false),sp=sprite(a,false,0);
-    const c=document.createElement("canvas");c.width=GW;c.height=GH;c.getContext("2d").drawImage(sp.c,0,0);c.setAttribute("aria-label",n.name);return c;
+    const c=document.createElement("canvas");c.width=sp.c.width;c.height=sp.c.height;c.getContext("2d").drawImage(sp.c,0,0);c.setAttribute("aria-label",n.name);return c;
   };
   // 검수 페이지도 본편과 동일한 플레이어·캐시·무기 판정을 이용한다.
   window.PlayerWeaponSD = Object.freeze({ names: PREVIEW_WEAPONS, resolve: resolveWeapon,
@@ -808,7 +808,12 @@
   };
   function buildCast(P, ctx, maxC) {
     const pl = playerActor(P);
-    if (["battle", "encounter", "sea", "crisis", "work"].includes(ctx)) return { list: [pl], pl };
+    if (["battle", "encounter", "sea", "crisis", "work"].includes(ctx) && !sceneCanonId) return { list: [pl], pl };
+    if(sceneCanonId&&sceneCanonId!=="seaking"&&ctx!=="family"&&ctx!=="death"&&ctx!=="birth"){
+      const d=window.CanonSD?.list.find(x=>x.id===sceneCanonId);
+      if(d){const n=(P.npcs||[]).find(n=>n.alive&&window.CanonSD.npcId(n)===d.id)||{id:"scene:"+d.id,name:d.name,canonId:d.id,age:35,gender:d.id==="hancock"?"여성":"남성",race:"인간",job:"해적",aff:"해적"};
+      return {list:[pl,npcActor(P,n,pl,false)],pl};}
+    }
     const fam = (P.npcs || []).filter((n) => n && n.alive);
     const parents = fam.filter((n) => n.role === "부모");
     const spouse = fam.find((n) => n.role === "배우자");
@@ -871,7 +876,7 @@
     const f = P.flags || {};
     return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel,
       f.ownCrew ? 1 : 0, f.warlord ? 1 : 0, f.pirateKingAchieved ? 1 : 0, P.place && P.place.name, P.ship ? 1 : 0,
-      sceneCtx, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
+      sceneCtx, sceneCanonId, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
   }
   function resize() {
     const r = box.getBoundingClientRect();
@@ -912,7 +917,7 @@
     ctx2d.imageSmoothingEnabled = false;
     const baseU = (() => { const uf = (H * 0.35) / 28; return uf >= 3 ? Math.round(uf) : uf; })();
     const slotUnits = frames.map(fr => (fr.a.weapon ? GW : fr.a.canonId ? 30 : 15) * fr.a.size + 3);
-    const armed = frames.some(fr => fr.a.weapon);
+    const armed = frames.some(fr => fr.a.weapon || fr.a.canonId);
     const u = armed ? Math.min(baseU, W * 0.94 / slotUnits.reduce((a,b)=>a+b,0)) : baseU;
     const ground = Math.round(H * 0.94);
     const slots = slotUnits.map(n=>n*u);
@@ -935,9 +940,9 @@
       const { a, breath, blink, hop } = frames[i];
       const s = u * a.size;
       const sp = sprite(a, blink, breath);
-      const dw = Math.round(GW * s), dh = Math.round(GH * s);
+      const dw = Math.round(sp.c.width * s), dh = Math.round(sp.c.height * s);
       const lift = a.ghost ? Math.round(4 * s) : hop ? Math.round(s) : 0;
-      const dx = Math.round(pos[i] - dw / 2), dy = Math.round(ground - (GH - 1) * s) - lift;
+      const dx = Math.round(pos[i] - dw / 2), dy = Math.round(ground - (sp.c.height - 1) * s) - lift;
       ctx2d.globalAlpha = a.ghost ? 0.6 : a.alpha;
       ctx2d.drawImage(sp.c, dx, dy, dw, dh);
       ctx2d.globalAlpha = 1;
@@ -992,6 +997,14 @@
     const r = _showArtFor.apply(this, arguments);
     try {
       sceneCtx = classify(x, phase);
+      const A=window.CanonSD, tags=Array.isArray(x?.tags)?x.tags:[], title=String(x?.title||"");
+      sceneCanonId=null;
+      if(A&&x&&!/^세계의 소식/.test(title)&&!["birth","death","yearend"].includes(phase)){
+        for(const tag of tags){const raw=String(tag).toLowerCase().split(" ")[0];if(A.list.some(d=>d.id===raw)){sceneCanonId=raw;break;}const id=A.resolve(tag);if(id){sceneCanonId=id;break;}}
+        if(!sceneCanonId){const name=title.match(/^(?:전투 승리|전투 패배|세라핌의 습격|강자의 표적)\s*[—–-]\s*(.+)$/)?.[1];sceneCanonId=A.resolve(name);}
+        if(!sceneCanonId&&/보아 핸콕|핸콕과|핸콕의/.test(title))sceneCanonId="hancock";
+        if(!sceneCanonId&&/스릴러 바크의 지배자.*모리아/.test(title))sceneCanonId="moria";
+      }
       lastSigCheck = 0;
       if (G("p")) attach();
       kick();
