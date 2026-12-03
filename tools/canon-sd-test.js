@@ -36,7 +36,7 @@ assert.equal(A.npcId({name:"보아 핸콕",dialogueProfile:"hancock"}),"hancock"
 assert.equal(A.npcId({name:"핸콕"}),null);
 assert.equal(A.effectFor("wani","사블레스"),null);
 assert.equal(A.effectFor("wani","독룡 히드라"),"hydra");
-assert.equal(A.effectFor("moria","그림자 빼앗기"),"scissors");
+assert.equal(A.effectFor("moria","그림자 빼앗기"),"shadowcut");
 assert.equal(A.effectFor("hancock","메로메로 멜로우"),"hearts");
 assert.equal(A.effectFor("ryokugyu","숲의 흡수"),"vines");
 assert.equal(A.effectFor("fujitora","중력도"),"gravity");
