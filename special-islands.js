@@ -149,7 +149,7 @@ buildYearScenes=function(){
 const oldArrive=arrive;
 arrive=function(dest){
  const r=oldArrive.apply(this,arguments);
- if(current()&&!p.flags.impelDown){
+ if(current()&&!p.story&&!p.flags.impelDown){
  const own=dedicated();
  const encounter=window.NpcDialogue?.encounter();
  if(encounter)own.splice(0,0,encounter);
