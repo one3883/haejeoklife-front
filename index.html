@@ -19684,6 +19684,7 @@
               "유적을 지키는 원주민 전사",
             ]),
             base: 0.4,
+            nonFatal: !!p.story,
             loseHp: [5, 15],
             win: () => {
               p.combat += 2;
@@ -27831,6 +27832,8 @@
 
       // ── 선택의 무게: 미리보기와 결과 ──
       function impactChips(c) {
+        // 스토리 선택처럼 실행 함수가 공용 어댑터인 경우 명시적 영향 정보를 사용한다.
+        if (Array.isArray(c.impact)) return c.impact;
         const s = String(c.run) + String(c.after || ""),
           o = [];
         const add = (t, cls) => {
@@ -31001,6 +31004,7 @@
         "island_델타 섬": "델타 섬",
       };
       const CUSTOM_SCENE_ART = {
+        "The Dreams of Five People": "assets/scene-five-dreams.webp",
         Hancock: "assets/scene-hancock.png",
         "Hancock relationship": "assets/scene-hancock-relationship.png",
         "Hancock wife": "assets/scene-hancock-wife.webp",
@@ -47459,7 +47463,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking.js?v=score1" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
     <script src="canon-sd.js?v=20261203wave2" defer></script>
-    <script src="pixel-avatar.js?v=20261204story" defer></script>
+    <script src="pixel-avatar.js?v=20261204story2" defer></script>
     <script src="companion-battle.js?v=20261127d" defer></script>
     <script src="battle-visuals.js?v=20261203wave2" defer></script>
     <script src="canon-intervention.js?v=20261202newsEra" defer></script>
@@ -47470,7 +47474,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=20261203kurai" defer></script>
+    <script src="special-islands.js?v=20261204story" defer></script>
     <script src="npc-dialogue.js?v=20261203romance" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=20261202confess" defer></script>
@@ -47480,7 +47484,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=5" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
-    <script src="story-mode.js?v=native2" defer></script>
+    <script src="story-mode.js?v=native3" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
