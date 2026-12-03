@@ -162,7 +162,7 @@ const NativeLuffyStory = (function createAdapter(E,A){
     if(P.place?.name!==dest.name){P.place=dest;P.sea=dest.sea;markSea();log(dest.name+"에 도착함");}
     for(const n of P.npcs||[])if(n.storyCrew&&n.storyAway){n.home="코코야시 마을";n.mapFollow=false;}
   },
-  career:P=>{setCareer("해적","해적"); P.rankTitle="선장"; for(const e of CANON_EVENTS){P.canonSeen[e.id]=Math.max(0,e.year-P.birthYear);if(e.id==="luffy_departure")break;}},
+  career:P=>{setCareer("해적","해적"); P.rankTitle="선장"; P.rankLevel=Math.max(0,careerLadder().indexOf("선장")); for(const e of CANON_EVENTS){P.canonSeen[e.id]=Math.max(0,e.year-P.birthYear);if(e.id==="luffy_departure")break;}},
   fruit:P=>eatFirstFruit("고무고무 열매"),
   ship:(P,name)=>{P.ship=name;P.vessel=makeVessel("소형 범선",name);P.vessel.crew=1;},
   join:(P,name,m)=>{const n=makeNpc({name,role:"동료",title:m.job,job:m.job,age:m.age,gender:m.gender||"남성",power:m.power,rel:65,aff:"해적"});n.storyCrew=true;registerCompanionNpc(n,"밀짚모자 해적단",false);},
@@ -186,6 +186,7 @@ function storyPresent(record=true){
   if(!x){
     scenes=[];sceneIndex=0;
     setEvent("17세 — 이스트 블루 완주","동료들과 위대한 항로로 향합니다. 다음 사가는 추후 추가됩니다. 지금까지의 모험은 저장됩니다.",null,"스토리 모드",record);
+    showArtFor({tags:["luffy"]});
     if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
     $("continueBtn").disabled=true;const fill=$("yearProgress");if(fill)fill.style.width="100%";paused=true;saveGame(false);return;
   }
