@@ -24,7 +24,18 @@ const D=[
 ["ryuma","좀비 류마",["류마","시모츠키 류마","검호 류마"],"슈스이 참격","slash"],
 ["daz","다즈 보네스",["다즈 보니스","강철 인간 다즈 보네스","Mr. 1","Mr.1","미스터 1"],"스파스파 팔 칼날","blade"],
 ["aokiji","아오키지",["쿠잔","쿠잔(아오키지)","아오키지 대장","해군 대장 아오키지"],"아이스 타임","ice"],
-["doflamingo","도플라밍고",["돈키호테 도플라밍고","천야차 도플라밍고"],"새장 — 조여드는 실","thread"]
+["doflamingo","도플라밍고",["돈키호테 도플라밍고","천야차 도플라밍고"],"새장 — 조여드는 실","thread"],
+["rayleigh","실버즈 레일리",["레일리","명왕 레일리","명왕 실버즈 레일리","해적왕의 오른팔 레일리","Silvers Rayleigh"],"검술 참격","slash"],
+["gaban","스코퍼 가반",["가반","스코퍼·가반","스코퍼 가반(노년)","해적왕의 왼팔 스코퍼 가반","산을 먹는 자 가반","Scopper Gaban"],"쌍도끼 연속 공격","axes"],
+["hancock","보아 핸콕",["핸콕","보아 행콕","해적 여제 보아 핸콕","여제 핸콕","Boa Hancock"],"메로메로 멜로우","hearts"],
+["fujitora","후지토라",["잇쇼","잇쇼(후지토라)","후지토라 대장","해군 대장 후지토라","Fujitora"],"중력도","gravity"],
+["ryokugyu","료쿠규",["료쿠규우","료쿠규 대장","아라마키","아라마키(료쿠규)","해군 대장 료쿠규","Ryokugyu"],"숲의 흡수","vines"],
+["magellan","마젤란",["마젤란 서장","임펠다운 서장 마젤란","임펠다운의 마젤란","독독 열매 능력자 마젤란","Magellan"],"독룡 히드라","hydra"],
+["enel","에넬",["갓 에넬","신 에넬","번개번개 열매 능력자 에넬","Enel"],"번개 공격","bluebolt"],
+["katakuri","카타쿠리",["샬롯 카타쿠리","샤롯 카타쿠리","장성 카타쿠리","샬롯·카타쿠리","Charlotte Katakuri"],"떡떡 열매 거대한 주먹","mochi"],
+["moria","겟코 모리아",["겟코모리아","게코 모리아","모리아","스릴러 바크의 지배자 겟코 모리아","Gecko Moria"],"그림자 빼앗기","scissors"],
+["wani","S-와니",["S와니","세라핌 크로커다일","S-와니 (세라핌 크로커다일)","S-Crocodile","S-Wani"],"독룡 히드라","hydra"],
+["seaking","해왕류",["해왕류 출현","거대한 해왕류","초대형 해왕류","해왕류의 습격","Sea King"],"물어뜯기","bite"]
 ];
 const normalize=v=>String(v??"").normalize("NFKC").toLowerCase().replace(/[.'’‘"“”·・\s()[\]_-]/g,"");
 const ids=new Map(),aliases=new Map();
@@ -32,10 +43,12 @@ for(const [id,name,alt,move,effect] of D){const d=Object.freeze({id,name,aliases
 function resolve(name){
  const n=normalize(name);if(!n)return null;
  if(aliases.has(n))return aliases.get(n);
+ if(/^(?:s와니|swani|scrocodile|세라핌크로커다일)/.test(n))return "wani";
+ if(/^(?:거대한|초대형|대형)?해왕류(?:출현|의습격|와의전투)?$/.test(n))return "seaking";
  // Only recognized titles, never arbitrary substring matches or generic crew names.
- const title=/^(?:왕하칠무해|칠무해|해군본부의|해군본부|해군영웅|해군대장|해군원수|해군중장|해군|사황|선장|대장|중장|원수|cp[09]|세계최강의검사|삼도류검사|밀짚모자|붉은머리|빨간머리|죽음의외과의|검은다리|불주먹|톱상어|가뭄의|백수의|천야차|폭군|강철인간)/;
+ const title=/^(?:해적여제|여제|명왕|해적왕의오른팔|해적왕의왼팔|임펠다운서장|임펠다운의|서장|부서장|장성|왕하칠무해|칠무해|해군본부의|해군본부|해군영웅|해군대장|해군원수|해군중장|해군|사황|선장|대장|중장|원수|cp[09]|세계최강의검사|삼도류검사|밀짚모자|붉은머리|빨간머리|죽음의외과의|검은다리|불주먹|톱상어|가뭄의|백수의|천야차|폭군|강철인간)/;
  let short=n;for(let i=0;i<4;i++)short=short.replace(title,"");
- short=short.replace(/(?:대장|중장|원수|선장|대장부대)$/,"");
+ short=short.replace(/(?:대장|중장|원수|선장|대장부대|서장|부서장|노년)$/,"");
  return aliases.get(short)||null;
 }
 function npcId(n){
@@ -47,12 +60,16 @@ function npcId(n){
  if(n.dialogueCanonical||n.canonical||n.isCanon||n.canonName||n.canonId||n.canonicalId)return id;
  // Full names are reliable in existing named NPC records; don't hijack random short names.
  const full=normalize(n.name);
- return full.length>=5&&ids.get(id).aliases.some(a=>normalize(a)===full&&normalize(a).length>=5)?id:null;
+ return full.length>=4&&[ids.get(id).name,...ids.get(id).aliases].some(a=>normalize(a)===full&&normalize(a).length>=4)?id:null;
 }
 const W=32,H=44,INK="#202027",SK="#edbc94",SH="#b97959",WHITE="#f6f3df",GOLD="#e9b747",BLACK="#27262e";
 const cache=new Map();
+const wave2=new Set(["rayleigh","gaban","hancock","fujitora","ryokugyu","magellan","enel","katakuri","moria","wani","seaking"]);
+const seaForms=Object.freeze(["snake","croc","shark","eel","monster"]);
+const variants=id=>id==="seaking"?seaForms:id==="lucci"?["","cp9","leopard"]:id==="ryokugyu"?["","forest"]:id==="magellan"?["","hydra","venom"]:id==="enel"?["","am aru".replace(" ","")]:id==="moria"?["","doppel","asgard"]:id==="wani"?["","poison","flameoff"]:id==="katakuri"?["","mochi"]:[""];
 function render(id,blink=false,breath=false,variant=""){
  if(!ids.has(id))return null;
+ if(wave2.has(id))return renderExtra(id,blink,breath,variant);
  const key=[id,+blink,+breath,variant].join("|");if(cache.has(key))return cache.get(key);
  const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
  const P=(x,y,w,h,col)=>{if(!col||w<=0||h<=0)return;if(!Number.isInteger(x)||!Number.isInteger(y)||x<1||y<1||x+w>31||y+h>43)throw Error(id+" pixel bounds: "+[x,y,w,h]);g.fillStyle=col;g.fillRect(x,y,w,h);};
@@ -158,8 +175,114 @@ function render(id,blink=false,breath=false,variant=""){
  for(const i of mark){data[i]=18;data[i+1]=20;data[i+2]=28;data[i+3]=110;}g.putImageData(img,0,0);
  const result={c,headTop:id==="imu"?2:head-3,hw:10,tw,aw:arm};if(cache.size>=128)cache.clear();cache.set(key,result);return result;
 }
-function copy(id,variant=""){const sp=render(id,false,false,variant);if(!sp)return null;const c=document.createElement("canvas");c.width=W;c.height=H;c.getContext("2d").drawImage(sp.c,0,0);c.setAttribute("aria-label",ids.get(id).name);return c;}
-function variantFor(id,name){return id==="lucci"&&/CP9/i.test(String(name))?"cp9":"";}
+// Wave 2: integer-pixel silhouettes with the original soft outline and bounded cache.
+// Sea Kings use an independent wide surface, not a human body template.
+function renderExtra(id,blink,breath,variant){
+ if(id==="seaking"&&!seaForms.includes(variant))variant="snake";
+ if(!variants(id).includes(variant))variant=variants(id)[0];
+ const key=[id,+blink,+breath,variant].join("|");if(cache.has(key))return cache.get(key);
+ const c=document.createElement("canvas");c.width=id==="seaking"?58:W;c.height=H;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
+ const w=c.width,h=c.height;
+ const P=(x,y,a,b,col)=>{if(!col||a<=0||b<=0)return;if(![x,y,a,b].every(Number.isInteger)||x<1||y<1||x+a>=w||y+b>=h)throw Error(id+" pixel bounds: "+[x,y,a,b]);g.fillStyle=col;g.fillRect(x,y,a,b);};
+ const R=(x,y,a,b,col,edge=INK)=>{P(x,y,a,b,edge);if(a>2&&b>2)P(x+1,y+1,a-2,b-2,col);};
+ const L=(x,y,x2,y2,col,a=1)=>{let dx=Math.abs(x2-x),dy=-Math.abs(y2-y),sx=x<x2?1:-1,sy=y<y2?1:-1,e=dx+dy;for(;;){P(x,y,a,a,col);if(x===x2&&y===y2)break;const q=2*e;if(q>=dy){e+=dy;x+=sx;}if(q<=dx){e+=dx;y+=sy;}}};
+ const poly=(pts,col)=>{const ymin=Math.min(...pts.map(p=>p[1])),ymax=Math.max(...pts.map(p=>p[1]));for(let y=ymin;y<ymax;y++){const hits=[];for(let j=0;j<pts.length;j++){const a=pts[j],b=pts[(j+1)%pts.length];if((a[1]<=y&&b[1]>y)||(b[1]<=y&&a[1]>y))hits.push(a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1]));}hits.sort((a,b)=>a-b);for(let j=0;j+1<hits.length;j+=2){const x=Math.ceil(hits[j]),end=Math.floor(hits[j+1]);if(end>=x)P(x,y,end-x+1,1,col);}}};
+ const ellipse=(x,y,rx,ry,col)=>{for(let j=-ry;j<=ry;j++){const a=Math.floor(rx*Math.sqrt(Math.max(0,1-j*j/(ry*ry))));P(x-a,y+j,2*a+1,1,col);}};
+ const sword=(x,y,x2,y2,metal="#e0e4e5",grip="#69483c")=>{L(x,y,x2,y2,INK,2);L(x,y,x2,y2,metal);P(x-1,y-1,4,2,GOLD);P(x,y+1,2,3,grip);};
+ const wings=(x,y,col="#22232c",light="#474352")=>{poly([[x,y],[3,y-8],[2,y+7],[7,y+4],[5,y+13],[12,y+9]],col);poly([[32-x,y],[29,y-8],[30,y+7],[25,y+4],[27,y+13],[20,y+9]],col);L(4,y-4,10,y+3,light);L(27,y-4,21,y+3,light);};
+ const flame=(x,y)=>{poly([[x,y+10],[x-3,y+5],[x-1,y],[x+1,y+4],[x+3,y-3],[x+5,y+5],[x+4,y+10]],"#b83b2b");poly([[x,y+8],[x,y+3],[x+2,y+5],[x+3,y],[x+4,y+8]],"#ffc34b");P(x+1,y+6,2,3,"#fff1a4");};
+ if(id==="seaking"){
+  const palettes={snake:["#386f49","#70a16c","#d1c681"],croc:["#416856","#8db87d","#b9bc86"],shark:["#475b7b","#8299ac","#c5d5d4"],eel:["#6b5488","#ab82aa","#e5c0a0"],monster:["#8c513c","#c28257","#edce91"]};
+  const [dark,base,belly]=palettes[variant],dy=breath?1:0;
+  // Two body loops disappearing into the waves. The right-facing head is larger than a human.
+  if(variant==="snake"||variant==="eel"){
+   ellipse(13,31,10,10,INK);ellipse(13,31,8,8,dark);ellipse(13,32,5,5,"#487c8e");
+   L(19,32,28,17,INK,9);L(20,31,29,17,base,7);L(22,30,30,19,belly,3);
+   ellipse(36,16+dy,13,11,INK);ellipse(36,16+dy,12,10,base);
+   if(variant==="eel"){poly([[23,13],[27,3],[39,4],[48,11]],dark);P(26,10,16,2,"#c2a2cd");L(28,22,21,29,dark,2);}
+   else{poly([[26,9],[28,3],[32,7],[35,2],[38,7],[43,4],[45,11]],dark);for(let i=0;i<5;i++)P(27+i*3,11+(i%2)*3,2,2,dark);}
+  }else if(variant==="croc"){
+   ellipse(20,31,18,9,INK);ellipse(20,31,17,8,base);for(let i=0;i<5;i++)poly([[5+i*5,24],[8+i*5,19-(i%2)*2],[11+i*5,24]],dark);
+   ellipse(33,19+dy,12,10,INK);ellipse(33,19+dy,11,9,base);R(37,18+dy,17,9,base);P(38,21+dy,14,3,belly);P(47,19+dy,3,2,dark);
+  }else if(variant==="shark"){
+   ellipse(29,25+dy,23,13,INK);ellipse(29,25+dy,22,12,base);ellipse(32,30+dy,18,7,belly);
+   poly([[17,15],[24,3],[32,16]],INK);poly([[19,14],[24,6],[29,15]],dark);poly([[10,24],[3,11],[4,31],[10,38]],dark);poly([[28,31],[18,41],[36,36]],dark);
+   for(let i=0;i<3;i++)L(21+i*3,20,21+i*3,26,dark);
+  }else{
+   ellipse(21,31,18,10,INK);ellipse(21,31,17,9,dark);ellipse(35,18+dy,17,15,INK);ellipse(35,18+dy,16,14,base);
+   poly([[20,14],[20,4],[27,8],[31,2],[35,7],[42,3],[45,12]],belly);poly([[16,24],[3,18],[8,33],[17,32]],dark);poly([[29,30],[20,41],[39,36]],dark);
+   for(let i=0;i<5;i++)P(23+i*5,12+(i%2)*3,3,2,dark);
+  }
+  const eyeX=variant==="shark"?43:39,ey=variant==="croc"?14+dy:13+dy;
+  R(eyeX,ey,5,4,blink?dark:"#f2ce54");P(eyeX+3,ey+1,1,2,INK);
+  const mouthY=variant==="shark"?28:variant==="croc"?23+dy:23+dy;
+  P(39,mouthY,15,3,INK);for(let i=0;i<6;i++)P(40+i*2,mouthY,1,2,WHITE);
+  for(let i=0;i<4;i++)P(42+i*2,mouthY+2,1,1,belly);
+  for(let i=0;i<9;i++){const x=5+i*5,y=32+(i%3);if(x<49)P(x,y,2,1,belly);}
+  // Waterline intentionally hides the rest of the creature; all solid pixels remain inside canvas.
+  P(2,36,54,6,"#366d89");for(let i=0;i<10;i++){const x=3+i*5,y=36+(i%2);P(x,y,4,1,"#9dd8df");P(x+1,y+3,3,1,"#639eae");}
+ }else{
+  const big=["magellan","katakuri","moria"].includes(id);
+  const head=(big?10:17)-(breath?1:0),body=head+8;
+  const skin=id==="wani"?"#a86745":id==="moria"?"#dbd8de":SK,sh=id==="wani"?"#79452f":id==="moria"?"#9c96a7":SH;
+  const face=(x=11,y=head,ww=10,hh=8)=>{R(x,y,ww,hh,skin);P(x+1,y+1,ww-2,1,sh);P(x+2,y+4,2,blink?1:2,INK);P(x+ww-4,y+4,2,blink?1:2,INK);P(x+Math.floor(ww/2)-1,y+6,2,1,sh);};
+  const hair=(col,yy=head)=>{P(10,yy-2,12,3,col);P(12,yy-3,8,1,col);P(10,yy+1,2,3,col);P(20,yy+1,2,3,col);};
+  const legs=(col,x=11,ww=4)=>{R(x,35,ww,7,col);R(32-x-ww,35,ww,7,col);P(x-1,41,ww+1,1,INK);P(32-x-ww,41,ww+1,1,INK);};
+  const torso=(x,y,ww,hh,col,armcol=skin,aw=3)=>{R(x,y,ww,hh,col);R(x-aw,y+2,aw,Math.max(3,hh-2),armcol);R(x+ww,y+2,aw,Math.max(3,hh-2),armcol);P(x-aw,y+hh-2,aw,2,skin);P(x+ww,y+hh-2,aw,2,skin);};
+  const cape=(x,y,end,col,trim)=>{poly([[x,y],[32-x,y],[30,end],[2,end]],INK);poly([[x+1,y+1],[31-x,y+1],[29,end-1],[3,end-1]],col);L(x+1,y+2,5,end-2,trim);L(30-x,y+2,26,end-2,trim);};
+  const navy=()=>{cape(8,body,41,WHITE,"#a9b2b8");R(6,body,6,3,GOLD);R(20,body,6,3,GOLD);P(7,body+2,4,1,"#b17b33");P(21,body+2,4,1,"#b17b33");};
+  const glasses=(col="#41414a")=>{R(11,head+3,5,3,col);R(17,head+3,5,3,col);P(16,head+4,1,1,INK);};
+  switch(id){
+   case "rayleigh":
+    cape(9,body,41,"#e7e1d3","#aaa6a3");P(8,head-1,16,14,"#c7c8c5");P(9,head+4,4,16,"#e5e5df");P(19,head+4,4,16,"#f3f1e7");
+    legs("#84756a");torso(10,body,12,10,"#d3b489",skin);face();hair("#efeee4");P(10,head+1,2,7,"#d6d6cc");P(20,head+1,2,7,"#d6d6cc");
+    glasses("#dce2d9");P(13,head+4,1,1,INK);P(19,head+4,1,1,INK);L(19,head+1,19,head+6,"#a85e58");
+    P(12,head+6,8,2,"#e7e5da");P(13,head+8,6,2,"#e7e5da");P(14,head+6,4,1,sh);P(11,33,10,2,"#705342");sword(26,32,28,9);break;
+   case "gaban":
+    P(8,head-1,16,16,"#dad6ce");P(8,head+3,4,16,"#b7b7b6");P(20,head+3,4,16,"#deddd7");legs("#4e5560");torso(10,body,12,10,"#a07a52","#8e6b4a");face();hair("#dedbd2");glasses("#292934");P(12,head+6,8,1,"#9c7764");P(13,head+7,6,2,"#e0ded4");P(13,body,6,8,"#d9c1a4");
+    for(const [x,side] of [[4,-1],[26,1]]){L(x+1,35,x+1,9,"#744c33",2);R(x,32,3,4,"#5b382d");poly([[x+1,10],[side<0?2:30,7],[side<0?2:30,18],[x+1,16]],INK);P(side<0?2:28,10,2,5,"#cbd5db");P(x,11,3,4,"#b9bfc6");}break;
+   case "hancock":
+    P(8,head-2,16,20,BLACK);P(7,head+3,5,25,"#24222c");P(20,head+3,5,25,"#28242d");P(9,head+3,1,20,"#46414b");P(22,head+3,1,20,"#46414b");
+    legs("#e2ae87",12,3);poly([[11,body],[21,body],[20,31],[24,40],[8,40],[12,31]],INK);poly([[12,body+1],[20,body+1],[19,31],[23,39],[9,39],[13,31]],"#ae253d");R(7,body+1,4,9,"#b92d48");R(21,body+1,4,9,"#b92d48");P(8,body+8,2,3,skin);P(22,body+8,2,3,skin);face();hair(BLACK);P(12,head-1,8,1,"#42404a");P(13,head+6,6,1,"#9d394d");L(10,head+5,8,head+8,GOLD,2);L(8,head+8,10,head+10,GOLD);L(21,head+5,23,head+8,GOLD,2);L(23,head+8,21,head+10,GOLD);P(12,body,8,2,GOLD);L(12,body+2,19,body+7,GOLD);P(11,32,10,2,"#793047");L(20,34,22,39,GOLD);P(11,37,3,1,"#e4bb59");P(12,36,1,3,"#e4bb59");P(12,41,4,1,BLACK);P(18,41,3,1,BLACK);break;
+   case "fujitora":
+    navy();legs("#574067");torso(9,body,14,10,"#7951a1","#7951a1");face();hair("#3a3330");P(12,head+4,3,2,skin);P(17,head+4,3,2,skin);L(12,head+4,14,head+4,INK);L(17,head+4,19,head+4,INK);L(12,head+1,14,head+7,"#9a584b");L(19,head+1,17,head+7,"#9a584b");L(13,body,18,body+6,"#bc9fd2",2);L(19,body,15,body+4,"#4e356d");P(10,33,12,2,"#4e356d");L(27,40,27,11,"#5b3e35",2);P(26,12,4,2,"#c4aa6e");P(27,9,2,3,"#bea56b");break;
+   case "ryokugyu":
+    navy();legs("#40454a",10,5);torso(10,body,12,10,skin,skin);face();hair("#365a3c");for(let i=0;i<5;i++)P(10+i*2,head-4+(i%2),2,3,"#50854a");glasses("#26282c");P(13,body+2,6,1,sh);P(15,body+5,2,4,sh);for(let i=0;i<4;i++){P(11,body+1+i*2,2,1,"#456749");P(12,body+2+i*2,1,1,"#456749");}P(10,41,5,1,"#93b16b");
+    if(variant==="forest"){for(let i=0;i<5;i++){L(5+i*5,39,3+i*6,9+(i%2)*3,"#574637",2);L(5+i*5,29,3+i*6,20,"#7f9f4d",2);ellipse(5+i*5,12+(i%2)*3,3,4,"#578348");}face();hair("#365a3c");glasses("#26282c");}break;
+   case "magellan":
+    wings(9,body,"#24222e","#665568");legs("#2d2934",7,8);torso(7,body,18,17,"#25242d","#25242d",4);face();hair("#3c3437");
+    poly([[10,head],[6,head-7],[9,head-5],[13,head+1]],BLACK);poly([[20,head],[25,head-7],[25,head-2],[19,head+2]],BLACK);P(14,head+6,4,3,"#372735");P(9,body+1,14,2,"#683445");P(14,body+3,4,11,"#7c3440");for(let i=0;i<4;i++){P(11,body+4+i*3,1,1,GOLD);P(20,body+4+i*3,1,1,GOLD);}
+    if(variant==="hydra"||variant==="venom"){const col=variant==="venom"?"#bd253e":"#7745a4",lite=variant==="venom"?"#ff6971":"#bd7ee0";for(let i=0;i<3;i++){const x=5+i*10;L(x,35,x+1,9+(i%2)*4,col,4);ellipse(x+1,8+(i%2)*4,4,4,col);P(x,7+(i%2)*4,3,1,lite);}P(10,28,12,2,lite);}break;
+   case "enel":
+    // Four individual drums with tomoe marks and connecting ring.
+    for(const [x,y] of [[6,14],[12,6],[21,6],[26,14]]){ellipse(x,y,4,4,"#7b573d");ellipse(x,y,3,3,"#e8d5a4");P(x-1,y-1,2,1,INK);P(x,y,1,2,INK);P(x+1,y-2,1,1,INK);}
+    L(6,18,12,22,"#9c9c9c");L(26,18,20,22,"#9c9c9c");legs("#cc8935");torso(10,body,12,10,skin,skin);face();hair(WHITE);P(10,head-1,12,3,WHITE);P(11,head+2,2,1,"#d8d7d4");P(9,head+4,2,11,skin);P(21,head+4,2,11,skin);P(9,head+13,2,3,GOLD);P(21,head+13,2,3,GOLD);P(12,body+3,8,1,sh);P(11,32,10,2,"#745186");L(28,39,28,10,GOLD,2);P(27,9,3,2,"#f8dd80");
+    if(variant==="amaru"){ellipse(16,23,13,17,"#79c7f1");ellipse(16,23,10,15,"#d0f5ff");R(10,10,12,9,"#eafcff","#3a8ed9");P(12,14,2,2,"#2e6db9");P(18,14,2,2,"#2e6db9");for(let i=0;i<4;i++){L(5+i*6,8,3+i*7,20,"#eefeff");L(3+i*7,20,6+i*6,35,"#589fe6");}}break;
+   case "katakuri":
+    legs("#30303a",8,7);torso(7,body,18,17,skin,skin,4);face();hair("#923440");for(let i=0;i<5;i++)P(10+i*2,head-4+(i%2),2,3,"#b43b4b");
+    R(8,head+5,16,6,"#ece5d7","#aaa4ab");P(9,head+7,14,1,"#d1c7bd");P(9,body+3,2,11,BLACK);P(21,body+3,2,11,BLACK);P(12,body+5,8,1,sh);P(13,body+8,6,1,sh);P(7,33,18,2,"#35343a");for(let i=0;i<6;i++)P(8+i*3,33,1,1,"#c2b3a2");L(28,40,28,4,"#653e39",2);P(26,3,1,6,"#cbd4d7");P(28,2,1,7,"#e0e7e4");P(30,3,1,6,"#cbd4d7");P(26,8,5,1,GOLD);if(variant==="mochi"){ellipse(7,26,6,6,"#ddd7c9");P(3,23,7,2,"#f4efe4");for(let i=0;i<4;i++)P(3+i*2,26,1,3,"#b4aca3");}break;
+   case "moria":{
+    // Oversized pear-shaped torso, extended neck, pointy ears and stitched grin.
+    legs("#373344",7,7);poly([[11,20],[21,20],[29,29],[29,37],[22,41],[10,41],[3,37],[3,29]],INK);poly([[12,21],[20,21],[28,30],[27,37],[22,39],[10,39],[5,37],[4,30]],"#403443");P(12,23,8,14,"#ab394f");P(13,25,6,11,"#e2c8c7");for(let i=0;i<4;i++)P(15,26+i*3,2,1,INK);
+    poly([[12,18],[20,18],[25,20],[24,25],[16,22],[8,25],[7,20]],"#26212e");R(13,12,6,11,skin);face(11,7,10,8);poly([[11,9],[7,8],[9,13],[12,13]],skin);poly([[20,9],[25,8],[23,13],[20,13]],skin);
+    poly([[9,8],[10,3],[13,6],[16,2],[18,6],[22,3],[23,8]],"#61345c");P(12,5,2,4,"#ede1d5");P(19,5,2,4,"#ede1d5");P(13,13,6,2,INK);for(let i=0;i<3;i++)P(13+i*2,13,1,1,WHITE);
+    L(4,31,24,7,"#aeb8c0",2);L(4,7,25,31,"#d8d9d9",2);R(3,30,5,5,"#665064");R(24,30,5,5,"#665064");P(15,19,2,2,GOLD);
+    if(variant==="doppel"){const img=g.getImageData(0,0,w,h);for(let i=0;i<img.data.length;i+=4)if(img.data[i+3]){img.data[i]=27;img.data[i+1]=20;img.data[i+2]=35;}g.putImageData(img,0,0);P(13,11,2,1,"#ad98ca");P(18,11,2,1,"#ad98ca");}
+    if(variant==="asgard"){ellipse(16,30,14,11,"#3b2b49");ellipse(16,30,12,9,"#65435c");P(8,24,16,2,"#986879");P(11,30,10,2,"#ab5268");P(12,34,8,4,"#e2c8c7");}break;}
+   case "wani":
+    wings(9,body,"#212029","#464252");if(variant!=="flameoff")flame(16,8);
+    legs("#393741",11,4);torso(10,body,12,10,"#e8e3d8","#e8e3d8");face();hair("#f3eee6");P(12,head-3,8,1,"#e0ded9");P(12,head+4,3,2,"#f4e7be");P(17,head+4,3,2,"#f4e7be");for(const x of [13,18]){P(x,head+3,1,3,INK);P(x-1,head+4,3,1,INK);P(x,head+4,1,1,"#e5c75e");}L(12,head+6,20,head+6,"#7f4535");P(11,body+1,10,2,"#b7bcc1");P(15,body+3,2,4,"#4b515a");P(23,body+4,2,5,"#56b38a");P(23,body+5,1,3,"#a7edbb");
+    if(variant==="poison"){for(let i=0;i<4;i++){ellipse(5+i*7,30+(i%2)*3,3,4,"#7847aa");P(4+i*7,29+(i%2)*3,3,1,"#c29aec");}}break;
+  }
+ }
+ const img=g.getImageData(0,0,w,h),d=img.data,solid=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&d[(y*w+x)*4+3]>200,mark=[];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(!d[(y*w+x)*4+3]&&(solid(x-1,y)||solid(x+1,y)||solid(x,y-1)||solid(x,y+1)))mark.push((y*w+x)*4);
+ for(const i of mark){d[i]=18;d[i+1]=20;d[i+2]=28;d[i+3]=110;}g.putImageData(img,0,0);
+ const result={c,headTop:4,hw:10,tw:id==="seaking"?48:20,aw:3};if(cache.size>=256)cache.clear();cache.set(key,result);return result;
+}
+
+function copy(id,variant=""){const sp=render(id,false,false,variant);if(!sp)return null;const c=document.createElement("canvas");c.width=sp.c.width;c.height=sp.c.height;c.getContext("2d").drawImage(sp.c,0,0);c.setAttribute("aria-label",ids.get(id).name);return c;}
+function variantFor(id,name){return id==="lucci"&&/CP9/i.test(String(name))?"cp9":id==="seaking"?"snake":"";}
 const rules={
  luffy:[[/고무고무|바즈랑건|니카|개틀링|피스톨/,"rubber"]],
  zoro:[[/삼도류|귀기|아수라|오니기리/,"triple"]],
@@ -184,10 +307,21 @@ const rules={
  ryuma:[[/슈스이|참격|검술/,"slash"]],
  daz:[[/스파스파|싹둑|칼날/,"blade"]],
  aokiji:[[/아이스|빙결|얼음|냉기/,"ice"]],
- doflamingo:[[/새장|실실|스레드|실 공격|오버히트/,"thread"]]
+ doflamingo:[[/새장|실실|스레드|실 공격|오버히트/,"thread"]],
+ rayleigh:[[/패왕색|무장색|패기/,"haki"],[/검술|참격|검격/,"slash"]],
+ gaban:[[/패왕색|무장색|패기/,"haki"],[/충격파/,"shock"],[/쌍도끼|도끼|마사카리/,"axes"]],
+ hancock:[[/석화|퍼퓸 페무르|퍼퓸페무르/,"stone"],[/메로메로|매료|슬레이브 애로우|피스톨 키스/,"hearts"],[/발차기|킥/,"heel"]],
+ fujitora:[[/운석/,"meteor"],[/중력/,"gravity"],[/지팡이 검|참격|검술/,"slash"]],
+ ryokugyu:[[/숲의 흡수|숲숲|숲의 힘|덩굴|뿌리|나무/,"vines"]],
+ magellan:[[/베놈 데몬|베놈데몬/,"venom"],[/독룡|히드라/,"hydra"],[/독독|맹독|독 공격/,"poison"]],
+ enel:[[/뇌신|아마루/,"amaru"],[/번개|볼트|엘 토르|뇌조|뇌수|뇌룡/,"bluebolt"],[/황금 지팡이|지팡이 공격/,"staff"]],
+ katakuri:[[/미래 예지|미래예지|견문색 회피/,"foresight"],[/모구라|삼지창/,"trident"],[/떡떡|떡 주먹|무쌍 도넛|떡 공격/,"mochi"]],
+ moria:[[/도플맨|도플갱어|그림자 분신/,"doppel"],[/브릭 배트|브릭배트/,"bats"],[/그림자 집합지|섀도우즈 아스가르드/,"asgard"],[/가위|그림자 빼앗기/,"scissors"],[/그림자그림자|그림자 공격/,"shadow"]],
+ wani:[[/독룡|히드라/,"hydra"],[/고속 독격|독독|맹독|독 공격/,"poison"],[/루나리아의 불꽃 방어/,"flameguard"],[/레이저|섬광/,"laser"]],
+ seaking:[[/물어뜯기|물어뜯는다|이빨/,"bite"],[/꼬리|몸통/,"tail"],[/파도|물보라/,"wave"]]
 };
 function effectFor(id,action){const a=String(action?.name||action||"");return (rules[id]||[]).find(([re])=>re.test(a))?.[1]||null;}
-const extraSamples={kaido:["곤봉 휘두르기","열식 — 불꽃 숨결"],bigmom:["제우스 — 천상의 번개"],teach:["진동 — 해진"],shanks:["신속의 검"],whitebeard:["총운 휘두르기"],lucci:["표범 변신"]};
+const extraSamples={kaido:["곤봉 휘두르기","열식 — 불꽃 숨결"],bigmom:["제우스 — 천상의 번개"],teach:["진동 — 해진"],shanks:["신속의 검"],whitebeard:["총운 휘두르기"],lucci:["표범 변신"],rayleigh:["무장색 패기","패왕색 패기"],gaban:["강력한 패기","충격파"],hancock:["석화","발차기"],fujitora:["지팡이 검 참격","운석 낙하"],ryokugyu:["덩굴 공격","뿌리와 나무","숲숲 열매 변신"],magellan:["독독 열매 공격","베놈 데몬"],enel:["황금 지팡이 공격","2억 볼트 뇌신"],katakuri:["삼지창 모구라","미래 예지"],moria:["거대한 가위","그림자 공격","도플맨","브릭 배트","그림자 집합지"],wani:["불꽃 소멸 — 고속 독격","루나리아의 불꽃 방어","레이저"],seaking:["꼬리 공격","거대한 파도"]};
 function moves(id){const d=ids.get(id);return d?[d.move,...(extraSamples[id]||[])]:[];}
 function paintEffect(ctx,type,t,dir=1){
  // 128x64 logical pixels. All effects are local pixel primitives, no network or RNG.
@@ -225,6 +359,27 @@ function paintEffect(ctx,type,t,dir=1){
  case "leopard":ring(x0,y,15,22,"#e7b44f",3);for(let i=0;i<12;i++)P(x0+Math.cos(i)*15,y+Math.sin(i)*20,3,3,"#654127");break;
  case "ice":for(let i=0;i<11;i++){const xx=x0+(x1-x0)*i/10,hh=7+i%4*5;L(Math.round(xx),y+8,Math.round(xx)+dir*3,y+8-hh,"#9fe8fa",4);L(Math.round(xx),y+8,Math.round(xx)+dir*3,y+8-hh,"#e7ffff");}break;
  case "thread":for(let i=0;i<10;i++)L(x0,y-18+i*4,x1,y+18-i*4,i%2?"#f3e8ee":"#e4a7cd");break;
+ case "axes":slash("#e5e9e9",5,2);for(let i=0;i<2;i++)ring(x1,y-5+i*12,8,7,"#9bb6d0",2);break;
+ case "hearts":for(let i=0;i<6;i++){const x=x0+(x1-x0)*(i+1)/6,yy=y-9+Math.sin(i*2+life*9)*12;P(x-5,yy,4,4,"#ef568e");P(x+1,yy,4,4,"#ef568e");P(x-5,yy+3,10,3,"#f37eaa");P(x-3,yy+6,6,2,"#f37eaa");P(x-1,yy+8,2,2,"#f8acc8");}break;
+ case "stone":for(let i=0;i<8;i++){const xx=x1-12+(i%4)*6,yy=20+Math.floor(i/4)*10;P(xx,yy,6,10,"#92989d");L(xx,yy,xx+5,yy+8,"#555966");P(xx,yy,3,1,"#d5d6d5");}ring(x1,y,18,23,"#b3b5bf",2);break;
+ case "heel":slash("#debed3",4);ring(x1,y,10,8,"#ffccda",3);break;
+ case "gravity":for(let k=0;k<4;k++)ring(x1,48,8+k*9,4+k*3,k%2?"#bca2f0":"#7446b9",2);for(let i=0;i<9;i++)L(x1-16+i*4,8,x1-16+i*4,44,"#8659ca");break;
+ case "meteor":{const xx=x1-dir*(1-life)*22,yy=6+life*32;for(let i=0;i<9;i++)P(xx-dir*i,yy-i*2,8,5,"#e87e48");P(xx-6,yy-4,14,12,"#765253");P(xx-3,yy-3,7,6,"#ac8273");ring(x1,48,12+life*8,5,"#f4b28b",2);break;}
+ case "vines":for(let k=0;k<6;k++){let xx=x0,yy=44-k*4;for(let i=1;i<12;i++){let nx=Math.round(x0+(x1-x0)*i/11),ny=Math.round(44-k*4+Math.sin(i*.8+k)*7);L(xx,yy,nx,ny,"#3e6943",3);P(nx,ny-3,5,3,"#7ba951");xx=nx;yy=ny;}}break;
+ case "hydra":case "venom":case "poison":{const col=type==="venom"?"#c32644":"#7744a8",lite=type==="venom"?"#ff6b78":"#c48ee9";for(let k=0;k<(type==="hydra"?3:5);k++){let xx=x0,yy=35;for(let i=1;i<=12;i++){const nx=Math.round(x0+(x1-x0)*i/12),ny=Math.round(y+Math.sin(i*.5+k)*9+(k-2)*4);L(xx,yy,nx,ny,col,4);xx=nx;yy=ny;}P(xx-3,yy-3,8,7,col);P(xx+dir*2,yy-2,2,2,lite);}for(let i=0;i<12;i++)P(x1-12+(i*7)%25,45+i%5,2,3,lite);break;}
+ case "bluebolt":case "amaru":lightning("#429fee","#f0fcff");if(type==="amaru"){ring(x0,y,16,23,"#c6f7ff",3);ring(x0,y,19,25,"#4288d8",2);}break;
+ case "staff":L(x0,y+10,x1,y-12,"#c08f39",4);L(x0,y+10,x1,y-12,"#ffdf79",2);break;
+ case "mochi":{const x=x0+(x1-x0)*life;L(x0,y,x,y,"#d9cbb8",8);P(x-7,y-8,15,15,"#f1e9d9");for(let i=0;i<4;i++)P(x-6+i*4,y-7,1,6,"#b4a995");break;}
+ case "trident":L(x0,y+6,x1,y-6,"#9b664b",3);for(let i=-1;i<=1;i++)L(x1-dir*12,y-6+i*5,x1,y-6+i*5,"#e8e5e2",2);break;
+ case "foresight":for(let i=0;i<3;i++){ring(x0-dir*i*8,y,7,14,"#dd596b",2);L(x0-dir*i*8-7,y,x0-dir*i*8+7,y,"#f4b3b7");}break;
+ case "scissors":L(x0,y+12,x1,y-14,"#c7cdd5",4);L(x0,y-14,x1,y+12,"#e9edf1",4);ring(mid,y,5,5,"#8c7598",2);break;
+ case "doppel":{const sp=render("moria",false,false,"doppel").c;ctx.drawImage(sp,Math.round(x0+(x1-x0)*life)-16,12);break;}
+ case "bats":for(let i=0;i<12;i++){const xx=Math.round(x0+(x1-x0)*((i*31%100)/100)),yy=Math.round(y+Math.sin(i*1.7+life*12)*18);P(xx-4,yy-2,3,2,"#282037");P(xx+1,yy-2,3,2,"#282037");P(xx-2,yy,4,3,"#282037");P(xx-1,yy-1,2,1,"#a48aa8");}break;
+ case "asgard":for(let i=0;i<10;i++){const a=i*Math.PI/5;L(Math.round(x0+Math.cos(a)*23),Math.round(y+Math.sin(a)*24),x0,y,"#33243f",3);}ring(x0,y,17,25,"#826096",2);break;
+ case "flameguard":ring(x0,y,16,23,"#f78c44",3);ring(x0,y,14,21,"#ffe1a0",2);break;
+ case "bite":{const xx=x1;for(let i=0;i<8;i++){P(xx-16+i*4,y-12,3,7,"#e7e4d1");P(xx-16+i*4,y+7,3,7,"#e7e4d1");}ring(xx,y,20,15,"#3a5861",3);break;}
+ case "tail":slash("#6bafc1",6);ring(x1,y+8,12,7,"#b6e4e9",3);break;
+ case "wave":for(let i=0;i<30;i++){const xx=x0+(x1-x0)*i/29,yy=y+Math.sin(i*.4+life*6)*10;P(xx,yy,4,13,"#397f9f");P(xx,yy-2,4,3,"#b1e5e9");}break;
  default:break;
  }
  ctx.globalAlpha=1;
@@ -237,5 +392,7 @@ function playEffect(host,type,dir=1){
  if(reduced){paintEffect(g,type,.45,dir);setTimeout(()=>c.remove(),280);return;}
  const start=performance.now();function frame(now){if(!c.isConnected)return;const t=(now-start)/420;if(t>=1){c.remove();return;}paintEffect(g,type,t,dir);requestAnimationFrame(frame);}requestAnimationFrame(frame);
 }
-globalThis.CanonSD=Object.freeze({list:Object.freeze([...ids.values()]),resolve,npcId,render,copy,variantFor,effectFor,moves,paintEffect,playEffect,width:W,height:H});
+function transformationFor(id,effect){const map={lucci:{leopard:"leopard"},ryokugyu:{vines:"forest"},magellan:{hydra:"hydra",venom:"venom"},enel:{amaru:"amaru"},moria:{asgard:"asgard"},wani:{hydra:"poison",poison:"poison"},katakuri:{mochi:"mochi"}};return map[id]?.[effect]||null;}
+function seaVariant(){const a=new Uint32Array(1);if(globalThis.crypto?.getRandomValues)globalThis.crypto.getRandomValues(a);else a[0]=Date.now()>>>0;return seaForms[a[0]%seaForms.length];}
+globalThis.CanonSD=Object.freeze({list:Object.freeze([...ids.values()]),resolve,npcId,render,copy,variantFor,variants,seaForms,seaVariant,transformationFor,effectFor,moves,paintEffect,playEffect,width:W,height:H});
 })();
