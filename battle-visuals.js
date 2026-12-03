@@ -11,7 +11,8 @@ const style=document.createElement("style");style.textContent=`
 #tacArt .battle-enemy{right:8%;--dash:-85%}
 #tacArt .battle-actor canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 4px 2px #0007)}
 #tacArt .battle-enemy canvas{transform:scaleX(-1)}
-#tacArt .battle-enemy.seaking{right:1%;width:55%;height:100%;bottom:0;--dash:-18%}
+#tacArt .battle-enemy.seaking{right:1%;width:62%;height:100%;bottom:0;--dash:-18%}
+#tacArt.battle-stage.sea-stage .battle-player{left:5%;width:21%;height:60%}
 #tacArt .battle-enemy.seaking.battle-dash{animation:bs-sea-lunge 430ms ease-in-out}
 #tacArt .battle-enemy.seaking.battle-hurt{animation:bs-sea-recoil 360ms ease-out}
 #tacArt .battle-enemy.seaking.battle-ko{transform:translateY(25%);opacity:.5}
@@ -52,7 +53,7 @@ function setup(st){
  const me=actor(window.drawBattleSD(p.name,true),"battle-player",p.name),foe=actor(window.drawBattleSD(st.foe,false,variant),"battle-enemy",st.foe);
  if(id==="seaking")foe.classList.add("seaking");
  if(["magellan","katakuri","moria"].includes(id))foe.classList.add("large-canon");
- dst.replaceChildren();dst.classList.add("battle-stage");
+ dst.replaceChildren();dst.classList.add("battle-stage");dst.classList.toggle("sea-stage",id==="seaking");
  if(bg){bg.className="battle-bg";bg.removeAttribute("style");bg.alt="";dst.append(bg);}
  else if(showArt&&src){const b=getComputedStyle(src).backgroundImage;if(b!=="none"){const el=document.createElement("div");el.className="battle-bg";el.style.backgroundImage=b;el.style.backgroundSize="cover";dst.append(el);}}
  const floor=document.createElement("div");floor.className="battle-floor";dst.append(floor,me,foe);stage={st,dst,me,foe,id,variant,weapon:window.PlayerWeaponSD?.resolve(p)};
@@ -90,7 +91,7 @@ const fx=tacFx;tacFx=function(st){
    const effect=intent&&(A?.effectFor(id,intent)||(id==="seaking"&&intent.hits?(intent.kind==="heavy"?"tail":"bite"):null));
    if(effect){
     window.CanonSD.playEffect(stage.dst,effect,-1);
-    const form=A?.transformationFor(id,effect);
+    const form=id==="seaking"&&["bite","tail"].includes(effect)?stage.variant+":"+effect:id==="wani"&&effect==="poison"&&/불꽃 소멸/.test(intent.name)?"poisonoff":A?.transformationFor(id,effect);
     if(form){
      const current=stage,target=current.foe,original=target.querySelector("canvas"),transformed=window.drawBattleSD(st.foe,false,form);
      if(original&&transformed){current.transformed=true;original.replaceWith(transformed);setTimeout(()=>{if(transformed.isConnected&&stage===current){transformed.replaceWith(original);current.transformed=false;refreshWani(st);}},440);}
