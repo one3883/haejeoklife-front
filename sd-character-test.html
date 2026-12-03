@@ -35,7 +35,7 @@ function btn(txt,fn){const b=el("button",null,txt);b.type="button";b.addEventLis
 function pulse(unit,cls){unit.classList.remove("ko",cls);void unit.offsetWidth;unit.classList.add(cls);const token=Symbol();unit[cls]=token;setTimeout(()=>{if(unit[cls]===token)unit.classList.remove(cls)},430);}
 function unit(cls,canvas,label){const u=el("div","unit "+cls);u.append(canvas,el("span",null,label));return u;}
 function restore(c){c.me.classList.remove("dash","hurt","guard","ko","evade");c.npc.classList.remove("dash","hurt","guard","ko","evade");c.me.querySelector("canvas")?.replaceWith(A.copy(c.d.id,c.variant||""));c.arena.querySelectorAll(".canon-sd-fx").forEach(x=>x.remove());}
-function effect(c){restore(c);const move=c.sel.value,type=A.effectFor(c.d.id,move),form=A.transformationFor(c.d.id,type);if(form){const canvas=A.copy(c.d.id,form);c.me.querySelector("canvas")?.replaceWith(canvas);setTimeout(()=>{if(canvas.isConnected)canvas.replaceWith(A.copy(c.d.id,c.variant||""));},440);}pulse(c.me,type==="foresight"?"evade":type==="flameguard"?"guard":"dash");if(!["foresight","flameguard"].includes(type))pulse(c.npc,"hurt");A.playEffect(c.arena,type,1);if(c.d.id==="seaking"&&type!=="wave")A.playEffect(c.arena,"wave",1);}
+function effect(c){restore(c);const move=c.sel.value,type=A.effectFor(c.d.id,move),form=c.d.id==="seaking"&&["bite","tail"].includes(type)?c.variant+":"+type:A.transformationFor(c.d.id,type);if(form){const canvas=A.copy(c.d.id,form);c.me.querySelector("canvas")?.replaceWith(canvas);setTimeout(()=>{if(canvas.isConnected)canvas.replaceWith(A.copy(c.d.id,c.variant||""));},440);}pulse(c.me,type==="foresight"?"evade":type==="flameguard"?"guard":"dash");if(!["foresight","flameguard"].includes(type))pulse(c.npc,"hurt");A.playEffect(c.arena,type,1);if(c.d.id==="seaking"&&type!=="wave")A.playEffect(c.arena,"wave",1);}
 // 기존 전투와 동일하게 완성된 캔버스 전체를 이동·피격·방어시킨다.
 const W=window.PlayerWeaponSD;
 const races=["인간","거인족","소인족","어인","인어","밍크족","버커니어족","스카이피안"];
@@ -77,7 +77,7 @@ if(W){
  $("weapon-controls").append(btn("기본",()=>{reset();breath=false;drawPlayer()}),btn("공격",()=>{reset();pulse(player,"dash");pulse(target,"hurt")}),btn("방어",()=>{reset();pulse(player,"guard")}),btn("피격",()=>{reset();pulse(player,"hurt")}),btn("호흡 전환",()=>{breath=!breath;drawPlayer()}),btn("무기 해제",()=>{weaponSel.value="";reset();drawPlayer()}),btn("전체 경계 검사",inspect));
  drawPlayer();
 }else result.textContent="무기 엔진을 불러오지 못했습니다.";
-const formNames={snake:"뱀형",croc:"악어형",shark:"상어형",eel:"장어형",monster:"괴수형",forest:"숲 변신",hydra:"히드라",venom:"베놈 데몬",amaru:"2억 볼트 뇌신",doppel:"도플맨",asgard:"그림자 집합지",poison:"독독 변형",flameoff:"불꽃 소멸",mochi:"떡 주먹",cp9:"CP9",leopard:"표범"};
+const formNames={snake:"뱀형",croc:"악어형",shark:"상어형",eel:"장어형",monster:"괴수형",forest:"숲 변신",hydra:"히드라",venom:"베놈 데몬",amaru:"2억 볼트 뇌신",doppel:"도플맨",asgard:"그림자 집합지",poison:"독독 변형",poisonoff:"불꽃 소멸 · 독독 변형",flameoff:"불꽃 소멸",mochi:"떡 주먹",cp9:"CP9",leopard:"표범"};
 for(const d of A.list)for(const variant of d.id==="seaking"?A.seaForms:[""]){
  const card=el("article","card"),title=el("h2",null,d.name+(variant?" · "+formNames[variant]:"")),note=el("small",null,d.id==="seaking"?"기존 물리 공격 → 해왕류 전용 모션":native.has(d.id)?"기존 고유 기술 효과 연결":"고유 기술은 검수 재생용 · 실전 일반 공격 유지"),arena=el("div","arena");
  const me=unit("canon"+(d.id==="seaking"?" sea":["magellan","katakuri","moria"].includes(d.id)?" large":""),A.copy(d.id,variant),"원작"),npc=unit("npc",window.drawCompanionSD({id:"sd-review-npc",name:"일반 NPC",age:35,gender:"남성",race:"인간",job:"민간인",aff:"민간인",role:"친구"}),"일반 NPC");arena.append(me,npc);
