@@ -133,7 +133,7 @@
     pendingScene:travelScene,extraEncounter:ctx=>{const n=ctx.n;return fullDialogue(ctx.p,n) && n?.dialogue && ctx.p.age-(n.dialogue.lastVisitAge??-Infinity)>=2 ? teamUp(ctx) : null;},
     encounter:ctx=>{
       const {p,n}=ctx,place=p.place?.name;
-      const full=fullDialogue(p,n), gap=news("egghead")||n?1:4;
+      const full=fullDialogue(p,n), gap=(news("egghead")||n)?1:4;
       const turn=p.age;
       let shown=false;
       const ready=()=>present({p,n})&&p.age===turn&&p.place?.name===place&&fullDialogue(p,n)===full&&(shown||p.age-(p.seenScenes?.lawAudience??-Infinity)>=gap);
@@ -146,7 +146,7 @@
         effect:mark,
         choices:[{title:"싸우기",desc:"수술수술 열매의 능력자와 맞선다.",run:()=>{
           if(!ready())return;mark();
-          battle({foe:"트라팔가 로",base:0.42,nonFatal:true,loseHp:[12,22],
+          battle({foe:"트라팔가 로",base:-0.26,nonFatal:true,loseHp:[12,22],
             win:()=>{p.reputation+=6;log("트라팔가 로와의 승부에서 이김");},
             lose:()=>log("트라팔가 로와의 승부에서 패배함")});
         }},{title:"가벼운 대화만 하기",run:()=>{if(!ready())return;mark();p.knowledge+=2;log("트라팔가 로와 항구에서 가볍게 이야기를 나눔");}}]};
