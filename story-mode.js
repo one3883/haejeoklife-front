@@ -152,7 +152,7 @@ n("gl_ace_death",24,"형이 남긴 마지막 말","아카이누의 공격으로�
 n("gl_war_end",24,"전쟁의 끝","징베와 동료들이 의식을 잃은 당신을 구하고 로의 잠수함으로 옮긴다. 흰수염이 쓰러지고 샹크스가 전쟁을 끝낸다.",{"canon":"marineford","tags":["law"],"effect":{"health":10}}),
 n("gl_brothers",25,"세 형제의 기억","눈을 뜬 뒤 에이스를 잃었다는 사실을 받아들일 수 없다. 어린 시절 사보와 에이스와 나눴던 맹세가 떠오른다.",{"effect":{"happiness":-5}}),
 n("gl_jinbe",25,"아직 남아 있는 것","징베가 당신에게 아직 지키고 싶은 것이 남아 있다고 일깨운다. 흩어진 동료들의 얼굴이 떠오른다.",{"effect":{"happiness":10,"bond":5}}),
-n("gl_message",25,"3D2Y","레일리의 제안으로 마린포드에 다시 찾아가 종을 울리고 동료들에게 2년 뒤 재회하자는 신호를 보낸다.",{"canon":"newera","tags":["rayleigh"]}),
+n("gl_message",25,"3D2Y","레일리의 제안으로 마린포드에 다시 찾아가 종을 울리고 동료들에게 2년 뒤 재회하자는 신호를 보낸다.",{"tags":["rayleigh"]}),
 n("gl_training_start",26,"레일리의 수련","루스카이나의 거대한 맹수들 사이에서 패기의 기초를 배운다. 동료를 지킬 힘을 기르기로 결심한다.",{"tags":["rayleigh"]}),
 n("gl_training_focus",26,"두 해의 목표","레일리에게서 세 가지 패기의 원리를 배웠다. 남은 시간에 어떤 훈련에 더 집중할까?",{"choices":[{"label":"무장색과 체력을 집중 단련한다","effect":{"combat":8,"health":-5},"hakiFocus":"무장색"},{"label":"견문색과 감각을 집중 단련한다","effect":{"knowledge":6,"health":-3},"hakiFocus":"견문색"}]}),
 n("gl_timeskip",26,"2년 후","맹수들과 싸우고 수련을 거듭한 두 해가 지났다. 약속의 날, 당신은 샤본디로 돌아갈 준비를 마쳤다.",{"age":19,"haki":["무장색","견문색","패왕색"],"effect":{"health":20,"combat":8,"fruitMastery":5},"bounty":400000000}),
@@ -233,7 +233,8 @@ function createAdapter(E,A){
     if(node.bounty){P.bounty=node.bounty;P.bountyIssued=true;}
     if(node.ability){P.abilities ||= [];if(!P.abilities.includes(node.ability))P.abilities.push(node.ability);}
     if(node.haki){P.haki ||= [];P.hakiLv ||= {};for(const h of node.haki){if(!P.haki.includes(h))P.haki.push(h);P.hakiLv[h]=Math.max(P.hakiLv[h]||0,node.age?30:10);}}
-    if(node.age && P.story.hakiFocus)P.hakiLv[P.story.hakiFocus]=40;
+    if(node.age){if(P.story.hakiFocus)P.hakiLv[P.story.hakiFocus]=40;P.canonSeen ||= {};P.canonSeen.newera=P.age;}
+    if(node.haki?.includes("패왕색")){P.abilities ||= [];if(!P.abilities.includes("패왕색 패기"))P.abilities.push("패왕색 패기");}
     if(node.canon){P.canonSeen ||= {};P.canonSeen[node.canon]=P.age;}
     if(P.vessel)P.vessel.crew=Math.min(P.vessel.cap||99,1+active(P).length);
   }
