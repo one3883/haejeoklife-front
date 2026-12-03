@@ -1924,12 +1924,12 @@
         <nav aria-label="게임 모드 선택" style="margin-bottom:16px;padding:12px;border:1px solid var(--line);border-radius:10px">
           <strong style="color:var(--gold)">게임 모드</strong>
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px">
-            <span style="color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 14px">자유 인생 모드 (현재)</span>
-            <a href="story-mode.html" style="background:var(--sea);color:#0c1721;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">루피 스토리 모드 · 이스트 블루</a>
+            <a href="index.html" style="color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 14px;text-decoration:none">자유 인생 모드</a>
+            <a id="storyModeLink" href="index.html?mode=story" style="background:var(--sea);color:#0c1721;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">루피 스토리 모드 · 이스트 블루</a>
           </div>
           <div class="small muted" style="margin-top:6px">스토리 모드는 별도로 저장되며 자유 인생과 랭킹에 영향을 주지 않습니다.</div>
         </nav>
-        <h2>새로운 인생 — 출생 설정</h2>
+        <h2 id="setupTitle">새로운 인생 — 출생 설정</h2>
         <p class="muted">
           무작위 출생을 선택하면 원작에서 확인되는 지역 중 하나가 정해집니다.
           특정 바다나 장소를 지정할 수도 있습니다. 극장판 전용 장소는 별도
@@ -2061,7 +2061,7 @@
             onclick="loadGame()"
           >
             이어하기</button
-          ><button class="btn" onclick="begin()">운명에 맡기고 태어나기</button>
+          ><button class="btn" id="birthStartBtn" onclick="begin()">운명에 맡기고 태어나기</button>
           <button
             class="btn"
             id="rankingChallengeBtn"
@@ -2380,6 +2380,7 @@
     <script src="life-headline.js?v=2"></script>
     <script src="crew-policy.js?v=1"></script>
     <script>
+      const STORY_PAGE = new URLSearchParams(location.search).get("mode") === "story";
       const places = [
         {
           sea: "이스트 블루",
@@ -3105,6 +3106,7 @@
       updatePlaceOptions();
       // 랭킹 도전은 이름만 직접 지정하고 나머지 출생 조건은 모두 무작위.
       function beginRankingChallenge() {
+        if (STORY_PAGE) return;
         // 이름은 선택: 비워 두면 일반 시작처럼 무작위 이름이 정해지고, 사망 후 랭킹 닉네임 칸에 그 이름이 미리 채워진다.
         const nameInput = $("charName");
         if (nameInput) nameInput.setCustomValidity("");
@@ -3146,6 +3148,7 @@
         $("charName").setCustomValidity(""),
       );
       function begin() {
+        if (STORY_PAGE && typeof NativeLuffyStory === "undefined") { $("saveInfo").textContent = "스토리 파일을 불러오지 못했습니다. 새로고침해 주세요."; return; }
         if (!pendingLegacy && hasSave()) {
           let ok = true;
           try {
@@ -3234,6 +3237,7 @@
         // 그레이 터미널의 출생 가정은 빈민 또는 고아로 제한한다.
         if (place.name === "그레이 터미널" && !["가난한 가정", "고아원"].includes(fam))
           fam = rand(["가난한 가정", "고아원"]);
+        if (STORY_PAGE) { place=places.find(x=>x.name==="후샤 마을"); race="인간"; fam="평범한 가정"; }
         let parentProfile = makeParentProfile(fam);
         let wealth = {
           "가난한 가정": 150,
@@ -3363,7 +3367,8 @@
             ),
           };
         }
-        if (pendingLegacy) applyLegacy();
+        if (STORY_PAGE) { NativeLuffyStory.initialize(p); p.flags.familyInit=true; }
+        else if (pendingLegacy) applyLegacy();
         ensureCanonTimeline(true);
         p = LifeScore.attach(p);
         if (!p.flags.familyInit) initFamily();
@@ -3375,6 +3380,7 @@
         finished = false;
         $("setup").classList.add("hidden");
         $("game").classList.remove("hidden");
+        if (STORY_PAGE) { render(); storyPresent(); return; }
         log(
           `${p.name} ${p.gender === "남성" ? "소년" : "소녀"}, ${p.race}${ro(p.race)} 태어남`,
         );
@@ -3465,7 +3471,7 @@
         $("bounty").textContent =
           window.Warlord?.active() ? `동결 · 수배 해제 (취임 전 ${Math.floor(p.flags.warlordRecord?.preBounty || 0).toLocaleString()} 베리)` : `${Math.floor(p.bounty || 0).toLocaleString()} 베리`;
         $("salaryWrap").style.display =
-          p.age >= 16 &&
+          !p.story && p.age >= 16 &&
           ![
             "영아",
             "유아",
@@ -4133,6 +4139,7 @@
       }
       function continueLife() {
         if (finished || awaiting) return;
+        if (p?.story) { if (p.story.index < LuffyStory.story.length || scenes.length) storyFinish(); return; }
         if (p.flags.pendingDeath || forcedDeathCause()) {
           die();
           return;
@@ -4172,6 +4179,7 @@
         if (clockShouldRun() && timer && !scenesPending()) startClock();
       }
       function startClock() {
+        if (p?.story) return;
         stopClock();
         if (paused || finished || userPaused || !autoPlay) return;
         timer = setInterval(() => {
@@ -4196,11 +4204,13 @@
         }
       }
       function endYearEarly() {
+        if (p?.story) return;
         if (finished || awaiting) return;
         stopClock();
         newYear();
       }
       function newYear() {
+        if (p?.story) return;
         if (finished) return;
         if (p.flags.pendingDeath || forcedDeathCause()) {
           die();
@@ -21155,8 +21165,8 @@
       }
 
       // ── 전설과 후대 ──
-      const SAVE_KEY = "opl_save_v1",
-        LEGEND_KEY = "opl_legends_v1";
+      const SAVE_KEY = STORY_PAGE ? "opl_story_native_v2" : "opl_save_v1",
+        LEGEND_KEY = STORY_PAGE ? "opl_story_legends_v2" : "opl_legends_v1";
       let LEGENDS = [],
         pendingLegacy = null,
         LEGACY_CHOICES = {};
@@ -21602,6 +21612,8 @@
           initSaveUI();
           return;
         }
+        if (STORY_PAGE && (typeof NativeLuffyStory === "undefined" || !NativeLuffyStory.valid(d.p))) { $("saveInfo").textContent = "스토리 저장 형식을 확인할 수 없습니다. 새 모험으로 시작해 주세요."; return; }
+        if (!STORY_PAGE && d.p.story) return;
         p = LifeScore.attach(d.p);
         ensureCanonTimeline();
         relinkPlaces();
@@ -21627,6 +21639,7 @@
           .map((x) => `<div>${x}</div>`)
           .join("");
         render();
+        if (p.story) { storyPresent(false); return; }
         setEvent(
           "저장된 인생을 이어갑니다",
           `${p.name}, ${realAge()}세. ${p.place.country}의 ${p.place.name}에서 ${p.job}${ro(p.job)} 살아가고 있습니다.\n\n마지막으로 저장된 시점부터 다음 해가 이어집니다.`,
@@ -31365,6 +31378,7 @@
         }
       }
       function finishScene() {
+        if (p?.story) { storyFinish(); return; }
         if (p.flags.pendingDeath || forcedDeathCause()) {
           die();
           return;
@@ -31937,6 +31951,20 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       }
       initSaveUI();
       loadLegends();
+      if (STORY_PAGE) {
+        $("setupTitle").textContent="루피 스토리 모드 — 이스트 블루";
+        const setup=$("setup");
+        setup.querySelector(".setupgrid").hidden=true;
+        setup.querySelector(".setupgrid").style.display="none";
+        const intro=setup.querySelector("p.muted"); if(intro)intro.textContent="17세 몽키 D. 루피로 출항합니다. 원작의 항로를 따라 기존 인생게임의 사건·전투 화면에서 모험을 진행합니다.";
+        $("birthStartBtn").textContent="루피로 모험 시작";
+        $("rankingChallengeBtn").style.display="none";
+        $("ranking-home").style.display="none";
+        const note=setup.querySelector(".notice");if(note)note.textContent="자유 인생의 저장과 별도로 진행됩니다. 현재 이스트 블루까지 플레이할 수 있습니다.";
+        const random=setup.querySelector("button[onclick*=birthplace]");if(random)random.style.display="none";
+        const style=document.createElement("style");style.textContent="#focusPanel,#focusMiniPc,.focusMini,.action-shop,button[onclick=\\\"endYearEarly()\\\"],#ranking-death {display:none!important}";document.head.appendChild(style);
+        const nav=document.createElement("a");nav.href="index.html";nav.className="btn secondary";nav.textContent="자유 인생으로 돌아가기";$("game").querySelector(".actions")?.appendChild(nav);
+      }
       {
         const ab = document.getElementById("artBtn");
         if (ab) ab.textContent = showArt ? "그림: 켜짐" : "그림: 꺼짐";
@@ -47451,6 +47479,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=5" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
+    <script src="story-mode.js?v=native2" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
