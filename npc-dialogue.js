@@ -200,7 +200,7 @@
   function available(profile, n) {
     if (!free()) return false;
     // Annual invitations are profile-local: unrelated conversations must not block them.
-    if (profile?.annualInvitation?.({ p, n }))
+    if (profile?.annualInvitation?.({ p, n }) || (profile && window.RomanceRoute?.priorityProfile() === profile.id))
       return p.age - (n?.dialogue?.lastVisitAge ?? -Infinity) >= 1;
     if (profile?.relationship && n?.role === "배우자" && p.spouseId === n.id)
       return p.age - (n.dialogue?.lastVisitAge ?? -Infinity) >= cooldown;
@@ -461,9 +461,13 @@
     return null;
   }
 
+  function orderedProfiles() {
+    const preferred = window.RomanceRoute?.priorityProfile();
+    return [...profiles.values()].sort((a,b) => Number(b.id===preferred)-Number(a.id===preferred));
+  }
   function encounter() {
     if (!free()) return null;
-    for (const profile of profiles.values()) {
+    for (const profile of orderedProfiles()) {
       const n = findNpc(profile);
       if (n?.alive === false) continue;
       const scene = profile.pendingScene?.({ p, n }) ||
@@ -472,6 +476,19 @@
       if (scene) return scene;
     }
     return null;
+  }
+
+  // 대화 접견과 별개로 연간 사건 후보를 만든다.
+  function parallelEncounters() {
+    if (!free()) return [];
+    const out=[];
+    for (const profile of orderedProfiles()) {
+      const n=findNpc(profile);
+      if (!n?.alive || !profile.parallelEncounter) continue;
+      const scene=profile.parallelEncounter({p,n});
+      if(scene)out.push(scene);
+    }
+    return out;
   }
 
   function canonLover() {
@@ -498,7 +515,7 @@
   }
 
   window.NpcDialogue = {
-    register, offer, reunion, encounter, canonLover, exclusiveLover, relationship,
+    register, offer, reunion, encounter, parallelEncounters, canonLover, exclusiveLover, relationship,
     relationshipInfo: n => profiles.get(n?.dialogueProfile)?.relationship && n.dialogue
       ? { stage: relationshipStage(n), trust: Math.round(n.dialogue.trust ?? 50), rel: Math.round(n.rel ?? 50) } : null,
     noteConflict, separated,
