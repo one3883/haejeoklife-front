@@ -4,22 +4,34 @@ const assert=require("node:assert/strict");
 const {LuffyStory:E,createAdapter}=require("../story-mode.js");
 let seed=20261204;
 const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+const crew=["조로","나미","우솝","상디","쵸파","로빈","프랑키","브룩"];
 function run(random){
  const P={flags:{},npcs:[]};
- const A={pick:xs=>xs[Math.floor(random()*xs.length)],place:(p,name)=>p.place={name},career:p=>{p.status="해적";},fruit:p=>p.fruit="고무고무 열매",ship:(p,name)=>{p.ship=name;p.vessel={cap:10,crew:1};},join:(p,name,m)=>p.npcs.push({name,alive:true,storyCrew:true,rel:65,...m}),away:()=>{},returning:()=>{},train:()=>{},log:()=>{},odds:()=>"",battle:()=>random()<.5,arrival:(p,name)=>({key:"arrive_"+name,title:name+" 도착",choices:["섬을 탐험한다","마을에서 정보를 모은다","배를 정비하고 쉰다"].map(title=>({title,impact:[["▲ 건강","up"]],run:()=>{p.place={name};}}))})};
- const ad=createAdapter(E,A);ad.initialize(P);let steps=0, arrivals=0;
- while(ad.current(P)&&steps++<150){
-   const x=ad.scene(P);
-   assert.equal(P.canonId,"luffy");
-   assert(x.choices.every(c=>c.impact.length));
-   if(x.storyArrival){const before=P.story.index; x.choices[Math.floor(random()*3)].run();assert.equal(P.story.index,before);assert(!ad.scene(P).storyArrival);arrivals++;continue;}
+ const A={pick:xs=>xs[Math.floor(random()*xs.length)],place:(p,name)=>p.place={name},career:p=>{p.status="해적";},fruit:p=>p.fruit="고무고무 열매",ship:(p,name)=>{p.ship=name==="없음"?null:name;p.vessel=p.ship?{cap:10,crew:1}:null;},join:(p,name,m)=>p.npcs.push({name,alive:true,storyCrew:true,rel:65,...m}),away:()=>{},returning:()=>{},train:()=>{},log:()=>{},odds:()=>"",battle:()=>random()<.5,arrival:(p,name)=>({key:"arrive_"+name,title:name+" 도착",choices:["섬을 탐험한다","마을에서 정보를 모은다","배를 정비하고 쉰다"].map(title=>({title,impact:[["▲ 건강","up"]],run:()=>{p.place={name};}}))})};
+ const ad=createAdapter(E,A);ad.initialize(P);let steps=0,arrivals=0;
+ while(ad.current(P)&&steps++<400){
+   const x=ad.scene(P);assert.equal(P.canonId,"luffy");assert(x.choices.every(c=>c.impact.length));
+   if(x.storyArrival){const before=P.story.index;x.choices[Math.floor(random()*x.choices.length)].run();assert.equal(P.story.index,before);P.story=JSON.parse(JSON.stringify(P.story));assert(!ad.scene(P).storyArrival);arrivals++;continue;}
    assert(x.key.startsWith("story_"));
    if(x.key==="story_dreams")assert.deepEqual(x.tags,["The Dreams of Five People"]);
    if(ad.current(P).rest)assert(ad.eligible(P).some(g=>g.id===P.story.pending));
+   const node=ad.current(P),before=P.story.index;
    const c=x.choices[Math.floor(random()*x.choices.length)];assert(c.run());
-   P.story=JSON.parse(JSON.stringify(P.story));assert(ad.valid(P));assert(P.health>0);assert.equal(P.age,17);
+   P.story=JSON.parse(JSON.stringify(P.story));assert(ad.valid(P));assert(P.health>0);
+   if(P.story.index!==before){
+     if(node.id==="end"){assert.equal(P.story.index,46);assert.equal(P.bounty,30000000);assert.equal(ad.current(P).id,"gl_mountain");assert(ad.valid(P));}
+     if(node.id==="gl_chopper")assert.equal(ad.active(P).length,5);
+     if(node.id==="gl_crocodile")assert.equal(P.bounty,100000000);
+     if(node.id==="gl_robin_join")assert.equal(ad.active(P).length,6);
+     if(node.id==="gl_robin_depart")assert.equal(ad.active(P).length,4);
+     if(node.id==="gl_new_bounty")assert.equal(P.bounty,300000000);
+     if(node.id==="gl_sunny")assert.equal(P.ship,"사우전드 써니호");
+     if(node.id==="gl_scatter")assert.equal(ad.active(P).length,0);
+     if(node.id==="gl_timeskip"){assert.equal(P.age,19);assert.equal(P.haki.length,3);assert.equal(P.bounty,400000000);}
+     if(node.id==="gl_reunion")assert.equal(ad.active(P).length,8);
+   }
  }
- assert.equal(arrivals,6);assert.equal(P.story.index,E.story.length);assert.deepEqual(ad.active(P).map(n=>n.name),["조로","나미","우솝","상디"]);assert.equal(P.bounty,30000000);assert.equal(P.story.seen.length,10);assert.equal(P.ship,"고잉 메리호");
+ assert.equal(arrivals,E.chapters.length-1);assert.equal(P.story.index,E.story.length);assert.deepEqual(ad.active(P).map(n=>n.name),crew);assert.equal(P.bounty,400000000);assert.equal(P.story.seen.length,E.story.filter(n=>n.rest).length);assert.equal(P.ship,"사우전드 써니호");assert.equal(P.age,19);assert(P.abilities.includes("기어 2"));assert(P.abilities.includes("기어 3"));assert.equal(P.canonSeen.return,19);return steps;
 }
-for(let i=0;i<1000;i++)run(rng);run(()=>.999999);
-console.log("PASS: 1000 randomized native-adapter runs and forced losses.");
+let max=0;for(let i=0;i<1000;i++)max=Math.max(max,run(rng));max=Math.max(max,run(()=>.999999));
+console.log("PASS: 1000 randomized full-route simulations + forced losses; max steps",max);
