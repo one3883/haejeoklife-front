@@ -28,11 +28,11 @@ const D=[
 ["rayleigh","실버즈 레일리",["레일리","명왕 레일리","명왕 실버즈 레일리","해적왕의 오른팔 레일리","Silvers Rayleigh"],"검술 참격","slash"],
 ["gaban","스코퍼 가반",["가반","스코퍼·가반","스코퍼 가반(노년)","해적왕의 왼팔 스코퍼 가반","산을 먹는 자 가반","Scopper Gaban"],"쌍도끼 연속 공격","axes"],
 ["hancock","보아 핸콕",["핸콕","보아 행콕","해적 여제 보아 핸콕","여제 핸콕","Boa Hancock"],"메로메로 멜로우","hearts"],
-["fujitora","후지토라",["잇쇼","잇쇼(후지토라)","후지토라 대장","해군 대장 후지토라","Fujitora"],"중력도","gravity"],
+["fujitora","후지토라",["잇쇼","잇쇼(후지토라)","후지토라 대장","해군 대장 후지토라","후지토라 잇쇼 대장","해군 본부의 후지토라 잇쇼 대장","Fujitora"],"중력도","gravity"],
 ["ryokugyu","료쿠규",["료쿠규우","료쿠규 대장","아라마키","아라마키(료쿠규)","해군 대장 료쿠규","Ryokugyu"],"숲의 흡수","vines"],
 ["magellan","마젤란",["마젤란 서장","임펠다운 서장 마젤란","임펠다운의 마젤란","독독 열매 능력자 마젤란","Magellan"],"독룡 히드라","hydra"],
 ["enel","에넬",["갓 에넬","신 에넬","번개번개 열매 능력자 에넬","Enel"],"번개 공격","bluebolt"],
-["katakuri","카타쿠리",["샬롯 카타쿠리","샤롯 카타쿠리","장성 카타쿠리","샬롯·카타쿠리","Charlotte Katakuri"],"떡떡 열매 거대한 주먹","mochi"],
+["katakuri","카타쿠리",["샬롯 카타쿠리","샤롯 카타쿠리","장성 카타쿠리","샬롯·카타쿠리","빅맘 해적단의 샬롯 카타쿠리","Charlotte Katakuri"],"떡떡 열매 거대한 주먹","mochi"],
 ["moria","겟코 모리아",["겟코모리아","게코 모리아","모리아","스릴러 바크의 지배자 겟코 모리아","Gecko Moria"],"그림자 빼앗기","scissors"],
 ["wani","S-와니",["S와니","세라핌 크로커다일","S-와니 (세라핌 크로커다일)","S-Crocodile","S-Wani"],"독룡 히드라","hydra"],
 ["seaking","해왕류",["해왕류 출현","거대한 해왕류","초대형 해왕류","해왕류의 습격","Sea King"],"물어뜯기","bite"]
@@ -43,6 +43,7 @@ for(const [id,name,alt,move,effect] of D){const d=Object.freeze({id,name,aliases
 function resolve(name){
  const n=normalize(name);if(!n)return null;
  if(aliases.has(n))return aliases.get(n);
+ const crewName=String(name??"").match(/^(?:해군 본부|빅맘 해적단|로저 해적단|쿠자 해적단|스릴러 바크|임펠다운)의\s+(.+)$/);if(crewName){const found=resolve(crewName[1]);if(found)return found;}
  if(/^(?:s와니|swani|scrocodile|세라핌크로커다일)/.test(n))return "wani";
  if(/^(?:거대한|초대형|대형)?해왕류(?:출현|의습격|와의전투)?$/.test(n))return "seaking";
  // Only recognized titles, never arbitrary substring matches or generic crew names.
