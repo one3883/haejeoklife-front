@@ -370,7 +370,7 @@ function paintEffect(ctx,type,t,dir=1){
  case "hydra":case "venom":case "poison":{const col=type==="venom"?"#c32644":"#7744a8",lite=type==="venom"?"#ff6b78":"#c48ee9";for(let k=0;k<(type==="hydra"?3:5);k++){let xx=x0,yy=35;for(let i=1;i<=12;i++){const nx=Math.round(x0+(x1-x0)*i/12),ny=Math.round(y+Math.sin(i*.5+k)*9+(k-2)*4);L(xx,yy,nx,ny,col,4);xx=nx;yy=ny;}P(xx-3,yy-3,8,7,col);P(xx+dir*2,yy-2,2,2,lite);}for(let i=0;i<12;i++)P(x1-12+(i*7)%25,45+i%5,2,3,lite);break;}
  case "bluebolt":case "amaru":lightning("#429fee","#f0fcff");if(type==="amaru"){ring(x0,y,16,23,"#c6f7ff",3);ring(x0,y,19,25,"#4288d8",2);}break;
  case "staff":L(x0,y+10,x1,y-12,"#c08f39",4);L(x0,y+10,x1,y-12,"#ffdf79",2);break;
- case "mochi":{const x=x0+(x1-x0)*life;L(x0,y,x,y,"#d9cbb8",8);P(x-7,y-8,15,15,"#f1e9d9");for(let i=0;i<4;i++)P(x-6+i*4,y-7,1,6,"#b4a995");break;}
+ case "mochi":{const x=Math.round(x0+(x1-x0)*life);L(x0,y,x,y,"#d9cbb8",8);P(x-7,y-8,15,15,"#f1e9d9");for(let i=0;i<4;i++)P(x-6+i*4,y-7,1,6,"#b4a995");break;}
  case "trident":L(x0,y+6,x1,y-6,"#9b664b",3);for(let i=-1;i<=1;i++)L(x1-dir*12,y-6+i*5,x1,y-6+i*5,"#e8e5e2",2);break;
  case "foresight":for(let i=0;i<3;i++){ring(x0-dir*i*8,y,7,14,"#dd596b",2);L(x0-dir*i*8-7,y,x0-dir*i*8+7,y,"#f4b3b7");}break;
  case "scissors":L(x0,y+12,x1,y-14,"#c7cdd5",4);L(x0,y-14,x1,y+12,"#e9edf1",4);ring(mid,y,5,5,"#8c7598",2);break;
