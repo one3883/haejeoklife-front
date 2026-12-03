@@ -685,7 +685,7 @@
 
   const cache = new Map();
   function sprite(a, blink, breath) {
-    if (a.canonId && window.CanonSD) return window.CanonSD.render(a.canonId, blink, breath, a.canonVariant);
+    if (a.canonId && window.CanonSD) { const canonical=window.CanonSD.render(a.canonId, blink, breath, a.canonVariant); if(canonical)return canonical; }
     const k = a.akey + "|" + (blink ? 1 : 0) + (breath ? 1 : 0);
     let s = cache.get(k);
     if (!s) {
@@ -754,7 +754,7 @@
       captain: P.status === "해적" && (P.rankTitle === "선장" || !!(P.flags && (P.flags.ownCrew || P.flags.pirateKingAchieved))),
       player: true, weapon: resolveWeapon(P),
     });
-    if(P.story && window.CanonSD) { actor.canonId="luffy"; actor.stage="adult"; }
+    if(P.story || P.flags?.storyMode) { actor.canonId="luffy"; actor.stage="adult"; actor.weapon=null; }
     return actor;
   }
   window.inheritChildLook = function(P,n,sp) {
@@ -816,6 +816,7 @@
       if(d){const n=(P.npcs||[]).find(n=>n.alive&&window.CanonSD.npcId(n)===d.id)||{id:"scene:"+d.id,name:d.name,canonId:d.id,age:35,gender:d.id==="hancock"?"여성":"남성",race:"인간",job:"해적",aff:"해적"};
       return {list:[pl,npcActor(P,n,pl,false)],pl};}
     }
+    if(P.story){const crew=(P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&!n.storyAway).slice(0,maxC);return {list:[pl,...crew.map(n=>npcActor(P,n,pl,false))],pl};}
     const fam = (P.npcs || []).filter((n) => n && n.alive);
     const parents = fam.filter((n) => n.role === "부모");
     const spouse = fam.find((n) => n.role === "배우자");
@@ -876,7 +877,7 @@
   }
   function computeSig(P) {
     const f = P.flags || {};
-    return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel,
+    return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel, P.story?"luffy":"", P.story?(P.npcs||[]).filter(n=>n.storyCrew&&!n.storyAway&&n.alive).map(n=>n.id).join(","):"",
       f.ownCrew ? 1 : 0, f.warlord ? 1 : 0, f.pirateKingAchieved ? 1 : 0, P.place && P.place.name, P.ship ? 1 : 0,
       sceneCtx, sceneCanonId, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
   }
