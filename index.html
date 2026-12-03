@@ -12053,6 +12053,10 @@
           const s = dreamScene();
           if (s) scenes.push(s);
         }
+        {
+          const s = murakumogiriScene();
+          if (s) scenes.push(s);
+        }
         if (p.age >= 8 && Math.random() < 0.14) {
           const s = worldScene();
           if (s) scenes.push(s);
@@ -13662,6 +13666,7 @@
                 "유바시리",
                 "화도 일문자",
                 "엔마",
+                "무라쿠모기리",
               ].includes(a),
           ).length * 4;
         return Math.max(0, Math.min(specialCap(), v));
@@ -34763,6 +34768,47 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         };
       }
 
+      // 무라쿠모기리: 정상전쟁 소식이 완료된 뒤 신세계에서만 묘지를 찾는다.
+      function murakumogiriScene() {
+        const name = "무라쿠모기리", place = p.place?.name, turn = p.age;
+        const eligible = () => p.age >= 18 && p.place?.name === place &&
+          p.age === turn && (p.place?.sea || p.sea) === "신세계" &&
+          (p.status === "해적" || (p.dream?.id === "blades" && p.dream.status === "진행")) &&
+          p.status !== "천룡인" && p.job !== "노예" && !/수감/.test(p.job || "") &&
+          !p.flags.impelDown && !p.flags.pendingDeath &&
+          canonNewsApplied("marineford") && !p.abilities.includes(name) &&
+          p.age - (p.flags.murakumogiriAttemptAge ?? -Infinity) >= 5;
+        if (!eligible() || Math.random() >= (p.dream?.id === "blades" && p.dream.status === "진행" ? 0.35 : 0.22))
+          return null;
+        return {
+          key: "sword_murakumogiri_grave", title: "흰수염 무덤에서 뽑아 오기",
+          body: "신세계의 항구에서 흰수염의 무덤이 있는 섬의 위치를 알게 되었습니다. 에드워드 뉴게이트가 쓰던 최상명검 무라쿠모기리가 여전히 묘비 곁에 꽂혀 있다는 이야기입니다. 무덤을 찾아가 명검을 가져올지 결정해야 합니다.",
+          minAge: 18, major: true, keep: true, cooldown: 5, maxPerLife: 3, specialPlace: place,
+          callbackValid: eligible,
+          choices: [
+            { title: "무덤에서 무라쿠모기리를 뽑아 온다", desc: "명검을 사용중인 기술에 등록한다. 건강과 명성을 잃는다.",
+              run: () => {
+                if (!eligible()) return;
+                p.flags.murakumogiriAttemptAge = p.age;
+                p.flags.f_murakumogiri_taken = true;
+                addAbility(name);
+                p.health -= 8;
+                p.reputation -= 6;
+                achieve("무라쿠모기리를 손에 넣음");
+                log("흰수염의 무덤에서 무라쿠모기리를 가져와 사용 기술에 등록함");
+              } },
+            { title: "흰수염의 무덤에 꽃을 놓고 돌아온다", desc: "명검을 남겨 두고 고인을 추모한다.",
+              run: () => {
+                if (!eligible()) return;
+                p.flags.murakumogiriAttemptAge = p.age;
+                p.flags.f_murakumogiri_respected = true;
+                p.happiness += 4;
+                log("흰수염의 무덤에서 명검을 건드리지 않고 추모함");
+              } },
+          ],
+        };
+      }
+
       // ── 꿈: 모든 명검 모으기 (10세에 '최강의 검사'를 고른 사람) ──
       const MEIKEN = [
         "키코쿠",
@@ -34771,6 +34817,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         "명도•슈스이",
         "화도 일문자",
         "엔마",
+        "무라쿠모기리",
       ];
       DREAMS.blades = {
         name: "모든 명검 모으기",
@@ -36899,6 +36946,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
 
       // ── 캐릭터 능력 읽기 (p를 바꾸지 않는다) ──
       const TAC_SWORDS = [
+        "무라쿠모기리",
         "화도 일문자",
         "엔마",
         "키코쿠",
@@ -47339,10 +47387,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="special-islands.js?v=6" defer></script>
-    <script src="npc-dialogue.js?v=20261202confess" defer></script>
+    <script src="npc-dialogue.js?v=20261203lawfix" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=20261202confess" defer></script>
-    <script src="npc-dialogue-law.js?v=20261203" defer></script>
+    <script src="npc-dialogue-law.js?v=20261203lawfix" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=4" defer></script>
     <script>

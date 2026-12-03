@@ -2,6 +2,7 @@
   "use strict";
   const name = "트라팔가 로";
   const meetingKey = "dialogue_law_meeting";
+  const casualKey = "dialogue_law_casual";
   const travelKey = "dialogue_law_travel";
   const affectionKey = "dialogue_law_affection";
   const teamUpKey = "dialogue_law_team_up";
@@ -10,7 +11,8 @@
   const earlyPorts = ["미니언 섬", "루브닐 왕국", "드럼섬", "나노하나", "모크 타운", "워터 세븐", "샤본디 제도"];
   function route(place) {
     const here = place?.name;
-    if (!here || news("egghead")) return false;
+    if (!here) return false;
+    if (news("egghead")) return ["펑크 해저드", "드레스로자 왕도", "그린 비트"].includes(here);
     if (news("wano")) return ["드레스로자 왕도", "그린 비트"].includes(here);
     if (news("totland")) return ["꽃의 도읍", "에비스 마을", "쿠리", "조우"].includes(here);
     if (news("dressrosa")) return ["드레스로자 왕도", "그린 비트", "조우"].includes(here);
@@ -19,23 +21,25 @@
     if (news("marineford")) return ["샤본디 제도", "드럼섬", "워터 세븐"].includes(here);
     return earlyPorts.includes(here);
   }
+  const romanceDream = p => p.dream?.id === "romance" && p.dream.status !== "포기";
+  const activeBond = (p,n) => !!n?.alive && ((n.role === "연인" && p.saga?.loverId === n.id) || (n.role === "배우자" && p.spouseId === n.id));
+  const fullDialogue = (p,n) => romanceDream(p) || activeBond(p,n);
   function eligible({p,n}) {
     const sp = npcById(p.spouseId);
-    return p.dream?.id === "romance" && p.dream.status !== "포기" &&
+    return fullDialogue(p,n) &&
       !(sp?.alive && sp.role === "배우자" && sp.id !== n?.id) &&
       (!n || (!isBloodRelative(n) && (!n.spouse || n.spouse === p.name)));
   }
   function present({p,n}) {
     if (p.age < 18 || age() < 18 || n?.alive === false ||
-        (n?.role !== "배우자" && (p.dream?.id !== "romance" || p.dream.status === "포기")) ||
         p.status === "천룡인" || ["노예","수감자"].includes(p.job) ||
         p.flags?.impelDown || p.flags?.pendingDeath) return false;
     if (n?.role === "배우자" && p.spouseId !== n.id) return false;
-    if (n?.role === "배우자" && n.dialogue?.travel === "together" && !news("egghead"))
+    if (n?.role === "배우자" && n.dialogue?.travel === "together")
       return window.WorldMap?.present(n) ?? true;
     return route(p.place);
   }
-  const annualInvitation = ctx => !!ctx.n?.dialogue?.visits && present(ctx);
+  const annualInvitation = ctx => present(ctx) && (!!ctx.n?.dialogue?.visits || (news("egghead") && route(ctx.p.place)));
   const lines = (guest, lover, spouse) => ({n}) => n.role === "배우자" ? spouse : n.role === "연인" ? lover : guest;
   const artTags = ({n}) => [n?.role === "배우자" ? "Law husband" : n?.role === "연인" ? "Law relationship" : "Law"];
   const gain = (n,r,t) => { n.rel = Math.min(100,n.rel+r); n.dialogue.trust = Math.min(100,n.dialogue.trust+t); };
@@ -89,7 +93,7 @@
     id:"law",name,scenes:[meetingKey],storyScenes:[travelKey,affectionKey,teamUpKey],
     exclusiveRomance:true,age,present,annualInvitation,initialTrust:38,rewardCooldown:1,
     relationship:{
-      eligible,ineligibleReason:()=>"현재 관계에서는 로에게 고백할 수 없습니다.",
+      eligible,allowExistingWithoutDream:true,ineligibleReason:()=>"현재 관계에서는 로에게 고백할 수 없습니다.",
       directMilestones:true,allowEarlyConfession:true,confessLabel:"로에게 고백한다",proposeLabel:"로에게 청혼한다",
       thresholds:()=>({rel:75,trust:82,marryRel:90,marryTrust:92,minYears:2}),
       lines:{reject:"네 마음은 알겠어. 하지만 아직 내 등을 맡길 정도는 아니야.",
@@ -126,16 +130,31 @@
       {id:"promise",label:"선원들의 비밀과 약속을 지킨다",when:({data})=>data.trust>=54,rel:4,trust:7,memory:{id:"law_promise",text:"로와 하트 해적단의 비밀을 지킴"},reply:"입이 무거운 녀석은 믿을 만하지."},
       {id:"corazon",label:"코라손에 관한 이야기를 조용히 들어준다",when:({data})=>data.trust>=65,rel:5,trust:7,memory:{id:"law_corazon",text:"코라손과 플레반스에 관한 로의 이야기를 들음"},reply:"그 사람이 없었다면 지금의 나는 없었겠지. …들어줘서 고맙다."}
     ],
-    pendingScene:travelScene,extraEncounter:ctx=>{const n=ctx.n;return n?.dialogue && ctx.p.age-(n.dialogue.lastVisitAge??-Infinity)>=2 ? teamUp(ctx) : null;},
+    pendingScene:travelScene,extraEncounter:ctx=>{const n=ctx.n;return fullDialogue(ctx.p,n) && n?.dialogue && ctx.p.age-(n.dialogue.lastVisitAge??-Infinity)>=2 ? teamUp(ctx) : null;},
     encounter:ctx=>{
       const {p,n}=ctx,place=p.place?.name;
-      const ready=()=>present({p,n})&&p.place?.name===place&&p.age-(p.seenScenes?.lawAudience??-Infinity)>=(n?1:4);
+      const full=fullDialogue(p,n), gap=(news("egghead")||n)?1:4;
+      const turn=p.age;
+      let shown=false;
+      const ready=()=>present({p,n})&&p.age===turn&&p.place?.name===place&&fullDialogue(p,n)===full&&(shown||p.age-(p.seenScenes?.lawAudience??-Infinity)>=gap);
       if(!ready())return null;
+      // After Egghead, the two ports are the main meeting route (85% per eligible encounter attempt).
+      if(news("egghead") && route(p.place) && Math.random()>=0.85)return null;
+      const mark=()=>{shown=true;(p.seenScenes||={}).lawAudience=p.age;};
+      if(!full)return {key:casualKey,specialPlace:place,tags:artTags({n}),essential:true,minAge:18,callbackValid:ready,
+        title:"트라팔가 로와의 만남",body:"항구에서 하트 해적단의 선장 트라팔가 로와 마주쳤습니다. 로가 키코쿠를 어깨에 걸친 채 당신을 살핍니다.",
+        effect:mark,
+        choices:[{title:"싸우기",desc:"수술수술 열매의 능력자와 맞선다.",run:()=>{
+          if(!ready())return;mark();
+          battle({foe:"트라팔가 로",base:-0.26,nonFatal:true,loseHp:[12,22],
+            win:()=>{p.reputation+=6;log("트라팔가 로와의 승부에서 이김");},
+            lose:()=>log("트라팔가 로와의 승부에서 패배함")});
+        }},{title:"가벼운 대화만 하기",run:()=>{if(!ready())return;mark();p.knowledge+=2;log("트라팔가 로와 항구에서 가볍게 이야기를 나눔");}}]};
       const a=n?.dialogue&&affection(ctx);if(a)return a;
       return {key:meetingKey,specialPlace:place,tags:artTags({n}),essential:true,minAge:18,callbackValid:ready,
         title:!n?"하트 해적단과의 만남":n.role==="배우자"?"로와 다시 만난 하루":n.role==="연인"?"로와의 항구 데이트":"하트 해적단과의 재회",
         body:!n?"정박지에서 의료품을 옮기는 베포와 마주쳤습니다. 그 뒤에서 얼룩무늬 모자를 쓴 선장이 당신을 살핍니다.":"로가 잠시 선원들에게 일을 맡기고 당신을 향해 다가옵니다.",
-        effect:()=>{(p.seenScenes||={}).lawAudience=p.age;},
+        effect:mark,
         choices:[{title:"인사를 건네고 돌아간다",run:()=>log("하트 해적단에 인사를 건넴")}]};
     }
   });

@@ -72,7 +72,8 @@
     const married = () => n.role === "배우자" && p.spouseId === n.id;
     const eligibilityReason = () => {
       if (p.age < 18 || n.age / (n.scale || 1) < 18) return "성인이 된 뒤 고백할 수 있습니다.";
-      if (p.dream?.id !== "romance" || p.dream.status === "포기") return "꿈 '뜨거운 사랑하기'가 필요합니다.";
+      if ((p.dream?.id !== "romance" || p.dream.status === "포기") &&
+          !(config.allowExistingWithoutDream && (current() || married()))) return "꿈 '뜨거운 사랑하기'가 필요합니다.";
       const sp = npcById(p.spouseId);
       if (sp?.alive && sp.role === "배우자" && sp.id !== n.id) return "현재 배우자가 있습니다.";
       if (!config.eligible(ctx)) return config.ineligibleReason?.(ctx) || "현재 관계에서는 연애할 수 없습니다.";
@@ -199,7 +200,7 @@
     if (!free()) return false;
     // Annual invitations are profile-local: unrelated conversations must not block them.
     if (profile?.annualInvitation?.({ p, n }))
-      return p.age - (n.dialogue?.lastVisitAge ?? -Infinity) >= 1;
+      return p.age - (n?.dialogue?.lastVisitAge ?? -Infinity) >= 1;
     if (profile?.relationship && n?.role === "배우자" && p.spouseId === n.id)
       return p.age - (n.dialogue?.lastVisitAge ?? -Infinity) >= cooldown;
     return p.age - (p.flags.npcDialogueAge ?? -Infinity) >= cooldown;
