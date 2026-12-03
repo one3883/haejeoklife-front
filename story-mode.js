@@ -162,7 +162,7 @@ const NativeLuffyStory = (function createAdapter(E,A){
     if(P.place?.name!==dest.name){P.place=dest;P.sea=dest.sea;markSea();log(dest.name+"에 도착함");}
     for(const n of P.npcs||[])if(n.storyCrew&&n.storyAway){n.home="코코야시 마을";n.mapFollow=false;}
   },
-  career:P=>{setCareer("해적","해적");},
+  career:P=>{setCareer("해적","해적"); P.rankTitle="선장"; for(const e of CANON_EVENTS){P.canonSeen[e.id]=Math.max(0,e.year-P.birthYear);if(e.id==="luffy_departure")break;}},
   fruit:P=>eatFirstFruit("고무고무 열매"),
   ship:(P,name)=>{P.ship=name;P.vessel=makeVessel("소형 범선",name);P.vessel.crew=1;},
   join:(P,name,m)=>{const n=makeNpc({name,role:"동료",title:m.job,job:m.job,age:m.age,gender:m.gender||"남성",power:m.power,rel:65,aff:"해적"});n.storyCrew=true;registerCompanionNpc(n,"밀짚모자 해적단",false);},
@@ -170,7 +170,7 @@ const NativeLuffyStory = (function createAdapter(E,A){
   returning:(P,n)=>{n.isCrewCompanion=true;registerCompanionNpc(n,"동료와 재회",false);},
   train:(P,n)=>sk("무투술",n),
   log:line=>log(line),
-  odds:b=>oddsText(.55-b.level/75),
+  odds:b=>`예상 승률 ${Math.round(Math.max(winChance(.55-b.level/75),Math.max(.05,Math.min(.9,.35+diff().odds)))*100)}%`,
   battle:(P,b)=>battle({foe:b.foe,base:.55-b.level/75,nonFatal:true,loseHp:[5,12],minChance:.35})
 });
 /* 기존 setEvent, showArtFor, 선택 결과, 전투, 인생 정보, 지도, 저장을 사용한다. */
@@ -178,7 +178,7 @@ function storyDraw(x,record=true){
   const body=x.body+(p.ship?"\n\n현재 선박: "+p.ship+". "+p.place.name+"에 머물고 있습니다.":"");
   setEvent(ageLabel()+" — "+x.title,body,x.choices||null,"스토리 모드",record);
   showArtFor(x);
-  const bar=$("yearBar");if(bar)bar.style.width=(100*p.story.index/LuffyStory.story.length)+"%";
+  const fill=$("yearProgress");if(fill)fill.style.width=(100*p.story.index/LuffyStory.story.length)+"%";
 }
 function storyPresent(record=true){
   stopClock();if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
@@ -187,7 +187,7 @@ function storyPresent(record=true){
     scenes=[];sceneIndex=0;
     setEvent("17세 — 이스트 블루 완주","동료들과 위대한 항로로 향합니다. 다음 사가는 추후 추가됩니다. 지금까지의 모험은 저장됩니다.",null,"스토리 모드",record);
     if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
-    $("continueBtn").disabled=true;paused=true;saveGame(false);return;
+    $("continueBtn").disabled=true;const fill=$("yearProgress");if(fill)fill.style.width="100%";paused=true;saveGame(false);return;
   }
   scenes=[x];sceneIndex=0;storyDraw(x,record);saveGame(false);
 }
