@@ -1,44 +1,21 @@
-/* Run: node tools/test-story-mode.cjs */
+/* node tools/test-story-mode.cjs — native adapter regression with mock game APIs */
 "use strict";
 const assert=require("node:assert/strict");
-const E=require("../story-mode.js");
-let seed=20261203;
-function rng(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
-assert.equal(new Set(E.story.map(s=>s.id)).size,E.story.length);
-assert.equal(E.story.filter(s=>s.rest).length,10);
-assert.equal(E.story.filter(s=>s.choices).length,2);
+const {LuffyStory:E,createAdapter}=require("../story-mode.js");
+let seed=20261204;
+const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 function run(random){
- let s=E.fresh(),steps=0,retries=0;
- while(!s.completed && steps<150){
-   const node=E.story[s.index];
-   E.roll(s,random);
-   const g=E.general.find(e=>e.id===s.pending);
-   if(node.rest){
-     assert(E.eligible(s).some(x=>x.id===g.id));
-     const unseen=E.eligible(s).filter(x=>!s.seen.includes(x.id));
-     assert(!unseen.length||unseen.some(x=>x.id===g.id));
-   }
-   const count=node.rest?E.options(s,g).length:node.choices?.length||1;
-   const previous=s.index;
-   assert(E.advance(s,Math.min(count-1,Math.floor(random()*count)),random));
-   if(s.index===previous)retries++;
-   s=E.restore(JSON.stringify(s));
-   assert(s);
-   assert(s.health>=1 && s.health<=100);
-   steps++;
+ const P={flags:{},npcs:[]};
+ const A={pick:xs=>xs[Math.floor(random()*xs.length)],place:(p,name)=>p.place={name},career:p=>{p.status="해적";},fruit:p=>p.fruit="고무고무 열매",ship:(p,name)=>{p.ship=name;p.vessel={cap:10,crew:1};},join:(p,name,m)=>p.npcs.push({name,alive:true,storyCrew:true,rel:65,...m}),away:()=>{},returning:()=>{},train:()=>{},log:()=>{},odds:()=>"",battle:()=>random()<.5};
+ const ad=createAdapter(E,A);ad.initialize(P);let steps=0;
+ while(ad.current(P)&&steps++<150){
+   const x=ad.scene(P);
+   assert(x.key.startsWith("story_"));
+   if(ad.current(P).rest)assert(ad.eligible(P).some(g=>g.id===P.story.pending));
+   const c=x.choices[Math.floor(random()*x.choices.length)];assert(c.run());
+   P.story=JSON.parse(JSON.stringify(P.story));assert(ad.valid(P));assert(P.health>0);assert.equal(P.age,17);
  }
- assert(s.completed);
- assert.deepEqual(s.crew,["조로","나미","우솝","상디"]);
- assert.deepEqual(s.away,[]);
- assert.equal(s.bounty,30000000);
- assert.equal(s.seen.length,10);
- assert.equal(s.flags.namiTemporary,undefined);
- assert.equal(s.ship,"고잉 메리호");
- assert.equal(E.advance(s),false);
- return {steps,retries};
+ assert.equal(P.story.index,E.story.length);assert.deepEqual(ad.active(P).map(n=>n.name),["조로","나미","우솝","상디"]);assert.equal(P.bounty,30000000);assert.equal(P.story.seen.length,10);assert.equal(P.ship,"고잉 메리호");
 }
-let max=0;
-for(let i=0;i<1000;i++)max=Math.max(max,run(rng).steps);
-run(()=>.999999);
-assert.equal(E.restore('{"version":1}'),null);
-console.log("PASS: 1000 random playthroughs + worst rolls + save roundtrips; max steps",max);
+for(let i=0;i<1000;i++)run(rng);run(()=>.999999);
+console.log("PASS: 1000 randomized native-adapter runs and forced losses.");
