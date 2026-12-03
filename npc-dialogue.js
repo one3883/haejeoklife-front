@@ -29,6 +29,7 @@
     if (n.role === "배우자" && p.spouseId === n.id) return "부부";
     if (n.role === "연인" && p.saga?.loverId === n.id) return "연인";
     if (n.role === "전 배우자" || d.separated) return "이별한 사이";
+    if (n.dialogueProfile === "zoro" && window.ZoroRoute) return window.ZoroRoute.stage(n);
     if (n.rel >= 65 && d.trust >= 65) return "마음을 열기 시작한 상대";
     if (n.rel >= 52 && d.trust >= 56) return "신뢰할 수 있는 지인";
     return "경계하는 외부인";
