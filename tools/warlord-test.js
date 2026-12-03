@@ -41,6 +41,32 @@ m=model();m.api.fruitOffer();m.setCareer("해군","해군");ok(!m.p.flags.warlor
 m=model();m.api.fruitOffer();m.p.job="은퇴자";m.p.status="민간인";m.normalize();ok(!m.p.flags.warlord,"retired");
 for(let j=0;j<5;j++){m=model();m.api.fruitOffer();m.p.age+=3;m.state.idx=j;const duty=m.api.dutyScene();ok(!!duty,"duty "+j);duty.choices[j===4?0:1].run();ok(!m.api.dutyScene(),"global cooldown");if(j===4)ok(!m.p.flags.warlord&&m.p.bountyIssued,"resign");else{m.p.age+=2;ok(m.api.dutyScene()?.key!==duty.key,"individual cooldown");}}
 ok(html.includes("window.Warlord?.fruitOffer()")&&html.includes('id: "reverie"')&&html.includes("warlord.js?v="),"main integration");ok(special.includes('k==="warlord_offer"'),"special island integration");ok(law.includes('key:casualKey')&&law.includes('foe:"트라팔가 로"')&&law.includes('activeBond'),"Law integration");ok(!pixel.includes("P.flags.ownCrew || P.flags.warlord"),"SD captain");
+// S-Wani: automatic one-time pursuit only after actual dismissal at abolition.
+m=model();m.api.fruitOffer();m.scenes.splice(0,m.scenes.length,{key:"canon_reverie"});m.applyCanonMilestone({id:"reverie"});
+ok(m.scenes[1]?.key==="warlord_seraphim_wani","Seraphim immediately after repeal news");
+ok(!m.p.flags.warlord&&m.p.bountyIssued,"status revoked before pursuit");
+m.applyCanonMilestone({id:"reverie"});ok(m.scenes.filter(x=>x.key==="warlord_seraphim_wani").length===1,"no duplicate pursuit");
+let wani=m.api.seraphimScene();ok(wani?.choices.length===1&&wani.choices[0].title==="S-와니와 싸운다","mandatory combat choice");
+m.scenes.length=0;m.buildYearScenes();ok(m.scenes[0]?.key==="warlord_seraphim_wani","pending pursuit survives save/rebuild");
+wani.choices[0].run();ok(m.p.flags.warlordRecord.seraphimResult==="승리"&&!m.api.seraphimScene(),"victory resolves pursuit");
+m.scenes.length=0;m.buildYearScenes();ok(!m.scenes.some(x=>x.key==="warlord_seraphim_wani"),"no post-victory recurrence");
+m=model();m.api.fruitOffer();m.applyCanonMilestone({id:"reverie"});m.state.won=false;m.api.seraphimScene().choices[0].run();ok(m.p.flags.warlordRecord.seraphimResult==="패배"&&!m.api.seraphimScene(),"loss resolves pursuit");
+m=model();m.applyCanonMilestone({id:"reverie"});ok(!m.api.seraphimScene(),"never appointed excluded");
+m=model();m.api.fruitOffer();m.api.end("자진 탈퇴");m.applyCanonMilestone({id:"reverie"});ok(!m.api.seraphimScene(),"voluntary resignation excluded");
+m=model();m.api.fruitOffer();m.p.flags.emperor=true;m.normalize();m.applyCanonMilestone({id:"reverie"});ok(!m.api.seraphimScene(),"emperor transition excluded");
+m=model({news:["reverie"],player:{flags:{warlordRecord:{endReason:"칠무해 제도 폐지",ended:34}}}});m.buildYearScenes();ok(m.scenes[0]?.key==="warlord_seraphim_wani","older dismissed save migrates");
+m.p.flags.impelDown={};ok(!m.api.seraphimScene(),"prison delays pursuit");delete m.p.flags.impelDown;ok(!!m.api.seraphimScene(),"pursuit resumes");
+const section=(from,to)=>{const a=html.indexOf(from),b=html.indexOf(to,a+from.length);if(a<0||b<0)throw Error("missing combat section "+from);return html.slice(a,b);};
+const makeIntent=section("function tacNextIntent(","if (k === \"kaido\") {")+"return null;}"; 
+const tactics=new Function(section("function tacBossKind(","const TAC_BOSS_TITLE")+section("function tacI(","function tacWeighted(")+section("const TAC_BOSS_KINDS =","const TAC_TIER_LABEL")+makeIntent+section("function tacFoeTakeMult(","function tacHitCount(")+"return {tacBossKind,tacTier,tacNextIntent,tacFoeTakeMult};")();
+ok(tactics.tacBossKind("S-와니 (세라핌 크로커다일)")==="wani"&&tactics.tacTier("wani",100)==="boss","distinct Seraphim boss");
+const st={kind:"wani",E:20,A0:20,step:0,phase:0,turn:1};
+let intent=tactics.tacNextIntent(st,()=>0);ok(intent.name==="독룡 히드라"&&intent.eff.burn[1]===3,"poison duration");
+ok(tactics.tacFoeTakeMult(st,{})===.6&&tactics.tacFoeTakeMult(st,{pierce:true})===1,"flame defense and pierce");
+st.turn=2;intent=tactics.tacNextIntent(st,()=>0);ok(intent.block===25,"flame block");
+st.turn=3;intent=tactics.tacNextIntent(st,()=>0);ok(intent.hits===3&&tactics.tacFoeTakeMult(st,{})===1,"flame-off window");
+ok(special.includes('k==="warlord_seraphim_wani"'),"special island access");
+
 const specificChecks=checks;
 let seed=371,rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296),appointments=0,declines=0,expired=0,losses=0,ineligible=0;
 for(let i=0;i<1000;i++){
