@@ -11,6 +11,15 @@ const style=document.createElement("style");style.textContent=`
 #tacArt .battle-enemy{right:8%;--dash:-85%}
 #tacArt .battle-actor canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 4px 2px #0007)}
 #tacArt .battle-enemy canvas{transform:scaleX(-1)}
+#tacArt .battle-enemy.seaking{right:1%;width:55%;height:100%;bottom:0;--dash:-18%}
+#tacArt .battle-enemy.seaking.battle-dash{animation:bs-sea-lunge 430ms ease-in-out}
+#tacArt .battle-enemy.seaking.battle-hurt{animation:bs-sea-recoil 360ms ease-out}
+#tacArt .battle-enemy.seaking.battle-ko{transform:translateY(25%);opacity:.5}
+#tacArt .battle-enemy.large-canon{height:96%;width:32%;right:5%}
+#tacArt .battle-evade{animation:bs-evade 320ms ease-out}
+@keyframes bs-sea-lunge{0%,100%{transform:translateY(0)}42%{transform:translateX(-13%) translateY(-9%) rotate(-4deg)}}
+@keyframes bs-sea-recoil{0%,100%{transform:translateY(0)}30%{transform:translateX(8%) rotate(4deg) translateY(4%)}70%{transform:translateX(3%) rotate(-2deg)}}
+@keyframes bs-evade{0%,100%{transform:translateX(0)}40%{transform:translateX(18%) translateY(-8%);opacity:.55}}
 #tacArt .battle-ko{opacity:.45;transform:translateY(12%) rotate(-12deg);transition:transform 350ms,opacity 350ms}
 #tacArt .battle-name{position:absolute;bottom:0;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:145%;overflow:hidden;text-overflow:ellipsis;color:white;font-size:11px;text-shadow:0 1px 3px black;background:#0008;padding:2px 5px;border-radius:4px}
 #tacArt .battle-dash{animation:bs-dash 360ms ease-in-out}
@@ -39,11 +48,14 @@ function setup(st){
  const dst=document.getElementById("tacArt");if(!dst||!window.drawBattleSD)return;
  const src=document.getElementById("sceneArt"),img=src?.querySelector("img");
  const bg=img&&showArt?img.cloneNode(false):null;
- const me=actor(window.drawBattleSD(p.name,true),"battle-player",p.name),foe=actor(window.drawBattleSD(st.foe,false),"battle-enemy",st.foe);
+ const A=window.CanonSD,id=A?.resolve(st.foe),variant=id==="seaking"?A.seaVariant():A?.variantFor(id,st.foe)||"";
+ const me=actor(window.drawBattleSD(p.name,true),"battle-player",p.name),foe=actor(window.drawBattleSD(st.foe,false,variant),"battle-enemy",st.foe);
+ if(id==="seaking")foe.classList.add("seaking");
+ if(["magellan","katakuri","moria"].includes(id))foe.classList.add("large-canon");
  dst.replaceChildren();dst.classList.add("battle-stage");
  if(bg){bg.className="battle-bg";bg.removeAttribute("style");bg.alt="";dst.append(bg);}
  else if(showArt&&src){const b=getComputedStyle(src).backgroundImage;if(b!=="none"){const el=document.createElement("div");el.className="battle-bg";el.style.backgroundImage=b;el.style.backgroundSize="cover";dst.append(el);}}
- const floor=document.createElement("div");floor.className="battle-floor";dst.append(floor,me,foe);stage={st,dst,me,foe,weapon:window.PlayerWeaponSD?.resolve(p)};
+ const floor=document.createElement("div");floor.className="battle-floor";dst.append(floor,me,foe);stage={st,dst,me,foe,id,variant,weapon:window.PlayerWeaponSD?.resolve(p)};
 }
 function pulse(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);const token=Symbol();el[cls]=token;setTimeout(()=>{if(el[cls]===token)el.classList.remove(cls)},430);}
 const open=tacOpenFight;tacOpenFight=function(){const r=open.apply(this,arguments);try{if(tacCur)setup(tacCur);}catch(e){console.warn("Battle art",e);}return r;};
@@ -55,7 +67,14 @@ function refreshPlayer(st){
  const next=window.drawBattleSD(p.name,true),old=stage.me.querySelector("canvas");
  if(next&&old){old.replaceWith(next);stage.weapon=weapon;}
 }
-const renderFight=tacRender;tacRender=function(st){const r=renderFight.apply(this,arguments);try{refreshPlayer(st);}catch(e){console.warn("Battle weapon refresh",e);}return r;};
+function refreshWani(st){
+ if(stage?.st!==st||stage.id!=="wani"||!stage.foe.isConnected||stage.transformed)return;
+ const form=st.turn%3===0?"flameoff":"";
+ if(stage.variant===form)return;
+ const next=window.drawBattleSD(st.foe,false,form),old=stage.foe.querySelector("canvas");
+ if(next&&old){old.replaceWith(next);stage.variant=form;}
+}
+const renderFight=tacRender;tacRender=function(st){const r=renderFight.apply(this,arguments);try{refreshPlayer(st);refreshWani(st);}catch(e){console.warn("Battle sprite refresh",e);}return r;};
 const fx=tacFx;tacFx=function(st){
  try{
   if(stage?.st===st){
@@ -64,14 +83,20 @@ const fx=tacFx;tacFx=function(st){
    if(f.some(x=>["hit","slash","crit"].includes(x))){pulse(stage.me,"battle-dash");pulse(stage.foe,"battle-hurt");}
    if(f.includes("hurt")||intent?.hits){pulse(stage.foe,"battle-dash");if(f.includes("hurt"))pulse(stage.me,"battle-hurt");}
    if(intent?.block)pulse(stage.foe,"battle-guard");
-   if(f.some(x=>["guard","evade","haki"].includes(x)))pulse(stage.me,"battle-guard");
-   const id=window.CanonSD?.resolve(st.foe),effect=intent&&window.CanonSD?.effectFor(id,intent);
+   if(f.some(x=>["guard","haki"].includes(x)))pulse(stage.me,"battle-guard");
+   if(f.includes("evade"))pulse(stage.me,"battle-evade");
+   const id=stage.id,A=window.CanonSD;
+   // The existing generic Sea King attacks are depicted as physical bite/tail attacks, never added as new skills.
+   const effect=intent&&(A?.effectFor(id,intent)||(id==="seaking"&&intent.hits?(intent.kind==="heavy"?"tail":"bite"):null));
    if(effect){
     window.CanonSD.playEffect(stage.dst,effect,-1);
-    if(effect==="leopard"){
-     const target=stage.foe,original=target.querySelector("canvas"),transformed=window.drawBattleSD(st.foe,false,"leopard");
-     if(original&&transformed){original.replaceWith(transformed);setTimeout(()=>{if(transformed.isConnected)transformed.replaceWith(original)},440);}
+    const form=A?.transformationFor(id,effect);
+    if(form){
+     const current=stage,target=current.foe,original=target.querySelector("canvas"),transformed=window.drawBattleSD(st.foe,false,form);
+     if(original&&transformed){current.transformed=true;original.replaceWith(transformed);setTimeout(()=>{if(transformed.isConnected&&stage===current){transformed.replaceWith(original);current.transformed=false;refreshWani(st);}},440);}
     }
+    if(id==="seaking"&&intent?.hits)A.playEffect(stage.dst,"wave",-1);
+    if(effect==="foresight")pulse(stage.foe,"battle-evade");
    }
    if(st.over){const target=st.ehp<=0?stage.foe:st.php<=0?stage.me:null;if(target)target.classList.add("battle-ko");}
   }
