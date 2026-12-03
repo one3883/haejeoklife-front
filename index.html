@@ -37079,6 +37079,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       // ── 보스 판별 (표시용 패턴만 바꾸며, 능력치·승률은 기존 값을 그대로 쓴다) ──
       function tacBossKind(foe) {
         const f = String(foe);
+        if (/S[-–]와니|S[-–]Crocodile|세라핌 크로커다일/i.test(f)) return "wani";
         if (/이무/.test(f)) return "imu";
         if (/카이도/.test(f)) return "kaido";
         if (/빅맘|빅 맘|링링/.test(f)) return "bigmom";
@@ -37110,6 +37111,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         luffy: "숙명의 상대",
         admiral: "해군 최고 전력",
         warlord: "칠무해",
+        wani: "세라핌 · 인간병기",
       };
 
       // ── 적 행동 만들기 ──
@@ -37152,6 +37154,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         "whitebeard",
         "luffy",
         "imu",
+        "wani",
       ];
       function tacTier(kind, fp) {
         if (TAC_BOSS_KINDS.includes(kind)) return "boss";
@@ -37186,6 +37189,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         whitebeard: "진동: 강타가 방어 태세를 절반 꿰뚫는다",
         luffy: "고무 몸: 베기·방어 무시가 아닌 공격의 피해 -30%",
         imu: "불멸의 재생: 1단계에서 지속 피해가 없으면 매 턴 회복한다",
+        wani: "루나리아족: 불꽃이 켜진 2턴 동안 일반 피해 -40%, 3턴째 불꽃이 꺼지면 방어력이 낮아진다. 독은 3턴 지속된다.",
       };
 
       // ── 적 행동 만들기 ──
@@ -37196,6 +37200,14 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           ph = st.phase,
           noHeavy = last === "heavy";
         st.step++;
+        if (k === "wani") {
+          // 불꽃이 꺼지는 턴에 방어력이 약해지지만 빠른 공격을 사용한다.
+          if (st.turn % 3 === 0)
+            return tacI(st, "atk", "불꽃 소멸 — 고속 독격", {m:1.35,hits:3,eff:{burn:[0.22,3]},note:"불꽃이 꺼져 공격할 기회"});
+          if (st.turn % 3 === 1)
+            return tacI(st, "special", "독룡 히드라", {m:0.9,hits:2,eff:{burn:[0.30,3]},note:"루나리아의 불꽃 활성 · 일반 공격 피해 감소"});
+          return tacI(st, "block", "루나리아의 불꽃 방어", {b:1.25,note:"불꽃 활성 · 방어 무시 공격 또는 다음 턴 공략"});
+        }
         if (k === "kaido") {
           if (ph === 0)
             return tacWeighted(rng, [
@@ -37866,6 +37878,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       }
       // 보스의 고유 내성: 카이도는 방어 무시 공격, 루피는 베기·방어 무시 공격에 약하다
       function tacFoeTakeMult(st, a) {
+        if (st.kind === "wani" && st.turn % 3 !== 0 && !a.pierce) return 0.6;
         if (st.kind === "kaido" && !a.pierce) return 0.75;
         if (st.kind === "luffy" && !a.pierce && !a.slash) return 0.7;
         return 1;
@@ -47378,14 +47391,14 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=20261203warlord" defer></script>
+    <script src="special-islands.js?v=20261203wani" defer></script>
     <script src="npc-dialogue.js?v=20261203lawfix" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=20261202confess" defer></script>
     <script src="npc-dialogue-law.js?v=20261203lawfix" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=4" defer></script>
-    <script src="warlord.js?v=20261203" defer></script>
+    <script src="warlord.js?v=20261203wani" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
