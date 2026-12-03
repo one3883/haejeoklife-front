@@ -21,12 +21,12 @@
   }
   function eligible({p,n}) {
     const sp = npcById(p.spouseId);
-    return p.gender === "여성" && p.dream?.id === "romance" && p.dream.status !== "포기" &&
+    return p.dream?.id === "romance" && p.dream.status !== "포기" &&
       !(sp?.alive && sp.role === "배우자" && sp.id !== n?.id) &&
       (!n || (!isBloodRelative(n) && (!n.spouse || n.spouse === p.name)));
   }
   function present({p,n}) {
-    if (p.age < 18 || age() < 18 || n?.alive === false || p.gender !== "여성" ||
+    if (p.age < 18 || age() < 18 || n?.alive === false ||
         (n?.role !== "배우자" && (p.dream?.id !== "romance" || p.dream.status === "포기")) ||
         p.status === "천룡인" || ["노예","수감자"].includes(p.job) ||
         p.flags?.impelDown || p.flags?.pendingDeath) return false;
@@ -89,7 +89,7 @@
     id:"law",name,scenes:[meetingKey],storyScenes:[travelKey,affectionKey,teamUpKey],
     exclusiveRomance:true,age,present,annualInvitation,initialTrust:38,rewardCooldown:1,
     relationship:{
-      eligible,ineligibleReason:()=>"여성 플레이어이며 꿈 '뜨거운 사랑하기'가 필요합니다.",
+      eligible,ineligibleReason:()=>"현재 관계에서는 로에게 고백할 수 없습니다.",
       directMilestones:true,allowEarlyConfession:true,confessLabel:"로에게 고백한다",proposeLabel:"로에게 청혼한다",
       thresholds:()=>({rel:75,trust:82,marryRel:90,marryTrust:92,minYears:2}),
       lines:{reject:"네 마음은 알겠어. 하지만 아직 내 등을 맡길 정도는 아니야.",
@@ -107,7 +107,7 @@
     opening:lines("하트 해적단에 무슨 용건이지? 짧게 말해.","왔나. 네 몫의 차도 준비해 뒀어.","돌아왔군. 먼저 앉아. 다친 데는 없나?"),
     recall:({n,data})=>n.role==="배우자"?"무사히 돌아왔군. 항해 이야기는 천천히 들어주지.":n.role==="연인"?"기다린 건 아니야. …늦었으니 앉아.":data.trust>=65?"너라면 이야기해도 괜찮겠지.": "약속을 지켰군. 무슨 일이 있었지?",
     actions:{
-      talk:{rel:3,trust:3,reply:lines("쓸데없는 이야기는 싫지만 네 이야기는 들어주지.","네 목소리를 듣는 것도 나쁘지 않군.","오늘은 선장이 아니라 네 남편으로 듣고 있겠다.")},
+      talk:{rel:3,trust:3,reply:lines("쓸데없는 이야기는 싫지만 네 이야기는 들어주지.","네 목소리를 듣는 것도 나쁘지 않군.","오늘은 선장이 아니라 네 배우자로 듣고 있겠다.")},
       ask:{options:[
         {label:"베포와 선원들의 안부를 묻는다",rel:2,trust:4,reply:"베포 녀석은 여전해. 다들 무사하면 됐지."},
         {label:"의학과 응급처치에 대해 묻는다",rel:2,trust:4,reply:"상처를 먼저 확인해. 겉만 보고 판단하면 안 된다."},
