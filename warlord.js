@@ -71,6 +71,33 @@ function sync(){
  else if(worldFreed())end("세계정부 붕괴");
  else freeze();
 }
+// 폐지 때문에 실제로 자격을 박탈당한 사람만 세라핌 추격전 대상이 된다.
+// 종료 사유를 기준으로 재구성할 수 있어 기존 저장과도 호환된다.
+const SERAPHIM="warlord_seraphim_wani";
+function seraphimScene(){
+ const r=p?.flags?.warlordRecord;
+ const valid=()=>!!(r&&r.endReason==="칠무해 제도 폐지"&&!r.seraphimResolved&&
+   abolished()&&!p.flags.warlord&&!p.flags.impelDown&&!p.flags.pendingDeath&&!worldFreed());
+ if(!valid())return null;
+ return {key:SERAPHIM,essential:true,major:true,minAge:16,callbackValid:valid,tags:["battle"],
+  title:"세라핌의 습격 — S-와니",
+  body:"왕하칠무해 제도가 폐지된 뒤, 세계정부는 당신을 체포하기 위해 새로운 인간병기를 보냈습니다. 크로커다일을 본뜬 세라핌 S-와니입니다. 검은 날개와 등에 타오르는 불꽃, 루나리아족의 강인한 몸을 지닌 그가 독룡을 만들어 당신의 앞을 가로막습니다.",
+  choices:[{title:"S-와니와 싸운다",desc:"루나리아족의 방어력과 독독 열매의 맹독에 맞선다."+oddsText(-.32),run:()=>{
+   if(!valid())return;
+   const won=battle({foe:"S-와니 (세라핌 크로커다일)",base:-.32,loseHp:[25,45],
+    death:{type:"해군·정부의 세라핌에게 패배",detail:"세계정부가 보낸 세라핌 S-와니의 맹독과 압도적인 힘에 쓰러졌습니다."},
+    win:()=>{p.reputation+=8;gainStanding(6);achieve("세라핌 S-와니를 쓰러뜨림");log("칠무해 폐지 후 자신을 추격한 S-와니를 격파함");},
+    lose:()=>log("세라핌 S-와니와의 전투에서 패배함")});
+   r.seraphimResolved=true;r.seraphimResult=won?"승리":"패배";r.seraphimAge=p.age;
+  }}]};
+}
+function queueSeraphim(nextYear=false){
+ const sc=seraphimScene();
+ if(!sc||!Array.isArray(scenes)||scenes.some(x=>x?.key===SERAPHIM))return false;
+ if(nextYear)scenes.unshift(sc);
+ else scenes.splice(Math.min(sceneIndex+1,scenes.length),0,sc);
+ return true;
+}
 function appoint(source){
  if(!p||!pirate()||supreme()||abolished()||worldFreed()||p.flags.warlord)return false;
  const r=record();
@@ -197,7 +224,7 @@ setCareer=function(job,status="민간인"){
 const oldNormalize=normalize;
 normalize=function(){sync();const r=oldNormalize.apply(this,arguments);sync();return r;};
 const oldCanon=applyCanonMilestone;
-applyCanonMilestone=function(ev){const r=oldCanon.apply(this,arguments);sync();return r;};
+applyCanonMilestone=function(ev){const r=oldCanon.apply(this,arguments);sync();if(ev?.id==="reverie")queueSeraphim();return r;};
 const oldMods=activeMods;
 activeMods=function(){const list=oldMods.apply(this,arguments).filter(m=>m.id!=="warlord");
  if(active())list.push({id:"warlord",label:"왕하칠무해 — 정부 공인 해적",until:null,mult:1.5,statuses:["해적"]});return list;};
@@ -222,6 +249,7 @@ buildExtraScenes=function(){sync();const r=oldExtra.apply(this,arguments);
 const oldBuild=buildYearScenes;
 buildYearScenes=function(){sync();const r=oldBuild.apply(this,arguments);
  const offer=offerScene();if(offer&&!scenes.some(s=>s?.key===OFFER))scenes.unshift(offer);
+ queueSeraphim(true);
  return r;
 };
 const oldArrive=arrive;
@@ -236,5 +264,5 @@ function fruitOffer(){
  if(p.status!=="해적")becomeCaptain("");
  return appoint("quake");
 }
-window.Warlord=Object.freeze({active,appoint,fruitOffer,sync,end,challenge,offerScene,queueOffer,serving,protectedScene,dutyScene});
+window.Warlord=Object.freeze({active,appoint,fruitOffer,sync,end,challenge,offerScene,queueOffer,serving,protectedScene,dutyScene,seraphimScene});
 })();
