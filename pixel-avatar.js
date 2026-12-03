@@ -748,12 +748,14 @@
     const lvl = ladder ? Math.min(ladder.length - 1, P.rankLevel || 0) : 0;
     let realA = P.age;
     try { if (typeof realAge === "function") realA = realAge(); } catch (e) {}
-    return makeActor({
+    const actor = makeActor({
       id: "player", look, race: P.race, gender: P.gender, stageAge: P.age, ageReal: realA,
       status: P.status, job: P.job, track: P.careerTrack, rank: P.rankTitle, tier: tierOf(job, lvl),
       captain: P.status === "해적" && (P.rankTitle === "선장" || !!(P.flags && (P.flags.ownCrew || P.flags.pirateKingAchieved))),
       player: true, weapon: resolveWeapon(P),
     });
+    if(P.story && window.CanonSD) { actor.canonId="luffy"; actor.stage="adult"; }
+    return actor;
   }
   window.inheritChildLook = function(P,n,sp) {
     const race=n.race||P.race, seed=hash("npc|"+(n.id||n.name)), look=genLook(seed,race), a=playerLook(P), sr=sp.race||(rng(hash(sp.id||sp.name))()<0.6?P.race:"인간"), b=sp.look||genLook(hash("npc|"+(sp.id||sp.name)),sr);
@@ -809,7 +811,7 @@
   function buildCast(P, ctx, maxC) {
     const pl = playerActor(P);
     if (["battle", "encounter", "sea", "crisis", "work"].includes(ctx) && !sceneCanonId) return { list: [pl], pl };
-    if(sceneCanonId&&sceneCanonId!=="seaking"&&ctx!=="family"&&ctx!=="death"&&ctx!=="birth"){
+    if(sceneCanonId&&sceneCanonId!=="seaking"&&!(P.story&&sceneCanonId==="luffy")&&ctx!=="family"&&ctx!=="death"&&ctx!=="birth"){
       const d=window.CanonSD?.list.find(x=>x.id===sceneCanonId);
       if(d){const n=(P.npcs||[]).find(n=>n.alive&&window.CanonSD.npcId(n)===d.id)||{id:"scene:"+d.id,name:d.name,canonId:d.id,age:35,gender:d.id==="hancock"?"여성":"남성",race:"인간",job:"해적",aff:"해적"};
       return {list:[pl,npcActor(P,n,pl,false)],pl};}

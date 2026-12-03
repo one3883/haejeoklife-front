@@ -1,50 +1,5 @@
 <!doctype html>
 <html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c1721">
-<title>원피스 인생게임 — 루피 스토리 모드</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<style>
-:root{color-scheme:dark;--bg:#0c1721;--panel:#172735;--line:#385366;--ink:#edf4f7;--muted:#a9bdc9;--gold:#f2c66d;--sea:#77c9df}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}main{max-width:780px;margin:auto;padding:18px 16px 40px}header{padding:14px 0 20px}a{color:var(--sea)}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(25px,6vw,39px);color:var(--gold);line-height:1.2}h2{font-size:24px;line-height:1.3}h2:focus{outline:none}.eyebrow{font-size:12px;font-weight:800;letter-spacing:.13em;color:var(--sea)}.muted{color:var(--muted);font-size:14px}.panel{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:18px;margin-bottom:14px}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 0}.stat{background:#20394b;padding:9px;border-radius:8px;min-width:0}.stat small{display:block;font-size:12px;color:var(--muted)}.stat strong{font-size:17px;color:var(--ink)}.wide{grid-column:span 2}.crew{color:var(--gold);font-weight:700}progress{width:100%;height:12px;accent-color:var(--sea)}#art{display:flex;align-items:end;justify-content:center;gap:14px;min-height:110px;background:linear-gradient(#14364a,#203d4a);border-radius:10px;margin:12px 0 18px;padding:12px}#art:empty{display:none}#art canvas{width:64px;height:88px;image-rendering:pixelated;object-fit:contain}#body{white-space:pre-line;min-height:65px}#kind{color:var(--sea);font-size:13px;font-weight:700}button{font:inherit;cursor:pointer;color:var(--ink);border:1px solid var(--line);border-radius:9px;background:#20394b;padding:11px 14px;min-height:44px}button:hover{background:#2c4b60}button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}#choices{display:grid;gap:10px;margin-top:20px}#choices button{text-align:left;font-weight:700;border-color:#587788}#choices button:first-child{background:#305c70}#choices button:first-child:hover{background:#3b7087}#reset{background:transparent;color:var(--muted);font-size:14px}details{color:var(--muted)}summary{cursor:pointer;font-weight:700}#log{padding-left:20px;margin-bottom:0}#away:empty{display:none}@media(max-width:520px){main{padding:14px 12px 28px}.panel{padding:14px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:span 1}#art canvas{width:56px;height:77px}}
-</style>
-<script defer src="canon-sd.js?v=20261203wave2"></script>
-<script defer src="story-mode.js?v=1"></script>
-</head>
-<body>
-<main>
-<header>
-<div class="row"><a href="index.html">← 자유 인생 모드</a><span class="eyebrow">STORY MODE · EAST BLUE</span></div>
-<h1>몽키 D. 루피의 모험</h1>
-<p class="muted">17세 · 인간 · 해적 · 고무고무 열매<br>원작의 항로를 따라가며 나만의 성장과 동료의 추억을 쌓아 보세요.</p>
-</header>
-<section class="panel" aria-label="진행 상황">
-<div class="row"><strong id="chapter">후샤 마을</strong><span id="progressText" class="muted"></span></div>
-<progress id="progress" aria-label="스토리 진행률" value="0" max="46"></progress>
-<div class="row"><span class="muted">선박: <span id="ship"></span></span><span id="crew" class="crew"></span></div>
-<div id="away" class="muted"></div>
-<div class="stats">
-<div class="stat"><small>건강</small><strong id="health"></strong></div>
-<div class="stat"><small>전투력</small><strong id="combat"></strong></div>
-<div class="stat"><small>열매 숙련도</small><strong id="mastery"></strong></div>
-<div class="stat"><small>동료 유대</small><strong id="bond"></strong></div>
-<div class="stat"><small>행복</small><strong id="happiness"></strong></div>
-<div class="stat"><small>지식</small><strong id="knowledge"></strong></div>
-<div class="stat wide"><small>재산</small><strong id="money"></strong></div>
-<div class="stat wide"><small>현상금</small><strong id="bounty"></strong></div>
-</div>
-</section>
-<section class="panel" aria-label="현재 장면">
-<div id="kind"></div><div id="art" aria-hidden="true"></div>
-<h2 id="title" tabindex="-1">모험을 불러오는 중</h2>
-<p id="body" aria-live="polite"></p>
-<div id="choices"></div>
-<noscript>스토리 모드를 플레이하려면 JavaScript를 활성화해 주세요.</noscript>
-</section>
-<section class="panel"><details><summary>최근 모험 기록</summary><ol id="log"></ol></details></section>
-<footer class="row"><span id="saveStatus" class="muted"></span><button id="reset" type="button">스토리 초기화</button></footer>
-</main>
-</body>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>루피 스토리 모드</title><meta http-equiv="refresh" content="0;url=index.html?mode=story"></head>
+<body><a href="index.html?mode=story">기존 게임에서 루피 스토리 모드 열기</a></body>
 </html>
