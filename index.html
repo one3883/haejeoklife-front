@@ -16068,7 +16068,7 @@
         n.lastSeen = p.age;
         achieve("결혼");
         log(`${n.name}${wa(n.name)} 결혼함`);
-        if (p.status === "해군" && _pirate)
+        if (p.status === "해군" && _pirate && !(preserveIdentity && n.dialogueProfile === "law"))
           dismissNavy(`해적 ${n.name}${wa(n.name)} 결혼해`);
         if (preserveIdentity && n.dialogueProfile) {
           p.flags.canonMarriage = true;
@@ -30961,6 +30961,9 @@
         Hancock: "assets/scene-hancock.png",
         "Hancock relationship": "assets/scene-hancock-relationship.png",
         "Hancock wife": "assets/scene-hancock-wife.webp",
+        Law: "assets/scene-law.jpg",
+        "Law relationship": "assets/scene-law-relationship.png",
+        "Law husband": "assets/scene-law-husband.png",
         "Impel Down": "assets/Impel%20Down.jpg",
         prison: "assets/prison.jpg",
         island_임펠다운: "assets/Impel%20Down.jpg",
@@ -47339,6 +47342,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue.js?v=20261202confess" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=20261202confess" defer></script>
+    <script src="npc-dialogue-law.js?v=20261203" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=4" defer></script>
     <script>
