@@ -36,6 +36,7 @@ function migrate(){
    r.startStanding=Number(p.standing?.해적)||0;r.peakStanding=r.startStanding;
    r.startReputation=Number(p.reputation)||0;r.peakReputation=r.startReputation;
    r.offerResolved=true;r.source="legacy";
+   p.bounty=0;p.bountyIssued=false;p._bountyRef=0;
  }
  return r;
 }
@@ -77,7 +78,7 @@ function appoint(source){
  r.started=p.age;r.activityBounty=0;r.startStanding=Number(p.standing?.해적)||0;r.peakStanding=r.startStanding;
  r.startReputation=Number(p.reputation)||0;r.peakReputation=r.startReputation;
  r.source=source;r.offerResolved=true;delete r.pending;delete r.ended;delete r.endReason;
- p.flags.warlord=true;removeMod("warlord");freeze();
+ p.flags.warlord=true;removeMod("warlord");p.bounty=0;p.bountyIssued=false;p._bountyRef=0;freeze();
  achieve("왕하칠무해");addNews("새 왕하칠무해 '"+p.name+"' 임명");log("왕하칠무해에 취임함");
  return true;
 }
