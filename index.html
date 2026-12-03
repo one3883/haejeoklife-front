@@ -3453,7 +3453,7 @@
             ? ""
             : "none";
         $("bounty").textContent =
-          `${Math.floor(p.bounty || 0).toLocaleString()} 베리`;
+          window.Warlord?.active() ? `동결 · 수배 해제 (취임 전 ${Math.floor(p.flags.warlordRecord?.preBounty || 0).toLocaleString()} 베리)` : `${Math.floor(p.bounty || 0).toLocaleString()} 베리`;
         $("salaryWrap").style.display =
           p.age >= 16 &&
           ![
@@ -5287,6 +5287,7 @@
           return;
         }
         p.flags.pirateKingAchieved = true;
+        window.Warlord?.sync();
         p.flags.pirateKingSagaStage = 10;
         p.flags.raftel = true;
         p.flags.onePiece = true;
@@ -7763,7 +7764,7 @@
               "보아 행콕",
               "크로커다일",
               "겟코 모리아",
-            ]);
+            ].filter(n=>n!=="겟코 모리아" || window.Warlord?.serving("moria")));
             kind = "칠무해급 인물의 개입";
           }
         } else return null;
@@ -31500,7 +31501,7 @@
 부모 재산 형편: ${p.parentProfile?.wealth || "미상"}
 직업: ${jobTitle()} / 신분: ${p.status}
 연봉(연간 예상 수입): ${annualSalary().toLocaleString()} 베리
-${p.status === "해적" || p.status === "혁명군" ? "현상금: " + Math.floor(p.bounty || 0).toLocaleString() + " 베리\n" : ""}재산: ${Math.floor(p.money).toLocaleString()} 베리
+${window.Warlord?.active() ? "현상금: 동결 · 수배 해제 (취임 전 " + Math.floor(p.flags.warlordRecord?.preBounty || 0).toLocaleString() + " 베리)\n" : p.status === "해적" || p.status === "혁명군" ? "현상금: " + Math.floor(p.bounty || 0).toLocaleString() + " 베리\n" : ""}재산: ${Math.floor(p.money).toLocaleString()} 베리
 ${p.fruit ? "악마의 열매: " + p.fruit + " (" + (p.fruitGrade || fruitGrade(p.fruit)) + "등급)" : "악마의 열매 능력 없음"}${hunter}
 사용 능력: ${p.abilities.length ? p.abilities.join(", ") : "없음"}
 ${p.crew ? "소속: " + p.crew : ""}
@@ -47366,7 +47367,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking.js?v=score1" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
     <script src="canon-sd.js?v=1" defer></script>
-    <script src="pixel-avatar.js?v=20261202weapons" defer></script>
+    <script src="pixel-avatar.js?v=20261203warlord" defer></script>
     <script src="companion-battle.js?v=20261127d" defer></script>
     <script src="battle-visuals.js?v=20261202weapons" defer></script>
     <script src="canon-intervention.js?v=20261202newsEra" defer></script>
