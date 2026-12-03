@@ -66,7 +66,7 @@ const W=32,H=44,INK="#202027",SK="#edbc94",SH="#b97959",WHITE="#f6f3df",GOLD="#e
 const cache=new Map();
 const wave2=new Set(["rayleigh","gaban","hancock","fujitora","ryokugyu","magellan","enel","katakuri","moria","wani","seaking"]);
 const seaForms=Object.freeze(["snake","croc","shark","eel","monster"]);
-const variants=id=>id==="seaking"?seaForms:id==="lucci"?["","cp9","leopard"]:id==="ryokugyu"?["","forest"]:id==="magellan"?["","hydra","venom"]:id==="enel"?["","am aru".replace(" ","")]:id==="moria"?["","doppel","asgard"]:id==="wani"?["","poison","flameoff"]:id==="katakuri"?["","mochi"]:[""];
+const variants=id=>id==="seaking"?seaForms:id==="lucci"?["","cp9","leopard"]:id==="ryokugyu"?["","forest"]:id==="magellan"?["","hydra","venom"]:id==="enel"?["","amaru"]:id==="moria"?["","doppel","asgard"]:id==="wani"?["","poison","flameoff"]:id==="katakuri"?["","mochi"]:[""];
 function render(id,blink=false,breath=false,variant=""){
  if(!ids.has(id))return null;
  if(wave2.has(id))return renderExtra(id,blink,breath,variant);
@@ -242,7 +242,7 @@ function renderExtra(id,blink,breath,variant){
     P(8,head-1,16,16,"#dad6ce");P(8,head+3,4,16,"#b7b7b6");P(20,head+3,4,16,"#deddd7");legs("#4e5560");torso(10,body,12,10,"#a07a52","#8e6b4a");face();hair("#dedbd2");glasses("#292934");P(12,head+6,8,1,"#9c7764");P(13,head+7,6,2,"#e0ded4");P(13,body,6,8,"#d9c1a4");
     for(const [x,side] of [[4,-1],[26,1]]){L(x+1,35,x+1,9,"#744c33",2);R(x,32,3,4,"#5b382d");poly([[x+1,10],[side<0?2:30,7],[side<0?2:30,18],[x+1,16]],INK);P(side<0?2:28,10,2,5,"#cbd5db");P(x,11,3,4,"#b9bfc6");}break;
    case "hancock":
-    P(8,head-2,16,20,BLACK);P(7,head+3,5,25,"#24222c");P(20,head+3,5,25,"#28242d");P(9,head+3,1,20,"#46414b");P(22,head+3,1,20,"#46414b");
+    P(8,head-2,16,20,BLACK);P(7,head+3,5,21,"#24222c");P(20,head+3,5,21,"#28242d");P(9,head+3,1,20,"#46414b");P(22,head+3,1,20,"#46414b");
     legs("#e2ae87",12,3);poly([[11,body],[21,body],[20,31],[24,40],[8,40],[12,31]],INK);poly([[12,body+1],[20,body+1],[19,31],[23,39],[9,39],[13,31]],"#ae253d");R(7,body+1,4,9,"#b92d48");R(21,body+1,4,9,"#b92d48");P(8,body+8,2,3,skin);P(22,body+8,2,3,skin);face();hair(BLACK);P(12,head-1,8,1,"#42404a");P(13,head+6,6,1,"#9d394d");L(10,head+5,8,head+8,GOLD,2);L(8,head+8,10,head+10,GOLD);L(21,head+5,23,head+8,GOLD,2);L(23,head+8,21,head+10,GOLD);P(12,body,8,2,GOLD);L(12,body+2,19,body+7,GOLD);P(11,32,10,2,"#793047");L(20,34,22,39,GOLD);P(11,37,3,1,"#e4bb59");P(12,36,1,3,"#e4bb59");P(12,41,4,1,BLACK);P(18,41,3,1,BLACK);break;
    case "fujitora":
     navy();legs("#574067");torso(9,body,14,10,"#7951a1","#7951a1");face();hair("#3a3330");P(12,head+4,3,2,skin);P(17,head+4,3,2,skin);L(12,head+4,14,head+4,INK);L(17,head+4,19,head+4,INK);L(12,head+1,14,head+7,"#9a584b");L(19,head+1,17,head+7,"#9a584b");L(13,body,18,body+6,"#bc9fd2",2);L(19,body,15,body+4,"#4e356d");P(10,33,12,2,"#4e356d");L(27,40,27,11,"#5b3e35",2);P(26,12,4,2,"#c4aa6e");P(27,9,2,3,"#bea56b");break;
