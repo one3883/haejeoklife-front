@@ -18,6 +18,7 @@ const anchors={
  "후샤 마을":[17,23],"그레이 터미널":[23,18],"콜보산":[29,27],"고아 왕국 중심가":[13,34],
  "시모츠키 마을":[43,22],"쉘즈 타운":[54,38],"오렌지 마을":[65,25],"시롭 마을":[75,46],
  "발라티에":[56,58],"코코야시 마을":[82,68],"고사 마을":[89,61],"코코야시 마을 외곽":[91,77],"로그타운":[87,89],
+ "리버스 마운틴":[6,68],"위스키 피크":[12,60],"리틀 가든":[19,57],"에니에스 로비":[68,59],"마린포드":[87,65],"루스카이나":[94,84],
  "나노하나":[23,36],"알바나":[30,27],"유바":[16,24],"드럼섬":[9,48],"모크 타운":[44,31],
  "롱 링 롱 랜드":[52,52],"워터 세븐":[62,42],"G-8 나바론":[42,65],"쿠라이가나 섬":[67,18],
  "스릴러 바크":[76,50],"샤본디 제도":[89,36],"아마존 릴리":[85,81],"엔젤 아일랜드":[47,22],"어인섬":[94,45],
@@ -185,7 +186,7 @@ function state(P){
 }
 function requested(P,candidates){const n=P?.worldMap?.preferred;return n&&Array.isArray(candidates)?candidates.find(x=>x.name===n)||null:null;}
 function eligibleMapDestinations(P,all,{special=false,finished=false,birthAllowed=()=>true}={}){
- if(!P||finished||P.health<=0||P.flags?.pendingDeath||P.age<16||P.job==="노예"||P.status==="천룡인"||inPrison(P)||P.worldMap?.voyage)return [];
+ if(!P||P.story||finished||P.health<=0||P.flags?.pendingDeath||P.age<16||P.job==="노예"||P.status==="천룡인"||inPrison(P)||P.worldMap?.voyage)return [];
  const here=nameOf(P.place);
  const valid=all.filter(x=>x.name!==here&&!/임펠|마리조아/.test(x.name)&&(!special||birthAllowed(x)));
  const near=nearbyPlaces(P.place,valid.filter(x=>x.sea===P.sea),all);
@@ -265,6 +266,7 @@ function catalog(P){
  if(typeof MARIJOA!=="undefined")list.push(MARIJOA);
  if(typeof RAFTEL!=="undefined")list.push(RAFTEL);
  list.push({name:"임펠다운",sea:"그랜드 라인 전반부"});
+ if(P.story&&typeof STORY_ONLY_PLACES!=="undefined")list.push(...Object.values(STORY_ONLY_PLACES));
  for(const x of [P.birthPlace,P.place])if(x?.name)list.push(x);
  for(const name of [...(P.visitedPlaces||[]),P.worldMap?.residence])
   if(name&&!/^(먼 바다|위치 미상|미상)$/.test(name)&&!list.some(x=>x.name===name))list.push({name,sea:"특수 장소"});
