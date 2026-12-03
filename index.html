@@ -14298,6 +14298,7 @@
           !p.flags.emperor
         ) {
           p.flags.emperor = true;
+          window.Warlord?.sync();
           achieve("사황");
           addNews(`${foe}을(를) 꺾은 ${p.name}, 새로운 사황으로 불리다`);
           log(`${foe}을(를) 쓰러뜨리고 사황의 칭호를 얻음`);
@@ -19583,6 +19584,7 @@
             (h) =>
               h.key !== "hz_navy" ||
               (!worldFreed() &&
+                !window.Warlord?.active() &&
                 !p.flags.retired &&
                 (p.status === "해적" ||
                   p.status === "혁명군" ||
@@ -22465,21 +22467,10 @@
                   ? navyOffer(6, "특별 장교")
                   : {
                       title: "왕하칠무해가 된다",
-                      desc: "현상금이 철회되고 정부의 보호를 받는다.",
+                      desc: "현상금이 동결되고 정부의 보호를 받는다.",
                       run: () => {
-                        if (p.status !== "해적") becomeCaptain("");
-                        p.flags.warlord = true;
-                        p.bounty = 0;
-                        addMod({
-                          id: "warlord",
-                          label: "왕하칠무해 — 정부 공인 해적",
-                          until: lifeCalendarYear() + 30,
-                          mult: 1.5,
-                          statuses: ["해적"],
-                        });
-                        achieve("왕하칠무해");
-                        addNews(`새 왕하칠무해 '${p.name}' 임명`);
-                        log("왕하칠무해가 됨");
+                        if (!window.Warlord?.fruitOffer())
+                          log("현재는 왕하칠무해에 취임할 수 없음");
                       },
                     },
                 {
@@ -47386,13 +47377,14 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=6" defer></script>
+    <script src="special-islands.js?v=20261203warlord" defer></script>
     <script src="npc-dialogue.js?v=20261203lawfix" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=20261202confess" defer></script>
     <script src="npc-dialogue-law.js?v=20261203lawfix" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=4" defer></script>
+    <script src="warlord.js?v=20261203" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
