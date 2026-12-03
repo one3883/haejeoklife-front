@@ -8,11 +8,10 @@
   const age = () => canonYear() - 1498;
   const news = id => canonNewsApplied(id);
   const earlyPorts = ["미니언 섬", "루브닐 왕국", "드럼섬", "나노하나", "모크 타운", "워터 세븐", "샤본디 제도"];
-  const latePorts = ["드레스로자 왕도", "그린 비트", "조우", "엘바프 항구"];
   function route(place) {
     const here = place?.name;
     if (!here || news("egghead")) return false;
-    if (news("wano")) return latePorts.includes(here) && here !== "조우" && here !== "엘바프 항구";
+    if (news("wano")) return ["드레스로자 왕도", "그린 비트"].includes(here);
     if (news("totland")) return ["꽃의 도읍", "에비스 마을", "쿠리", "조우"].includes(here);
     if (news("dressrosa")) return ["드레스로자 왕도", "그린 비트", "조우"].includes(here);
     if (news("return")) return ["펑크 해저드", "드레스로자 왕도", "그린 비트"].includes(here);
@@ -28,7 +27,7 @@
   }
   function present({p,n}) {
     if (p.age < 18 || age() < 18 || n?.alive === false || p.gender !== "여성" ||
-        p.dream?.id !== "romance" || p.dream.status === "포기" ||
+        (n?.role !== "배우자" && (p.dream?.id !== "romance" || p.dream.status === "포기")) ||
         p.status === "천룡인" || ["노예","수감자"].includes(p.job) ||
         p.flags?.impelDown || p.flags?.pendingDeath) return false;
     if (n?.role === "배우자" && p.spouseId !== n.id) return false;
@@ -127,7 +126,7 @@
       {id:"promise",label:"선원들의 비밀과 약속을 지킨다",when:({data})=>data.trust>=54,rel:4,trust:7,memory:{id:"law_promise",text:"로와 하트 해적단의 비밀을 지킴"},reply:"입이 무거운 녀석은 믿을 만하지."},
       {id:"corazon",label:"코라손에 관한 이야기를 조용히 들어준다",when:({data})=>data.trust>=65,rel:5,trust:7,memory:{id:"law_corazon",text:"코라손과 플레반스에 관한 로의 이야기를 들음"},reply:"그 사람이 없었다면 지금의 나는 없었겠지. …들어줘서 고맙다."}
     ],
-    pendingScene:travelScene,extraEncounter:teamUp,
+    pendingScene:travelScene,extraEncounter:ctx=>{const n=ctx.n;return n?.dialogue && ctx.p.age-(n.dialogue.lastVisitAge??-Infinity)>=2 ? teamUp(ctx) : null;},
     encounter:ctx=>{
       const {p,n}=ctx,place=p.place?.name;
       const ready=()=>present({p,n})&&p.place?.name===place&&p.age-(p.seenScenes?.lawAudience??-Infinity)>=(n?1:4);
