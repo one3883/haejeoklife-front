@@ -2369,6 +2369,7 @@
     <script src="fruit-utility.js?v=2"></script>
     <script src="life-score.js?v=2"></script>
     <script src="life-headline.js?v=2"></script>
+    <script src="crew-policy.js?v=1"></script>
     <script>
       const places = [
         {
@@ -3845,6 +3846,7 @@
               },
             },
             ...common,
+            ...CrewPolicy.focusOptions(),
           };
         if (status === "해군")
           return {
@@ -7335,6 +7337,7 @@
           delete p.flags.yonkoLord;
           p.flags.alliance = false;
           p.flags.ownCrew = false;
+          delete p.flags.crewPolicyFounding;
           if (p.flags.warlord) {
             p.flags.warlord = false;
             removeMod("warlord");
@@ -8289,6 +8292,7 @@
       }
       function progressionCooldown(s) {
         const k = String(sceneKey(s));
+        if (/^crew_policy_(protect|infamy|family|crisis)$/.test(k)) return 1; // 미결 선택 복원용: 완료 여부는 별도 플래그로 검사
         if (s.promotion) return 0;
         if (k === "voyage") return s.minCooldown ?? 2;
         if (k === "haki_learn") return p.flags.hakiDeclines ? 4 : 2;
@@ -11991,6 +11995,10 @@
         if (p.age >= 16 && p.status === "해적" && Math.random() < 0.32) {
           const r = recruitScene();
           if (r) scenes.push(r);
+        }
+        {
+          const s = CrewPolicy.annualScene();
+          if (s) scenes.push(s);
         }
         {
           const s = voyageScene();
@@ -17746,12 +17754,14 @@
                   p.ship = p.vessel.name;
                 }
                 p.vessel.crew = Math.max(p.vessel.crew, 4);
+                p.flags.ownCrew = true;
                 gainStanding(6);
                 achieve("해적단 결성");
                 addNews(`신생 해적단 '${p.crew}' 출항`);
                 log(
                   `${old || "옛 해적단"}${eul(old || "옛 해적단")} 떠나 ${p.crew}${eul(p.crew)} 세움`,
                 );
+                CrewPolicy.queueSelection(true);
               },
             },
             {
@@ -19232,12 +19242,13 @@
           dests = nextIslands(),
           gl = ["그랜드 라인 전반부", "신세계"].includes(p.sea);
         const ch = dests.map((d) => {
-          const dg = seaDanger(d.sea) + (d.sea !== p.sea ? 1 : 0);
+          const dg = Math.min(5, seaDanger(d.sea) + (d.sea !== p.sea ? 1 : 0) + CrewPolicy.heat(kingRoute));
           const isNew = !(p.visitedSeas || []).includes(d.sea);
           return {
             title: `${d.name}(으)로 출항한다`,
             desc: `${d.sea} · 항해 위험 ${["", "낮음", "보통", "높음", "매우 높음", "극도로 높음"][dg]}${isNew ? " · 미방문 바다를 확정 방문" : ""}`,
-            run: () => voyage(d),
+            _lock: () => CrewPolicy.longRouteLock(d, kingRoute),
+            run: () => { if (!CrewPolicy.longRouteLock(d, kingRoute)) voyage(d); },
           };
         });
         if (v.food < 70)
@@ -19270,11 +19281,11 @@
           ch.push({
             title: `동료와 뱃길을 나눠 ${d0.name}에 간다`,
             desc: "곁의 동료가 망을 봐 준다",
-            _lock: () =>
+            _lock: () => CrewPolicy.longRouteLock(d0, kingRoute) || (
               typeof window.pickCompanion === "function" &&
               window.pickCompanion()
                 ? null
-                : "곁에 함께할 동료가 있어야 한다",
+                : "곁에 함께할 동료가 있어야 한다"),
             _pe: { traits: ["선량"] },
             run: () => {
               const n =
@@ -19289,15 +19300,17 @@
               }
               p.money = Math.max(0, p.money - v.crew * 3000);
               log(`동료${n ? ` ${n.name}` : ""}와 뱃길을 나눠 출항함`);
-              voyage(d0, { safer: true });
+              if (!CrewPolicy.longRouteLock(d0, kingRoute)) voyage(d0, { safer: true });
             },
           });
           if (p.flags.f_cb_unknown_isle_map)
             ch.push({
               title: "지도에 없는 섬을 찾아간다",
               desc: "오래 간직한 지도를 펼친다",
+              _lock: () => CrewPolicy.longRouteLock(d0, kingRoute),
               _pe: { traits: ["용기"] },
               run: () => {
+                if (CrewPolicy.longRouteLock(d0, kingRoute)) return;
                 delete p.flags.f_cb_unknown_isle_map;
                 p.flags.f_found_unknown_isle = true;
                 log("오래 간직한 지도를 따라 이름 없는 섬을 찾아 나섬");
@@ -19305,6 +19318,7 @@
               },
             });
         }
+        CrewPolicy.routeChoices(ch, kingRoute);
         ch.push({
           title: "항구에서 한 해 쉬어 간다",
           desc: "몸은 쉬지만 선원 품삯이 나간다",
@@ -19340,7 +19354,7 @@
           dg = Math.max(
             0,
             seaDanger(dest.sea) +
-              (dest.sea !== p.sea ? 1 : 0) -
+              (dest.sea !== p.sea ? 1 : 0) + CrewPolicy.heat() -
               (opt.safer ? 1 : 0) - (p.race === "인어" && !p.fruit ? 1 : 0),
           );
         v.food = Math.max(0, v.food - ri(25, 45) - Math.floor(v.crew / 10) * 5);
@@ -19572,7 +19586,8 @@
           .filter(
             (h) => h.key !== "hz_seaking" || dg >= 2 || Math.random() < 0.3,
           );
-        const h = rand(pool);
+        const pursuit = CrewPolicy.heat() ? pool.filter(h => ["hz_navy", "hz_pirate"].includes(h.key)) : [];
+        const h = rand(pursuit.length && Math.random() < 0.45 ? pursuit : pool);
         return { ...h, essential: true, key: h.key + "_" + Math.random() };
       }
       function desertIslandScene() {
@@ -19690,6 +19705,7 @@
         p.flags.voyages = (p.flags.voyages || 0) + 1;
         if (first && p.visitedSeas.length > 1) achieve(`${dest.sea} 첫 항해`);
         log(`${dest.name}에 도착함`);
+        CrewPolicy.onArrival(dest);
         if (p.arcs?.poster?.flagPort === dest.name)
           log("생선 가게 앞에 당신이 맡긴 깃발이 펄럭임");
       }
@@ -22054,6 +22070,7 @@
           log("천룡인의 지위를 버리고 바다로 나감");
         }
         log(`${why || ""}${p.crew}${eul(p.crew)} 창설함`);
+        CrewPolicy.queueSelection(true);
       }
       function fruitCrewScene() {
         p.flags.fruitCrewAsked = true;
@@ -31868,7 +31885,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           p.lifeHeadline +
             "\n\n" +
             details +
-            lifeRecord(cause) +
+            lifeRecord(cause) + CrewPolicy.summary() +
             ((p.callbackMemory?.highlights || []).length
               ? "\n\n다시 돌아온 인연\n" +
                 p.callbackMemory.highlights
