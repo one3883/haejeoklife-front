@@ -9,9 +9,9 @@ const node=E.story.find(n=>n.id==="gl_golden_bell");
 const index=E.story.indexOf(node);
 const make=()=>({flags:{},npcs:[],age:17,combat:50,health:80,fruit:"고무고무 열매",fruitMastery:15,hakiLv:{},kid:{skills:{무투술:20}},story:{version:2,index,attempts:0,pending:null,seen:[],arrivedChapter:15}});
 const A=createAdapter(E,{log(){},train(){},deathRoll:()=>1});
-assert.equal(storyBattleRules(node,make()).storyChanceBonus,0.25);
-for(const player of [{...make(),story:undefined},{...make(),fruit:"번개번개 열매"}])assert.equal(storyBattleRules(node,player).storyChanceBonus,0);
-assert.equal(storyBattleRules({...node,foe:"크로커다일"},make()).storyChanceBonus,0);
+assert.equal(storyBattleRules(node.battle,make()).storyChanceBonus,0.25);
+for(const player of [{...make(),story:undefined},{...make(),fruit:"번개번개 열매"}])assert.equal(storyBattleRules(node.battle,player).storyChanceBonus,0);
+assert.equal(storyBattleRules({...node.battle,foe:"크로커다일"},make()).storyChanceBonus,0);
 // Production battle() and its final displayed chance, with deterministic rolls and exact baseline.
 const start=html.indexOf("      function battle({"),end=html.indexOf("\n      }\n",start);
 assert(start>=0&&end>start);
@@ -40,7 +40,7 @@ for(const chapter of [0,7,16,26,28,32]){
  A.clampGrowth(p);const c=A.limits(p);
  assert.deepEqual([p.combat,p.fruitMastery,p.kid.skills.무투술,...Object.values(p.hakiLv)],[c.combat,c.fruitMastery,c.martial,c.haki,c.haki,c.haki]);caps++;
 }
-const normal={...make(),story:undefined,combat:99};const normalSaved=clone(normal);A.clampGrowth(normal);assert.deepEqual(normal,normalSaved);
+const normal={...make(),combat:99};delete normal.story;const normalSaved=clone(normal);A.clampGrowth(normal);assert.deepEqual(normal,normalSaved);
 // Real arrival callback clamps gains even when the exploration uses a shared callback.
 const arriving=make();arriving.story.arrivedChapter=14;
 const arrival=createAdapter(E,{log(){},arrival:(p,name)=>({title:name,choices:[{title:"섬 탐험",run(){p.combat+=20;p.fruitMastery+=20;p.kid.skills.무투술+=50;p.hakiLv.무장색=90;}}]})});
