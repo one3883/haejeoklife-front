@@ -67,13 +67,17 @@
     profile.relationship.onSeparate?.({ p, n, data: d });
     recordRelationship(n, kind, n.name + "와 관계가 끝남");
   }
+  function romanceEnabled(n){
+    return p.dream?.id==="romance"&&p.dream.status!=="포기" ||
+      !!(p.flags?.storyFinale?.completed&&!p.flags.storyFinale.terminal&&p.flags.storyHancockRomance&&n?.dialogueProfile==="hancock");
+  }
   function relationshipActions(ctx, config) {
     const { n, data: d } = ctx;
     const current = () => n.role === "연인" && p.saga?.loverId === n.id;
     const married = () => n.role === "배우자" && p.spouseId === n.id;
     const eligibilityReason = () => {
       if (p.age < 18 || n.age / (n.scale || 1) < 18) return "성인이 된 뒤 고백할 수 있습니다.";
-      if ((p.dream?.id !== "romance" || p.dream.status === "포기") &&
+      if (!romanceEnabled(n) &&
           !(config.allowExistingWithoutDream && (current() || married()))) return "꿈 '뜨거운 사랑하기'가 필요합니다.";
       const sp = npcById(p.spouseId);
       if (sp?.alive && sp.role === "배우자" && sp.id !== n.id) return "현재 배우자가 있습니다.";
@@ -234,7 +238,7 @@
     if (!match) return scene.choices;
     const name = match.profile?.name || match.n.name;
     return [...scene.choices, {
-      title: name + wa(name) + " 대화한다",
+      title: match.profile?.id==="hancock"&&p.flags?.storyHancockRomance&&!["연인","배우자"].includes(match.n?.role)?"연애하기":name + wa(name) + " 대화한다",
       desc: "최대 세 번 행동한 뒤 이 사건으로 돌아옵니다.",
       dialogue: () => enter(scene, resume),
     }];
@@ -322,7 +326,7 @@
     let closed = false;
     let view = 0;
     let notice;
-    let artRole = n.role;
+    let artRole = null;
     let reply = prior
       ? (profile?.recall?.(context) || "지난번 일을 기억해.\n" + prior.t)
       : (profile?.opening?.(context) || "잠깐이라면 이야기할 수 있어.");
@@ -436,7 +440,7 @@
         for (const stage of profile ? profile.stages || [] : generalStages) {
           const adultNpc = n.age / (n.scale || 1) >= 18;
           if ((stage.adultsOnly || stage.romance) && (p.age < 18 || !adultNpc)) continue;
-          if (stage.romance && (p.dream?.id !== "romance" || p.dream.status === "포기")) continue;
+          if (stage.romance && !romanceEnabled(n)) continue;
           if (!data.stages.includes(stage.id) && stage.when(context)) {
             options.push([stage.label, () => use("stage:" + stage.id, stage, stage, true)]);
           }
@@ -515,7 +519,12 @@
   }
 
   window.NpcDialogue = {
-    register, offer, reunion, encounter, parallelEncounters, canonLover, exclusiveLover, relationship,
+    register, offer, reunion, encounter, parallelEncounters, canonLover, exclusiveLover, relationship, romanceEnabled,
+    encounterFor(id){
+      const profile=profiles.get(id);if(!profile||!free())return null;
+      const n=findNpc(profile);if(n?.alive===false)return null;
+      return profile.pendingScene?.({p,n})||profile.extraEncounter?.({p,n})||(available(profile,n)&&profile.encounter?.({p,n}))||null;
+    },
     relationshipInfo: n => profiles.get(n?.dialogueProfile)?.relationship && n.dialogue
       ? { stage: relationshipStage(n), trust: Math.round(n.dialogue.trust ?? 50), rel: Math.round(n.rel ?? 50) } : null,
     noteConflict, separated,
