@@ -378,7 +378,7 @@ function storyBattleRules(b,P){
     rules.storyNonlethal=!!b.nonlethal;
     rules.storyPowerAdjustment=Number(b.powerAdjustment)||0;
     if(b.darkness){const h=Object.values(P.hakiLv||{}).map(Number),avg=h.length?h.reduce((a,v)=>a+v,0)/h.length:0;
-      rules.storyPowerAdjustment+=-(P.fruitMastery||0)*.225+(P.kid?.skills?.무투술||0)*.12+avg*.10;}
+      rules.storyFruitFactor=.5;rules.storyPowerAdjustment+=(P.kid?.skills?.무투술||0)*.12+avg*.10;}
   }
   return rules;
 }
@@ -846,7 +846,7 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   king:P=>{achieve("원피스를 손에 넣음");achieve("해적왕 달성");achieve("꿈을 이룸: 해적왕이 되기");addNews(P.name+" — 해적왕 등극 (IF 최종장)");},
   freed:P=>{addNews("세계정부의 기존 체제가 무너지고 새로운 시대가 열림 (IF 최종장)");},
   finish:(P,ending)=>{for(const ev of CANON_EVENTS)if(P.canonSeen[ev.id]===undefined)P.canonSeen[ev.id]=P.age;P.flags.canonNewsPending={};P.flags.gomuSagaStage=99;P.flags.storyFinale.completed=true;if(ending==="mentor"){const n=makeNpc({role:"제자",age:15,job:"해적 견습",rel:75,power:20});n.discArt="무예";}document.body.classList.remove("story-forced");},
-  odds:b=>{const {base,minChance,storyChanceBonus,storyPowerAdjustment=0}=storyBattleRules(b,p);const chance=Math.max(winChance(base,{storyPowerAdjustment}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round((storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance)*100)+"%";},
+  odds:b=>{const {base,minChance,storyChanceBonus,storyPowerAdjustment=0,storyFruitFactor=1}=storyBattleRules(b,p);const chance=Math.max(winChance(base,{storyPowerAdjustment,storyFruitFactor}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round((storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance)*100)+"%";},
   battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P),nonFatal:true,loseHp:[5,12]})
 });
 /* 기존 setEvent, showArtFor, 선택 결과, 전투, 인생 정보, 지도, 저장을 사용한다. */
