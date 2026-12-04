@@ -31685,7 +31685,7 @@
           row.style.cssText = "padding:10px 0;border-bottom:1px solid #7775";
           const t = document.createElement("b");
           t.textContent =
-            n.name + " · " + roleLabel(n) + (n.alive ? "" : " · 사망");
+            n.name + " · " + roleLabel(n) + (n.storyMissing&&n.alive ? " · 생사 불명" : n.alive ? "" : " · 사망");
           row.append(t);
           const d = document.createElement("div");
           d.className = "small";
