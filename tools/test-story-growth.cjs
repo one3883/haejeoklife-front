@@ -27,7 +27,7 @@ function run(random,policy="random",collect=false){
  const P={flags:{},npcs:[],difficulty:"normal",kid:{skills:{무투술:0}}};
  const seenFree=new Set(),mentorOffers=new Set(),mentorUsed=new Set(),regionSeen=new Set(),stages=[];
  let ad,engine,steps=0,forced=0,healthMin=100,current=null;
- const A={pick:xs=>xs[Math.floor(random()*xs.length)],place:(p,name)=>p.place={name},career:p=>{p.status="해적";},fruit:p=>{p.fruit="고무고무 열매";p.fruitCount=(p.fruitCount||0)+1;},
+ const A={deathRoll:()=>1,pick:xs=>xs[Math.floor(random()*xs.length)],place:(p,name)=>p.place={name},career:p=>{p.status="해적";},fruit:p=>{p.fruit="고무고무 열매";p.fruitCount=(p.fruitCount||0)+1;},
  ship:(p,name)=>{p.ship=name==="없음"?null:name;p.vessel=p.ship?{cap:10,crew:1}:null;},join:(p,name,m)=>p.npcs.push({name,canonId:name,alive:true,storyCrew:true,rel:65,...m}),away:()=>{},returning:()=>{},log:()=>{},odds:b=>"예상 승률 "+Math.round(engine.chance(storyBattleRules(b,P))*100)+"%",train:(p,n)=>engine.train(n),
  battle:(p,b)=>{assert(!b.forcedLoss);const rules=storyBattleRules(b,p),chance=engine.chance(rules),result=engine.fight(b,rules);assert(result.body.includes("승리 확률 "+Math.round(chance*100)+"%"));if(collect&&current&&!p.story.attempts&&current.battle===b){const row=bosses[current.id]||={foe:b.foe,n:0,sum:0,won:0,fallback:0};row.n++;row.sum+=chance;row.won+=+result.won;}return result.won;},
  awaken:p=>{p.flags.awakened=true;p.abilities.push(p.fruit+" 각성");},arrival:(p,name)=>({key:"arrival",title:name+" 도착",choices:[{title:"이동",impact:[["스토리 진행","big"]],run:()=>p.place={name}}]})};
@@ -37,7 +37,7 @@ function run(random,policy="random",collect=false){
  const beforeNewWorld=E.story.findIndex(n=>n.id==="nw_fishman_dive");
  let previousChapter=0;
  while(ad.current(P)&&steps++<650){
-  const x=ad.scene(P),node=ad.current(P);assert(x&&x.choices.length&&x.choices.every(c=>c.impact.length));
+  const x=ad.scene(P),node=ad.current(P);assert(x&&(x.choices?.length?x.choices.every(c=>c.impact.length):typeof x.autoRun==="function"));
   if(x.storyArrival){x.choices[0].run();continue;}
   assert.equal(node.chapter,previousChapter);const before=P.story.index,attempts=P.story.attempts;
   if(x.title==="항해 중 자유시간"||["nw_yonko","nw_elbaf_depart"].includes(node.id)){
@@ -47,16 +47,16 @@ function run(random,policy="random",collect=false){
   }
   if(regionIds.has(node.id)){assert(!regionSeen.has(node.id));regionSeen.add(node.id);}
   if(/^2년 수련/.test(x.title))stages.push(x.title);
-  let choice=Math.floor(random()*x.choices.length);
-  if(policy==="mentors"){const i=x.choices.findIndex(c=>mentorNames.some(n=>c.title.startsWith(n+" — ")));if(i>=0)choice=i;}
-  else if(policy!=="random"){
+  let choice=x.choices?Math.floor(random()*x.choices.length):0;
+  if(x.choices&&policy==="mentors"){const i=x.choices.findIndex(c=>mentorNames.some(n=>c.title.startsWith(n+" — ")));if(i>=0)choice=i;}
+  else if(x.choices&&policy!=="random"){
    const label={physical:"체력 단련",fruit:"악마의 열매 수련",martial:"동료와 대련",haki:"패기 수련",rest:"휴식 및 식사"}[policy];
    const i=x.choices.findIndex(c=>c.title===label);if(i>=0)choice=i;
    if(node.chapter===26){const focus=policy==="haki"?[/견문색에 집중/,/기척과 속도/,/견문색을 조합/,/세 가지 패기/]:policy==="fruit"?[/무장색에 집중/,/고무 몸의 반동/,/고무의 탄성/,/열매의 응용/]:[/무장색에 집중/,/힘과 무투술/,/반동을 제어/,/체력과 무술/];const j=x.choices.findIndex(c=>focus.some(r=>r.test(c.title)));if(j>=0)choice=j;}
   }
-  for(const name of mentorNames)if(x.choices[choice].title.startsWith(name+" — "))mentorUsed.add(name);
+  for(const name of mentorNames)if(x.choices?.[choice]?.title.startsWith(name+" — "))mentorUsed.add(name);
   current=node;const beforeStats=stats(P),insights=clone(P.story.growth.insights);
-  assert(x.choices[choice].run());assert(P.health>0);healthMin=Math.min(healthMin,P.health);
+  assert(x.choices?x.choices[choice].run():x.autoRun());assert(P.health>0);healthMin=Math.min(healthMin,P.health);
   if(node.battle&&!node.battle.forcedLoss&&attempts===2){forced++;if(collect&&bosses[node.id])bosses[node.id].fallback++;}
   if(node.battle&&P.story.index===before&&P.story.attempts>attempts&&JSON.stringify(insights)===JSON.stringify(P.story.growth.insights))assert.deepEqual(stats(P).slice(0,6),beforeStats.slice(0,6),"repeat loss reward");
   if(node.chapter<28){assert(!P.flags.awakened);assert(!P.flags.ryuo);assert(!P.flags.foresight);assert(!P.flags.conqCoat);}
@@ -78,4 +78,13 @@ const old={...clone(sample),flags:{},story:{version:2,index:E.story.findIndex(n=
 const oldAdapter=createAdapter(E,{train(){},log(){}}),saved=stats(old);assert.equal(oldAdapter.defeatInsight(old,"크로커다일"),"");oldAdapter.battleGrowth(old,120);assert.equal(old.combat,saved[0]);assert.equal(old.fruitMastery,saved[2]);
 const normal={...clone(sample),combat:50,fruitMastery:10},lifeEngine=engineFactory(normal,()=>0,{battleGrowth(){throw Error("life mode story growth");},defeatInsight(){throw Error("life mode story insight");}});
 assert(lifeEngine.fight({foe:"일반 해적"},{base:-.1,minChance:.18}).won);assert(normal.combat>50);
+// Fatal and non-fatal battle outcomes use production battle(), with deterministic death rolls.
+for(const roll of [0,.004999,.005,.999]){
+ const player={...clone(sample),story:{version:2,index:E.story.findIndex(n=>n.id==="gl_crocodile"),attempts:0,pending:null,seen:[]}};
+ const adapter=createAdapter(E,{deathRoll:()=>roll,log(){},train(){}});
+ const engine=engineFactory(player,()=>.999,adapter);
+ const result=engine.fight({foe:"크로커다일"},{base:-.9,minChance:.18});assert(!result.won);
+ assert.equal(player.health===0,roll<.005);assert.equal(!!player.flags.deathCause?.unavoidable,roll<.005);
+ if(roll<.005){assert.equal(adapter.scene(player),null);assert.equal(adapter.advance(player,0),false);assert(result.body.includes("목숨을 잃었습니다"));}
+}
 console.log(JSON.stringify({runs:N,maximumSteps,forcedTotal,minimumHealth,statOrder:["combat","martial","fruit","arm","obs","king","health"],chapterAverages:chapters.map((r,i)=>({chapter:i,name:E.chapters[i],stats:r.sum.map(v=>+(v/r.count).toFixed(1))})),bosses:Object.entries(bosses).map(([id,b])=>({id,foe:b.foe,predicted:+(100*b.sum/b.n).toFixed(1),firstWin:+(100*b.won/b.n).toFixed(1),fallback:b.fallback})),profiles,deltas},null,2));
