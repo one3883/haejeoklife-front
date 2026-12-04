@@ -87,4 +87,35 @@ for(let i=0;i<4;i++){const yes=run(()=>.01,{forceIF:true,ending:i,resume:true}),
  for(const [flag,follow] of [["loki_join","ep_loki"],["bonney_join","ep_bonney"],["vivi_rejoin","fw_vivi_follow"],["shanksSaved","fw_shanks"]]){assert(yes.seen.has(follow),flag);assert(!no.seen.has(follow),flag);}
  assert(yes.seen.has("fw_ace"));assert(!no.seen.has("fw_ace"));
 }
+// Force actual defeat at the final battle and at a non-lethal sparring scene.
+for(const id of ["fw_imu","ff_shanks"]){
+ const b=E.story.find(n=>n.id===id).battle;
+ const P={story:{version:2,index:ids.indexOf(id),pending:null,seen:[],attempts:0},flags:{},npcs:[],difficulty:"normal",age:19,health:80,combat:80,fruit:"고무고무 열매",fruitMastery:35,haki:["무장색","견문색","패왕색"],hakiLv:{"무장색":50,"견문색":50,"패왕색":50},abilities:[],kid:{skills:{무투술:50}}};
+ const ad=createAdapter(E,{deathRoll:()=>0,log(){},train(){}});
+ const result=engineFactory(P,()=>.999999,ad).fight(b,storyBattleRules(b,P));
+ assert(!result.won);
+ if(id==="fw_imu"){assert.equal(P.health,0);assert(P.flags.deathCause?.unavoidable);assert.equal(ad.scene(P),null);assert.equal(ad.advance(P,0),false);assert(!result.body.includes("목숨은 건졌습니다"));}
+ else{assert(P.health>0);assert(!P.flags.deathCause);assert(result.body.includes("목숨은 건졌습니다"));}
+}
+// Execute the production post-war annual generator and its early historical guards.
+const freeFactory=new Function("p",`
+ let scenes=[],sceneIndex=0,finished=false,yearElapsed=0,years=0;
+ const places=[{name:"후샤 마을",sea:"이스트 블루"},{name:"오렌지 마을",sea:"이스트 블루"},{name:"엘바프 항구",sea:"신세계"},{name:"마리조아",sea:"신세계"},{name:"조우",sea:"신세계"}];
+ const rand=a=>a[0],arrive=x=>{p.place=x;p.sea=x.sea},familyScene=()=>({key:"fam_court_test",title:"인연",body:"새로운 인연",choices:[{title:"대화",run(){p.relationship++}}]}),annualChildBirthScene=()=>null,finalizeScenes=s=>s;
+ const makeNpc=o=>{const n={...o,name:"제자",alive:true};p.npcs.push(n);return n;},npcStory=()=>{},sceneKey=x=>x.key;
+ const forcedDeathCause=()=>null,die=()=>{throw Error("unexpected death")},annualDrift=()=>{years++;},deathRisk=()=>0,realAge=()=>p.age,showScene=()=>{};
+ ${fn("buildPostStoryYear")}
+ ${fn("newYear")}
+ ${fn("nextCanonMilestone")}
+ ${fn("canonFoeActive")}
+ ${fn("fitScene")}
+ const buildYearScenes=()=>buildPostStoryYear();
+ return {year:newYear,scenes:()=>scenes,years:()=>years,next:nextCanonMilestone,foe:canonFoeActive,fit:fitScene};
+`);
+for(const ending of ["adventure","home","mentor","disband"]){
+ const P={age:25,health:90,place:{name:ending==="adventure"?"엘바프 항구":"후샤 마을"},sea:ending==="adventure"?"신세계":"이스트 블루",status:ending==="adventure"?"해적":"민간인",job:ending==="adventure"?"해적":"은퇴자",flags:{storyFinale:{completed:true,ending},imuDefeated:true},npcs:[],happiness:50,relationship:50,knowledge:40,money:0};
+ const free=freeFactory(P);for(let i=0;i<5;i++){free.year();assert.equal(P.age,26+i);assert.equal(free.years(),i+1);const scenes=free.scenes();assert(scenes.length>=3);assert(scenes.every(x=>/^(poststory_|fam_)/.test(x.key)));for(const x of scenes)x.choices?.[0]?.run();}
+ assert.equal(free.next(),null);assert.equal(free.foe({n:"이무"}),false);assert.equal(free.fit({key:"canon_egghead"}),null);assert.equal(free.fit({key:"gomu_saga"}),null);
+ if(ending==="mentor")assert(P.npcs.some(n=>n.role==="제자"&&n.power>20));
+}
 console.log(JSON.stringify({runs:2000,nonFatalCompletions,randomDeaths,randomCompleted,forcedCases:8,maxSteps,restored,legacyResumed,forced,endingCounts,routeCounts,totalAttempts,bosses:Object.entries(metrics).map(([id,r])=>({id,foe:r.foe,n:r.n,predicted:+(r.sum*100/r.n).toFixed(1),firstWin:+(r.wins*100/r.n).toFixed(1),fallback:r.forced}))},null,2));
