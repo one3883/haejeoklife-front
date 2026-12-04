@@ -367,7 +367,7 @@ return {chapters,story,general,viviSail,aceEscape,aceWarEnd,aceAfter,trainingCom
 
 // Story-only enemy scaling. Both the forecast and the native battle use this configuration.
 function storyBattleRules(b,P){
-  return {base:(P?.age>=19?.48:.59)-b.level/130,minChance:.18};
+  return {base:(P?.age>=19?.48:.59)-b.level/130,minChance:.18,storyChanceBonus:P?.story&&b.foe==="에넬"&&P.fruit==="고무고무 열매"?.25:0};
 }
 function createAdapter(E,A){
   const crewMeta={"조로":{job:"검사",age:19,power:36},"나미":{job:"항해사",age:18,power:10,gender:"여성"},"우솝":{job:"저격수",age:17,power:12},"상디":{job:"요리사",age:19,power:36},"쵸파":{job:"의사",age:15,power:24},"로빈":{job:"고고학자",age:28,power:40,gender:"여성"},"프랑키":{job:"조선공",age:34,power:47},"브룩":{job:"음악가",age:88,power:45},"비비":{job:"공주",age:16,power:14,gender:"여성"},"징베":{job:"조타수",age:46,power:80,race:"어인"}};
@@ -407,6 +407,15 @@ function createAdapter(E,A){
     const ch=E.story[state(P).index]?.chapter??34;
     const row=ch<7?[49,19,30,15]:ch<16?[62,26,45,20]:ch<26?[70,30,60,25]:ch<28?[80,34,72,50]:ch<32?[89,37,85,65]:[100,40,100,100];
     return {combat:row[0],fruitMastery:row[1],martial:row[2],haki:row[3]};
+  }
+  // Central guard for growth from shared game systems, including island exploration.
+  function clampGrowth(P){
+    if(!P?.story)return;
+    const cap=limits(P),limit=(v,max)=>Math.max(0,Math.min(max,Number(v)||0));
+    P.combat=limit(P.combat,cap.combat);
+    if(P.fruitMastery!=null)P.fruitMastery=limit(P.fruitMastery,cap.fruitMastery);
+    if(P.kid?.skills?.무투술!=null)P.kid.skills.무투술=limit(P.kid.skills.무투술,cap.martial);
+    for(const h of Object.keys(P.hakiLv||{}))P.hakiLv[h]=limit(P.hakiLv[h],cap.haki);
   }
   const hakiKeys={arm:"무장색",obs:"견문색",king:"패왕색"};
   function freeOptions(P,onlyMentor=null){
@@ -663,7 +672,7 @@ function createAdapter(E,A){
   function advance(P,i){
     ensureIF(P);growthState(P);
     const s=state(P),node=current(P);
-    if(!node||P.health<=0||P.flags.deathCause?.unavoidable)return false;
+    if(!node||P.health<=0||P.flags.deathCause?.unavoidable||storyPendingResult(P))return false;
     let selected;
     if(node.rest){
       const g=ready(P),o=options(P,g)[i];if(!o)return false;
@@ -707,6 +716,7 @@ function createAdapter(E,A){
     }
     syncCrew(P,selected?.join?{...node,join:selected.join}:node);
     if(selected?.postTraining)effects(P,selected.postTraining);
+    clampGrowth(P);
     if(node.id==="training_combo"){s.trainingComboDone=true;return true;}
     if(node.ifCallback||node.requiresWorld){
       const rule=node.ifCallback||node.requiresWorld;
@@ -725,11 +735,11 @@ function createAdapter(E,A){
   function scene(P){
     ensureIF(P);growthState(P);skipLocked(P);
     const s=state(P),node=current(P);
-    if(!node||P.health<=0||P.flags.deathCause?.unavoidable)return null;
+    if(!node||P.health<=0||P.flags.deathCause?.unavoidable||storyPendingResult(P))return null;
     fixIdentity(P);
     if(needsArrival(P)){
       const x=A.arrival(P,locations[node.chapter]);
-      const arrive=run=>{if(s.arrivedChapter>=node.chapter)return false;run();s.arrivedChapter=node.chapter;return true;};
+      const arrive=run=>{if(s.arrivedChapter>=node.chapter)return false;run();clampGrowth(P);s.arrivedChapter=node.chapter;return true;};
       return {...x,storyArrival:true,tags:node.chapter===24?["summit-war"]:x.tags,choices:x.choices?x.choices.map(c=>({...c,impact:c.impact||[],run:()=>arrive(c.run),_romancePriority:true})):null,autoRun:x.choices?undefined:()=>arrive(x.autoRun)};
     }
     const event=ready(P);
@@ -748,13 +758,13 @@ function createAdapter(E,A){
     const sdScenes={"barrel":"alvida","coby":"koby","coby_farewell":"koby","nami_meet":"nami","buggy_cage":"buggy","nami_temp":"nami","usopp":"usopp","kuro_plan":"kuro","protect_slope":"usopp","merry":"usopp","krieg_arrives":"krieg","nami_leaves":"nami","cocoyashi":"nami","hat":"nami","nami_joins":"nami","scaffold":"buggy","smoker":"smoker","gl_mountain":"nami","gl_vivi":"vivi","gl_robin_warning":"robin","gl_giant_trap":"mr3","gl_nami_fever":"nami","gl_doctor":"chopper","gl_chopper":"chopper","gl_desert":"vivi","gl_vivi_argument":"vivi","gl_water_weakness":"robin","gl_alabasta_feast":"vivi","gl_robin_join":"robin","gl_bellamy_mock":"bellamy","gl_foxy":"foxy","gl_franky_family":"franky","gl_usopp_duel":"usopp","gl_robin_depart":"robin","gl_flag":"robin","gl_sunny":"franky","gl_brook":"brook","gl_zombies":"oars","gl_brook_join":"brook","gl_brothers":"sabo","nw_shirahoshi":"shirahoshi","nw_hody_rebellion":"hody","nw_noah":"shirahoshi","nw_kinemon":"kinemon","nw_children":"chopper","nw_caesar_trap":"caesar","nw_momonosuke":"momonosuke","nw_shinokuni":"caesar","nw_punk_depart":"smoker","nw_sugar":"usopp","nw_grand_fleet":"bartolomeo","nw_dress_depart":"bartolomeo","nw_road_poneglyph":"robin","nw_zou_depart":"carrot","nw_wedding":"brook","nw_wano_reunite":"kinemon","nw_udon":"kid","nw_oden":"kinemon","nw_yamato":"yamato","nw_wano_free":"momonosuke","nw_egghead_arrive":"bonney","nw_bonney":"bonney","nw_vegapunk":"vegapunk","nw_broadcast":"vegapunk"};
     const sdPlayers={"gl_gear2":"luffy_gear2","gl_blueno":"luffy_gear2","gl_gear3":"luffy_gear3","gl_lucci":"luffy_gear3","nw_boundman":"luffy_boundman","nw_doffy":"luffy_boundman","nw_cracker":"luffy_boundman","nw_snakeman":"luffy_snakeman","nw_katakuri":"luffy_snakeman","nw_nika":"luffy_gear5","nw_kaido_final":"luffy_gear5","nw_egg_lucci":"luffy_gear5","nw_kizaru":"luffy_gear5"};
     const sdFoes={"nw_wano_ruin":"kaido_dragon","nw_rooftop":"kaido_hybrid","nw_kaido_fall":"kaido_hybrid","nw_kaido_final":"kaido_hybrid","nw_egg_lucci":"lucci_awakened"};
-    const SD=window.CanonSD;
+    const SD=globalThis.CanonSD;
     const sdFoe=node.battle?.foe?(sdFoes[node.id]||SD?.resolve(node.battle.foe)):null;
     const sdId=sdFoe||sdScenes[node.id]||SD?.resolve(node.join)||null;
     const sceneTags=node.chapter===24||node.id==="gl_message"?["summit-war",...tags.filter(t=>t!=="summit-war"&&t!=="Summit War")]:tags;
     return {key:"story_"+node.id,essential:true,tags:sceneTags,sdId,sdPlayerId:sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||null,title:event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
   }
-  return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets,battleGrowth,defeatInsight,fatalDefeat,limits};
+  return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets,battleGrowth,defeatInsight,fatalDefeat,limits,clampGrowth};
 
 }
 const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
@@ -780,7 +790,7 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   emperor:P=>{window.Warlord?.sync();achieve("사황");},
   news:(P,id)=>{const ev=CANON_EVENTS.find(e=>e.id===id);if(!ev)throw Error("스토리 세계 소식 없음: "+id);applyCanonMilestone(ev);addNews(ev.title);},
   log:line=>log(line),
-  odds:b=>{const {base,minChance}=storyBattleRules(b,p);return "예상 승률 "+Math.round(Math.max(winChance(base),Math.max(.05,Math.min(.9,minChance+diff().odds)))*100)+"%";},
+  odds:b=>{const {base,minChance,storyChanceBonus}=storyBattleRules(b,p);const chance=Math.max(winChance(base),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round((storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance)*100)+"%";},
   battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P),nonFatal:true,loseHp:[5,12]})
 });
 /* 기존 setEvent, showArtFor, 선택 결과, 전투, 인생 정보, 지도, 저장을 사용한다. */
@@ -792,8 +802,30 @@ function storyDraw(x,record=true){
   showArtFor(x);
   const fill=$("yearProgress");if(fill)fill.style.width=info.percent+"%";
 }
+// Result snapshots contain display-only data, never a callable effect or a pending reward.
+function storyPendingResult(P){
+  const x=P?.story?.pendingBattleResult;
+  return x&&typeof x.key==="string"&&x.key.startsWith("battle_")&&typeof x.title==="string"&&typeof x.body==="string"?x:null;
+}
+function storyRememberResult(P,x,selectionText=""){
+  if(!P?.story||!x||!String(x.key).startsWith("battle_"))return null;
+  const result={key:x.key,title:String(x.title),body:String(x.body),essential:true,choices:null,applied:true,
+    tags:Array.isArray(x.tags)?x.tags.filter(t=>typeof t==="string"):[],
+    selectionText:String(selectionText||"")};
+  for(const k of ["sdId","sdPlayerId","sdFoe","sdFoeName"])if(typeof x[k]==="string")result[k]=x[k];
+  P.story.pendingBattleResult=result;
+  return result;
+}
+function storyShowPending(record=false){
+  const x=storyPendingResult(p);if(!x)return false;
+  scenes=[x];sceneIndex=0;storyDraw(x,record);
+  const el=$("lastResult");
+  if(!record&&el){el.textContent=x.selectionText||"";el.style.whiteSpace="pre-line";el.style.display=x.selectionText?"":"none";}
+  return true;
+}
 function storyPresent(record=true){
   stopClock();if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
+  if(storyShowPending(false))return;
   if(p.health<=0||p.flags.deathCause?.unavoidable){die();return;}
   NativeLuffyStory.fixIdentity(p);
   const x=NativeLuffyStory.scene(p);
@@ -808,7 +840,12 @@ function storyPresent(record=true){
 }
 function storyFinish(){
   if(!p?.story||finished||awaiting)return;
-  if(p.health<=0||p.flags.deathCause?.unavoidable){die();return;}
+  if(storyPendingResult(p)){
+    delete p.story.pendingBattleResult;
+    scenes=[];sceneIndex=0;
+    if(p.health<=0||p.flags.deathCause?.unavoidable){die();return;}
+    storyPresent();return;
+  }
   // Choice-free scenes advance only via the existing Continue control/auto timer.
   // Persist the cursor only after applying their effects; rendering/reloading does not pay twice.
   const previous=scenes[sceneIndex];
@@ -817,11 +854,11 @@ function storyFinish(){
     previous.autoRun();
     normalize();
     render();
-    if(p.health<=0||p.flags.deathCause?.unavoidable){die();return;}
   }
   // battle()이 공용 큐에 추가한 결과 장면만 먼저 보여 준다.
   const following=scenes.slice(sceneIndex+1).find(x=>/^battle_/.test(String(x.key)));
-  if(following){scenes=[following];sceneIndex=0;storyDraw(following);saveGame(false);return;}
+  if(following){storyRememberResult(p,following,$("lastResult")?.innerText||"");storyShowPending(true);saveGame(false);return;}
+  if(p.health<=0||p.flags.deathCause?.unavoidable){die();return;}
   storyPresent();
 }
-if(typeof module!=="undefined"&&module.exports)module.exports={LuffyStory,createAdapter,storyBattleRules};
+if(typeof module!=="undefined"&&module.exports)module.exports={LuffyStory,createAdapter,storyBattleRules,storyPendingResult,storyRememberResult};
