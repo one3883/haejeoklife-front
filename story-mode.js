@@ -308,15 +308,20 @@ patch("gl_water_weakness",{effect:{knowledge:2,fruitMastery:1}});
 patch("gl_training_start",{title:"2년 수련 1/4 — 패기의 기초",body:"레일리가 루스카이나에서 무장색·견문색·패왕색의 원리를 가르친다. 세 가지 모두 배우되 특히 집중할 분야를 정한다.",haki:["무장색","견문색","패왕색"],hakiLevel:24,choices:[o("무장색에 집중한다",{health:-3},{hakiFocus:"무장색",postTraining:{arm:5,martial:2}}),o("견문색에 집중한다",{health:-3},{hakiFocus:"견문색",postTraining:{obs:5,martial:2}}),o("패왕색을 통제하는 데 집중한다",{health:-3},{hakiFocus:"패왕색",postTraining:{king:5,combat:2}})]});
 patch("gl_training_focus",{title:"2년 수련 2/4 — 거대 맹수와 실전",body:"거대한 맹수들과 맞서며 지금까지 배운 패기를 실전에 적용한다. 상처를 입지 않고 버티는 법도 중요하다.",haki:["무장색","견문색","패왕색"],hakiLevel:24,choices:[o("힘과 무투술로 맹수와 맞선다",{health:-6},{postTraining:{combat:4,martial:5,arm:2}}),o("기척과 속도를 읽으며 피한다",{health:-4},{postTraining:{obs:5,martial:3}}),o("고무 몸의 반동과 공격 거리를 연구한다",{health:-5},{postTraining:{fruitMastery:4,combat:2}})]});
 const trainingCombo=n("training_combo",26,"2년 수련 3/4 — 열매와 패기의 조합","고무의 탄성과 패기를 함께 쓰는 기술을 개발한다. 완성된 기술은 훗날의 결전에서 드러날 것이다.",{choices:[o("고무의 탄성과 무장색을 조합한다",{fruitMastery:3,arm:4,health:-4}),o("빠른 연타와 견문색을 조합한다",{fruitMastery:2,obs:4,martial:2,health:-4}),o("반동을 제어하며 안정적인 기술을 만든다",{fruitMastery:2,martial:4,health:-2})]});
-patch("gl_timeskip",{title:"2년 수련 4/4 — 혼자서 완성하는 수련",body:"레일리가 섬을 떠난 뒤 남은 반년을 홀로 보낸다. 약속의 날이 다가오고, 스스로 정한 목표에 마지막 힘을 쏟는다.",effect:{health:20,combat:4,fruitMastery:2},choices:[o("체력과 무술의 한계를 넘는다",{health:-5},{postTraining:{combat:4,martial:5}}),o("열매의 응용을 완성한다",{health:-4},{postTraining:{fruitMastery:4,martial:2}}),o("세 가지 패기를 고르게 단련한다",{health:-4},{postTraining:{hakiAll:4}})]});
+patch("gl_timeskip",{title:"2년 수련 4/4 — 혼자서 완성하는 수련",body:"레일리가 섬을 떠난 뒤 남은 반년을 홀로 보낸다. 약속의 날이 다가오고, 스스로 정한 목표에 마지막 힘을 쏟는다.",effect:{health:45,combat:4,fruitMastery:2},choices:[o("체력과 무술의 한계를 넘는다",{health:-5},{postTraining:{combat:4,martial:5}}),o("열매의 응용을 완성한다",{health:-4},{postTraining:{fruitMastery:4,martial:2}}),o("세 가지 패기를 고르게 단련한다",{health:-4},{postTraining:{hakiAll:4}})]});
+// Keep milestone effects and choices distinct. Automatic story bonuses are smaller
+// than deliberate training so every build has room to grow.
+for(const node of story)if(node.effect&&node.id!=="gl_timeskip"){
+  for(const k of ["combat","fruitMastery"])if(node.effect[k]>0)node.effect[k]=Math.max(1,Math.floor(node.effect[k]/2));
+}
 // General slots retain their original IDs for old pending/seen saves.
 general.push({id:"free_time",title:"항해 중 자유시간",body:"다음 목적지까지 한동안 여유가 생겼다. 갑판에서 무엇을 할까?",options:[]});
 return {chapters,story,general,viviSail,aceEscape,aceWarEnd,aceAfter,trainingCombo};
 })();
 
 // Story-only enemy scaling. Both the forecast and the native battle use this configuration.
-function storyBattleRules(b){
-  return {base:.52-b.level/130,minChance:.18};
+function storyBattleRules(b,P){
+  return {base:(P?.age>=19?.50:.57)-b.level/130,minChance:.18};
 }
 function createAdapter(E,A){
   const crewMeta={"조로":{job:"검사",age:19,power:36},"나미":{job:"항해사",age:18,power:10,gender:"여성"},"우솝":{job:"저격수",age:17,power:12},"상디":{job:"요리사",age:19,power:36},"쵸파":{job:"의사",age:15,power:24},"로빈":{job:"고고학자",age:28,power:40,gender:"여성"},"프랑키":{job:"조선공",age:34,power:47},"브룩":{job:"음악가",age:88,power:45},"비비":{job:"공주",age:16,power:14,gender:"여성"},"징베":{job:"조타수",age:46,power:80,race:"어인"}};
@@ -365,7 +370,7 @@ function createAdapter(E,A){
       ...(crew.length?[{label:"동료와 대련",desc:"자세를 교정하며 무투술을 연습한다.",effect:{martial:3,health:-3,bond:1}}]:[]),
       ...(P.fruit?[{label:"악마의 열매 수련",desc:"열매를 정확하게 사용하는 연습을 한다.",effect:{fruitMastery:2,health:-2}}]:[]),
       ...(known.length?[{label:"패기 수련",desc:"이미 익힌 패기만 차분히 단련한다.",effect:{hakiAll:2,health:-3}}]:[]),
-      {label:"휴식 및 식사",desc:"식사를 하고 몸을 회복한다.",effect:{health:7,happiness:1}},
+      {label:"휴식 및 식사",desc:"식사를 하고 몸을 회복한다.",effect:{health:12,happiness:1}},
       ...(crew.length?[{label:"동료와 시간 보내기",desc:"함께 이야기하며 유대를 쌓는다.",effect:{bond:3,happiness:4}}]:[])
     ];
     for(const m of mentors)if((!onlyMentor||m.name===onlyMentor)&&crew.some(n=>n.name===m.name)&&!trained[m.name]){
@@ -389,8 +394,9 @@ function createAdapter(E,A){
   }
   function battleGrowth(P,fp){
     // Single growth payout on victory; ordinary retries grant no training stats.
-    const gain={combat:fp>=95?2:1,martial:fp>=70?2:1};
-    if(P.fruit&&fp>=55)gain.fruitMastery=1;
+    const g=growthState(P);g.wins=(g.wins||0)+1;
+    const gain={combat:fp>=110?2:fp>=75||g.wins%2===0?1:0,martial:fp>=90?2:1};
+    if(P.fruit&&fp>=70&&(fp>=110||g.wins%3===0))gain.fruitMastery=1;
     if(fp>=70&&P.haki?.length)gain.hakiAll=fp>=105?2:1;
     const actual=effects(P,gain);
     return actual.length?"실전 경험 — "+actual.join(" · "):"실전 경험 — 현재 구간의 성장 한계에 도달했다.";
@@ -470,7 +476,7 @@ function createAdapter(E,A){
     }
     if(!base)return base;
     if(base.id==="gl_timeskip"&&!s.trainingComboDone)return E.trainingCombo;
-    if(base.id==="nw_elbaf_depart")return {...base,body:base.body+" 출항 후 짧은 자유시간이 생겼다.",choices:freeOptions(P,"징베")};
+    if(["nw_yonko","nw_elbaf_depart"].includes(base.id))return {...base,body:base.body+" 출항을 준비하며 짧은 자유시간이 생겼다.",choices:freeOptions(P,"징베")};
     const variant=base.ifVariants?.find(v=>meets(P,v.when));
     const node=variant?{...base,...variant.patch,ifCallback:variant.when}:base;
     if(node.choices?.some(o=>o.requiresWorld))return {...node,choices:node.choices.filter(o=>meets(P,o.requiresWorld))};
@@ -617,8 +623,8 @@ function createAdapter(E,A){
         // 실제 공용 battle()을 호출하므로 전략 전투, 승패 결과창, 전투력 등이 그대로 적용된다.
         const won=A.battle(P,b);
         if(!won){s.attempts++;defeatInsight(P,b.foe);effects(P,{health:5});P.health=Math.max(25,P.health);delete P.flags.injuredUntil;A.log("다시 일어나 "+b.foe+"에게 도전할 준비를 함");return true;}
-      }else{const {base}=storyBattleRules(b);battleGrowth(P,60-base*110+(base<=-.2?10+(-base-.2)*100:0));A.log("궁지에서 기회를 잡아 "+b.foe+"을(를) 제압함");}
-      effects(P,{happiness:2});effects(P,node.effect);A.log(b.win);s.attempts=0;
+      }else{const {base}=storyBattleRules(b,P);battleGrowth(P,60-base*110+(base<=-.2?10+(-base-.2)*100:0));A.log("궁지에서 기회를 잡아 "+b.foe+"을(를) 제압함");}
+      effects(P,{happiness:2,health:3});effects(P,node.effect);A.log(b.win);s.attempts=0;
       }
     }else{
       const o=node.choices?.[i];if(node.choices&&!o||!node.choices&&i!==0)return false;
@@ -708,8 +714,8 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   emperor:P=>{window.Warlord?.sync();achieve("사황");},
   news:(P,id)=>{const ev=CANON_EVENTS.find(e=>e.id===id);if(!ev)throw Error("스토리 세계 소식 없음: "+id);applyCanonMilestone(ev);addNews(ev.title);},
   log:line=>log(line),
-  odds:b=>{const {base,minChance}=storyBattleRules(b);return "예상 승률 "+Math.round(Math.max(winChance(base),Math.max(.05,Math.min(.9,minChance+diff().odds)))*100)+"%";},
-  battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b),nonFatal:true,loseHp:[5,12]})
+  odds:b=>{const {base,minChance}=storyBattleRules(b,p);return "예상 승률 "+Math.round(Math.max(winChance(base),Math.max(.05,Math.min(.9,minChance+diff().odds)))*100)+"%";},
+  battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P),nonFatal:true,loseHp:[5,12]})
 });
 /* 기존 setEvent, showArtFor, 선택 결과, 전투, 인생 정보, 지도, 저장을 사용한다. */
 function storyDraw(x,record=true){
