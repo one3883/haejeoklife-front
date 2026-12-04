@@ -242,7 +242,7 @@ story.push(
 {"id":"nw_jinbe_join","chapter":33,"title":"바다의 협객 징베","body":"태양 해적단을 도왔던 징베가 돌아옵니다. 밀짚모자 일당의 정식 조타수로 써니호를 이끕니다.","join":"징베","tags":["jinbe"],"effect":{"bond":5,"happiness":5},"world":{"characters":{"jinbe":{"alive":true,"crew":"permanent","location":"사우전드 써니호"}},"companions":{"jinbe":{"kind":"permanent","present":true}},"events":{"jinbeJoined":true}}},
 {"id":"nw_onigashima","chapter":33,"title":"오니가시마 상륙","body":"동맹군이 연회장에 진입합니다. 정체를 숨기고 옥상으로 가는 길을 찾습니다.","choices":[{"label":"동료와 길을 연다","effect":{"combat":3,"health":-3}},{"label":"적의 배치를 파악한다","effect":{"knowledge":4}}]},
 {"id":"nw_yamato","chapter":33,"title":"카이도의 자식 야마토","body":"야마토는 오뎅의 뜻을 잇고 싶다고 말합니다. 과거 에이스와 맺은 우정도 들려줍니다.","tags":["ace"],"ifVariants":[{"when":{"character":"ace","field":"rescuedAtMarineford","equals":true},"patch":{"body":"야마토가 에이스와 웃었던 날을 이야기합니다. 당신은 정상전쟁에서 구출한 뒤 검은수염과의 복수전에서 형을 다시 잃었다고 털어놓습니다."}}],"effect":{"bond":5}},
-{"id":"nw_rooftop","chapter":33,"title":"두 사황을 마주하다","body":"조로·로·키드·킬러와 함께 카이도와 빅 맘에게 맞섭니다. 협공 속에서 두 사황을 떼어 놓으려 합니다.","tags":["kaido","bigmom"],"choices":[{"label":"카이도의 공격을 받아낸다","effect":{"combat":4,"health":-8}},{"label":"동맹과 협공한다","effect":{"bond":5,"health":-4}}]},
+{"id":"nw_rooftop","chapter":33,"title":"두 사황을 마주하다","body":"조로·로·키드·킬러와 함께 카이도와 빅 맘에게 맞섭니다. 협공 속에서 두 사황을 떼어 놓으려 합니다.","tags":["kaido","bigmom"],"battle":{"foe":"카이도와 빅 맘의 협공","level":105,"win":"동맹과 협력해 두 사황을 갈라 놓을 기회를 마련합니다."}},
 {"id":"nw_conqcoat","chapter":33,"title":"패왕색을 두르는 힘","body":"카이도의 공격에서 패왕색을 몸과 주먹에 두를 수 있다는 사실을 깨닫습니다.","advanced":{"conqCoat":50},"effect":{"combat":5,"health":-4}},
 {"id":"nw_kaido_fall","chapter":33,"title":"옥상에서의 패배","body":"카이도와 다시 격돌하다 바다로 떨어집니다. 하트 해적단이 구조하고 모모노스케가 전장으로 데려갑니다.","tags":["kaido"],"battle":{"foe":"카이도","level":110,"forcedLoss":true,"lose":"카이도에게 패했지만 구조됩니다."},"effect":{"health":-8}},
 {"id":"nw_big_mom_defeat","chapter":33,"title":"동맹의 승리","body":"로와 키드가 각성한 능력으로 빅 맘을 오니가시마에서 떨어뜨립니다. 카이도에게 다시 도전합니다.","tags":["bigmom"],"effect":{"happiness":3},"world":{"events":{"bigMomDefeated":true}}},
@@ -299,7 +299,7 @@ return {chapters,story,general,viviSail,aceEscape,aceWarEnd,aceAfter};
 
 function createAdapter(E,A){
   const crewMeta={"조로":{job:"검사",age:19,power:36},"나미":{job:"항해사",age:18,power:10,gender:"여성"},"우솝":{job:"저격수",age:17,power:12},"상디":{job:"요리사",age:19,power:36},"쵸파":{job:"의사",age:15,power:24},"로빈":{job:"고고학자",age:28,power:40,gender:"여성"},"프랑키":{job:"조선공",age:34,power:47},"브룩":{job:"음악가",age:88,power:45},"비비":{job:"공주",age:16,power:14,gender:"여성"},"징베":{job:"조타수",age:46,power:80,race:"어인"}};
-  const locations=["후샤 마을","쉘즈 타운","오렌지 마을","시롭 마을","발라티에","코코야시 마을","로그타운","리버스 마운틴","위스키 피크","리틀 가든","드럼섬","나노하나","유바","알바나","모크 타운","엔젤 아일랜드","롱 링 롱 랜드","워터 세븐","에니에스 로비","워터 세븐","스릴러 바크","샤본디 제도","아마존 릴리","임펠다운","마린포드","아마존 릴리","루스카이나","샤본디 제도","어인섬","펑크 하자드","드레스로자 왕도","조우","홀케이크 아일랜드","쿠리","에그헤드"];
+  const locations=["후샤 마을","쉘즈 타운","오렌지 마을","시롭 마을","발라티에","코코야시 마을","로그타운","리버스 마운틴","위스키 피크","리틀 가든","드럼섬","나노하나","유바","알바나","모크 타운","엔젤 아일랜드","롱 링 롱 랜드","워터 세븐","에니에스 로비","워터 세븐","스릴러 바크","샤본디 제도","아마존 릴리","임펠다운","마린포드","아마존 릴리","루스카이나","샤본디 제도","어인섬","펑크 해저드","드레스로자 왕도","조우","홀케이크 아일랜드","쿠리","에그헤드"];
   function state(P){return P.story;}
   // 진행 커서와 영구 기록을 분리한다. 종료된 IF도 세계 상태와 이력에 남는다.
   const nodeIndex=id=>E.story.findIndex(n=>n.id===id);
@@ -398,7 +398,7 @@ function createAdapter(E,A){
     const s=state(P),node=current(P),chapter=node?.chapter??E.chapters.length-1;
     const list=E.story.filter(n=>n.chapter===chapter&&(!n.requiresWorld||meets(P,n.requiresWorld)));
     const done=list.filter(n=>nodeIndex(n.id)<s.index).length;
-    const changes=new Set(s.ifHistory.filter(r=>r.outcome==="success"&&!r.inferred||r.outcome==="success"&&r.inferred).map(r=>r.route)).size;
+    const changes=new Set(s.ifHistory.filter(r=>r.outcome==="success").map(r=>r.route)).size;
     return {episode:E.chapters[chapter],region:chapter<7?"이스트 블루":chapter<28?"그랜드 라인 전반부":chapter===28?"해저 왕국":"신세계",percent:Math.round(100*done/Math.max(1,list.length)),crew:active(P).length,changes};
   }
   function active(P){return (P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&!n.storyAway);}
@@ -563,11 +563,11 @@ function createAdapter(E,A){
 
 }
 const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
-for(const name of ["펑크 하자드","에그헤드"])STORY_ONLY_PLACES[name]={name,country:name,sea:"신세계",canon:"본편",storyOnly:true};
+for(const name of ["펑크 해저드","에그헤드"])STORY_ONLY_PLACES[name]={name,country:name,sea:"신세계",canon:"본편",storyOnly:true};
 function storyDestination(name){return places.find(x=>x.name===name)||STORY_ONLY_PLACES[name];}
 const NativeLuffyStory = createAdapter(LuffyStory,{
   pick:xs=>xs[Math.floor(Math.random()*xs.length)],
-  arrival:(P,name)=>{const dest=storyDestination(name);if(!dest)throw Error("스토리 목적지 없음: "+name);const x=arrivalScene(dest);x.tags=["island_"+name];if(["임펠다운","마린포드","루스카이나","아마존 릴리","에니에스 로비","어인섬","펑크 하자드","드레스로자 왕도","조우","홀케이크 아일랜드","쿠리","에그헤드"].includes(name)){x.choices=[{title:"이야기를 이어간다",desc:"현재 상황에 맞춰 이동합니다.",impact:[["스토리 진행","big"]],run:()=>arrive(dest)}];return x;}const effects=[[["🎲 결과가 갈림","risk"],["⚔ 전투 가능","risk"]],[["▲ 지식","up"],["▲ 관계","up"]],[["▲ 건강","up"],["▲ 선체","up"]]];x.choices.forEach((c,i)=>c.impact=effects[i]);return x;},
+  arrival:(P,name)=>{const dest=storyDestination(name);if(!dest)throw Error("스토리 목적지 없음: "+name);const x=arrivalScene(dest);x.tags=["island_"+name];if(["임펠다운","마린포드","루스카이나","아마존 릴리","에니에스 로비","어인섬","펑크 해저드","드레스로자 왕도","조우","홀케이크 아일랜드","쿠리","에그헤드"].includes(name)){x.choices=[{title:"이야기를 이어간다",desc:"현재 상황에 맞춰 이동합니다.",impact:[["스토리 진행","big"]],run:()=>arrive(dest)}];return x;}const effects=[[["🎲 결과가 갈림","risk"],["⚔ 전투 가능","risk"]],[["▲ 지식","up"],["▲ 관계","up"]],[["▲ 건강","up"],["▲ 선체","up"]]];x.choices.forEach((c,i)=>c.impact=effects[i]);return x;},
   place:(P,name)=>{
     const dest=storyDestination(name);
     if(!dest)throw Error("스토리 목적지 없음: "+name);
