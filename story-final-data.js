@@ -102,5 +102,5 @@ n("ep_feast",40,"마지막이라는 이름 없는 연회","거대한 연회를 �
 n("ep_future",40,"해적왕의 남은 인생","이제 어떤 삶을 살지는 누구도 정해 주지 않는다. 동료들의 꿈을 존중하며 자신의 다음 항로를 선택할 때다.",{effect:{health:10}}),
 n("ep_ending",40,"새로운 인생의 출항","모험은 끝나지 않았다. 어떤 미래를 선택하든 지금까지의 인생과 인연은 기록으로 남는다.",{choices:[c("끝나지 않는 모험",{happiness:3},{ending:"adventure"}),c("고향으로 돌아간 해적왕",{health:5},{ending:"home"}),c("다음 시대를 위하여",{knowledge:3},{ending:"mentor"}),c("각자의 꿈을 향해",{happiness:3},{ending:"disband"})]})
 ];
-return {elbaf,finale,chapters:["엘바프","IF — 마지막 로드 포네그리프","IF — 해적왕 쟁탈전","IF — 라프텔","IF — 최종전쟁","IF — 에필로그"],locations:["엘바프","엘바프 항구","엘바프 항구","라프텔","성지 마리조아","후샤 마을"]};
+return {elbaf,finale,chapters:["엘바프","IF — 마지막 로드 포네그리프","IF — 해적왕 쟁탈전","IF — 라프텔","IF — 최종전쟁","IF — 에필로그"],locations:["엘바프","엘바프 항구","엘바프 항구","라프텔","성지 마리조아","성지 마리조아"]};
 });
