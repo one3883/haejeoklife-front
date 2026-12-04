@@ -31579,7 +31579,29 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         close.textContent = "닫기 · 사건 화면으로 돌아가기";
         close.style.marginTop = "16px";
         close.onclick = () => overlay.remove();
-        card.append(title, content, close);
+        // Portraits are cosmetic; the profile never modifies NPC records or story progress.
+        const portraits = document.createElement("div");
+        portraits.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;white-space:normal";
+        function addPortrait(name, canvas) {
+          if (!canvas) return;
+          const tile = document.createElement("div");
+          tile.style.cssText = "display:flex;flex-direction:column;align-items:center;width:78px;font-size:11px;text-align:center;background:#243341;border:1px solid #526170;border-radius:8px;padding:4px";
+          canvas.style.cssText = "width:48px;height:66px;object-fit:contain;image-rendering:pixelated";
+          const label = document.createElement("span");
+          label.textContent = name;
+          tile.append(canvas, label);
+          portraits.append(tile);
+        }
+        try {
+          addPortrait(p.name, p.story || p.flags?.storyMode ? window.CanonSD?.copy("luffy") : window.PlayerWeaponSD?.preview(p));
+          for (const n of p.npcs || []) {
+            const id = n?.alive && window.CanonSD?.npcId(n);
+            if (id && (n.storyCrew || ["동료","배우자","연인","친구","스승","제자","라이벌"].includes(n.role))) {
+              addPortrait(n.name + (n.storyAway ? " (별행)" : ""), window.CanonSD.copy(id, window.CanonSD.variantFor(id, n.name)));
+            }
+          }
+        } catch (e) { console.warn("Profile SD", e); }
+        card.append(title, portraits, content, close);
         overlay.append(card);
         overlay.addEventListener("click", (e) => {
           if (e.target === overlay) overlay.remove();
@@ -47488,10 +47510,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="seed-sequels.js?v=1" defer></script>
     <script src="ranking.js?v=score1" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
-    <script src="canon-sd.js?v=20261204jinbe" defer></script>
-    <script src="pixel-avatar.js?v=20261204story2" defer></script>
+    <script src="canon-sd.js?v=20261204wave3" defer></script>
+    <script src="pixel-avatar.js?v=20261204wave3" defer></script>
     <script src="companion-battle.js?v=20261127d" defer></script>
-    <script src="battle-visuals.js?v=20261203wave2" defer></script>
+    <script src="battle-visuals.js?v=20261204wave3" defer></script>
     <script src="canon-intervention.js?v=20261202newsEra" defer></script>
     <script src="impel-down.js?v=20261202newsEra" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
@@ -47501,7 +47523,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="special-islands.js?v=20261204story" defer></script>
-    <script src="npc-dialogue.js?v=20261203romance" defer></script>
+    <script src="npc-dialogue.js?v=20261204wave3" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=20261202confess" defer></script>
     <script src="npc-dialogue-law.js?v=20261203eventcd" defer></script>
@@ -47510,7 +47532,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=6story" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
-    <script src="story-mode.js?v=flow2" defer></script>
+    <script src="story-mode.js?v=20261204wave3" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
