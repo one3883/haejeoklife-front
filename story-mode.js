@@ -147,7 +147,7 @@ n("gl_war",24,"정상전쟁","흰수염 해적단과 해군의 전쟁 한가운�
 n("gl_war_push",24,"처형대를 향해","해군의 포위망이 앞을 막는다. 흰수염 산하 해적들이 만든 틈을 타 전진한다.",{"choices":[{"label":"몸을 던져 길을 돌파한다","effect":{"health":-8,"combat":4}},{"label":"동맹의 엄호를 받아 전진한다","effect":{"health":-3,"knowledge":3}}]}),
 n("gl_conqueror",24,"터져 나온 패왕색","처형이 시작되려는 순간 무의식적으로 패왕색이 터져 나온다. 주변 병사들이 쓰러진다.",{"effect":{"combat":3},"haki":["패왕색"]}),
 n("gl_garp_bridge",24,"가프의 선택","가프가 처형대로 가는 길을 막지만 손자를 차마 막지 못한다. 당신은 발걸음을 멈추지 않는다.",{"tags":["garp"]}),
-n("gl_ace_freed",24,"풀려난 에이스","Mr.3의 도움으로 수갑을 풀었다. 형과 함께 전장을 빠져나갈 길을 찾는다.",{"tags":["ace"],"effect":{"happiness":6}}),
+n("gl_ace_freed",24,"에이스 구출","Mr.3의 도움으로 에이스의 수갑을 풀었다. 아카이누가 퇴로를 막으려 한다. 형을 무사히 전장 밖으로 데려갈 마지막 기회다.",{tags:["ace"],effect:{happiness:6},choices:[{label:"형과 함께 원래 퇴로로 향한다",desc:"원작의 이야기를 이어간다.",aceChoice:"canon"},{label:"[IF] 에이스를 구출한다",desc:"아카이누의 추격을 막아 형과 함께 탈출한다. 패배하면 원작으로 이어진다.",aceChoice:"rescue",rescueBattle:fight("아카이누",90,"에이스와 함께 해군의 포위망을 돌파했다.")}]}),
 n("gl_ace_death",24,"형이 남긴 마지막 말","아카이누의 공격으로부터 당신을 지킨 에이스가 치명상을 입었다. 형의 마지막 인사를 들으며 아무것도 할 수 없었다.",{"tags":["ace"],"effect":{"happiness":-30,"health":-10}}),
 n("gl_war_end",24,"전쟁의 끝","징베와 동료들이 의식을 잃은 당신을 구하고 로의 잠수함으로 옮긴다. 흰수염이 쓰러지고 샹크스가 전쟁을 끝낸다.",{"canon":"marineford","tags":["law"],"effect":{"health":10}}),
 n("gl_brothers",25,"세 형제의 기억","눈을 뜬 뒤 에이스를 잃었다는 사실을 받아들일 수 없다. 어린 시절 사보와 에이스와 나눴던 맹세가 떠오른다.",{"effect":{"happiness":-5}}),
@@ -167,6 +167,13 @@ n("if_vivi_board",13,"IF — 비비의 마지막 항해","비비는 이가람과
 n("if_vivi_pursuit",13,"IF — 바로크 워크스의 잔당","왕국의 공주가 배에 있다는 사실을 눈치챈 바로크 워크스의 잔당이 추격해 온다. 비비도 공작 슬래셔를 꺼내 동료들과 함께 맞선다.",{tags:["vivi","battle"],battle:fight("바로크 워크스 잔당",62,"동료들과 추격선을 물리치고 비비를 지켰다.")}),
 n("if_vivi_return",13,"IF — 다시 만날 바다","알라바스타 연안의 작은 보급항에 이가람이 보낸 배가 도착했다. 비비는 왕국 재건을 위해 돌아가기로 한다. 일당은 팔의 표식을 보여 주며 다음 만남을 약속한다.",{tags:["vivi"],away:["비비"],effect:{bond:4,happiness:-2}})
 ];
+// IF 분기 노드: 정사 배열의 인덱스를 변경하지 않는다.
+const aceEscape=n("if_ace_escape",24,"IF — 살아서 돌아온 형","아카이누의 추격을 벗어났다. 에이스는 당신과 함께 전장을 빠져나와 흰수염 해적단의 피난선에 오른다. 헤어지기 전 꼭 다시 만나자고 약속한다.",{tags:["ace"],effect:{happiness:12,health:-5}});
+const aceWarEnd={...story.find(n=>n.id==="gl_war_end"),body:"징베와 로의 도움으로 전장을 벗어났다. 흰수염은 쓰러졌지만 에이스는 살아남았다. 샹크스가 전쟁을 끝내고 당신은 치료를 위해 아마존 릴리로 향한다."};
+const aceAfter=[
+n("if_ace_revenge",25,"IF — 검은수염을 쫓는 에이스","치료를 받던 중 소식이 전해졌다. 에이스는 흰수염의 죽음과 동료들을 배신한 검은수염에게 복수하기 위해 다시 바다로 나섰다. 당신의 만류를 전할 방법은 없었다.",{tags:["ace"],effect:{happiness:-4}}),
+n("if_ace_blackbeard_death",25,"IF — 돌아오지 못한 형","검은수염 해적단과 맞붙은 에이스가 끝내 목숨을 잃었다는 소식이 전해진다. 정상전쟁에서 구했던 형을 다시 잃고 말았다. 징베가 곁에서 당신을 지켜 준다.",{tags:["ace"],effect:{happiness:-26}})
+];
 const general=[
 {id:"long",title:"긴 항해",body:"물과 식량을 아끼며 항해하다가 마침내 육지가 보였다.",options:[{label:"항해를 돕는다",effect:{knowledge:2,health:-1}},{label:"갑판에서 휴식한다",effect:{health:4}}]},
 {id:"feast",title:"선상 연회",body:"큰일을 무사히 넘긴 밤, 동료들과 갑판에서 연회를 열었다.",crew:1,options:[{label:"모두와 연회를 즐긴다",effect:{happiness:4,bond:3}},{label:"식량을 남겨 두고 일찍 쉰다",effect:{health:5}}]},
@@ -181,14 +188,61 @@ const general=[
 {id:"sanji",title:"상디의 식사",body:"상디가 남은 재료로 따뜻한 식사를 차렸다.",requires:"상디",options:[{label:"맛있게 먹는다",effect:{health:8,happiness:2}},{label:"동료들의 몫을 먼저 챙긴다",effect:{health:4,bond:3}}]},
 {id:"sea",title:"해왕류 출현",body:"먼 바다에서 해왕류가 모습을 드러냈다. 배 위에서 대응해야 한다.",options:[{label:"고무 주먹으로 접근을 막는다",effect:{combat:2,health:-5}},{label:"안전하게 거리를 벌린다",effect:{knowledge:2,health:-1}}]}
 ];
-return {chapters,story,general,viviSail};
+return {chapters,story,general,viviSail,aceEscape,aceWarEnd,aceAfter};
 })();
 
 function createAdapter(E,A){
   const crewMeta={"조로":{job:"검사",age:19,power:36},"나미":{job:"항해사",age:18,power:10,gender:"여성"},"우솝":{job:"저격수",age:17,power:12},"상디":{job:"요리사",age:19,power:36},"쵸파":{job:"의사",age:15,power:24},"로빈":{job:"고고학자",age:28,power:40,gender:"여성"},"프랑키":{job:"조선공",age:34,power:47},"브룩":{job:"음악가",age:88,power:45},"비비":{job:"공주",age:16,power:14,gender:"여성"}};
   const locations=["후샤 마을","쉘즈 타운","오렌지 마을","시롭 마을","발라티에","코코야시 마을","로그타운","리버스 마운틴","위스키 피크","리틀 가든","드럼섬","나노하나","유바","알바나","모크 타운","엔젤 아일랜드","롱 링 롱 랜드","워터 세븐","에니에스 로비","워터 세븐","스릴러 바크","샤본디 제도","아마존 릴리","임펠다운","마린포드","아마존 릴리","루스카이나","샤본디 제도"];
   function state(P){return P.story;}
-  function current(P){const s=state(P);return s.viviStep===undefined?E.story[s.index]:E.viviSail[s.viviStep];}
+  // 진행 커서와 영구 기록을 분리한다. 종료된 IF도 세계 상태와 이력에 남는다.
+  const nodeIndex=id=>E.story.findIndex(n=>n.id===id);
+  function ensureIF(P){
+    const s=state(P);
+    if(s.ifHistory&&s.worldState)return;
+    s.ifHistory=[];
+    s.worldState={characters:{ace:{alive:true,location:"미상",rescuedAtMarineford:false,deathCause:null,deathEvent:null},vivi:{alive:true,location:"알라바스타",crew:"none",everJoined:false}},events:{}};
+    // 기존 비비 IF 저장은 실제 동료 데이터와 진행 커서로 복구한다. 없던 선택을 지어내지 않는다.
+    const vivi=(P.npcs||[]).find(n=>n.storyCrew&&n.name==="비비");
+    if(vivi||s.viviStep!==undefined){
+      const returned=s.viviStep===undefined&&!!vivi?.storyAway;
+      recordIF(P,"vivi_boarding","gl_vivi_farewell","승선 제안","success",{vivi:{everJoined:true,crew:"temporary",location:"고잉 메리호"}},{viviBoarding:"accepted"},true);
+      if(returned)recordIF(P,"vivi_boarding","if_vivi_return","왕국 귀환","completed",{vivi:{crew:"former",location:"알바나"}},{viviBoarding:"returned"},true);
+    }
+    if(s.index>nodeIndex("gl_ace_death")){
+      recordIF(P,"ace_rescue","gl_ace_death","원작의 에이스 사망","canon",{ace:{alive:false,location:"마린포드",deathCause:"아카이누",deathEvent:"marineford"}},{aceRescue:"legacy_canon"},true);
+    }
+  }
+  function recordIF(P,route,event,choice,outcome,characters={},events={},inferred=false){
+    const s=state(P),w=s.worldState;
+    // 각 사건의 결과는 별도로 보존하고 현재 상태만 갱신한다.
+    if(s.ifHistory.some(r=>r.route===route&&r.event===event))return;
+    for(const [id,patch] of Object.entries(characters))w.characters[id]={...w.characters[id],...patch};
+    Object.assign(w.events,events);
+    const changes={characters:Object.fromEntries(Object.keys(characters).map(id=>[id,{...w.characters[id]}])),events:{...events}};
+    s.ifHistory.push({route,event,choice,outcome,age:inferred?null:P.age,chapter:E.story[s.index]?.chapter??null,inferred,changes});
+  }
+  function current(P){
+    const s=state(P),base=E.story[s.index];
+    if(s.viviStep!==undefined)return E.viviSail[s.viviStep];
+    if(s.aceStep!==undefined)return E.aceAfter[s.aceStep];
+    if(s.worldState?.events?.aceRescue==="success"){
+      if(base?.id==="gl_ace_death")return E.aceEscape;
+      if(base?.id==="gl_war_end")return E.aceWarEnd;
+    }
+    return base;
+  }
+  function worldCharacter(P,id){ensureIF(P);return state(P).worldState.characters[id]||null;}
+  function ifSummary(P){
+    ensureIF(P);
+    const s=state(P),w=s.worldState;
+    const v=w.events.viviBoarding,a=w.events.aceRescue;
+    const entries=[];
+    if(v)entries.push("비비 승선 제안: "+({accepted:"승선 중",returned:"승선 후 왕국 귀환",declined:"원작대로 작별"}[v]||v));
+    if(a)entries.push("에이스 구출: "+({success:"구출 성공 · 생존",failed:"구출 실패",canon:"원작 선택",revenge:"구출 성공 · 검은수염 추적 중",completed:"구출 성공 · 이후 검은수염과의 전투에서 사망",legacy_canon:"원작대로 사망"}[a]||a));
+    if(a&&w.characters.ace.alive===false&&a!=="completed")entries[entries.length-1]+=" · "+w.characters.ace.deathCause+"에게 사망";
+    return entries.length?"\n\nIF 선택 기록\n"+entries.join("\n"):"";
+  }
   function active(P){return (P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&!n.storyAway);}
   function eligible(P){return E.general.filter(g=>(!g.requires||active(P).some(n=>n.name===g.requires))&&(!g.crew||active(P).length>=g.crew));}
   function options(P,g){return g.options.filter(o=>!o.crew||active(P).length>=o.crew);}
@@ -215,9 +269,9 @@ function createAdapter(E,A){
     P.npcs=[];P.fruit=null;P.fruitCount=0;P.abilities=[];P.haki=[];
     A.career(P);A.fruit(P);P.combat=30;P.fruitMastery=8;
     P.crew="밀짚모자 해적단";P.focus="운동";A.ship(P,"작은 배");
-    A.place(P,locations[0]);
+    A.place(P,locations[0]);ensureIF(P);
   }
-  function valid(P){const s=P?.story;return !!s&&s.version===2&&Number.isInteger(s.index)&&s.index>=0&&s.index<=E.story.length&&Array.isArray(s.seen)&&s.seen.every(id=>E.general.some(g=>g.id===id))&&Number.isInteger(s.attempts)&&s.attempts>=0&&s.attempts<=2&&(s.viviStep===undefined||(E.story[s.index]?.id==="gl_robin_join"&&Number.isInteger(s.viviStep)&&s.viviStep>=0&&s.viviStep<E.viviSail.length))&&(s.attempts===0||!!current(P)?.battle)&&(s.pending===null||!!current(P)?.rest&&E.general.some(g=>g.id===s.pending));}
+  function valid(P){const s=P?.story;return !!s&&s.version===2&&Number.isInteger(s.index)&&s.index>=0&&s.index<=E.story.length&&Array.isArray(s.seen)&&s.seen.every(id=>E.general.some(g=>g.id===id))&&Number.isInteger(s.attempts)&&s.attempts>=0&&s.attempts<=2&&(s.viviStep===undefined||(E.story[s.index]?.id==="gl_robin_join"&&Number.isInteger(s.viviStep)&&s.viviStep>=0&&s.viviStep<E.viviSail.length))&&(s.aceStep===undefined||(E.story[s.index]?.id==="gl_brothers"&&Number.isInteger(s.aceStep)&&s.aceStep>=0&&s.aceStep<E.aceAfter.length&&["success","revenge"].includes(s.worldState?.events?.aceRescue)))&&(s.ifHistory===undefined&&s.worldState===undefined||Array.isArray(s.ifHistory)&&s.worldState&&typeof s.worldState.characters?.ace?.alive==="boolean"&&typeof s.worldState.characters?.vivi?.alive==="boolean"&&s.worldState.events&&typeof s.worldState.events==="object")&&(s.attempts===0||!!current(P)?.battle)&&(s.pending===null||!!current(P)?.rest&&E.general.some(g=>g.id===s.pending));}
   function effects(P,e={}){
     const caps={health:100,happiness:100,combat:100,knowledge:100,fruitMastery:40,money:1e12,bounty:1e12,relationship:100};
     for(const [k,v] of Object.entries(e)){
@@ -245,6 +299,7 @@ function createAdapter(E,A){
     if(P.vessel)P.vessel.crew=Math.min(P.vessel.cap||99,1+active(P).length);
   }
   function advance(P,i){
+    ensureIF(P);
     const s=state(P),node=current(P);
     if(!node)return false;
     let selected;
@@ -265,15 +320,32 @@ function createAdapter(E,A){
       const o=node.choices?.[i];if(node.choices&&!o||!node.choices&&i!==0)return false;
       if(o){selected=o;effects(P,o.effect);if(o.hakiFocus)s.hakiFocus=o.hakiFocus;}effects(P,node.effect);A.log(node.title+(o?" — "+o.label:""));
     }
+    if(node.id==="gl_vivi_farewell"){
+      const joined=!!selected?.viviSail;
+      recordIF(P,"vivi_boarding",node.id,selected.label,joined?"success":"canon",{vivi:{everJoined:joined,crew:joined?"temporary":"none",location:joined?"고잉 메리호":"알라바스타"}},{viviBoarding:joined?"accepted":"declined"});
+    }
+    if(node.id==="if_vivi_return")recordIF(P,"vivi_boarding",node.id,"왕국 귀환","completed",{vivi:{crew:"former",location:"알바나"}},{viviBoarding:"returned"});
+    if(node.id==="gl_ace_freed"){
+      const attempted=selected?.aceChoice==="rescue";
+      const won=attempted&&A.battle(P,selected.rescueBattle);
+      if(attempted&&!won){P.health=Math.max(25,P.health);delete P.flags.injuredUntil;}
+      if(won){effects(P,{combat:2,fruitMastery:1});A.log(selected.rescueBattle.win);}
+      recordIF(P,"ace_rescue",node.id,selected.label,won?"success":attempted?"failed":"canon",{ace:{alive:true,location:won?"흰수염 해적단 피난선":"마린포드",rescuedAtMarineford:!!won}},{aceRescue:won?"success":attempted?"failed":"canon"});
+    }
+    if(node.id==="gl_ace_death")recordIF(P,"ace_rescue",node.id,"정상전쟁에서 사망","canon",{ace:{alive:false,location:"마린포드",deathCause:"아카이누",deathEvent:"marineford"}});
+    if(node.id==="if_ace_revenge")recordIF(P,"ace_rescue",node.id,"검은수염에게 복수하러 출항","progress",{ace:{location:"검은수염 추적 중"}},{aceRescue:"revenge"});
+    if(node.id==="if_ace_blackbeard_death")recordIF(P,"ace_rescue",node.id,"검은수염과의 전투에서 사망","completed",{ace:{alive:false,location:"미상",deathCause:"검은수염",deathEvent:"revenge_battle"}},{aceRescue:"completed"});
     syncCrew(P,selected?.join?{...node,join:selected.join}:node);
     if(s.viviStep!==undefined){if(++s.viviStep>=E.viviSail.length)delete s.viviStep;}
-    else {s.index++;if(selected?.viviSail)s.viviStep=0;}
+    else if(s.aceStep!==undefined){if(++s.aceStep>=E.aceAfter.length)delete s.aceStep;}
+    else {s.index++;if(selected?.viviSail)s.viviStep=0;if(node.id==="gl_war_end"&&s.worldState.events.aceRescue==="success")s.aceStep=0;}
     return true;
   }
   function fixIdentity(P){P.name="몽키 D. 루피";P.gender="남성";P.race="인간";P.canonId="luffy";P.flags.storyMode=true;}
   function needsArrival(P){const node=current(P),s=state(P);if(!node)return false; if(!Number.isInteger(s.arrivedChapter))s.arrivedChapter=Math.max(0,P.place?.name===locations[node.chapter]||node.chapter===4&&P.place?.name==="바라티에"?node.chapter:node.chapter-1); return s.arrivedChapter<node.chapter;}
   function chips(e={}){const labels={health:"건강",happiness:"행복",combat:"전투력",knowledge:"지식",fruitMastery:"열매 숙련도",bond:"관계",money:"돈",bounty:"현상금",martial:"무투술"};return Object.entries(e).filter(([k,v])=>labels[k]&&v).map(([k,v])=>[(v>0?"▲ ":"▼ ")+labels[k],v>0?"up":"down"]);}
   function scene(P){
+    ensureIF(P);
     const s=state(P),node=current(P);
     if(!node)return null;
     fixIdentity(P);
@@ -285,13 +357,13 @@ function createAdapter(E,A){
     let list;
     if(node.rest)list=options(P,event).map((o,i)=>({title:o.label,desc:"",impact:chips({...o.effect,...(event.id==="training"||event.id==="zoro"&&i===0?{martial:i===0?3:1}:{})})}));
     else if(node.battle)list=[{title:s.attempts>=2?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2?"원작의 이야기를 이어갑니다.":A.odds(node.battle),impact:s.attempts>=2?chips({combat:2,fruitMastery:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
-    else list=node.choices?node.choices.map(o=>({title:o.label,desc:o.desc||"",impact:[...chips({...node.effect,...o.effect}),...(o.join?[["♥ 동료 합류","rel"]]:[])]})):[{title:"다음 장면",desc:"",impact:[...chips(node.effect),...(node.join||node.returning?[["♥ 동료 합류","rel"]]:[]),...(node.away?[["동료 일시 이탈","risk"]]:[]),...(node.ship?[["⛵ 선박 변경","big"]]:[])]}];
+    else list=node.choices?node.choices.map(o=>({title:o.label,desc:(o.desc||"")+(o.rescueBattle?" "+A.odds(o.rescueBattle):""),impact:[...chips({...node.effect,...o.effect}),...(o.join?[["♥ 동료 합류","rel"]]:[]),...(o.rescueBattle?[["⚔ 전투","risk"],["IF 분기 가능","big"]]:[])]})):[{title:"다음 장면",desc:"",impact:[...chips(node.effect),...(node.join||node.returning?[["♥ 동료 합류","rel"]]:[]),...(node.away?[["동료 일시 이탈","risk"]]:[]),...(node.ship?[["⛵ 선박 변경","big"]]:[])]}];
     const milestones=[...(node.bounty?[["▲ 현상금","up"]]:[]),...(node.age?[["2년 경과","big"]]:[]),...(node.haki?[["▲ 패기","up"]]:[]),...(node.ability?[["▲ "+node.ability,"up"]]:[])];
     if(milestones.length)for(const o of list)o.impact=[...(o.impact||[]),...milestones];
     const tags=node.tags|| (node.id==="dreams"?["The Dreams of Five People"]:node.battle?[node.battle.foe==="해왕류"?"seaking":"battle"]:node.id==="mihawk"?["mihawk"]:node.id==="join_zoro"?["zoro"]:node.id==="sanji"?["sanji"]:["luffy"]);
     return {key:"story_"+node.id,essential:true,tags,title:event.title,body:event.body+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>advance(P,i),_romancePriority:true}))};
   }
-  return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips};
+  return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary};
 
 }
 const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
@@ -318,7 +390,7 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
 });
 /* 기존 setEvent, showArtFor, 선택 결과, 전투, 인생 정보, 지도, 저장을 사용한다. */
 function storyDraw(x,record=true){
-  const body=x.body+(!x.storyArrival&&p.ship?"\n\n현재 선박: "+p.ship+". "+p.place.name+"에 머물고 있습니다.":"");
+  const body=x.body+(!x.storyArrival&&p.ship?"\n\n현재 선박: "+p.ship+". "+p.place.name+"에 머물고 있습니다.":"")+NativeLuffyStory.ifSummary(p);
   setEvent(ageLabel()+" — "+x.title,body,x.choices||null,"스토리 모드",record);
   showArtFor(x);
   const fill=$("yearProgress");if(fill)fill.style.width=(100*p.story.index/LuffyStory.story.length)+"%";
@@ -329,7 +401,7 @@ function storyPresent(record=true){
   const x=NativeLuffyStory.scene(p);
   if(!x){
     scenes=[];sceneIndex=0;
-    setEvent("19세 — 그랜드 라인 전반부 완주","밀짚모자 일당이 다시 모였습니다. 다음 목적지는 어인섬입니다. 이후 스토리는 다음 업데이트에서 이어집니다. 지금까지의 모험은 저장됩니다.",null,"스토리 모드",record);
+    setEvent("19세 — 그랜드 라인 전반부 완주","밀짚모자 일당이 다시 모였습니다. 다음 목적지는 어인섬입니다. 이후 스토리는 다음 업데이트에서 이어집니다. 지금까지의 모험은 저장됩니다."+NativeLuffyStory.ifSummary(p),null,"스토리 모드",record);
     showArtFor({tags:["luffy"]});
     if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
     $("continueBtn").disabled=true;const fill=$("yearProgress");if(fill)fill.style.width="100%";paused=true;saveGame(false);return;
