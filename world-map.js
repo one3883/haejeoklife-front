@@ -69,6 +69,7 @@ function signature(P,n){
  return {role:n.role||"",member:crewMember(P,n),aff:n.aff||"",party:n.partyName||"",indep:!!(n.indep||n.independent),travel:n.dialogue?.travel||"",restricted:!!restricted(n)};
 }
 function canFollow(P,n){
+ if(P.story&&n?.storyCrew&&n.storyAway)return false;
  if(!isAlive(n)||inPrison(P)||P.job==="노예"||restricted(n)||n.role==="전 배우자")return false;
  if(n.dialogueCanonical)return n.dialogue?.travel==="together"&&n.role==="배우자"&&n.id===P.spouseId;
  if(["해적","혁명군","천룡인"].includes(n.aff)&&n.aff!==P.status)return false;
@@ -278,7 +279,7 @@ function eligibleDestinations(){
 }
 function queueReunion(){
  const P=current(),w=P?.worldMap;
- if(!P||!w||inPrison(P)||P.job==="노예"||finished||w.voyage||P.flags?.pendingDeath||P.health<=0)return;
+ if(!P||P.story||!w||inPrison(P)||P.job==="노예"||finished||w.voyage||P.flags?.pendingDeath||P.health<=0)return;
  const here=nameOf(P.place);
  // A loaded save or an earlier declined reunion can still recover the spouse at her actual location.
  const han=(P.npcs||[]).find(n=>separatedHancock(P,n)&&location(P,n)===here);
