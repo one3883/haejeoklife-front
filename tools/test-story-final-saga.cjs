@@ -24,7 +24,7 @@ const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967
 const clone=v=>JSON.parse(JSON.stringify(v)),ids=E.story.map(n=>n.id);
 assert.equal(new Set(ids).size,ids.length);
 assert.deepEqual(ids.slice(0,E.legacy.story.length),E.legacy.story.map(n=>n.id));
-assert.equal(ids[E.legacy.story.length],"eb_toy");assert.equal(E.extra.elbaf.length+E.extra.finale.length,85);
+assert.equal(ids[E.legacy.story.length],"eb_toy");assert.equal(E.extra.elbaf.length+E.extra.finale.length,87);
 const metrics={},endingCounts={},routeCounts={};let completed=0,deaths=0,forced=0,maxSteps=0,restored=0,totalAttempts=0,legacyResumed=0;
 function run(random,{collect=false,death=false,forceIF=null,ending=null,resume=false}={}){
  const P={flags:{},npcs:[],difficulty:"normal",kid:{skills:{무투술:0}},money:0};
@@ -72,7 +72,7 @@ function run(random,{collect=false,death=false,forceIF=null,ending=null,resume=f
  assert.equal(P.story.index,E.story.length);assert(finalSnapshot);assert(P.flags.imuDefeated);assert(P.story.worldState.events.governmentCollapsed);
  const events=P.story.worldState.events;
  for(const [flag,follow] of [["loki_join","ep_loki"],["bonney_join","ep_bonney"],["vivi_rejoin","fw_vivi_follow"],["shanksSaved","fw_shanks"]]){assert.equal(!!events[flag],seen.has(follow));if(events[flag])routeCounts[flag]=(routeCounts[flag]||0)+1;}
- assert.equal(P.story.worldState.characters.ace.alive,seen.has("fw_ace"));if(P.story.worldState.characters.ace.alive)routeCounts.ace=(routeCounts.ace||0)+1;
+ assert.equal(!!events.loki_join,seen.has("fw_loki_support"));assert.equal(!!events.bonney_join,seen.has("fw_bonney_support"));assert.equal(P.story.worldState.characters.ace.alive,seen.has("fw_ace"));if(P.story.worldState.characters.ace.alive)routeCounts.ace=(routeCounts.ace||0)+1;
  const name=P.story.ending,crew=ad.active(P).length;assert(ad.finishStory(P));assert.equal(finished,1);assert(!P.story);assert.equal(P.storyHistory.index,E.story.length);assert.equal(P.flags.storyFinale.ending,name);assert.equal(P.flags.endingTitle,"바다에서 가장 자유로운 사나이");assert.equal(P.bounty,finalSnapshot.bounty);assert.equal(P.money,finalSnapshot.money);assert.equal(P.fruit,finalSnapshot.fruit);assert.deepEqual(P.abilities,finalSnapshot.abilities);assert.deepEqual(P.hakiLv,finalSnapshot.hakiLv);assert.equal(P.age,finalSnapshot.age);assert.equal(P.npcs.length,finalSnapshot.npcs.length);assert.deepEqual(P.storyHistory.ifHistory,finalSnapshot.story.ifHistory);
  assert.equal(P.npcs.filter(n=>n.alive&&n.isCrewCompanion).length,name==="adventure"?crew:0);assert.equal(P.crew,name==="adventure"?"밀짚모자 해적단":null);
  if(name==="home"||name==="mentor")assert.equal(P.place.name,"후샤 마을");assert.equal(ad.finishStory(P),false);
