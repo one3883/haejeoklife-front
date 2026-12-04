@@ -1,7 +1,8 @@
 /* node tools/test-story-mode.cjs — native adapter regression with mock game APIs */
 "use strict";
 const assert=require("node:assert/strict");
-const {LuffyStory:E,createAdapter}=require("../story-mode.js");
+const {LuffyStory:FullStory,createAdapter}=require("../story-mode.js");
+const E=FullStory.legacy; // Regression: original East Blue–Egghead route stays unchanged.
 let seed=20261204;
 const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const crew=["조로","나미","우솝","상디","쵸파","로빈","프랑키","브룩","징베"];

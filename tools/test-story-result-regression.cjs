@@ -54,7 +54,7 @@ const factory=new Function("initial","initialScene",`
  const $=id=>elements[id],stopClock=()=>{},normalize=()=>{},render=()=>{},ageLabel=()=>"17세",showArtFor=()=>{};
  const setEvent=(title,body,choices,phase,record)=>draws.push({title,body,record});
  const saveGame=()=>saves.push(JSON.stringify(p)),die=()=>{deaths++;finished=true};
- const NativeLuffyStory={progress:()=>({region:"하늘섬",episode:"테스트",percent:50,crew:4,changes:0}),ifSummary:()=>"",fixIdentity(){},scene(){advances++;return {key:"story_next",title:"다음 사건",body:"다음",choices:[{}]}}};
+ const NativeLuffyStory={finishStory:()=>false,progress:()=>({region:"하늘섬",episode:"테스트",percent:50,crew:4,changes:0}),ifSummary:()=>"",fixIdentity(){},scene(){advances++;return {key:"story_next",title:"다음 사건",body:"다음",choices:[{}]}}};
  ${uiSource}
  return {finish:storyFinish,present:storyPresent,draws,saves,stats:()=>({deaths,advances,index:p.story.index,attempts:p.story.attempts,pending:storyPendingResult(p)}),queue:x=>scenes.push(x)};
 `);

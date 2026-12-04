@@ -5747,7 +5747,38 @@
         return null;
       }
 
+      // A safe annual pool for the post-war IF world, reusing the normal life clock,
+      // family scenes, NPC records, skill system, travel and economy. The historical
+      // story/fruit/government scene generators are intentionally not invoked.
+      function buildPostStoryYear(){
+        scenes=[];sceneIndex=0;
+        const ending=p.flags.storyFinale.ending;
+        const opt=(title,desc,run)=>({title,desc,run});
+        const add=(key,title,body,choices)=>scenes.push({key:"poststory_"+key,essential:true,title,body,choices});
+        if(ending==="adventure"){
+          add("voyage","새로운 바다의 항로","해적왕이 된 뒤에도 동료들과 함께 미지의 바다를 찾아 나섭니다.",[
+            opt("다음 섬으로 항해한다","항로 탐색 · 지식 +2",()=>{const dest=rand(places.filter(x=>x.sea===p.sea&&!/마리조아|임펠다운|라프텔|플레반스/.test(x.name)&&x.name!==p.place.name));if(dest)arrive(dest);p.knowledge+=2;}),
+            opt("동료들과 연회를 연다","행복 +5 · 관계 +3",()=>{p.happiness+=5;p.relationship+=3;for(const n of p.npcs||[])if(n.alive&&n.isCrewCompanion)n.rel=Math.min(100,n.rel+3);})]);
+        }else{
+          add("life","평화로운 일상의 선택","전쟁을 끝낸 뒤 찾아온 평범한 하루. 무엇을 하며 보낼까?",[
+            opt("마을 사람들을 돕는다","관계 +3 · 행복 +3",()=>{p.relationship+=3;p.happiness+=3;}),
+            opt("취미를 즐긴다","기존 취미 실력 +2",()=>{p.flags.hobbySkill=Math.min(100,(p.flags.hobbySkill||0)+2);p.happiness+=4;}),
+            opt("다른 섬을 방문한다","새로운 생활권",()=>{const dest=rand(places.filter(x=>!x.storyOnly&&!/마리조아|임펠다운|라프텔|플레반스/.test(x.name)&&x.name!==p.place.name));if(dest)arrive(dest);})]);
+        }
+        const family=familyScene();if(family)scenes.push(family);
+        const birth=annualChildBirthScene();if(birth)scenes.push(birth);
+        if(ending==="mentor"){
+          add("teach","다음 시대의 모험가","젊은 모험가들이 해적왕의 경험을 배우러 찾아왔습니다.",[
+            opt("제자를 지도한다","제자의 무예 향상",()=>{let n=(p.npcs||[]).find(n=>n.alive&&n.role==="제자");if(!n){n=makeNpc({role:"제자",age:16,job:"모험가",power:20,rel:65});n.discArt="무예";}n.power=Math.min(100,n.power+5);n.rel=Math.min(100,n.rel+3);npcStory(n,"해적왕에게 무예를 배움");}),
+            opt("여행 이야기를 들려준다","지식 +2 · 관계 +3",()=>{p.knowledge+=2;p.relationship+=3;})]);
+        }
+        add("rest","새로운 시대의 하루","자유롭게 살아가는 것에도 하루하루의 소중함이 있습니다.",[
+          opt("몸을 돌본다","건강 +5",()=>{p.health+=5;}),
+          opt("일과 저축에 힘쓴다","재산 +20만 베리",()=>{p.money+=200000;})]);
+        scenes=finalizeScenes(scenes);
+      }
       function buildYearScenes() {
+        if(p.flags?.storyFinale?.completed){buildPostStoryYear();return;}
         // 성인이 된 뒤 가끔 직업을 바꿀 기회를 제공한다. 같은 해에 여러 진로 이벤트가 겹치지 않도록 제한.
 
         scenes = [];
@@ -8513,6 +8544,7 @@
         return year;
       }
       function canonEraLabel() {
+        if(p.flags?.storyFinale?.completed)return "IF — 최종전쟁 이후";
         ensureCanonTimeline();
         const ev = CANON_EVENTS.slice().reverse().find(e => seenCanon(e.id));
         return ev ? ev.title : "출생 당시 시대";
@@ -10192,6 +10224,7 @@
         return !!p.flags?.canonNewsPending?.[id] && !seenCanon(id);
       }
       function nextCanonMilestone() {
+        if(p.flags?.storyFinale?.completed)return null;
         ensureCanonTimeline();
         return CANON_EVENTS.find(ev => p.canonSeen[ev.id] === undefined) || null;
       }
@@ -13663,14 +13696,14 @@
 
       // ── 특수 능력치 ──
       // 열매 등급 기본값 + 열매 숙련도 + 패기·육식 등 특수 기술을 합산한다.
-      function specialPower() {
+      function specialPower(opts = {}) {
         if (!p) return 0;
         let v = 0;
         if (p.fruit)
           v +=
             { S: 40, A: 30, B: 20, C: 12 }[
               p.fruitGrade || fruitGrade(p.fruit)
-            ] + (p.fruitMastery || 0);
+             ] + (p.fruitMastery || 0) * (opts.storyFruitFactor ?? 1);
         const h = p.haki || [],
           HL = p.hakiLv || {};
         if (h.includes("견문색")) v += 6 + Math.round((HL.견문색 || 10) * 0.15);
@@ -14212,17 +14245,17 @@
           (!flags.raceHidden && flags.race_identity && p.age-(flags.racePursuitAge??-99)>=6 && Math.random()<0.35 ? scene("pursuit","세계정부의 추적","버커니어족 생존자를 찾는 정부 요원이 항구에 나타났습니다.",[c("신분을 위장한다","재산 -10% · 추적 중단",()=>{p.money=Math.floor(p.money*0.9);flags.raceHidden=true;}),c("추적자를 물리친다","전투 발생",()=>{flags.racePursuitAge=p.age;battle({foe:"세계정부 추적자",base:-0.12,loseHp:[10,22]});})]) : null);
         return null;
       }
-      function myPower() {
+      function myPower(opts = {}) {
         return (
           p.combat * 0.5 +
-          specialPower() * 0.45 +
+          specialPower(opts) * 0.45 +
           comboBonus() * 70 +
           Math.min(8, traitBonus("용기") * 0.4) + racePower()
         );
       }
       function winChance(base, opts = {}) {
         const inj = p.flags && p.flags.injuredUntil >= p.age ? 0.1 : 0;
-        let c = 0.5 + (myPower() - foePower(base)) / 110;
+        let c = 0.5 + (myPower(opts) + (opts.storyPowerAdjustment || 0) - foePower(base)) / 110;
         const cap = (base <= -0.2 ? 0.72 : 0.97) + yubashiriBonus(); // 최상위 강적은 능력치만으로 확실히 이길 수 없다
         c = Math.min(cap, c) + diff().odds - inj;
         return Math.max(0.03, Math.min(0.97 + yubashiriBonus(), c));
@@ -14272,6 +14305,7 @@
         ignoreRaftelAutoWin = false,
         extra: bonusChance = 0,
         storyChanceBonus = 0,
+        storyPowerAdjustment = 0, storyNonlethal = false, storyFruitFactor = 1,
         sparring = false, allyCanon = null,
       }) {
         // 쿠마와의 전투에서는 져도 목숨을 잃지 않는다
@@ -14282,7 +14316,7 @@
         if (p.story || /쿠마/.test(String(foe))) nonFatal = true;
         const raw = Math.min(
             0.97 + yubashiriBonus(),
-            winChance(base, { ignoreRaftelAutoWin }) + bonusChance + (raceSulong(foe, base) ? 0.10 : 0),
+            winChance(base, { ignoreRaftelAutoWin, storyPowerAdjustment:p.story ? storyPowerAdjustment : 0, storyFruitFactor:p.story && foe==="검은수염" ? storyFruitFactor : 1 }) + bonusChance + (raceSulong(foe, base) ? 0.10 : 0),
           ),
           floor =
             minChance == null
@@ -14375,7 +14409,7 @@
             p.combat = clamp(p.combat + 1);
             extra = "\n\n실전 경험이 쌓였습니다. (전투력 +1)";
           }
-        } else if (p.story && typeof NativeLuffyStory !== "undefined" && NativeLuffyStory.fatalDefeat(p, foe)) {
+        } else if (p.story && !storyNonlethal && typeof NativeLuffyStory !== "undefined" && NativeLuffyStory.fatalDefeat(p, foe)) {
           extra = "\n\n치명상을 입어 목숨을 잃었습니다.";
         } else if (fatalOnLoss && !p.story) {
           p.health = 0;
@@ -21626,8 +21660,8 @@
           initSaveUI();
           return;
         }
-        if (STORY_PAGE && (typeof NativeLuffyStory === "undefined" || !NativeLuffyStory.valid(d.p))) { $("saveInfo").textContent = "스토리 저장 형식을 확인할 수 없습니다. 새 모험으로 시작해 주세요."; return; }
-        if (!STORY_PAGE && d.p.story) return;
+        if (STORY_PAGE && (typeof NativeLuffyStory === "undefined" || !(NativeLuffyStory.valid(d.p) || (!d.p.story && d.p.flags?.storyFinale?.completed === true && d.p.storyHistory?.version === 2 && d.p.storyHistory.ending)))) { $("saveInfo").textContent = "스토리 저장 형식을 확인할 수 없습니다. 새 모험으로 시작해 주세요."; return; }
+        if (!STORY_PAGE && (d.p.story || d.p.flags?.storyFinale?.completed)) return;
         p = LifeScore.attach(d.p);
         ensureCanonTimeline();
         relinkPlaces();
@@ -21652,6 +21686,7 @@
           .slice(0, 30)
           .map((x) => `<div>${x}</div>`)
           .join("");
+        document.body.classList.toggle("story-forced",!!p.story);
         render();
         if (p.story) { storyPresent(false); return; }
         setEvent(
@@ -27339,6 +27374,7 @@
       /* ===================== v21 ===================== */
       // ── 직업 표시 ──
       function jobTitle() {
+        if(p.flags?.storyFinale?.completed&&p.flags.pirateKingAchieved)return p.job==="해적"?"해적왕":p.job+" · 해적왕";
         const j = p.job,
           t = p.rankTitle;
         if (!t || t === j) return j;
@@ -27763,6 +27799,7 @@
       };
       // 일반 조우/스카우트만 시대 필터를 사용한다. 고정 루트의 foe 문자열은 건드리지 않는다.
       function canonFoeActive(x) {
+        if(p.flags?.storyFinale?.completed)return false;
         const y=canonYear(), g=x.g, n=x.n;
         if (g==="아론 일당") return seenCanon("arlong") && !seenCanon("crocodile");
         if (g==="바로크 워크스") return y>=x.f && !seenCanon("crocodile");
@@ -28412,6 +28449,7 @@
       }
       function fitScene(s) {
         if (!s) return s;
+        if(p.flags?.storyFinale?.completed){const k=String(sceneKey(s));if(!/^(poststory_|fam_|marriage|wedding|birth_|npc_death_|year_minimum_event)/.test(k))return null;}
         const k = String(sceneKey(s));
         if (/^fam_(court_|meet$)/.test(k) && window.NpcDialogue?.exclusiveLover()) return null;
         if (!statusFits(s)) return null;
@@ -31378,9 +31416,9 @@
           log(x.title);
         }
         const title = `${ageLabel()} — ${x.title}`;
-        const choices = window.NpcDialogue?.offer(x, () => {
+        const choices = (!p.flags?.storyFinale?.completed && window.NpcDialogue?.offer(x, () => {
           setEvent(title, body, x.choices, "올해의 사건", false);
-        }) || x.choices;
+        })) || x.choices;
         setEvent(title, body, choices, "올해의 사건");
         recordCanonNewsSpacing(p, x);
         if (!x.choices) completeCanonLocal(x);
@@ -31579,7 +31617,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         title.textContent = "인생 정보";
         title.style.marginTop = "0";
         const content = document.createElement("div");
-        content.textContent = info + (p.story && typeof NativeLuffyStory !== "undefined" ? NativeLuffyStory.ifSummary(p) : "");
+        content.textContent = info + (typeof NativeLuffyStory !== "undefined" && (p.story||p.storyHistory) ? NativeLuffyStory.ifSummary(p.story?p:{...p,story:p.storyHistory}) : "") + (p.flags?.storyFinale?.completed?"\n\nIF 최종장 완료 · "+p.flags.endingTitle:"");
         const close = document.createElement("button");
         close.className = "btn";
         close.textContent = "닫기 · 사건 화면으로 돌아가기";
@@ -31996,7 +32034,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       loadLegends();
       if (STORY_PAGE) {
         $("yearBar").setAttribute("aria-label","스토리 진행률");
-        $("setupTitle").textContent="루피 스토리 모드 — 에그헤드까지";
+        $("setupTitle").textContent="루피 스토리 모드 — 최종장과 자유 인생";
         const setup=$("setup");
         setup.querySelector(".setupgrid").hidden=true;
         setup.querySelector(".setupgrid").style.display="none";
@@ -32004,9 +32042,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         $("birthStartBtn").textContent="루피로 모험 시작";
         $("rankingChallengeBtn").style.display="none";
         $("ranking-home").style.display="none";
-        const note=setup.querySelector(".notice");if(note)note.textContent="자유 인생의 저장과 별도로 진행됩니다. 현재 이스트 블루부터 에그헤드 탈출까지 플레이할 수 있습니다.";
+        const note=setup.querySelector(".notice");if(note)note.textContent="자유 인생의 저장과 별도로 진행됩니다. 이스트 블루부터 엘바프, 창작 IF 최종장과 자유 인생까지 진행합니다.";
         const random=setup.querySelector("button[onclick*=birthplace]");if(random)random.style.display="none";
-        const style=document.createElement("style");style.textContent='#focusPanel,#focusMiniPc,.focusMini,.action-shop,button[onclick="endYearEarly()"],#ranking-death {display:none!important}';document.head.appendChild(style);
+        document.body.classList.add("story-forced");const style=document.createElement("style");style.textContent='.story-forced #focusPanel,.story-forced #focusMiniPc,.story-forced .focusMini,.story-forced .action-shop,.story-forced button[onclick="endYearEarly()"],#ranking-death {display:none!important}';document.head.appendChild(style);
         const nav=document.createElement("a");nav.href="index.html";nav.className="btn secondary";nav.textContent="자유 인생으로 돌아가기";$("game").querySelector(".actions")?.appendChild(nav);
       }
       {
@@ -47538,7 +47576,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=6story" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
-    <script src="story-mode.js?v=20261204resultfix" defer></script>
+    <script src="story-final-data.js?v=1" defer></script>
+    <script src="story-mode.js?v=20261204finalsaga" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

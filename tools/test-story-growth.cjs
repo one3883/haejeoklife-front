@@ -1,7 +1,8 @@
 /* node tools/test-story-growth.cjs — headless integration: production battle and story adapter, mocked browser/arrival/services */
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
-const {LuffyStory:E,createAdapter,storyBattleRules}=require("../story-mode.js");
+const {LuffyStory:FullStory,createAdapter,storyBattleRules}=require("../story-mode.js");
+const E=FullStory.legacy; // Regression: original East Blue–Egghead route stays unchanged.
 const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
 function source(start,end){const a=html.indexOf(start),b=html.indexOf(end,a+start.length);assert(a>=0&&b>a,"missing "+start);return html.slice(a,b+end.length);}
 const fn=name=>source("      function "+name+"(","\n      }\n");
