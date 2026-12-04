@@ -950,11 +950,12 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
 /* 기존 setEvent, showArtFor, 선택 결과, 전투, 인생 정보, 지도, 저장을 사용한다. */
 function storyDraw(x,record=true){
   const info=NativeLuffyStory.progress(p);
-  const header=info.region+" — "+info.episode+" 편\n현재 에피소드 진행도: "+info.percent+"% · 현재 동료: "+info.crew+"명 · 원작과 달라진 사건: "+info.changes+"개\n\n";
-  const body=header+x.body+(!x.storyArrival&&p.ship?"\n\n현재 선박: "+p.ship+". "+p.place.name+"에 머물고 있습니다.":"")+NativeLuffyStory.ifSummary(p);
-  setEvent(ageLabel()+" — "+x.title,body,x.choices||null,"스토리 모드",record);
+  // Keep the narrative independent of the episode/ship/IF status.
+  const meta={...info,ship:p.ship||null,place:p.place?.name||null,ifSummary:NativeLuffyStory.ifSummary(p).trim()};
+  setEvent(ageLabel()+" — "+x.title,x.body,x.choices||null,"스토리 모드",record,meta);
   showArtFor(x);
   const fill=$("yearProgress");if(fill)fill.style.width=info.percent+"%";
+  const bar=$("yearBar");if(bar)bar.setAttribute("aria-valuenow",String(info.percent));
 }
 // Result snapshots contain display-only data, never a callable effect or a pending reward.
 function storyPendingResult(P){
