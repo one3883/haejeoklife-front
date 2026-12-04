@@ -71,7 +71,7 @@ const N=1000;let forcedTotal=0,minimumHealth=100;
 for(let i=0;i<N;i++){const r=run(rng,"random",true);forcedTotal+=r.forced;minimumHealth=Math.min(minimumHealth,r.healthMin);}
 const profiles={};for(const p of ["physical","martial","fruit","haki","rest","mentors"]){const sums=Array(7).fill(0);for(let i=0;i<40;i++){const r=run(rng,p);r.final.forEach((v,j)=>sums[j]+=v);}profiles[p]=sums.map(v=>+(v/40).toFixed(1));}
 assert(chapters.every(r=>r.count===N),"all chapters complete");
-const sample={flags:{},npcs:[],difficulty:"normal",status:"해적",age:19,race:"인간",combat:52,fruit:"고무고무 열매",fruitGrade:"S",fruitMastery:17,abilities:[],haki:["무장색"],hakiLv:{무장색:25},kid:{skills:{무투술:12}},vessel:{crew:4}};
+const sample={flags:{},npcs:[],difficulty:"normal",status:"해적",age:19,race:"인간",combat:52,fruit:"고무고무 열매",fruitGrade:"S",fruitMastery:17,abilities:[],haki:["무장색"],hakiLv:{무장색:24},kid:{skills:{무투술:12}},vessel:{crew:4}};
 const challenge=storyBattleRules({level:82}),chance=p=>engineFactory(p,()=>.5,null).chance(challenge),base=chance(sample),deltas={};
 for(const [k,apply] of Object.entries({combat:p=>p.combat+=5,martial:p=>p.kid.skills.무투술+=5,fruit:p=>p.fruitMastery+=5,haki:p=>p.hakiLv.무장색+=5})){const next=clone(sample);apply(next);const delta=chance(next)-base;assert(delta>0,k+" did not affect shared winChance");deltas[k]=+(delta*100).toFixed(2);}
 const old={...clone(sample),flags:{},story:{version:2,index:E.story.findIndex(n=>n.id==="gl_crocodile"),attempts:0,pending:null,seen:[]},combat:92,fruitMastery:39};
