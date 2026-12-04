@@ -432,7 +432,7 @@ function createAdapter(E,A){
   function relative(P,id){
     let n=(P.npcs||[]).find(n=>n.canonId===id);
     if(n)return n;
-    const m=relatives[id],data={...m,age:m.age+Math.max(0,P.age-7)};
+    const m=relatives[id],data={gender:"남성",...m,age:m.age+Math.max(0,P.age-7)};
     n=A.relative?.(P,id,data);
     if(!n){n={...data,id:"story-relative-"+id,alive:true,scale:1};(P.npcs||=[]).push(n);}
     n.canonId=id;n.storyRelative=true;n.storyCrew=false;n.mapFollow=false;n.home=m.home;
@@ -487,9 +487,9 @@ function createAdapter(E,A){
     }
     for(const id of node.meet||[])relative(P,id);
     if(node.fruit){grantChildFruit(P);P.combat=Math.min(P.combat,12);}
-    if(node.hat)grantHat(P);
-    if(node.brothers){childBond(P,["ace",10]);childBond(P,["sabo",10]);s.worldState.events.childhoodBrothers=true;}
-    if(node.saboMissing){relative(P,"sabo").storyMissing=true;s.worldState.events.saboPresumedDead=true;}
+    if(node.hat){grantHat(P);A.memory?.(P,"샹크스에게 밀짚모자를 맡아 훌륭한 해적이 되기로 약속함");}
+    if(node.brothers){childBond(P,["ace",10]);childBond(P,["sabo",10]);s.worldState.events.childhoodBrothers=true;A.memory?.(P,"에이스와 사보와 의형제가 되어 자유로운 바다를 약속함");}
+    if(node.saboMissing){relative(P,"sabo").storyMissing=true;s.worldState.events.saboPresumedDead=true;A.memory?.(P,"사보의 비보를 듣고 형제의 꿈을 이어가기로 다짐함");}
     if(node.aceDepart){const ace=relative(P,"ace");ace.job="해적";ace.home="바다";}
     effects(P,node.effect);effects(P,o?.effect);childBond(P,node.bond);childBond(P,o?.bond);
     clampGrowth(P);A.log(node.title+(o?" — "+o.label:""));
@@ -1114,6 +1114,7 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   career:P=>{setCareer("해적","해적"); P.rankTitle="선장"; P.rankLevel=Math.max(0,careerLadder().indexOf("선장")); for(const e of CANON_EVENTS){P.canonSeen[e.id]=Math.max(0,e.year-P.birthYear);if(e.id==="luffy_departure")break;}},
   fruit:P=>eatFirstFruit("고무고무 열매"),
   relative:(P,id,m)=>{const n=makeNpc(m);n.canonId=id;n.storyRelative=true;return n;},
+  memory:(P,line)=>mem(line),
   ship:(P,name)=>{if(name==="없음"){P.ship=null;P.vessel=null;return;}P.ship=name;P.vessel=makeVessel(name==="사우전드 써니호"?"브리간틴":"소형 범선",name);P.vessel.crew=1;},
   join:(P,name,m)=>{const n=makeNpc({name,role:"동료",title:m.job,job:m.job,age:m.age,gender:m.gender||"남성",race:m.race||"인간",power:m.power,rel:65,aff:"해적"});n.storyCrew=true; if(name==="로키")n.scale=3; n.canonId=({조로:"zoro",나미:"nami",우솝:"usopp",상디:"sanji",쵸파:"chopper",로빈:"robin",프랑키:"franky",브룩:"brook",비비:"vivi",징베:"jinbe",로키:"loki",보니:"bonney"})[name];n.mapFollow=true;n.home=P.place.name;registerCompanionNpc(n,"밀짚모자 해적단",false);},
   away:(P,n,id,home)=>{const scattered={조로:"쿠라이가나 섬",나미:"웨더리아",우솝:"보잉 열도",상디:"카마바카 왕국",쵸파:"토리노 왕국",로빈:"테킬라 울프",프랑키:"발지모아",브룩:"나마쿠라 섬"};n.mapFollow=false;n.home=id==="gl_scatter"?scattered[n.name]:id==="nami_leaves"?"코코야시 마을":id==="if_vivi_return"?"알바나":home==="와노쿠니"?"쿠리":home||P.place.name;n.isCrewCompanion=false;P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==n.id);},
