@@ -3435,6 +3435,7 @@
           p.bountyIssued = false;
         }
         slowStats();
+        if (p.story && typeof NativeLuffyStory !== "undefined") NativeLuffyStory.clampGrowth(p);
         LifeScore.observe();
         ["health", "happiness", "knowledge", "relationship", "combat"].forEach(
           (k) => {
@@ -4108,7 +4109,7 @@
                     : "";
                 }
                 render();
-                if (p.health <= 0) {
+                if (p.health <= 0 && !p.story) {
                   die();
                   if (finished || p.flags.pendingDeath) return;
                 }
@@ -14270,6 +14271,7 @@
         fatalOnLoss = false, maxChance = 1,
         ignoreRaftelAutoWin = false,
         extra: bonusChance = 0,
+        storyChanceBonus = 0,
         sparring = false, allyCanon = null,
       }) {
         // 쿠마와의 전투에서는 져도 목숨을 잃지 않는다
@@ -14286,7 +14288,8 @@
             minChance == null
               ? 0
               : Math.max(0.05, Math.min(0.9, minChance + diff().odds));
-        const ch = Math.min(maxChance, Math.max(raw, floor)),
+        const enelBonus = p.story && foe === "에넬" && p.fruit === "고무고무 열매" ? storyChanceBonus : 0;
+        const ch = enelBonus ? Math.min(maxChance, 0.97 + yubashiriBonus(), Math.max(raw, floor) + enelBonus) : Math.min(maxChance, Math.max(raw, floor)),
           pct = Math.round(ch * 100),
           cb = Math.round(p.combat),
           sp = specialPower(),
@@ -14346,6 +14349,7 @@
         if (ok) {
           LifeScore.battleWon(foe, fp);
           if (win) win();
+          if (p.story && typeof NativeLuffyStory !== "undefined") NativeLuffyStory.clampGrowth(p);
           gainStanding(2);
           // 스토리 모드는 별도 구간 성장 규칙을 한 번만 적용한다.
           if (p.story && typeof NativeLuffyStory !== "undefined") {
@@ -14453,9 +14457,10 @@
         scenes.splice(sceneIndex + 1, 0, {
           essential: true,
           tags: (scenes[sceneIndex] && scenes[sceneIndex].tags) || undefined,
+          ...(p.story ? {sdId:scenes[sceneIndex]?.sdId,sdPlayerId:scenes[sceneIndex]?.sdPlayerId,sdFoe:scenes[sceneIndex]?.sdFoe,sdFoeName:scenes[sceneIndex]?.sdFoeName} : {}),
           key: "battle_" + Math.random(),
           title: ok ? `전투 승리 — ${foe}` : `전투 패배 — ${foe}`,
-          body: `${foe}${wa(foe)}의 전투가 벌어졌습니다.\n당신의 전투력 ${cb} · 특수 능력치 ${sp}${comboBonus() ? ` · 능력 조합 보정 +${Math.round(comboBonus() * 100)}%` : ""} → 승리 확률 ${pct}%${nonFatal && !ok ? "\n\n이번 결전에서 패배했지만 목숨은 건졌습니다. 부상을 치료하고 다시 도전할 수 있습니다." : ""}\n\n${ok ? "치열한 공방 끝에 상대를 쓰러뜨렸습니다!" : "상대의 힘에 밀려 쓰러지고 말았습니다."}${_tac && _tac.note ? "\n\n" + _tac.note : ""}${extra}`,
+          body: `${foe}${wa(foe)}의 전투가 벌어졌습니다.\n당신의 전투력 ${cb} · 특수 능력치 ${sp}${comboBonus() ? ` · 능력 조합 보정 +${Math.round(comboBonus() * 100)}%` : ""} → 승리 확률 ${pct}%${nonFatal && !ok && p.health > 0 && !p.flags.deathCause?.unavoidable ? "\n\n이번 결전에서 패배했지만 목숨은 건졌습니다. 부상을 치료하고 다시 도전할 수 있습니다." : ""}\n\n${ok ? "치열한 공방 끝에 상대를 쓰러뜨렸습니다!" : "상대의 힘에 밀려 쓰러지고 말았습니다."}${_tac && _tac.note ? "\n\n" + _tac.note : ""}${extra}`,
           choices: null,
           effect: () => {},
           summary: null,
@@ -27978,6 +27983,7 @@
           warn.push("⏳ 이 선택은 몇 년 뒤 다시 돌아옵니다.");
         const el = $("lastResult");
         if (el) {
+          el.style.whiteSpace = "";
           el.innerHTML = `<b>지난 선택 「${c.title}」</b><br>${d.length ? d.join(" · ") : "눈에 띄는 변화는 없었습니다."}${warn.length ? `<br><span style="color:var(--gold)">${warn.join("<br>")}</span>` : ""}`;
           if (c.resultText) {
             el.append(document.createElement("br"), document.createTextNode(c.resultText));
@@ -47532,7 +47538,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=6story" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
-    <script src="story-mode.js?v=20261204wave3" defer></script>
+    <script src="story-mode.js?v=20261204resultfix" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
