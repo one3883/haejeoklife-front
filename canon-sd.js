@@ -240,6 +240,15 @@ function render(id,blink=false,breath=false,variant=""){
  const P=(x,y,w,h,col)=>{if(!col||w<=0||h<=0)return;if(!Number.isInteger(x)||!Number.isInteger(y)||x<1||y<1||x+w>31||y+h>43)throw Error(id+" pixel bounds: "+[x,y,w,h]);g.fillStyle=col;g.fillRect(x,y,w,h);};
  const R=(x,y,w,h,col,edge=INK)=>{P(x,y,w,h,edge);if(w>2&&h>2)P(x+1,y+1,w-2,h-2,col);};
  const L=(x,y,x2,y2,col,width=1)=>{let dx=Math.abs(x2-x),dy=-Math.abs(y2-y),sx=x<x2?1:-1,sy=y<y2?1:-1,e=dx+dy;for(;;){P(x,y,width,width,col);if(x===x2&&y===y2)break;let v=2*e;if(v>=dy){e+=dy;x+=sx;}if(v<=dx){e+=dx;y+=sy;}}};
+ if(id==="luffy"&&/^(child|teen)(-nohat)?$/.test(variant)){
+  const teen=variant.startsWith("teen"),head=(teen?19:24)-(breath?1:0),body=head+8,bt=teen?35:36;
+  R(10,head,12,8,SK);P(11,head+1,10,1,SH);P(10,head-2,12,3,BLACK);P(12,head-3,8,1,BLACK);P(10,head+1,2,3,BLACK);P(20,head+1,2,3,BLACK);P(12,head+4,2,blink?1:2,INK);P(18,head+4,2,blink?1:2,INK);P(12,head+6,2,1,"#915749");P(15,head+6,2,1,SH);
+  if(!variant.endsWith("-nohat")){R(11,head-5,10,5,"#e5c477");P(8,head-1,16,2,INK);P(9,head-1,14,1,"#e5c477");P(12,head-2,8,1,"#bd302f");}
+  const top=teen?body:head+7;
+  R(11,top,10,bt-top,"#cf3d39");P(14,top+1,4,Math.max(1,bt-top-2),SK);R(8,top+1,3,Math.max(2,bt-top-1),SK);R(21,top+1,3,Math.max(2,bt-top-1),SK);
+  R(11,bt,5,4,"#3876bc");R(17,bt,5,4,"#3876bc");P(12,40,3,1,SK);P(18,40,3,1,SK);P(11,41,5,1,"#a07b41");P(17,41,5,1,"#a07b41");
+  const result={c,headTop:head-(variant.endsWith("-nohat")?3:5),hw:12,tw:10,aw:3};if(cache.size>=256)cache.clear();cache.set(key,result);return result;
+ }
  const large=["kaido","bigmom","whitebeard","kuma","jack","jinbe"].includes(id),wide=large||id==="teach"||id==="garp"||id==="daz";
  const cx=16,head=(large?12:19)-(breath?1:0),body=head+8,bt=35,tw=large?20:wide?16:12,tx=cx-tw/2,arm=large?3:2,skin=id==="jinbe"?"#539bc8":id==="arlong"?"#78a8cf":id==="ryuma"?"#d3d3b5":SK;
  const shirt={luffy:"#cf3d39",zoro:"#326145",shanks:WHITE,kaido:skin,bigmom:"#e882b2",teach:"#a83e37",mihawk:"#382831",crocodile:"#254c43",akainu:"#b72d37",kizaru:"#e7c04f",arlong:"#dfc365",imu:"#15121e",ace:skin,whitebeard:skin,law:"#30323b",sanji:"#262b37",garp:"#a3c6d9",kuma:"#252831",lucci:variant==="cp9"?"#252630":WHITE,jack:"#8f6b4b",ryuma:"#e8e4dd",daz:"#37564c",aokiji:"#5782a9",doflamingo:"#be536a",jinbe:"#df9d45"}[id];
