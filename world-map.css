@@ -29,7 +29,7 @@
 .wm-stage{--wm-inverse:1;width:100%;height:100%;position:absolute;top:0;left:0;transform-origin:0 0;background:radial-gradient(ellipse at 27% 30%,var(--water),transparent 70%),repeating-radial-gradient(ellipse at 70% 60%,transparent 0 27px,#6c9bad17 28px 29px,transparent 30px 58px),var(--water2);overflow:visible;contain:layout style}
 .wm-art,.wm-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .wm-art{object-fit:fill}
-.wm-region{position:absolute;display:block;appearance:none;border:1px dashed var(--chart-line);border-radius:12px;background:#ffffff0a;color:var(--chart-ink);font:700 12px/1.2 system-ui,sans-serif;text-align:center;padding:6px 1px 0;white-space:normal;overflow:hidden;cursor:pointer;z-index:1;display:flex;justify-content:center;align-items:flex-start}
+.wm-region{position:absolute;display:block;appearance:none;border:1px dashed var(--chart-line);border-radius:12px;background:#ffffff0a;color:var(--chart-ink);font:700 12px/1.2 var(--ui-font, system-ui, sans-serif);text-align:center;padding:6px 1px 0;white-space:normal;overflow:hidden;cursor:pointer;z-index:1;display:flex;justify-content:center;align-items:flex-start}
 .wm-region:hover,.wm-region:focus-visible{background:#ffffff36;border:2px solid var(--chart-line);outline:none}
 .wm-redline{position:absolute;left:48.6%;top:2%;height:91%;width:2.8%;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;background:var(--redline);color:#fff6e5;font-size:8px;letter-spacing:2px;pointer-events:none;border-radius:45% 35% 48% 30%}
 .wm-lines{overflow:visible;z-index:2}
@@ -41,7 +41,7 @@
 .wm-island-anchor.quiet .wm-island{width:10px;height:7px;border-width:1px;opacity:.76;box-shadow:none}
 .wm-island-anchor.quiet .wm-quiet-flag{position:absolute;transform:translate(-50%,-95%) scale(var(--wm-inverse));font-size:10px;color:var(--chart-ink);white-space:nowrap}
 .wm-stage:not(.regional) .wm-island-anchor:not(.quiet) .wm-island{width:20px;height:13px}
-.wm-marker,.wm-island-hit{position:absolute;transform:translate(-50%,-50%) scale(var(--wm-inverse));transform-origin:center;display:grid;place-items:center;padding:0 4px;border:1.5px solid #203a48;border-radius:12px;font:700 11px/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer;pointer-events:auto;touch-action:none}
+.wm-marker,.wm-island-hit{position:absolute;transform:translate(-50%,-50%) scale(var(--wm-inverse));transform-origin:center;display:grid;place-items:center;padding:0 4px;border:1.5px solid #203a48;border-radius:12px;font:700 11px/1 var(--ui-font, system-ui, sans-serif);white-space:nowrap;cursor:pointer;pointer-events:auto;touch-action:none}
 .wm-marker{min-width:24px;height:24px;max-width:66px;box-shadow:0 0 0 2px #fff9}
 .wm-island-hit{width:42px;height:34px;background:transparent;border:1.5px solid transparent;border-radius:12px;color:var(--chart-ink);font-size:13px}
 .wm-island-hit.near,.wm-marker.near{border:2px solid #a96c09;box-shadow:0 0 0 2px #f4c9579c}
@@ -49,7 +49,7 @@
 .wm-marker.preferred,.wm-island-hit.preferred{border:2px solid #a96c09;box-shadow:0 0 0 3px #f8ca50}
 .wm-marker.mixed{background:linear-gradient(90deg,#ec86b8 50%,#63b4f9 50%);color:#16232b}
 .wm-marker.special,.wm-island-hit.special{border-style:dashed}
-.wm-marker-label{position:absolute;transform:translateX(-50%) scale(var(--wm-inverse));transform-origin:top center;z-index:5;max-width:138px;min-height:19px;white-space:normal;overflow-wrap:anywhere;text-align:center;border:1px solid transparent;border-radius:4px;background:var(--callout);color:var(--callout-ink);padding:2px 5px;font:700 11px/1.2 system-ui,sans-serif;cursor:pointer;touch-action:none;box-shadow:0 1px 3px #183d4822}
+.wm-marker-label{position:absolute;transform:translateX(-50%) scale(var(--wm-inverse));transform-origin:top center;z-index:5;max-width:138px;min-height:19px;white-space:normal;overflow-wrap:anywhere;text-align:center;border:1px solid transparent;border-radius:4px;background:var(--callout);color:var(--callout-ink);padding:2px 5px;font:700 11px/1.2 var(--ui-font, system-ui, sans-serif);cursor:pointer;touch-action:none;box-shadow:0 1px 3px #183d4822}
 .wm-marker-label.important{border-color:var(--chart-line);font-weight:800}
 .wm-marker-label:hover{border-color:var(--chart-line)}
 .wm-compass{position:absolute;right:10px;top:5px;color:var(--chart-ink);font:700 10px/1 system-ui;pointer-events:none}
