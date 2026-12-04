@@ -35,6 +35,7 @@ const D=[
 ["katakuri","카타쿠리",["샬롯 카타쿠리","샤롯 카타쿠리","장성 카타쿠리","샬롯·카타쿠리","빅맘 해적단의 샬롯 카타쿠리","Charlotte Katakuri"],"떡떡 열매 거대한 주먹","mochi"],
 ["moria","겟코 모리아",["겟코모리아","게코 모리아","모리아","스릴러 바크의 지배자 겟코 모리아","Gecko Moria"],"그림자 빼앗기","scissors"],
 ["wani","S-와니",["S와니","세라핌 크로커다일","S-와니 (세라핌 크로커다일)","S-Crocodile","S-Wani"],"독룡 히드라","hydra"],
+["jinbe","징베",["바다의 협객 징베","조타수 징베","Jinbe","Jimbei","Jinbei"],"어인 가라테·오천장 기와정권","wave"],
 ["seaking","해왕류",["해왕류 출현","거대한 해왕류","초대형 해왕류","해왕류의 습격","Sea King"],"물어뜯기","bite"]
 ];
 const normalize=v=>String(v??"").normalize("NFKC").toLowerCase().replace(/[.'’‘"“”·・\s()[\]_-]/g,"");
@@ -76,11 +77,11 @@ function render(id,blink=false,breath=false,variant=""){
  const P=(x,y,w,h,col)=>{if(!col||w<=0||h<=0)return;if(!Number.isInteger(x)||!Number.isInteger(y)||x<1||y<1||x+w>31||y+h>43)throw Error(id+" pixel bounds: "+[x,y,w,h]);g.fillStyle=col;g.fillRect(x,y,w,h);};
  const R=(x,y,w,h,col,edge=INK)=>{P(x,y,w,h,edge);if(w>2&&h>2)P(x+1,y+1,w-2,h-2,col);};
  const L=(x,y,x2,y2,col,width=1)=>{let dx=Math.abs(x2-x),dy=-Math.abs(y2-y),sx=x<x2?1:-1,sy=y<y2?1:-1,e=dx+dy;for(;;){P(x,y,width,width,col);if(x===x2&&y===y2)break;let v=2*e;if(v>=dy){e+=dy;x+=sx;}if(v<=dx){e+=dx;y+=sy;}}};
- const large=["kaido","bigmom","whitebeard","kuma","jack"].includes(id),wide=large||id==="teach"||id==="garp"||id==="daz";
- const cx=16,head=(large?12:19)-(breath?1:0),body=head+8,bt=35,tw=large?20:wide?16:12,tx=cx-tw/2,arm=large?3:2,skin=id==="arlong"?"#78a8cf":id==="ryuma"?"#d3d3b5":SK;
- const shirt={luffy:"#cf3d39",zoro:"#326145",shanks:WHITE,kaido:skin,bigmom:"#e882b2",teach:"#a83e37",mihawk:"#382831",crocodile:"#254c43",akainu:"#b72d37",kizaru:"#e7c04f",arlong:"#dfc365",imu:"#15121e",ace:skin,whitebeard:skin,law:"#30323b",sanji:"#262b37",garp:"#a3c6d9",kuma:"#252831",lucci:variant==="cp9"?"#252630":WHITE,jack:"#8f6b4b",ryuma:"#e8e4dd",daz:"#37564c",aokiji:"#5782a9",doflamingo:"#be536a"}[id];
- const pants={luffy:"#3876bc",zoro:"#212c2e",shanks:"#7f7565",kaido:"#4c405f",bigmom:"#ba4e84",teach:"#51413b",mihawk:"#34333d",crocodile:"#353c38",akainu:"#a12530",kizaru:"#d5a735",ace:"#292b33",whitebeard:"#e8e3d9",sanji:"#252b37",lucci:variant==="cp9"?"#252630":WHITE,aokiji:"#e4e5dd",doflamingo:"#bd6070"}[id]||"#383743";
- const hair={luffy:BLACK,zoro:"#4b984e",shanks:"#b62e39",kaido:"#201d26",bigmom:"#e78dbb",teach:"#252029",mihawk:BLACK,crocodile:BLACK,akainu:"#22252b",kizaru:"#352a23",arlong:"#252e3d",imu:"#15121e",ace:BLACK,whitebeard:"#f4f1df",law:BLACK,sanji:"#ebc94b",garp:"#d7d8d5",kuma:BLACK,lucci:variant==="leopard"?"#c79a49":BLACK,jack:"#e1b54d",ryuma:"#bcbfbb",daz:skin,aokiji:"#272b37",doflamingo:"#ebc74c"}[id];
+ const large=["kaido","bigmom","whitebeard","kuma","jack","jinbe"].includes(id),wide=large||id==="teach"||id==="garp"||id==="daz";
+ const cx=16,head=(large?12:19)-(breath?1:0),body=head+8,bt=35,tw=large?20:wide?16:12,tx=cx-tw/2,arm=large?3:2,skin=id==="jinbe"?"#539bc8":id==="arlong"?"#78a8cf":id==="ryuma"?"#d3d3b5":SK;
+ const shirt={luffy:"#cf3d39",zoro:"#326145",shanks:WHITE,kaido:skin,bigmom:"#e882b2",teach:"#a83e37",mihawk:"#382831",crocodile:"#254c43",akainu:"#b72d37",kizaru:"#e7c04f",arlong:"#dfc365",imu:"#15121e",ace:skin,whitebeard:skin,law:"#30323b",sanji:"#262b37",garp:"#a3c6d9",kuma:"#252831",lucci:variant==="cp9"?"#252630":WHITE,jack:"#8f6b4b",ryuma:"#e8e4dd",daz:"#37564c",aokiji:"#5782a9",doflamingo:"#be536a",jinbe:"#df9d45"}[id];
+ const pants={luffy:"#3876bc",zoro:"#212c2e",shanks:"#7f7565",kaido:"#4c405f",bigmom:"#ba4e84",teach:"#51413b",mihawk:"#34333d",crocodile:"#353c38",akainu:"#a12530",kizaru:"#d5a735",ace:"#292b33",whitebeard:"#e8e3d9",sanji:"#252b37",lucci:variant==="cp9"?"#252630":WHITE,aokiji:"#e4e5dd",doflamingo:"#bd6070",jinbe:"#c47e3a"}[id]||"#383743";
+ const hair={luffy:BLACK,zoro:"#4b984e",shanks:"#b62e39",kaido:"#201d26",bigmom:"#e78dbb",teach:"#252029",mihawk:BLACK,crocodile:BLACK,akainu:"#22252b",kizaru:"#352a23",arlong:"#252e3d",imu:"#15121e",ace:BLACK,whitebeard:"#f4f1df",law:BLACK,sanji:"#ebc94b",garp:"#d7d8d5",kuma:BLACK,lucci:variant==="leopard"?"#c79a49":BLACK,jack:"#e1b54d",ryuma:"#bcbfbb",daz:skin,aokiji:"#272b37",doflamingo:"#ebc74c",jinbe:"#252833"}[id];
  const coat=(col,edge="#8e9299",end=40)=>{P(tx-1,body,tw+2,2,edge);R(tx-2,body+1,4,end-body-1,col,edge);R(tx+tw-2,body+1,4,end-body-1,col,edge);};
  const sword=(x,y,dx,dy,col="#d9e3e5",handle="#523732")=>{L(x,y,x+dx,y+dy,INK,2);L(x,y,x+dx,y+dy,col);P(x-1,y-1,4,2,GOLD);P(x,y+1,2,3,handle);};
  const face=()=>{R(11,head,10,8,skin);P(12,head+1,8,1,SH);P(12,head+4,2,blink?1:2,INK);P(18,head+4,2,blink?1:2,INK);P(15,head+6,2,1,SH);};
@@ -148,6 +149,18 @@ function render(id,blink=false,breath=false,variant=""){
     P(27,9,2,31,"#8e6b44");P(25,3,5,3,"#e3e6dc");P(24,5,6,3,"#e3e6dc");P(25,8,3,2,"#a8b5b7");P(29,3,1,3,WHITE);break;
    case "law":
     hat("#edebd9","#424147",16);for(const [x,y] of [[12,head-4],[16,head-4],[19,head-3],[10,head-1],[20,head-1]])P(x,y,2,1,"#41434a");P(14,head+6,4,2,BLACK);P(15,body+3,2,4,GOLD);P(13,body+4,6,1,GOLD);P(8,32,2,1,"#463943");P(22,32,2,1,"#463943");sword(25,33,3,-21,"#bec4ce","#a13c4c");for(let y=17;y<29;y+=3)P(28,y,1,1,"#e1d7c9");break;
+   case "jinbe":
+    // Blue whale-shark fishman, curled sideburns, topknot, tusks and patterned kimono.
+    R(13,head-7,6,4,"#252833");P(15,head-9,2,2,"#252833");P(10,head-4,12,3,"#252833");
+    P(9,head-1,3,6,"#252833");P(20,head-1,3,6,"#252833");
+    P(8,head+1,3,3,"#252833");P(21,head+1,3,3,"#252833");P(9,head+1,1,1,"#d9d6c6");P(22,head+1,1,1,"#d9d6c6");
+    L(12,head+2,14,head+3,"#152b3c");L(18,head+3,20,head+2,"#152b3c");
+    P(14,head+5,4,2,"#3579a6");P(12,head+7,8,1,"#27333a");P(12,head+5,1,3,WHITE);P(19,head+5,1,3,WHITE);
+    P(14,head+8,4,2,"#252833");P(15,head+10,2,2,"#252833");
+    P(8,body+1,16,12,"#df9d45");L(8,body+1,16,body+7,"#592f2d",2);L(23,body+1,16,body+7,"#592f2d",2);
+    P(14,body+1,4,4,skin);P(14,body+3,4,1,"#34749b");
+    for(let yy=body+6;yy<32;yy+=4){for(let xx=9;xx<=21;xx+=6){P(xx,yy,2,2,"#a94c39");P(xx+2,yy+1,1,1,"#f4d07b");}}
+    P(7,32,18,3,"#714331");P(13,32,6,2,"#e0c082");P(4,29,3,4,skin);P(25,29,3,4,skin);P(10,39,5,2,skin);P(17,39,5,2,skin);P(10,41,5,1,"#4c382e");P(17,41,5,1,"#4c382e");break;
    case "sanji":
     P(11,head-3,10,3,"#ebc94b");P(18,head,4,6,"#e9c648");P(17,head+1,2,4,"#e9c648");P(12,head+2,3,1,"#75532b");P(14,head+1,1,1,"#75532b");P(12,head+3,1,1,"#75532b");P(14,head+6,3,1,"#a17254");P(14,body+1,4,4,"#dae9ec");P(15,body+2,2,6,"#3f5c82");P(12,body+3,2,1,"#434652");P(18,body+3,2,1,"#434652");break;
    case "garp":
