@@ -482,7 +482,7 @@ function createAdapter(E,A){
   const nodeIndex=id=>E.story.findIndex(n=>n.id===id);
   function ensureIF(P){
     const s=state(P);
-    if(s.ifHistory&&s.worldState){extendWorld(P);return;}
+    if(s.ifHistory&&s.worldState){repairSugarSave(P);extendWorld(P);return;}
     s.ifHistory=[];
     s.worldState={characters:{ace:{alive:true,location:"미상",rescuedAtMarineford:false,deathCause:null,deathEvent:null},vivi:{alive:true,location:"알라바스타",crew:"none",everJoined:false}},events:{}};
     // 기존 비비 IF 저장은 실제 동료 데이터와 진행 커서로 복구한다. 없던 선택을 지어내지 않는다.
@@ -496,6 +496,23 @@ function createAdapter(E,A){
       recordIF(P,"ace_rescue","gl_ace_death","원작의 에이스 사망","canon",{ace:{alive:false,location:"마린포드",deathCause:"아카이누",deathEvent:"marineford"}},{aceRescue:"legacy_canon"},true);
     }
     extendWorld(P);
+  }
+  // Repair active saves made with the old, erroneous Usopp-death branch.
+  // Completed/archived lives are not reopened or retroactively ended.
+  function repairSugarSave(P){
+    const s=state(P),w=s.worldState;
+    if(!P.flags?.storyMode||!w.events.usoppAbandoned||!w.events.usoppKilledBySugar)return;
+    delete w.events.usoppKilledBySugar;
+    w.characters.usopp={alive:true,everJoined:false,location:"시롭 마을",crew:"none"};
+    w.companions ||= {};
+    w.companions.usopp={kind:"permanent",present:false};
+    delete w.events.sugarDefeated;
+    if(s.index>nodeIndex("nw_sugar")){
+      s.index=nodeIndex("nw_sugar");
+      s.arrivedChapter=E.story[s.index].chapter;
+      s.pending=null;s.attempts=0;
+      delete s.pendingBattleResult;
+    }
   }
   // A save owns its world state; no global mutable branch data. Merge individual entries.
   function extendWorld(P){
@@ -571,7 +588,7 @@ function createAdapter(E,A){
     eb_feast:{title:"거인들의 연회",body:"거인들의 술잔은 배만 하다. 도리와 브로기가 리틀 가든에서의 모험을 떠올리며 건배한다.",tags:["luffy"],choices:[{label:"거인들과 함께 건배한다",effect:{happiness:5,bond:3}},{label:"상디의 요리를 거인들과 나눈다",effect:{health:10,bond:2}}]},
     eb_nightmare:{body:"악몽에서 태어난 괴물이 거인족 아이들에게 다가간다. 나미와 로빈이 아이들을 데리고 물러나는 동안 길을 막는다."},
     ff_usopp:{title:"반 오거의 저격",body:"반 오거가 순간이동하며 사각을 노린다. 프랑키가 엄호 사격을 퍼붓고 조로가 동료들의 퇴로를 지킨다.",tags:["franky"],choices:[{label:"프랑키에게 적의 위치를 알려 준다",effect:{bond:4}},{label:"동료들이 엄호할 틈을 만든다",effect:{happiness:3,bond:2}}],world:{events:{vanAugurRepelled:true}}},
-    ff_yasopp:{title:"야솝에게 전하는 소식",body:"야솝에게 시롭 마을을 떠난 아들이 드레스로자에서 목숨을 잃었다는 사실을 전한다. 야솝은 한동안 말없이 바다를 바라본다.",tags:["shanks"],choices:[{label:"조용히 곁을 지킨다",effect:{bond:4}},{label:"시롭 마을에서의 기억을 전한다",effect:{happiness:-2,bond:2}}]},
+    ff_yasopp:{title:"야솝과의 만남",body:"야솝에게 시롭 마을에서 만났던 아들의 이야기를 전한다.",tags:["shanks"],choices:[{label:"시롭 마을에서의 기억을 전한다",effect:{bond:2}}]},
     ep_memories:{body:"나미가 해도를 펼친다. 로빈은 여행의 기록을 정리하고 브룩이 지난 모험을 노래한다. 모두가 여기까지 함께 왔음을 실감한다."},
     ep_dreams:{body:"조로는 검을 정리하고 상디는 새로운 식재료를 찾는다. 브룩은 라분에게 돌아갈 노래를 생각한다."}
   };
@@ -588,10 +605,13 @@ function createAdapter(E,A){
       if(node.id==="nw_mmera")node={...node,title:stolen?"검은수염에게 넘어간 이글이글 열매":"콜로세움의 함정",body:stolen?"드레스로자에 도착해 검은수염이 에이스를 죽인 뒤 이글이글 열매까지 빼앗았다는 소식을 확인한다. 콜로세움의 경품에 형의 열매는 없다.":"에이스가 살아 있으므로 이글이글 열매는 콜로세움에 없다. 도플라밍고의 대회는 당신을 붙잡아 두기 위한 함정이다.",choices:[{label:"정체를 숨기고 대회에 참가한다",effect:{combat:2}},{label:"동료들과 작전을 논의한다",effect:{bond:3}}]};
       if(node.id==="nw_sabo")node={...node,body:stolen?"사보와 재회했다. 에이스를 구출했지만 검은수염에게 형과 열매를 빼앗겼다고 전한다. 사보는 열매 없이도 형제의 뜻을 이어가겠다고 말한다.":"사보와 재회했다. 에이스도 살아 있다는 소식을 전한다. 사보는 당신 대신 루시로 출전해 혁명군의 임무를 이어가겠다고 한다."};
     }
-    if(node.id==="nw_sugar"&&(abandoned||stolen||aceAlive)){
-      const sugarBody=abandoned?"홀로 바다에 나섰던 우솝이 드레스로자에 도착했지만 슈거에게 장난감으로 변해 목숨을 잃었다. 로빈과 톤타타족이 협력해 슈거를 기절시키고 남은 장난감들을 해방한다.":"우솝이 슈거를 기절시키자 장난감들이 사람으로 돌아옵니다.";
-      const fruitBody=stolen?"이글이글 열매는 검은수염이 가져갔기에 사보는 끝내 열매를 얻지 못한다.":aceAlive?"이글이글 열매는 생존한 에이스의 것이므로 사보는 열매를 얻지 않는다.":"사보는 결승에서 이글이글 열매를 손에 넣습니다.";
-      node={...node,title:abandoned?"IF — 우솝의 최후와 슈거의 패배":node.title,body:sugarBody+" "+fruitBody,sdId:abandoned?"robin":undefined,effect:{...node.effect,...(abandoned?{happiness:-6}:{})},world:{...node.world,characters:{...node.world?.characters,sabo:{alive:true,fruit:stolen||aceAlive?null:"이글이글 열매"},...(abandoned?{usopp:{alive:false,crew:"none",location:"드레스로자 왕도",deathCause:"슈거",deathEvent:"dressrosa"}}:{}),...(stolen?{blackbeard:{possessedFruit:"이글이글 열매"}}:{})},events:{...node.world?.events,...(abandoned?{usoppKilledBySugar:true}:{}),...(stolen?{meraMeraOwner:"blackbeard",saboMissedFruit:true}:{}),...(aceAlive?{meraMeraOwner:"ace"}:{})}}};
+    if(node.id==="nw_sugar"&&abandoned){
+      // No sniper to stop Sugar. This is a deterministic story ending, not a retryable battle.
+      return {...node,title:"IF — 슈거에게 패배",body:"슈거의 능력에 로빈과 톤타타족의 작전이 실패한다. 당신도 슈거의 손에 닿아 장난감으로 변한다. 동료들은 당신의 존재를 잊고, 누구도 슈거를 쓰러뜨리지 못한다. 해적왕을 향한 모험은 여기서 끝났다.",tags:["sugar"],sdId:"sugar",choices:undefined,effect:undefined,world:undefined,gameOver:{type:"슈거의 능력에 의한 패배",detail:"드레스로자에서 슈거의 하비하비 열매 능력으로 장난감이 되었다. 우솝이 동료가 아니었기에 구조되지 못하고 모험이 끝났다.",unavoidable:true}};
+    }
+    if(node.id==="nw_sugar"&&(stolen||aceAlive)){
+      const fruitBody=stolen?"이글이글 열매는 검은수염이 가져갔기에 사보는 끝내 열매를 얻지 못한다.":"이글이글 열매는 생존한 에이스의 것이므로 사보는 열매를 얻지 않는다.";
+      node={...node,body:"우솝이 슈거를 기절시키자 장난감들이 사람으로 돌아옵니다. "+fruitBody,world:{...node.world,characters:{...node.world?.characters,sabo:{alive:true,fruit:null},...(stolen?{blackbeard:{possessedFruit:"이글이글 열매"}}:{})},events:{...node.world?.events,...(stolen?{meraMeraOwner:"blackbeard",saboMissedFruit:true}:{meraMeraOwner:"ace"})}}};
     }
     if(stolen&&node.id==="nw_reverie")node={...node,body:node.body+" 추가 보도에 따르면 코브라 왕을 구하려던 사보도 세계정부의 공격으로 사망했다. 이글이글 열매를 빼앗긴 형제의 비보에 당신은 말을 잃는다.",tags:[...new Set([...(node.tags||[]),"sabo"])],newsText:"세계회의 — 사보 사망",effect:{...node.effect,happiness:-18},world:{...node.world,characters:{...node.world?.characters,sabo:{alive:false,fruit:null,location:"성지 마리조아",deathCause:"세계정부",deathEvent:"reverie"}},events:{...node.world?.events,saboDiedAtReverie:true}}};
     if(stolen&&node.id==="fw_sabo")node={...node,title:"사보가 남긴 뜻",body:"혁명군의 코알라가 세계회의에서 숨진 사보의 마지막 뜻을 전한다. 당신은 형의 의지를 기억하며 혁명군과 함께 사람들을 지키기로 한다.",tags:["koala"],effect:{bond:4,happiness:-2}};
@@ -630,7 +650,7 @@ function createAdapter(E,A){
     if(w.characters.vivi.everJoined&&["accepted","returned"].includes(v))entries.push("비비 승선 제안: "+({accepted:"승선 중",returned:"승선 후 왕국 귀환"}[v]));
     if(w.characters.ace.rescuedAtMarineford&&["success","revenge","completed","survived"].includes(a))entries.push("에이스 구출: "+({success:"구출 성공 · 생존",revenge:"구출 성공 · 검은수염 추적 중",completed:"구출 성공 · 이후 검은수염과의 전투에서 사망",survived:"구출 성공 · 검은수염 추격에서도 생환"}[a]));
     if(w.characters.vivi.everJoined&&w.events.viviSignalSeen)entries.push("비비의 표식 — 후속 사건 확인");
-    if(w.events.usoppAbandoned)entries.push("우솝을 버리고 가기: "+(w.characters.usopp?.alive===false?"드레스로자에서 슈거에게 사망":"시롭 마을에서 미승선"));
+    if(w.events.usoppAbandoned)entries.push("우솝을 버리고 가기: "+(w.events.playerDefeatedBySugar?"드레스로자에서 슈거에게 패배 · 장난감이 되어 모험 종료":"시롭 마을에서 미승선"));
     if(w.characters.ace.deathEvent==="revenge_battle")entries.push("이글이글 열매: 검은수염이 탈취"+(w.events.saboDiedAtReverie?" · 사보 세계회의에서 사망":w.events.saboMissedFruit?" · 사보 미획득":""));
     for(const r of s.ifHistory)if(r.outcome==="success"&&!["vivi_boarding","ace_rescue","usopp_abandoned"].includes(r.route))entries.push(r.choice+" — "+r.event);
     const summary=entries.length?"\n\nIF 선택 기록\n"+entries.join("\n"):"";
@@ -744,7 +764,7 @@ function createAdapter(E,A){
       if(P.canonSeen[node.news]===undefined){if(A.news)A.news(P,node.news,node.newsText);P.canonSeen[node.news]=P.age;}
     }
     if(node.world)worldPatch(P,node.world);
-    for(const [id,name] of [["usopp","우솝"],["sabo","사보"]]){
+    for(const [id,name] of [["sabo","사보"]]){
       const character=node.world?.characters?.[id];
       if(character?.alive!==false)continue;
       for(const n of P.npcs||[])if(n.alive&&(n.canonId===id||n.name===name)){
@@ -763,6 +783,15 @@ function createAdapter(E,A){
     ensureIF(P);growthState(P);
     const s=state(P),node=current(P);
     if(!node||P.health<=0||P.flags.deathCause?.unavoidable||storyPendingResult(P))return false;
+    if(node.gameOver){
+      if(i!==0)return false;
+      recordIF(P,"usopp_abandoned",node.id,"슈거의 능력으로 장난감이 됨","game_over",{luffy:{alive:true,location:"드레스로자 왕도",status:"toy"}},{playerDefeatedBySugar:true});
+      P.health=0;
+      P.flags.deathCause={...node.gameOver};
+      delete P.flags.pendingDeath;
+      A.log(node.title+" — 장난감이 되어 모험 종료");
+      return true; // do not advance the cursor or grant the canonical victory rewards
+    }
     let selected;
     if(node.rest){
       const g=ready(P),o=options(P,g)[i];if(!o)return false;
@@ -885,7 +914,7 @@ function createAdapter(E,A){
     const world=s.worldState;for(const n of P.npcs||[])if(n.storyCrew&&world?.companions?.[n.canonId||n.name])world.companions[n.canonId||n.name].present=!!n.alive&&!n.storyAway;
     delete P.story;A.finish?.(P,ending);return true;
   }
-  return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets,battleGrowth,defeatInsight,fatalDefeat,limits,clampGrowth,finishStory};
+  return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets,battleGrowth,defeatInsight,fatalDefeat,limits,clampGrowth,finishStory,prepare:ensureIF};
 
 }
 const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
@@ -950,6 +979,7 @@ function storyShowPending(record=false){
 }
 function storyPresent(record=true){
   stopClock();if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
+  if(p.story)NativeLuffyStory.prepare(p);
   if(storyShowPending(false))return;
   if(p.health<=0||p.flags.deathCause?.unavoidable){die();return;}
   if(NativeLuffyStory.finishStory?.(p)){
