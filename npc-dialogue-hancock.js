@@ -34,14 +34,14 @@
   }
 
   function annualInvitation({ p, n }) {
-    return !!n?.dialogue?.visits && n.role !== "배우자" &&
+    return (!!n?.dialogue?.visits || !!p.flags?.storyHancockRomance) && n?.role !== "배우자" &&
       !(npcById(p.spouseId)?.alive && npcById(p.spouseId)?.role === "배우자") &&
       p.place?.name === island && present({ p, n });
   }
 
   function attractedToLuffy() {
     // canonSeen은 뉴스가 예약될 때도 기록되므로 아직 화면에 나오지 않은 장면은 제외한다.
-    return luffyBondWorld() && canonNewsApplied("sabaody");
+    return !(p.story||p.flags?.storyFinale?.completed) && luffyBondWorld() && canonNewsApplied("sabaody");
   }
 
   function courtshipAllowed({ p, n }) {
@@ -64,7 +64,7 @@
     const ready = () => p.place?.name === place?.name && birthAllowed(place) &&
       place.name !== MARIJOA.name && place.name !== RAFTEL.name &&
       n?.alive && ["지인", "연인"].includes(n.role) && p.age >= 18 && age() >= 18 &&
-      p.dream?.id === "romance" && p.dream.status !== "포기" &&
+      NpcDialogue.romanceEnabled(n) &&
       p.status !== "천룡인" && p.job !== "노예" && p.job !== "수감자" &&
       !p.flags.impelDown && !p.flags.pendingDeath && courtshipAllowed({ p, n }) &&
       data?.visits > 0 && !data.teamUp && p.age > (data.firstVisitAge ?? data.lastVisitAge ?? p.age) &&
