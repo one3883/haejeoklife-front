@@ -376,8 +376,9 @@ function storyBattleRules(b,P){
     // New chapter encounters alone use adjustable difficulty; retain the shared power curve.
     rules.minChance=Math.max(.05,Math.min(.18,b.target-.12));
     rules.storyNonlethal=!!b.nonlethal;
+    rules.storyPowerAdjustment=Number(b.powerAdjustment)||0;
     if(b.darkness){const h=Object.values(P.hakiLv||{}).map(Number),avg=h.length?h.reduce((a,v)=>a+v,0)/h.length:0;
-      rules.storyPowerAdjustment=-(P.fruitMastery||0)*.225+(P.kid?.skills?.무투술||0)*.12+avg*.10;}
+      rules.storyPowerAdjustment+=-(P.fruitMastery||0)*.225+(P.kid?.skills?.무투술||0)*.12+avg*.10;}
   }
   return rules;
 }
