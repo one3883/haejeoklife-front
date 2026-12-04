@@ -298,14 +298,14 @@ return {chapters,story,general,viviSail,aceEscape,aceWarEnd,aceAfter};
 })();
 
 function createAdapter(E,A){
-  const crewMeta={"조로":{job:"검사",age:19,power:36},"나미":{job:"항해사",age:18,power:10,gender:"여성"},"우솝":{job:"저격수",age:17,power:12},"상디":{job:"요리사",age:19,power:36},"쵸파":{job:"의사",age:15,power:24},"로빈":{job:"고고학자",age:28,power:40,gender:"여성"},"프랑키":{job:"조선공",age:34,power:47},"브룩":{job:"음악가",age:88,power:45},"비비":{job:"공주",age:16,power:14,gender:"여성"}};
-  const locations=["후샤 마을","쉘즈 타운","오렌지 마을","시롭 마을","발라티에","코코야시 마을","로그타운","리버스 마운틴","위스키 피크","리틀 가든","드럼섬","나노하나","유바","알바나","모크 타운","엔젤 아일랜드","롱 링 롱 랜드","워터 세븐","에니에스 로비","워터 세븐","스릴러 바크","샤본디 제도","아마존 릴리","임펠다운","마린포드","아마존 릴리","루스카이나","샤본디 제도"];
+  const crewMeta={"조로":{job:"검사",age:19,power:36},"나미":{job:"항해사",age:18,power:10,gender:"여성"},"우솝":{job:"저격수",age:17,power:12},"상디":{job:"요리사",age:19,power:36},"쵸파":{job:"의사",age:15,power:24},"로빈":{job:"고고학자",age:28,power:40,gender:"여성"},"프랑키":{job:"조선공",age:34,power:47},"브룩":{job:"음악가",age:88,power:45},"비비":{job:"공주",age:16,power:14,gender:"여성"},"징베":{job:"조타수",age:46,power:80,race:"어인"}};
+  const locations=["후샤 마을","쉘즈 타운","오렌지 마을","시롭 마을","발라티에","코코야시 마을","로그타운","리버스 마운틴","위스키 피크","리틀 가든","드럼섬","나노하나","유바","알바나","모크 타운","엔젤 아일랜드","롱 링 롱 랜드","워터 세븐","에니에스 로비","워터 세븐","스릴러 바크","샤본디 제도","아마존 릴리","임펠다운","마린포드","아마존 릴리","루스카이나","샤본디 제도","어인섬","펑크 하자드","드레스로자 왕도","조우","홀케이크 아일랜드","쿠리","에그헤드"];
   function state(P){return P.story;}
   // 진행 커서와 영구 기록을 분리한다. 종료된 IF도 세계 상태와 이력에 남는다.
   const nodeIndex=id=>E.story.findIndex(n=>n.id===id);
   function ensureIF(P){
     const s=state(P);
-    if(s.ifHistory&&s.worldState)return;
+    if(s.ifHistory&&s.worldState){extendWorld(P);return;}
     s.ifHistory=[];
     s.worldState={characters:{ace:{alive:true,location:"미상",rescuedAtMarineford:false,deathCause:null,deathEvent:null},vivi:{alive:true,location:"알라바스타",crew:"none",everJoined:false}},events:{}};
     // 기존 비비 IF 저장은 실제 동료 데이터와 진행 커서로 복구한다. 없던 선택을 지어내지 않는다.
@@ -318,14 +318,52 @@ function createAdapter(E,A){
     if(s.index>nodeIndex("gl_ace_death")){
       recordIF(P,"ace_rescue","gl_ace_death","원작의 에이스 사망","canon",{ace:{alive:false,location:"마린포드",deathCause:"아카이누",deathEvent:"marineford"}},{aceRescue:"legacy_canon"},true);
     }
+    extendWorld(P);
   }
-  function recordIF(P,route,event,choice,outcome,characters={},events={},inferred=false){
+  // A save owns its world state; no global mutable branch data. Merge individual entries.
+  function extendWorld(P){
+    const w=state(P).worldState;
+    w.alliances ||= {};w.companions ||= {};w.unlocks ||= {};
+    if(w.characters.ace.rescuedAtMarineford)w.unlocks.aceRescueCallbacks=true;
+    if(w.characters.vivi.everJoined)w.unlocks.viviBoardingCallbacks=true;
+    for(const n of P.npcs||[])if(n.storyCrew){
+      const id=n.canonId||n.name;
+      w.companions[id] ||= {kind:n.name==="비비"?"temporary":"permanent",present:!!n.alive&&!n.storyAway};
+    }
+    return w;
+  }
+  function worldPatch(P,patch={}){
+    const w=extendWorld(P),changes={};
+    for(const domain of ["characters","alliances","companions","events","unlocks"]){
+      if(!patch[domain])continue;
+      changes[domain]={};
+      for(const [id,value] of Object.entries(patch[domain])){
+        w[domain][id]=value&&typeof value==="object"&&!Array.isArray(value)?{...w[domain][id],...value}:value;
+        changes[domain][id]=w[domain][id];
+      }
+    }
+    if(patch.fleet){w.fleet={...w.fleet,...patch.fleet};changes.fleet=w.fleet;}
+    return JSON.parse(JSON.stringify(changes));
+  }
+  function meets(P,rule){
+    if(!rule)return true;
+    if(Array.isArray(rule))return rule.every(r=>meets(P,r));
+    const w=state(P).worldState;
+    const val=rule.character?w?.characters?.[rule.character]?.[rule.field]:
+      rule.field?w?.[rule.domain]?.[rule.key]?.[rule.field]:w?.[rule.domain]?.[rule.key];
+    return val===rule.equals;
+  }
+  function skipLocked(P){
+    const s=state(P);
+    if(s.viviStep!==undefined||s.aceStep!==undefined)return;
+    while(E.story[s.index]?.requiresWorld&&!meets(P,E.story[s.index].requiresWorld)){s.index++;s.pending=null;s.attempts=0;}
+  }
+  function recordIF(P,route,event,choice,outcome,characters={},events={},inferred=false,extra={}){
     const s=state(P),w=s.worldState;
     // 각 사건의 결과는 별도로 보존하고 현재 상태만 갱신한다.
     if(s.ifHistory.some(r=>r.route===route&&r.event===event))return;
-    for(const [id,patch] of Object.entries(characters))w.characters[id]={...w.characters[id],...patch};
-    Object.assign(w.events,events);
-    const changes={characters:Object.fromEntries(Object.keys(characters).map(id=>[id,{...w.characters[id]}])),events:{...events}};
+    const changes=worldPatch(P,{...extra,characters:{...extra.characters,...characters},events:{...extra.events,...events}});
+    extendWorld(P);
     s.ifHistory.push({route,event,choice,outcome,age:inferred?null:P.age,chapter:E.story[s.index]?.chapter??null,inferred,changes});
   }
   function current(P){
@@ -336,7 +374,11 @@ function createAdapter(E,A){
       if(base?.id==="gl_ace_death")return E.aceEscape;
       if(base?.id==="gl_war_end")return E.aceWarEnd;
     }
-    return base;
+    if(!base)return base;
+    const variant=base.ifVariants?.find(v=>meets(P,v.when));
+    const node=variant?{...base,...variant.patch,ifCallback:variant.when}:base;
+    if(node.choices?.some(o=>o.requiresWorld))return {...node,choices:node.choices.filter(o=>meets(P,o.requiresWorld))};
+    return node;
   }
   function worldCharacter(P,id){ensureIF(P);return state(P).worldState.characters[id]||null;}
   function ifSummary(P){
@@ -347,7 +389,17 @@ function createAdapter(E,A){
     if(v)entries.push("비비 승선 제안: "+({accepted:"승선 중",returned:"승선 후 왕국 귀환",declined:"원작대로 작별"}[v]||v));
     if(a)entries.push("에이스 구출: "+({success:"구출 성공 · 생존",failed:"구출 실패",canon:"원작 선택",revenge:"구출 성공 · 검은수염 추적 중",completed:"구출 성공 · 이후 검은수염과의 전투에서 사망",legacy_canon:"원작대로 사망"}[a]||a));
     if(a&&w.characters.ace.alive===false&&a!=="completed")entries[entries.length-1]+=" · "+w.characters.ace.deathCause+"에게 사망";
+    if(w.fleet)entries.push("밀짚모자 대선단: "+w.fleet.ships+"개 선단 · "+w.fleet.members.toLocaleString()+"명 (별도 동맹)");
+    if(w.events.viviSignalSeen)entries.push("비비의 표식 — 후속 사건 확인");
     return entries.length?"\n\nIF 선택 기록\n"+entries.join("\n"):"";
+  }
+  function progress(P){
+    ensureIF(P);
+    const s=state(P),node=current(P),chapter=node?.chapter??E.chapters.length-1;
+    const list=E.story.filter(n=>n.chapter===chapter&&(!n.requiresWorld||meets(P,n.requiresWorld)));
+    const done=list.filter(n=>nodeIndex(n.id)<s.index).length;
+    const changes=new Set(s.ifHistory.filter(r=>r.outcome==="success"&&!r.inferred||r.outcome==="success"&&r.inferred).map(r=>r.route)).size;
+    return {episode:E.chapters[chapter],region:chapter<7?"이스트 블루":chapter<28?"그랜드 라인 전반부":chapter===28?"해저 왕국":"신세계",percent:Math.round(100*done/Math.max(1,list.length)),crew:active(P).length,changes};
   }
   function active(P){return (P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&!n.storyAway);}
   function eligible(P){return E.general.filter(g=>(!g.requires||active(P).some(n=>n.name===g.requires))&&(!g.crew||active(P).length>=g.crew));}
@@ -390,7 +442,7 @@ function createAdapter(E,A){
   function syncCrew(P,node){
     if(node.join&&!P.npcs.some(n=>n.storyCrew&&n.name===node.join))A.join(P,node.join,crewMeta[node.join]);
     for(const n of P.npcs.filter(n=>n.storyCrew)){
-      if(node.away?.includes(n.name)){n.storyAway=true;A.away(P,n,node.id);}
+      if(node.away?.includes(n.name)){n.storyAway=true;A.away(P,n,node.id,node.awayHome);}
       if(node.returning?.includes(n.name)){n.storyAway=false;A.returning(P,n);}
       if(n.name==="나미"&&node.clear==="namiTemporary")n.title="항해사";
     }
@@ -402,6 +454,29 @@ function createAdapter(E,A){
     if(node.age){if(P.story.hakiFocus)P.hakiLv[P.story.hakiFocus]=40;P.canonSeen ||= {};P.canonSeen.newera=P.age;}
     if(node.haki?.includes("패왕색")){P.abilities ||= [];if(!P.abilities.includes("패왕색 패기"))P.abilities.push("패왕색 패기");}
     if(node.canon){P.canonSeen ||= {};P.canonSeen[node.canon]=P.age;}
+    if(node.advanced){
+      const names={ryuo:["무장색","무장색: 류오"],foresight:["견문색","견문색: 미래 예지"],conqCoat:["패왕색","패휘감"]};
+      P.haki ||= [];P.hakiLv ||= {};P.abilities ||= [];
+      for(const [flag,level] of Object.entries(node.advanced)){
+        const [h,skill]=names[flag];P.flags[flag]=true;
+        if(!P.haki.includes(h))P.haki.push(h);
+        if(!P.abilities.includes(skill))P.abilities.push(skill);
+        P.hakiLv[h]=Math.max(P.hakiLv[h]||0,level);
+      }
+    }
+    if(node.awaken&&P.fruit==="고무고무 열매"){
+      if(!P.flags.awakened){if(A.awaken)A.awaken(P);else{P.flags.awakened=true;if(!P.abilities.includes(P.fruit+" 각성"))P.abilities.push(P.fruit+" 각성");}}
+    }
+    if(node.emperor&&!P.flags.emperor){P.flags.emperor=true;A.emperor?.(P);}
+    if(node.news){
+      P.canonSeen ||= {};
+      if(P.canonSeen[node.news]===undefined){if(A.news)A.news(P,node.news);P.canonSeen[node.news]=P.age;}
+    }
+    if(node.world)worldPatch(P,node.world);
+    for(const n of P.npcs||[])if(n.storyCrew){
+      const id=n.canonId||n.name,kind=n.name==="비비"?"temporary":"permanent";
+      worldPatch(P,{companions:{[id]:{kind,present:!!n.alive&&!n.storyAway}}});
+    }
     if(P.vessel)P.vessel.crew=Math.min(P.vessel.cap||99,1+active(P).length);
   }
   function advance(P,i){
@@ -416,12 +491,15 @@ function createAdapter(E,A){
     }else if(node.battle){
       if(i!==0)return false;
       const b=node.battle;
+      if(b.forcedLoss){effects(P,node.effect);A.log(b.lose);s.attempts=0;}
+      else {
       if(s.attempts<2){
         // 실제 공용 battle()을 호출하므로 전략 전투, 승패 결과창, 전투력 등이 그대로 적용된다.
         const won=A.battle(P,b);
         if(!won){s.attempts++;effects(P,{health:5,combat:2,fruitMastery:1});P.health=Math.max(25,P.health);delete P.flags.injuredUntil;A.log("다시 일어나 "+b.foe+"에게 도전할 준비를 함");return true;}
       }else{A.log("궁지에서 기회를 잡아 "+b.foe+"을(를) 제압함");}
-      effects(P,{combat:2,fruitMastery:1,happiness:2});A.log(b.win);s.attempts=0;
+      effects(P,{combat:2,fruitMastery:1,happiness:2});effects(P,node.effect);A.log(b.win);s.attempts=0;
+      }
     }else{
       const o=node.choices?.[i];if(node.choices&&!o||!node.choices&&i!==0)return false;
       if(o){selected=o;effects(P,o.effect);if(o.hakiFocus)s.hakiFocus=o.hakiFocus;}effects(P,node.effect);A.log(node.title+(o?" — "+o.label:""));
@@ -441,17 +519,28 @@ function createAdapter(E,A){
     if(node.id==="gl_ace_death")recordIF(P,"ace_rescue",node.id,"정상전쟁에서 사망","canon",{ace:{alive:false,location:"마린포드",deathCause:"아카이누",deathEvent:"marineford"}});
     if(node.id==="if_ace_revenge")recordIF(P,"ace_rescue",node.id,"검은수염에게 복수하러 출항","progress",{ace:{location:"검은수염 추적 중"}},{aceRescue:"revenge"});
     if(node.id==="if_ace_blackbeard_death")recordIF(P,"ace_rescue",node.id,"검은수염과의 전투에서 사망","completed",{ace:{alive:false,location:"미상",deathCause:"검은수염",deathEvent:"revenge_battle"}},{aceRescue:"completed"});
+    // Data-driven future IF choices can persist any supported world domain and unlock later nodes.
+    if(selected?.ifChange){
+      const change=selected.ifChange;
+      recordIF(P,change.route,node.id,selected.label,change.outcome||"success",{}, {},false,change.world||{});
+    }
     syncCrew(P,selected?.join?{...node,join:selected.join}:node);
+    if(node.ifCallback||node.requiresWorld){
+      const rule=node.ifCallback||node.requiresWorld;
+      const route=rule.character==="ace"?"ace_rescue":rule.character==="vivi"?"vivi_boarding":"world_followup";
+      recordIF(P,route,node.id,selected?.label||node.title,"followup",{}, {},false,{unlocks:{[node.id]:true}});
+    }
     if(s.viviStep!==undefined){if(++s.viviStep>=E.viviSail.length)delete s.viviStep;}
     else if(s.aceStep!==undefined){if(++s.aceStep>=E.aceAfter.length)delete s.aceStep;}
     else {s.index++;if(selected?.viviSail)s.viviStep=0;if(node.id==="gl_war_end"&&s.worldState.events.aceRescue==="success")s.aceStep=0;}
+    skipLocked(P);
     return true;
   }
   function fixIdentity(P){P.name="몽키 D. 루피";P.gender="남성";P.race="인간";P.canonId="luffy";P.flags.storyMode=true;}
   function needsArrival(P){const node=current(P),s=state(P);if(!node)return false; if(!Number.isInteger(s.arrivedChapter))s.arrivedChapter=Math.max(0,P.place?.name===locations[node.chapter]||node.chapter===4&&P.place?.name==="바라티에"?node.chapter:node.chapter-1); return s.arrivedChapter<node.chapter;}
   function chips(e={}){const labels={health:"건강",happiness:"행복",combat:"전투력",knowledge:"지식",fruitMastery:"열매 숙련도",bond:"관계",money:"돈",bounty:"현상금",martial:"무투술"};return Object.entries(e).filter(([k,v])=>labels[k]&&v).map(([k,v])=>[(v>0?"▲ ":"▼ ")+labels[k],v>0?"up":"down"]);}
   function scene(P){
-    ensureIF(P);
+    ensureIF(P);skipLocked(P);
     const s=state(P),node=current(P);
     if(!node)return null;
     fixIdentity(P);
@@ -462,21 +551,23 @@ function createAdapter(E,A){
     const event=ready(P);
     let list;
     if(node.rest)list=options(P,event).map((o,i)=>({title:o.label,desc:"",impact:chips({...o.effect,...(event.id==="training"||event.id==="zoro"&&i===0?{martial:i===0?3:1}:{})})}));
+    else if(node.battle?.forcedLoss)list=[{title:"맞서 싸운다",desc:"원작의 필수 패배 장면입니다.",impact:[["원작 패배","risk"],...chips(node.effect)]}];
     else if(node.battle)list=[{title:s.attempts>=2?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2?"원작의 이야기를 이어갑니다.":A.odds(node.battle),impact:s.attempts>=2?chips({combat:2,fruitMastery:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
     else list=node.choices?node.choices.map(o=>({title:o.label,desc:(o.desc||"")+(o.rescueBattle?" "+A.odds(o.rescueBattle):""),impact:[...chips({...node.effect,...o.effect}),...(o.join?[["♥ 동료 합류","rel"]]:[]),...(o.rescueBattle?[["⚔ 전투","risk"],["IF 분기 가능","big"]]:[])]})):[{title:"다음 장면",desc:"",impact:[...chips(node.effect),...(node.join||node.returning?[["♥ 동료 합류","rel"]]:[]),...(node.away?[["동료 일시 이탈","risk"]]:[]),...(node.ship?[["⛵ 선박 변경","big"]]:[])]}];
-    const milestones=[...(node.bounty?[["▲ 현상금","up"]]:[]),...(node.age?[["2년 경과","big"]]:[]),...(node.haki?[["▲ 패기","up"]]:[]),...(node.ability?[["▲ "+node.ability,"up"]]:[])];
+    const milestones=[...(node.bounty?[["▲ 현상금","up"]]:[]),...(node.age?[["2년 경과","big"]]:[]),...(node.haki?[["▲ 패기","up"]]:[]),...(node.ability?[["▲ "+node.ability,"up"]]:[]),...(node.advanced?[["▲ 고급 패기","up"]]:[]),...(node.awaken?[["▲ 열매 각성","up"]]:[])];
     if(milestones.length)for(const o of list)o.impact=[...(o.impact||[]),...milestones];
     const tags=node.tags|| (node.id==="dreams"?["The Dreams of Five People"]:node.battle?[node.battle.foe==="해왕류"?"seaking":"battle"]:node.id==="mihawk"?["mihawk"]:node.id==="join_zoro"?["zoro"]:node.id==="sanji"?["sanji"]:["luffy"]);
     return {key:"story_"+node.id,essential:true,tags,title:event.title,body:event.body+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>advance(P,i),_romancePriority:true}))};
   }
-  return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary};
+  return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets};
 
 }
 const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
+for(const name of ["펑크 하자드","에그헤드"])STORY_ONLY_PLACES[name]={name,country:name,sea:"신세계",canon:"본편",storyOnly:true};
 function storyDestination(name){return places.find(x=>x.name===name)||STORY_ONLY_PLACES[name];}
 const NativeLuffyStory = createAdapter(LuffyStory,{
   pick:xs=>xs[Math.floor(Math.random()*xs.length)],
-  arrival:(P,name)=>{const dest=storyDestination(name);if(!dest)throw Error("스토리 목적지 없음: "+name);const x=arrivalScene(dest);x.tags=["island_"+name];if(["임펠다운","마린포드","루스카이나","아마존 릴리","에니에스 로비"].includes(name)){x.choices=[{title:"이야기를 이어간다",desc:"현재 상황에 맞춰 이동합니다.",impact:[["스토리 진행","big"]],run:()=>arrive(dest)}];return x;}const effects=[[["🎲 결과가 갈림","risk"],["⚔ 전투 가능","risk"]],[["▲ 지식","up"],["▲ 관계","up"]],[["▲ 건강","up"],["▲ 선체","up"]]];x.choices.forEach((c,i)=>c.impact=effects[i]);return x;},
+  arrival:(P,name)=>{const dest=storyDestination(name);if(!dest)throw Error("스토리 목적지 없음: "+name);const x=arrivalScene(dest);x.tags=["island_"+name];if(["임펠다운","마린포드","루스카이나","아마존 릴리","에니에스 로비","어인섬","펑크 하자드","드레스로자 왕도","조우","홀케이크 아일랜드","쿠리","에그헤드"].includes(name)){x.choices=[{title:"이야기를 이어간다",desc:"현재 상황에 맞춰 이동합니다.",impact:[["스토리 진행","big"]],run:()=>arrive(dest)}];return x;}const effects=[[["🎲 결과가 갈림","risk"],["⚔ 전투 가능","risk"]],[["▲ 지식","up"],["▲ 관계","up"]],[["▲ 건강","up"],["▲ 선체","up"]]];x.choices.forEach((c,i)=>c.impact=effects[i]);return x;},
   place:(P,name)=>{
     const dest=storyDestination(name);
     if(!dest)throw Error("스토리 목적지 없음: "+name);
@@ -486,20 +577,25 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   career:P=>{setCareer("해적","해적"); P.rankTitle="선장"; P.rankLevel=Math.max(0,careerLadder().indexOf("선장")); for(const e of CANON_EVENTS){P.canonSeen[e.id]=Math.max(0,e.year-P.birthYear);if(e.id==="luffy_departure")break;}},
   fruit:P=>eatFirstFruit("고무고무 열매"),
   ship:(P,name)=>{if(name==="없음"){P.ship=null;P.vessel=null;return;}P.ship=name;P.vessel=makeVessel(name==="사우전드 써니호"?"브리간틴":"소형 범선",name);P.vessel.crew=1;},
-  join:(P,name,m)=>{const n=makeNpc({name,role:"동료",title:m.job,job:m.job,age:m.age,gender:m.gender||"남성",power:m.power,rel:65,aff:"해적"});n.storyCrew=true; n.canonId=({조로:"zoro",나미:"nami",우솝:"usopp",상디:"sanji",쵸파:"chopper",로빈:"robin",프랑키:"franky",브룩:"brook",비비:"vivi"})[name];n.mapFollow=true;n.home=P.place.name;registerCompanionNpc(n,"밀짚모자 해적단",false);},
-  away:(P,n,id)=>{const scattered={조로:"쿠라이가나 섬",나미:"웨더리아",우솝:"보잉 열도",상디:"카마바카 왕국",쵸파:"토리노 왕국",로빈:"테킬라 울프",프랑키:"발지모아",브룩:"나마쿠라 섬"};n.mapFollow=false;n.home=id==="gl_scatter"?scattered[n.name]:id==="nami_leaves"?"코코야시 마을":id==="if_vivi_return"?"알바나":P.place.name;n.isCrewCompanion=false;P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==n.id);},
+  join:(P,name,m)=>{const n=makeNpc({name,role:"동료",title:m.job,job:m.job,age:m.age,gender:m.gender||"남성",race:m.race||"인간",power:m.power,rel:65,aff:"해적"});n.storyCrew=true; n.canonId=({조로:"zoro",나미:"nami",우솝:"usopp",상디:"sanji",쵸파:"chopper",로빈:"robin",프랑키:"franky",브룩:"brook",비비:"vivi",징베:"jinbe"})[name];n.mapFollow=true;n.home=P.place.name;registerCompanionNpc(n,"밀짚모자 해적단",false);},
+  away:(P,n,id,home)=>{const scattered={조로:"쿠라이가나 섬",나미:"웨더리아",우솝:"보잉 열도",상디:"카마바카 왕국",쵸파:"토리노 왕국",로빈:"테킬라 울프",프랑키:"발지모아",브룩:"나마쿠라 섬"};n.mapFollow=false;n.home=id==="gl_scatter"?scattered[n.name]:id==="nami_leaves"?"코코야시 마을":id==="if_vivi_return"?"알바나":home==="와노쿠니"?"쿠리":home||P.place.name;n.isCrewCompanion=false;P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==n.id);},
   returning:(P,n)=>{n.mapFollow=true;n.home=P.place.name;n.isCrewCompanion=true;registerCompanionNpc(n,"동료와 재회",false);},
   train:(P,n)=>sk("무투술",n),
+  awaken:P=>awakenFruit("니카의 힘이 깨어나 기어 5에 도달함"),
+  emperor:P=>{window.Warlord?.sync();achieve("사황");},
+  news:(P,id)=>{const ev=CANON_EVENTS.find(e=>e.id===id);if(!ev)throw Error("스토리 세계 소식 없음: "+id);applyCanonMilestone(ev);addNews(ev.title);},
   log:line=>log(line),
   odds:b=>`예상 승률 ${Math.round(Math.max(winChance(.55-b.level/75),Math.max(.05,Math.min(.9,.35+diff().odds)))*100)}%`,
   battle:(P,b)=>battle({foe:b.foe,base:.55-b.level/75,nonFatal:true,loseHp:[5,12],minChance:.35})
 });
 /* 기존 setEvent, showArtFor, 선택 결과, 전투, 인생 정보, 지도, 저장을 사용한다. */
 function storyDraw(x,record=true){
-  const body=x.body+(!x.storyArrival&&p.ship?"\n\n현재 선박: "+p.ship+". "+p.place.name+"에 머물고 있습니다.":"")+NativeLuffyStory.ifSummary(p);
+  const info=NativeLuffyStory.progress(p);
+  const header=info.region+" — "+info.episode+" 편\n현재 에피소드 진행도: "+info.percent+"% · 현재 동료: "+info.crew+"명 · 원작과 달라진 사건: "+info.changes+"개\n\n";
+  const body=header+x.body+(!x.storyArrival&&p.ship?"\n\n현재 선박: "+p.ship+". "+p.place.name+"에 머물고 있습니다.":"")+NativeLuffyStory.ifSummary(p);
   setEvent(ageLabel()+" — "+x.title,body,x.choices||null,"스토리 모드",record);
   showArtFor(x);
-  const fill=$("yearProgress");if(fill)fill.style.width=(100*p.story.index/LuffyStory.story.length)+"%";
+  const fill=$("yearProgress");if(fill)fill.style.width=info.percent+"%";
 }
 function storyPresent(record=true){
   stopClock();if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
@@ -507,7 +603,7 @@ function storyPresent(record=true){
   const x=NativeLuffyStory.scene(p);
   if(!x){
     scenes=[];sceneIndex=0;
-    setEvent("19세 — 그랜드 라인 전반부 완주","밀짚모자 일당이 다시 모였습니다. 다음 목적지는 어인섬입니다. 이후 스토리는 다음 업데이트에서 이어집니다. 지금까지의 모험은 저장됩니다."+NativeLuffyStory.ifSummary(p),null,"스토리 모드",record);
+    setEvent("19세 — 에그헤드 완주","밀짚모자 일당은 거인 해적단과 함께 엘바프로 향합니다. 다음 스토리는 다음 업데이트에서 이어집니다. 지금까지의 모험은 저장됩니다."+NativeLuffyStory.ifSummary(p),null,"스토리 모드",record);
     showArtFor({tags:["luffy"]});
     if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
     $("continueBtn").disabled=true;const fill=$("yearProgress");if(fill)fill.style.width="100%";paused=true;saveGame(false);return;
