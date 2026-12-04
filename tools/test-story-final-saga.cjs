@@ -15,7 +15,7 @@ const engineFactory=new Function("p","random","NativeLuffyStory",`
  const wa=()=>"",log=()=>{},removeMod=()=>{},achieve=()=>{},addNews=()=>{},gainStanding=()=>{};
  let scenes=[{}],sceneIndex=0;
  ${nativeSource}
- return {chance:b=>{const c=Math.max(winChance(b.base,{storyPowerAdjustment:b.storyPowerAdjustment||0}),Math.max(.05,Math.min(.9,b.minChance+diff().odds)));return b.storyChanceBonus?Math.min(1,.97+yubashiriBonus(),c+b.storyChanceBonus):c;},train:n=>sk("무투술",n),
+ return {chance:b=>{const c=Math.max(winChance(b.base,{storyPowerAdjustment:b.storyPowerAdjustment||0,storyFruitFactor:b.storyFruitFactor??1}),Math.max(.05,Math.min(.9,b.minChance+diff().odds)));return b.storyChanceBonus?Math.min(1,.97+yubashiriBonus(),c+b.storyChanceBonus):c;},train:n=>sk("무투술",n),
  fight:(b,rules)=>{scenes=[{}];const won=battle({foe:b.foe,...rules,nonFatal:true,loseHp:[5,12]});return {won,body:scenes.at(-1).body,scene:scenes.at(-1)};}};
 `);
 
