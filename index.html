@@ -14347,8 +14347,10 @@
           LifeScore.battleWon(foe, fp);
           if (win) win();
           gainStanding(2);
-          // 강한 상대를 이길수록 크게 성장한다
-          if (fp >= 60) {
+          // 스토리 모드는 별도 구간 성장 규칙을 한 번만 적용한다.
+          if (p.story && typeof NativeLuffyStory !== "undefined") {
+            extra += "\n\n" + NativeLuffyStory.battleGrowth(p, fp);
+          } else if (fp >= 60) {
             const g = Math.max(1, Math.min(6, Math.round((fp - 45) / 20))) + (["어인","거인족","밍크족","소인족","버커니어족"].includes(p.race) && fp >= 100 && Math.random() < 0.25 ? 1 : 0);
             p.combat = clamp(p.combat + g);
             let t = `전투력 +${g}`;
@@ -14428,6 +14430,10 @@
               p.flags.injuredUntil || 0,
               p.age + 1,
             );
+        }
+        if (!ok && p.story && typeof NativeLuffyStory !== "undefined") {
+          const lesson = NativeLuffyStory.defeatInsight(p, foe);
+          if (lesson) extra += "\n\n" + lesson;
         }
         if (p.age >= 16 && !p.flags.impelDown && p.health > 0) {
           if (ok) {
@@ -47500,7 +47506,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=6story" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
-    <script src="story-mode.js?v=newworld1" defer></script>
+    <script src="story-mode.js?v=training1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
