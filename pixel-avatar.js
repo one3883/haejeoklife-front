@@ -13,7 +13,7 @@
   "use strict";
   const box = document.getElementById("sceneArt");
   if (!box || typeof showArtFor !== "function") return;
-  window.PIXEL_AVATAR_VERSION = "20261203-canon-wave2";
+  window.PIXEL_AVATAR_VERSION = "20261204-canon-wave3";
 
   /* ---------------- 공용 도구 ---------------- */
   const hash = (s) => {
@@ -698,7 +698,7 @@
 
   /* ---------------- 장면 판단 ---------------- */
   const ENCOUNTER = new Set(["mihawk", "summit war", "shanks", "bigmom", "teach", "kaido", "imu", "luffy", "zoro", "garp", "sanji", "ryuma", "seaking"]);
-  let sceneCtx = "calm", sceneCanonId = null;
+  let sceneCtx = "calm", sceneCanonId = null, scenePlayerId = null, sceneFoeId = null, sceneFoeName = null;
   function classify(x, phase) {
     if (phase === "birth") return "birth";
     if (phase === "death") return "death";
@@ -754,7 +754,7 @@
       captain: P.status === "해적" && (P.rankTitle === "선장" || !!(P.flags && (P.flags.ownCrew || P.flags.pirateKingAchieved))),
       player: true, weapon: resolveWeapon(P),
     });
-    if(P.story || P.flags?.storyMode) { actor.canonId="luffy"; actor.stage="adult"; actor.weapon=null; }
+    if(P.story || P.flags?.storyMode) { actor.canonId=scenePlayerId||"luffy"; actor.stage="adult"; actor.weapon=null; }
     return actor;
   }
   window.inheritChildLook = function(P,n,sp) {
@@ -781,7 +781,7 @@
       captain: n.aff === "해적" && /선장/.test(String(n.rank || "")),
     });
     const canonId = window.CanonSD?.npcId(n);
-    if (canonId) { a.canonId = canonId; a.canonVariant = window.CanonSD.variantFor(canonId, n.rank || n.name); a.size = ["magellan","katakuri","moria"].includes(canonId) ? 1.12 : 1; a.stage = "adult"; }
+    if (canonId) { a.canonId = canonId; a.canonVariant = window.CanonSD.variantFor(canonId, n.rank || n.name); a.size = ["magellan","katakuri","moria","oars","queen","shirahoshi","sbear","kaido_dragon","kaido_hybrid","chopper_monster"].includes(canonId) ? 1.12 : 1; a.stage = "adult"; }
     return a;
   }
   window.drawCompanionSD = function(n) {
@@ -793,10 +793,11 @@
     preview(P, blink = false, breath = false) { const sp = sprite(playerActor(P),blink,breath), c = document.createElement("canvas"); c.width=GW; c.height=GH; c.getContext("2d").drawImage(sp.c,0,0); return c; }
   });
   // Canonical foes are deterministic, ordinary characters retain the original generator.
+  window.canonBattleVisualId = function(name) { return sceneFoeName===name&&sceneFoeId?sceneFoeId:window.CanonSD?.resolve(name); };
   window.drawBattleSD = function(name, player, variant) {
     const P=G("p");let a;
     if (!player) {
-      const id=window.CanonSD?.resolve(name);
+      const id=window.canonBattleVisualId(name);
       if(id)return window.CanonSD.copy(id,variant || window.CanonSD.variantFor(id,name));
     }
     if(!P)return null;
@@ -879,7 +880,7 @@
     const f = P.flags || {};
     return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel, P.story?"luffy":"", P.story?(P.npcs||[]).filter(n=>n.storyCrew&&!n.storyAway&&n.alive).map(n=>n.id).join(","):"",
       f.ownCrew ? 1 : 0, f.warlord ? 1 : 0, f.pirateKingAchieved ? 1 : 0, P.place && P.place.name, P.ship ? 1 : 0,
-      sceneCtx, sceneCanonId, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
+      sceneCtx, sceneCanonId, scenePlayerId, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
   }
   function resize() {
     const r = box.getBoundingClientRect();
@@ -1001,10 +1002,14 @@
     try {
       sceneCtx = classify(x, phase);
       const A=window.CanonSD, tags=Array.isArray(x?.tags)?x.tags:[], title=String(x?.title||"");
-      sceneCanonId=null;
+      sceneCanonId=null;scenePlayerId=null;sceneFoeId=null;sceneFoeName=null;
       if(A&&x&&!/^세계의 소식/.test(title)&&!["birth","death","yearend"].includes(phase)){
-        for(const tag of tags){const raw=String(tag).toLowerCase().split(" ")[0];if(A.list.some(d=>d.id===raw)){sceneCanonId=raw;break;}const id=A.resolve(tag);if(id){sceneCanonId=id;break;}}
+        if(x.sdId&&A.list.some(d=>d.id===x.sdId))sceneCanonId=x.sdId;
+        if(x.sdPlayerId&&A.list.some(d=>d.id===x.sdPlayerId))scenePlayerId=x.sdPlayerId;
+        if(x.sdFoe&&A.list.some(d=>d.id===x.sdFoe)){sceneFoeId=x.sdFoe;sceneFoeName=x.sdFoeName;}
+        for(const tag of sceneCanonId?[]:tags){const raw=String(tag).toLowerCase().split(" ")[0];if(A.list.some(d=>d.id===raw)){sceneCanonId=raw;break;}const id=A.resolve(tag);if(id){sceneCanonId=id;break;}}
         if(!sceneCanonId){const name=title.match(/^(?:전투 승리|전투 패배|세라핌의 습격|강자의 표적)\s*[—–-]\s*(.+)$/)?.[1];sceneCanonId=A.resolve(name);}
+        if(!sceneCanonId&&x.npc){sceneCanonId=A.npcId(x.npc);}
         if(!sceneCanonId&&/보아 핸콕|핸콕과|핸콕의/.test(title))sceneCanonId="hancock";
         if(!sceneCanonId&&/스릴러 바크의 지배자.*모리아/.test(title))sceneCanonId="moria";
       }

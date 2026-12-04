@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>전용 SD 52종 검수</title>
+<style>
+body{font:15px system-ui,sans-serif;background:#15202b;color:#f4f2e8;margin:0;padding:20px;line-height:1.5}
+header{max-width:1100px;margin:auto}h1{font-size:24px;margin:0 0 8px}button,select{font:inherit;padding:8px;border:1px solid #566576;border-radius:6px;color:inherit;background:#263646}button{cursor:pointer}
+main{max-width:1100px;margin:auto}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:10px}figure{margin:0;padding:8px 4px;text-align:center;background:#253747;border:1px solid #42566a;border-radius:8px}
+canvas{width:96px;height:132px;max-width:100%;object-fit:contain;image-rendering:pixelated}figcaption{font-size:12px;overflow-wrap:anywhere}small{display:block;color:#b8c9dc;font-size:10px}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c8e7dc}
+</style></head><body><header><h1>원피스 인생게임 · 전용 SD 신규 52종</h1>
+<p>32×44 원본 Canvas를 3배 확대합니다. 본편과 동일한 CanonSD.render / copy API를 사용합니다.</p>
+<label>표시 대상 <select id="mode"><option value="new">신규 52종</option><option value="old">기존 36종</option><option value="all">전용 SD 전체</option></select></label>
+<label><input type="checkbox" id="animate"> 눈깜빡임 / 호흡 미리보기</label>
+<button id="check">전체 렌더링 검사</button><pre id="report" role="status"></pre></header><main id="main"></main>
+<script src="canon-sd.js?v=20261204wave3"></script><script>
+"use strict";
+const groups=[["1순위 · 밀짚모자 / 비비",["nami","usopp","chopper","robin","franky","brook","vivi"]],["2순위 · 전투 상대",["buggy","alvida","morgan","kuro","krieg","mr3","wapol","bellamy","foxy","blueno","oars","hody","caesar","cracker","satori"]],["3순위 · 주요 인물",["sabo","smoker","dragon","roger","kid","yamato","marco","sengoku","bonney","koby","shirahoshi","king","queen","shiryu","killer","bartolomeo","kinemon","momonosuke","carrot","vegapunk"]],["추가 · 세라핌",["sbear"]],["5순위 · 특수 외형",["luffy_gear2","luffy_gear3","luffy_boundman","luffy_snakeman","luffy_gear5","kaido_dragon","kaido_hybrid","lucci_awakened","chopper_monster"]]];
+const requested=groups.flatMap(x=>x[1]),A=window.CanonSD,byId=new Map(A.list.map(d=>[d.id,d])),old=A.list.filter(d=>!requested.includes(d.id)).map(d=>d.id);
+let tiles=[];
+function show(){
+ const mode=document.getElementById("mode").value,main=document.getElementById("main");main.replaceChildren();tiles=[];
+ const sections=mode==="old"?[["기존 SD",old]]:mode==="all"?[...groups,["기존 SD",old]]:groups;
+ for(const [title,ids] of sections){const h=document.createElement("h2");h.textContent=title;const grid=document.createElement("div");grid.className="grid";main.append(h,grid);for(const id of ids){const fig=document.createElement("figure"),label=document.createElement("figcaption"),small=document.createElement("small"),c=document.createElement("canvas");label.textContent=byId.get(id)?.name||"미등록";small.textContent=id;label.append(small);fig.append(c,label);grid.append(fig);tiles.push({id,c});}}
+ draw(false,false);
+}
+function draw(blink,breath){for(const {id,c} of tiles){try{const sp=A.render(id,blink,breath,A.variants(id)[0]);if(!sp)throw Error("missing "+id);if(c.width!==sp.c.width||c.height!==sp.c.height){c.width=sp.c.width;c.height=sp.c.height;}const g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);g.drawImage(sp.c,0,0);}catch(e){c.title=String(e);}}}
+function verify(){
+ let newFrames=0,oldFrames=0,aliasChecks=0;const errors=[],hashes=new Set();
+ for(const id of requested)if(!byId.has(id))errors.push("누락: "+id);
+ if(new Set(requested).size!==52)errors.push("신규 ID 개수/중복 오류");
+ for(const d of A.list){try{
+  for(const name of [d.name,...d.aliases,d.id]){if(A.resolve(name)!==d.id)throw Error("별칭: "+name);aliasChecks++;}
+  if(A.npcId({name:d.name,canonId:d.id})!==d.id)throw Error("NPC ID");
+  for(const v of A.variants(d.id))for(const b of [false,true])for(const r of [false,true]){
+   const sp=A.render(d.id,b,r,v);if(!sp||sp.c.height!==44)throw Error("렌더링 크기");
+   const p=sp.c.getContext("2d").getImageData(0,0,sp.c.width,sp.c.height).data;if(!p.some((x,i)=>i%4===3&&x>200))throw Error("빈 그림");
+   if(requested.includes(d.id)){newFrames++;if(!b&&!r){const hash=Array.from(p).join(",");if(hashes.has(hash))throw Error("동일 외형");hashes.add(hash);}}else oldFrames++;
+  }
+  const c=A.copy(d.id);if(!c||!c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(x=>x))throw Error("copy 실패");
+ }catch(e){errors.push(d.id+": "+e.message);}}
+ if(A.npcId({name:"나미",role:"친구"})!==null)errors.push("일반 이름 충돌");
+ if(A.npcId({name:"나미",storyCrew:true})!=="nami")errors.push("스토리 동료 ID");
+ document.getElementById("report").textContent=(errors.length?"실패":"통과")+" · 신규 "+newFrames+" 프레임 / 기존 "+oldFrames+" 프레임 / 별칭 "+aliasChecks+"건 / 신규 고유 외형 "+hashes.size+"종"+(errors.length?"\n"+errors.join("\n"):"");
+}
+document.getElementById("mode").onchange=show;document.getElementById("check").onclick=verify;
+let frame=0;setInterval(()=>{if(document.getElementById("animate").checked){frame++;draw(frame%12===0,frame%4<2);}},240);document.getElementById("animate").onchange=()=>draw(false,false);show();verify();
+</script></body></html>

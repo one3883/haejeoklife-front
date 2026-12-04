@@ -49,10 +49,10 @@ function setup(st){
  const dst=document.getElementById("tacArt");if(!dst||!window.drawBattleSD)return;
  const src=document.getElementById("sceneArt"),img=src?.querySelector("img");
  const bg=img&&showArt?img.cloneNode(false):null;
- const A=window.CanonSD,id=A?.resolve(st.foe),variant=id==="seaking"?A.seaVariant():A?.variantFor(id,st.foe)||"";
+ const A=window.CanonSD,id=window.canonBattleVisualId?.(st.foe)||A?.resolve(st.foe),variant=id==="seaking"?A.seaVariant():A?.variantFor(id,st.foe)||"";
  const me=actor(window.drawBattleSD(p.name,true),"battle-player",p.name),foe=actor(window.drawBattleSD(st.foe,false,variant),"battle-enemy",st.foe);
  if(id==="seaking")foe.classList.add("seaking");
- if(["magellan","katakuri","moria"].includes(id))foe.classList.add("large-canon");
+ if(["magellan","katakuri","moria","oars","queen","shirahoshi","sbear","kaido_dragon","kaido_hybrid","chopper_monster"].includes(id))foe.classList.add("large-canon");
  dst.replaceChildren();dst.classList.add("battle-stage");dst.classList.toggle("sea-stage",id==="seaking");
  if(bg){bg.className="battle-bg";bg.removeAttribute("style");bg.alt="";dst.append(bg);}
  else if(showArt&&src){const b=getComputedStyle(src).backgroundImage;if(b!=="none"){const el=document.createElement("div");el.className="battle-bg";el.style.backgroundImage=b;el.style.backgroundSize="cover";dst.append(el);}}

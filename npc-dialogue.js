@@ -360,7 +360,7 @@
         choices, "인물 대화", false);
       if (profile?.artTags && artRole !== n.role) {
         artRole = n.role;
-        showArtFor({ ...scene, tags: profile.artTags(context) });
+        showArtFor({ ...scene, tags: profile.artTags(context), sdId: window.CanonSD?.npcId(n)||null });
       }
       if (notice) {
         const banner = document.createElement("strong");
