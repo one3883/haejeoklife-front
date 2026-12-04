@@ -810,9 +810,9 @@ function createAdapter(E,A){
       P.flags.crewCompanions=[];P.flags.ownCrew=false;P.crew=null;A.ship(P,"없음");
       P.status="민간인";P.job=ending==="mentor"?"은퇴자":ending==="home"?"은퇴자":"모험가";
       P.careerTrack=P.job;P.careerStartAge=P.age;P.rankTitle="해적왕";P.rankLevel=0;P.flags.retired=ending!=="disband";
-      if(ending==="home"||ending==="mentor")A.place(P,"후샤 마을");
+      if(ending==="home"||ending==="mentor")A.place(P,"후샤 마을");else A.place(P,"엘바프 항구");
     }
-    if(ending==="adventure"){P.crew="밀짚모자 해적단";P.flags.ownCrew=true;}
+    if(ending==="adventure"){P.crew="밀짚모자 해적단";P.flags.ownCrew=true;A.place(P,"엘바프 항구");}
     const world=s.worldState;for(const n of P.npcs||[])if(n.storyCrew&&world?.companions?.[n.canonId||n.name])world.companions[n.canonId||n.name].present=!!n.alive&&!n.storyAway;
     delete P.story;A.finish?.(P,ending);return true;
   }
@@ -882,7 +882,7 @@ function storyPresent(record=true){
   stopClock();if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
   if(storyShowPending(false))return;
   if(p.health<=0||p.flags.deathCause?.unavoidable){die();return;}
-  if(NativeLuffyStory.finishStory(p)){
+  if(NativeLuffyStory.finishStory?.(p)){
     scenes=[];sceneIndex=0;setEvent("새로운 시대 — 자유 인생","지금까지의 모험과 인연은 기록으로 남았습니다. 이제 자신의 선택으로 한 해씩 살아갑니다.",null,"자유 인생");saveGame(false);return;
   }
   NativeLuffyStory.fixIdentity(p);
