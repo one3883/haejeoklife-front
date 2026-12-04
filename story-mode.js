@@ -80,7 +80,7 @@ n("gl_water_weakness",12,"모래의 약점","로빈에게 구조된 뒤 물에 �
 n("gl_civilwar",13,"알바나의 내전","왕국군과 반란군이 충돌한다. 비비와 동료들은 폭발물을 찾고 당신은 크로커다일을 쫓는다.",{}),
 n("gl_crocodile",13,"왕궁 지하의 결전","물을 빼앗겨도 포기할 수 없다. 피에 젖은 주먹으로 크로커다일에게 마지막 승부를 건다.",{"battle":{"foe":"크로커다일","level":75,"win":"크로커다일을 쓰러뜨렸다. 알라바스타에 다시 비가 내린다."},"bounty":100000000,"canon":"crocodile"}),
 n("gl_alabasta_feast",13,"왕궁의 연회","며칠 동안 잠든 뒤 눈을 뜨니 왕궁에 음식이 가득하다. 비비와 주민들은 일당에게 고마움을 전한다.",{"effect":{"health":15,"happiness":6}}),
-n("gl_vivi_farewell",13,"말하지 않아도 동료","해군이 지켜보는 항구에서 비비에게 말로 작별할 수 없다. 일당은 팔에 새긴 표식을 들어 올린다.",{"effect":{"bond":6}}),
+n("gl_vivi_farewell",13,"비비에게 승선 제안","크로커다일을 쓰러뜨리고 알라바스타를 떠날 시간이 다가왔다. 나라에 남아야 할지, 일당과 함께 바다로 나아갈지 비비가 고민한다.",{tags:["vivi"],choices:[{label:"비비의 결정을 존중하고 작별한다",desc:"팔에 새긴 동료의 표식을 들어 올린다.",effect:{bond:6}},{label:"[IF] 비비에게 다시 한번 승선을 제안한다",desc:"왕국으로 돌아가기 전 마지막 항해를 함께하자고 한다.",effect:{bond:6},viviSail:true,join:"비비"}]}),
 n("gl_robin_join",13,"일곱 번째 항해자","배에 숨어 있던 니코 로빈이 동행을 청한다. 살아갈 이유를 찾으려는 고고학자를 받아들인다.",{"join":"로빈"}),
 rest("gl_rest_robin_join",13),
 n("gl_falling_ship",14,"하늘에서 떨어진 배","하늘에서 오래된 배가 떨어졌다. 로그 포스의 바늘이 하늘을 향하는 이유를 알아내려 자야로 향한다.",{}),
@@ -161,6 +161,12 @@ n("gl_reunion",27,"다시 모인 밀짚모자 일당","각자의 섬에서 수�
 n("gl_new_px",27,"2년 전과 다른 힘","해군의 파시피스타가 다시 길을 막는다. 이제는 패기를 담은 주먹으로 맞설 수 있다.",{"battle":{"foe":"파시피스타","level":72,"win":"수련의 성과를 보여 주며 파시피스타를 쓰러뜨렸다."}}),
 n("gl_fishman_departure",27,"다시 시작하는 항해","코팅을 마친 써니호가 바닷속으로 잠긴다. 다음 목적지는 해저 1만 미터의 어인섬이다.",{"effect":{"happiness":4}})
 ];
+// 정사 노드의 배열 순서와 기존 저장 인덱스는 변경하지 않는다.
+const viviSail=[
+n("if_vivi_board",13,"IF — 비비의 마지막 항해","비비는 이가람과 연락할 수 있는 다음 보급항까지 함께 가기로 한다. 다시 메리호에 오른 비비를 보고 나미가 반갑게 손을 흔든다.",{tags:["vivi"],choices:[{label:"비비와 함께 마지막 항해를 즐긴다",effect:{happiness:3,bond:2}},{label:"비비에게 앞으로의 알라바스타 이야기를 듣는다",effect:{knowledge:4}}]}),
+n("if_vivi_pursuit",13,"IF — 바로크 워크스의 잔당","왕국의 공주가 배에 있다는 사실을 눈치챈 바로크 워크스의 잔당이 추격해 온다. 비비도 공작 슬래셔를 꺼내 동료들과 함께 맞선다.",{tags:["vivi","battle"],battle:fight("바로크 워크스 잔당",62,"동료들과 추격선을 물리치고 비비를 지켰다.")}),
+n("if_vivi_return",13,"IF — 다시 만날 바다","알라바스타 연안의 작은 보급항에 이가람이 보낸 배가 도착했다. 비비는 왕국 재건을 위해 돌아가기로 한다. 일당은 팔의 표식을 보여 주며 다음 만남을 약속한다.",{tags:["vivi"],away:["비비"],effect:{bond:4,happiness:-2}})
+];
 const general=[
 {id:"long",title:"긴 항해",body:"물과 식량을 아끼며 항해하다가 마침내 육지가 보였다.",options:[{label:"항해를 돕는다",effect:{knowledge:2,health:-1}},{label:"갑판에서 휴식한다",effect:{health:4}}]},
 {id:"feast",title:"선상 연회",body:"큰일을 무사히 넘긴 밤, 동료들과 갑판에서 연회를 열었다.",crew:1,options:[{label:"모두와 연회를 즐긴다",effect:{happiness:4,bond:3}},{label:"식량을 남겨 두고 일찍 쉰다",effect:{health:5}}]},
@@ -175,14 +181,14 @@ const general=[
 {id:"sanji",title:"상디의 식사",body:"상디가 남은 재료로 따뜻한 식사를 차렸다.",requires:"상디",options:[{label:"맛있게 먹는다",effect:{health:8,happiness:2}},{label:"동료들의 몫을 먼저 챙긴다",effect:{health:4,bond:3}}]},
 {id:"sea",title:"해왕류 출현",body:"먼 바다에서 해왕류가 모습을 드러냈다. 배 위에서 대응해야 한다.",options:[{label:"고무 주먹으로 접근을 막는다",effect:{combat:2,health:-5}},{label:"안전하게 거리를 벌린다",effect:{knowledge:2,health:-1}}]}
 ];
-return {chapters,story,general};
+return {chapters,story,general,viviSail};
 })();
 
 function createAdapter(E,A){
-  const crewMeta={"조로":{job:"검사",age:19,power:36},"나미":{job:"항해사",age:18,power:10,gender:"여성"},"우솝":{job:"저격수",age:17,power:12},"상디":{job:"요리사",age:19,power:36},"쵸파":{job:"의사",age:15,power:24},"로빈":{job:"고고학자",age:28,power:40,gender:"여성"},"프랑키":{job:"조선공",age:34,power:47},"브룩":{job:"음악가",age:88,power:45}};
+  const crewMeta={"조로":{job:"검사",age:19,power:36},"나미":{job:"항해사",age:18,power:10,gender:"여성"},"우솝":{job:"저격수",age:17,power:12},"상디":{job:"요리사",age:19,power:36},"쵸파":{job:"의사",age:15,power:24},"로빈":{job:"고고학자",age:28,power:40,gender:"여성"},"프랑키":{job:"조선공",age:34,power:47},"브룩":{job:"음악가",age:88,power:45},"비비":{job:"공주",age:16,power:14,gender:"여성"}};
   const locations=["후샤 마을","쉘즈 타운","오렌지 마을","시롭 마을","발라티에","코코야시 마을","로그타운","리버스 마운틴","위스키 피크","리틀 가든","드럼섬","나노하나","유바","알바나","모크 타운","엔젤 아일랜드","롱 링 롱 랜드","워터 세븐","에니에스 로비","워터 세븐","스릴러 바크","샤본디 제도","아마존 릴리","임펠다운","마린포드","아마존 릴리","루스카이나","샤본디 제도"];
   function state(P){return P.story;}
-  function current(P){return E.story[state(P).index];}
+  function current(P){const s=state(P);return s.viviStep===undefined?E.story[s.index]:E.viviSail[s.viviStep];}
   function active(P){return (P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&!n.storyAway);}
   function eligible(P){return E.general.filter(g=>(!g.requires||active(P).some(n=>n.name===g.requires))&&(!g.crew||active(P).length>=g.crew));}
   function options(P,g){return g.options.filter(o=>!o.crew||active(P).length>=o.crew);}
@@ -211,7 +217,7 @@ function createAdapter(E,A){
     P.crew="밀짚모자 해적단";P.focus="운동";A.ship(P,"작은 배");
     A.place(P,locations[0]);
   }
-  function valid(P){const s=P?.story;return !!s&&s.version===2&&Number.isInteger(s.index)&&s.index>=0&&s.index<=E.story.length&&Array.isArray(s.seen)&&s.seen.every(id=>E.general.some(g=>g.id===id))&&Number.isInteger(s.attempts)&&s.attempts>=0&&s.attempts<=2&&(s.attempts===0||!!E.story[s.index]?.battle)&&(s.pending===null||!!E.story[s.index]?.rest&&E.general.some(g=>g.id===s.pending));}
+  function valid(P){const s=P?.story;return !!s&&s.version===2&&Number.isInteger(s.index)&&s.index>=0&&s.index<=E.story.length&&Array.isArray(s.seen)&&s.seen.every(id=>E.general.some(g=>g.id===id))&&Number.isInteger(s.attempts)&&s.attempts>=0&&s.attempts<=2&&(s.viviStep===undefined||(E.story[s.index]?.id==="gl_robin_join"&&Number.isInteger(s.viviStep)&&s.viviStep>=0&&s.viviStep<E.viviSail.length))&&(s.attempts===0||!!current(P)?.battle)&&(s.pending===null||!!current(P)?.rest&&E.general.some(g=>g.id===s.pending));}
   function effects(P,e={}){
     const caps={health:100,happiness:100,combat:100,knowledge:100,fruitMastery:40,money:1e12,bounty:1e12,relationship:100};
     for(const [k,v] of Object.entries(e)){
@@ -241,6 +247,7 @@ function createAdapter(E,A){
   function advance(P,i){
     const s=state(P),node=current(P);
     if(!node)return false;
+    let selected;
     if(node.rest){
       const g=ready(P),o=options(P,g)[i];if(!o)return false;
       effects(P,o.effect);if(g.id==="training"||g.id==="zoro"&&i===0)A.train(P,i===0?3:1);
@@ -256,9 +263,12 @@ function createAdapter(E,A){
       effects(P,{combat:2,fruitMastery:1,happiness:2});A.log(b.win);s.attempts=0;
     }else{
       const o=node.choices?.[i];if(node.choices&&!o||!node.choices&&i!==0)return false;
-      if(o){effects(P,o.effect);if(o.hakiFocus)s.hakiFocus=o.hakiFocus;}effects(P,node.effect);A.log(node.title+(o?" — "+o.label:""));
+      if(o){selected=o;effects(P,o.effect);if(o.hakiFocus)s.hakiFocus=o.hakiFocus;}effects(P,node.effect);A.log(node.title+(o?" — "+o.label:""));
     }
-    syncCrew(P,node);s.index++;return true;
+    syncCrew(P,selected?.join?{...node,join:selected.join}:node);
+    if(s.viviStep!==undefined){if(++s.viviStep>=E.viviSail.length)delete s.viviStep;}
+    else {s.index++;if(selected?.viviSail)s.viviStep=0;}
+    return true;
   }
   function fixIdentity(P){P.name="몽키 D. 루피";P.gender="남성";P.race="인간";P.canonId="luffy";P.flags.storyMode=true;}
   function needsArrival(P){const node=current(P),s=state(P);if(!node)return false; if(!Number.isInteger(s.arrivedChapter))s.arrivedChapter=Math.max(0,P.place?.name===locations[node.chapter]||node.chapter===4&&P.place?.name==="바라티에"?node.chapter:node.chapter-1); return s.arrivedChapter<node.chapter;}
@@ -275,7 +285,7 @@ function createAdapter(E,A){
     let list;
     if(node.rest)list=options(P,event).map((o,i)=>({title:o.label,desc:"",impact:chips({...o.effect,...(event.id==="training"||event.id==="zoro"&&i===0?{martial:i===0?3:1}:{})})}));
     else if(node.battle)list=[{title:s.attempts>=2?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2?"원작의 이야기를 이어갑니다.":A.odds(node.battle),impact:s.attempts>=2?chips({combat:2,fruitMastery:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
-    else list=node.choices?node.choices.map(o=>({title:o.label,desc:"",impact:chips({...node.effect,...o.effect})})):[{title:"다음 장면",desc:"",impact:[...chips(node.effect),...(node.join||node.returning?[["♥ 동료 합류","rel"]]:[]),...(node.away?[["동료 일시 이탈","risk"]]:[]),...(node.ship?[["⛵ 선박 변경","big"]]:[])]}];
+    else list=node.choices?node.choices.map(o=>({title:o.label,desc:o.desc||"",impact:[...chips({...node.effect,...o.effect}),...(o.join?[["♥ 동료 합류","rel"]]:[])]})):[{title:"다음 장면",desc:"",impact:[...chips(node.effect),...(node.join||node.returning?[["♥ 동료 합류","rel"]]:[]),...(node.away?[["동료 일시 이탈","risk"]]:[]),...(node.ship?[["⛵ 선박 변경","big"]]:[])]}];
     const milestones=[...(node.bounty?[["▲ 현상금","up"]]:[]),...(node.age?[["2년 경과","big"]]:[]),...(node.haki?[["▲ 패기","up"]]:[]),...(node.ability?[["▲ "+node.ability,"up"]]:[])];
     if(milestones.length)for(const o of list)o.impact=[...(o.impact||[]),...milestones];
     const tags=node.tags|| (node.id==="dreams"?["The Dreams of Five People"]:node.battle?[node.battle.foe==="해왕류"?"seaking":"battle"]:node.id==="mihawk"?["mihawk"]:node.id==="join_zoro"?["zoro"]:node.id==="sanji"?["sanji"]:["luffy"]);
@@ -298,8 +308,8 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   career:P=>{setCareer("해적","해적"); P.rankTitle="선장"; P.rankLevel=Math.max(0,careerLadder().indexOf("선장")); for(const e of CANON_EVENTS){P.canonSeen[e.id]=Math.max(0,e.year-P.birthYear);if(e.id==="luffy_departure")break;}},
   fruit:P=>eatFirstFruit("고무고무 열매"),
   ship:(P,name)=>{if(name==="없음"){P.ship=null;P.vessel=null;return;}P.ship=name;P.vessel=makeVessel(name==="사우전드 써니호"?"브리간틴":"소형 범선",name);P.vessel.crew=1;},
-  join:(P,name,m)=>{const n=makeNpc({name,role:"동료",title:m.job,job:m.job,age:m.age,gender:m.gender||"남성",power:m.power,rel:65,aff:"해적"});n.storyCrew=true; n.canonId=({조로:"zoro",나미:"nami",우솝:"usopp",상디:"sanji",쵸파:"chopper",로빈:"robin",프랑키:"franky",브룩:"brook"})[name];n.mapFollow=true;n.home=P.place.name;registerCompanionNpc(n,"밀짚모자 해적단",false);},
-  away:(P,n,id)=>{const scattered={조로:"쿠라이가나 섬",나미:"웨더리아",우솝:"보잉 열도",상디:"카마바카 왕국",쵸파:"토리노 왕국",로빈:"테킬라 울프",프랑키:"발지모아",브룩:"나마쿠라 섬"};n.mapFollow=false;n.home=id==="gl_scatter"?scattered[n.name]:id==="nami_leaves"?"코코야시 마을":P.place.name;n.isCrewCompanion=false;P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==n.id);},
+  join:(P,name,m)=>{const n=makeNpc({name,role:"동료",title:m.job,job:m.job,age:m.age,gender:m.gender||"남성",power:m.power,rel:65,aff:"해적"});n.storyCrew=true; n.canonId=({조로:"zoro",나미:"nami",우솝:"usopp",상디:"sanji",쵸파:"chopper",로빈:"robin",프랑키:"franky",브룩:"brook",비비:"vivi"})[name];n.mapFollow=true;n.home=P.place.name;registerCompanionNpc(n,"밀짚모자 해적단",false);},
+  away:(P,n,id)=>{const scattered={조로:"쿠라이가나 섬",나미:"웨더리아",우솝:"보잉 열도",상디:"카마바카 왕국",쵸파:"토리노 왕국",로빈:"테킬라 울프",프랑키:"발지모아",브룩:"나마쿠라 섬"};n.mapFollow=false;n.home=id==="gl_scatter"?scattered[n.name]:id==="nami_leaves"?"코코야시 마을":id==="if_vivi_return"?"알바나":P.place.name;n.isCrewCompanion=false;P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==n.id);},
   returning:(P,n)=>{n.mapFollow=true;n.home=P.place.name;n.isCrewCompanion=true;registerCompanionNpc(n,"동료와 재회",false);},
   train:(P,n)=>sk("무투술",n),
   log:line=>log(line),
