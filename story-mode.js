@@ -294,13 +294,120 @@ const general=[
 {id:"sanji",title:"상디의 식사",body:"상디가 남은 재료로 따뜻한 식사를 차렸다.",requires:"상디",options:[{label:"맛있게 먹는다",effect:{health:8,happiness:2}},{label:"동료들의 몫을 먼저 챙긴다",effect:{health:4,bond:3}}]},
 {id:"sea",title:"해왕류 출현",body:"먼 바다에서 해왕류가 모습을 드러냈다. 배 위에서 대응해야 한다.",options:[{label:"고무 주먹으로 접근을 막는다",effect:{combat:2,health:-5}},{label:"안전하게 거리를 벌린다",effect:{knowledge:2,health:-1}}]}
 ];
-return {chapters,story,general,viviSail,aceEscape,aceWarEnd,aceAfter};
+// Reuse fixed story slots: no existing ID/index is moved.
+const patch=(id,changes)=>Object.assign(story.find(n=>n.id===id),changes);
+const addOption=(id,option)=>story.find(n=>n.id===id).choices.push(option);
+const o=(label,effect,more={})=>({label,effect,...more});
+patch("gl_giants",{body:"공룡이 돌아다니는 섬에서 백 년 동안 결투를 이어 온 도리와 브로기를 만난다. 거인들은 거대한 힘을 허투루 쓰지 않는 법을 보여 준다.",choices:[o("거인의 자세를 따라 주먹을 단련한다",{martial:5,combat:2,health:-4}),o("결투를 지켜보며 이야기를 듣는다",{knowledge:3,bond:2})]});
+addOption("gl_desert",o("모래 언덕을 넘으며 지구력을 단련한다",{combat:3,martial:2,health:-5}));
+patch("gl_upperyard",{body:"어퍼 야드에 들어서자 신관들이 움직이기 전의 공격까지 읽는 듯하다. 맨트라의 정체는 아직 모르지만 그들의 호흡과 움직임을 관찰할 수 있다.",choices:[o("공격의 징후를 읽는 연습을 한다",{martial:4,knowledge:3,health:-2}),o("동료와 함께 안전한 길을 찾는다",{bond:3,health:2})]});
+patch("gl_arena",{body:"쿠자의 투기장에서 핸콕의 자매와 맞선다. 패기를 두른 공격이 고무 몸에도 통한다. 은인들을 지키려 패왕색이 무의식적으로 터져 나온다.",choices:[o("쿠자 전사의 공격을 피하며 대련한다",{martial:5,health:-5}),o("상대의 움직임을 관찰하며 버틴다",{knowledge:3,martial:2,health:-2})]});
+patch("nw_zou_raizo",{body:"이누아라시와 네코마무시는 라이조가 무사하다고 밝힌다. 밍크족과 사무라이의 약속을 확인한 뒤, 회복한 전사들이 빠른 보법을 보여 준다.",choices:[o("밍크족 전사와 짧게 대련한다",{martial:5,obs:3,health:-5}),o("그들의 보법을 관찰한다",{obs:2,knowledge:3})]});
+patch("nw_udon",{choices:[o("해루석 수갑을 찬 채 돌을 나르며 단련한다",{combat:4,martial:4,health:-6}),o("효고로를 도우며 몸의 움직임을 다듬는다",{martial:2,bond:4,health:-2})]});
+patch("gl_water_weakness",{effect:{knowledge:2,fruitMastery:1}});
+patch("gl_training_start",{title:"2년 수련 1/4 — 패기의 기초",body:"레일리가 루스카이나에서 무장색·견문색·패왕색의 원리를 가르친다. 세 가지 모두 배우되 특히 집중할 분야를 정한다.",haki:["무장색","견문색","패왕색"],hakiLevel:24,choices:[o("무장색에 집중한다",{health:-3},{hakiFocus:"무장색",postTraining:{arm:5,martial:2}}),o("견문색에 집중한다",{health:-3},{hakiFocus:"견문색",postTraining:{obs:5,martial:2}}),o("패왕색을 통제하는 데 집중한다",{health:-3},{hakiFocus:"패왕색",postTraining:{king:5,combat:2}})]});
+patch("gl_training_focus",{title:"2년 수련 2/4 — 거대 맹수와 실전",body:"거대한 맹수들과 맞서며 지금까지 배운 패기를 실전에 적용한다. 상처를 입지 않고 버티는 법도 중요하다.",haki:["무장색","견문색","패왕색"],hakiLevel:24,choices:[o("힘과 무투술로 맹수와 맞선다",{health:-6},{postTraining:{combat:4,martial:5,arm:2}}),o("기척과 속도를 읽으며 피한다",{health:-4},{postTraining:{obs:5,martial:3}}),o("고무 몸의 반동과 공격 거리를 연구한다",{health:-5},{postTraining:{fruitMastery:4,combat:2}})]});
+const trainingCombo=n("training_combo",26,"2년 수련 3/4 — 열매와 패기의 조합","고무의 탄성과 패기를 함께 쓰는 기술을 개발한다. 완성된 기술은 훗날의 결전에서 드러날 것이다.",{haki:["무장색","견문색","패왕색"],hakiLevel:24,choices:[o("고무의 탄성과 무장색을 조합한다",{fruitMastery:3,health:-4},{postTraining:{arm:4}}),o("빠른 연타와 견문색을 조합한다",{fruitMastery:2,martial:2,health:-4},{postTraining:{obs:4}}),o("반동을 제어하며 안정적인 기술을 만든다",{fruitMastery:2,martial:4,health:-2})]});
+patch("gl_timeskip",{title:"2년 수련 4/4 — 혼자서 완성하는 수련",body:"레일리가 섬을 떠난 뒤 남은 반년을 홀로 보낸다. 약속의 날이 다가오고, 스스로 정한 목표에 마지막 힘을 쏟는다.",effect:{health:45,combat:4,fruitMastery:2},choices:[o("체력과 무술의 한계를 넘는다",{health:-5},{postTraining:{combat:4,martial:5}}),o("열매의 응용을 완성한다",{health:-4},{postTraining:{fruitMastery:4,martial:2}}),o("세 가지 패기를 고르게 단련한다",{health:-4},{postTraining:{hakiAll:4}})]});
+// Keep milestone effects and choices distinct. Automatic story bonuses are smaller
+// than deliberate training so every build has room to grow.
+for(const node of story)if(node.effect&&node.id!=="gl_timeskip"){
+  if(node.effect.combat>0)node.effect.combat=1;
+  if(node.effect.fruitMastery>0)node.effect.fruitMastery=Math.max(1,Math.floor(node.effect.fruitMastery/2));
+}
+// Routine story decisions grant only a small combat bonus; regional and
+// focused training decisions retain their authored rewards.
+const growthRegions=new Set(["gl_giants","gl_desert","gl_upperyard","gl_arena","nw_zou_raizo","nw_udon","gl_training_start","gl_training_focus","gl_timeskip"]);
+for(const node of story)if(!growthRegions.has(node.id))for(const choice of node.choices||[]){
+  if(choice.effect?.combat>0)choice.effect.combat=Math.min(2,choice.effect.combat);
+}
+// General slots retain their original IDs for old pending/seen saves.
+general.push({id:"free_time",title:"항해 중 자유시간",body:"다음 목적지까지 한동안 여유가 생겼다. 갑판에서 무엇을 할까?",options:[]});
+return {chapters,story,general,viviSail,aceEscape,aceWarEnd,aceAfter,trainingCombo};
 })();
 
+// Story-only enemy scaling. Both the forecast and the native battle use this configuration.
+function storyBattleRules(b,P){
+  return {base:(P?.age>=19?.48:.59)-b.level/130,minChance:.18};
+}
 function createAdapter(E,A){
   const crewMeta={"조로":{job:"검사",age:19,power:36},"나미":{job:"항해사",age:18,power:10,gender:"여성"},"우솝":{job:"저격수",age:17,power:12},"상디":{job:"요리사",age:19,power:36},"쵸파":{job:"의사",age:15,power:24},"로빈":{job:"고고학자",age:28,power:40,gender:"여성"},"프랑키":{job:"조선공",age:34,power:47},"브룩":{job:"음악가",age:88,power:45},"비비":{job:"공주",age:16,power:14,gender:"여성"},"징베":{job:"조타수",age:46,power:80,race:"어인"}};
   const locations=["후샤 마을","쉘즈 타운","오렌지 마을","시롭 마을","발라티에","코코야시 마을","로그타운","리버스 마운틴","위스키 피크","리틀 가든","드럼섬","나노하나","유바","알바나","모크 타운","엔젤 아일랜드","롱 링 롱 랜드","워터 세븐","에니에스 로비","워터 세븐","스릴러 바크","샤본디 제도","아마존 릴리","임펠다운","마린포드","아마존 릴리","루스카이나","샤본디 제도","어인섬","펑크 해저드","드레스로자 왕도","조우","홀케이크 아일랜드","쿠리","에그헤드"];
   function state(P){return P.story;}
+  // One free-time slot at most per chapter; other existing rest nodes remain normal events.
+  const freeRest=new Set(["rest_0","rest_1","rest_4","rest_6","rest_7","rest_9","gl_rest_logpose","gl_rest_giant_farewell","gl_rest_robin_join","gl_rest_sky_farewell","gl_rest_usopp_return","gl_rest_brook_join","nw_fishman_rest","nw_punk_rest","nw_dress_rest","nw_zou_rest"]);
+  const mentors=[
+    {name:"조로",label:"조로 — 진지한 대련",desc:"목검을 피하며 자세와 타이밍을 다듬는다.",effect:{martial:4,combat:1,health:-4,bond:1}},
+    {name:"상디",label:"상디 — 빠른 발차기 피하기",desc:"연속 발차기의 궤적을 읽고 몸을 움직인다.",effect:{martial:3,combat:2,health:-4,bond:1},haki:{obs:2}},
+    {name:"우솝",label:"우솝 — 움직이는 표적 맞히기",desc:"우솝이 던진 움직이는 표적을 고무 팔로 맞힌다.",effect:{fruitMastery:2,martial:3,health:-2,bond:1}},
+    {name:"프랑키",label:"프랑키 — 특제 훈련 기구",desc:"프랑키가 만든 저항 장치로 팔과 다리를 단련한다.",effect:{combat:3,martial:3,health:-4,bond:1}},
+    {name:"징베",label:"징베 — 무술 지도",desc:"징베에게 중심 이동과 힘의 전달을 배우며 주먹을 다듬는다.",effect:{martial:5,combat:1,health:-4,bond:1},haki:{arm:2}}
+  ];
+  const insightData={
+    crocodile:{foe:/크로커다일/,first:"gl_rainbase",text:"모래가 물에 젖으면 공격이 통한다는 실마리를 얻었다.",effect:{knowledge:3,martial:2}},
+    lucci:{foe:/롭 루치|^루치$/,first:"gl_lucci_first",text:"육식의 속도에 맞서려면 공격을 잇는 타이밍과 자세를 개선해야 한다.",effect:{martial:4,fruitMastery:1}},
+    magellan:{foe:/마젤란/,first:"gl_magellan",text:"독에 접촉하지 않고 상대의 공격 궤적에서 벗어나는 법을 깨달았다.",effect:{martial:4,knowledge:2}},
+    katakuri:{foe:/카타쿠리/,first:"nw_katakuri",text:"감정에 휘둘리지 않고 상대의 기척을 읽는 것이 중요함을 깨달았다.",effect:{obs:4,martial:2}},
+    kaido:{foe:/카이도/,first:"nw_wano_ruin",text:"무장색을 몸 안에만 가두지 않고 패왕색의 위력도 제어해야 한다는 실마리를 얻었다.",effect:{arm:3,king:3,martial:2}}
+  };
+  const scriptedLoss={gl_rainbase:"crocodile",gl_lucci_first:"lucci",gl_magellan:"magellan",nw_wano_ruin:"kaido",nw_kaido_fall:"kaido"};
+  function growthState(P){
+    const s=state(P);
+    if(!s.growth){
+      s.growth={mentors:{},insights:{}};
+      // Old saves keep earned stats. Past defeats cannot be farmed after migration.
+      for(const [id,d] of Object.entries(insightData)){
+        const first=nodeIndex(d.first);
+        if(first>=0&&(s.index>first||s.index===first&&s.attempts>0))s.growth.insights[id]="legacy";
+      }
+    }
+    s.growth.mentors ||= {};s.growth.insights ||= {};
+    return s.growth;
+  }
+  function limits(P){
+    const ch=E.story[state(P).index]?.chapter??34;
+    const row=ch<7?[49,19,30,15]:ch<16?[62,26,45,20]:ch<26?[70,30,60,25]:ch<28?[80,34,72,50]:ch<32?[89,37,85,65]:[100,40,100,100];
+    return {combat:row[0],fruitMastery:row[1],martial:row[2],haki:row[3]};
+  }
+  const hakiKeys={arm:"무장색",obs:"견문색",king:"패왕색"};
+  function freeOptions(P,onlyMentor=null){
+    const crew=active(P),known=P.haki||[],trained=state(P).growth?.mentors||{};
+    const list=[
+      {label:"체력 단련",desc:"갑판에서 지구력과 근력을 기른다.",effect:{combat:2,health:-3}},
+      ...(crew.length?[{label:"동료와 대련",desc:"자세를 교정하며 무투술을 연습한다.",effect:{martial:3,health:-3,bond:1}}]:[]),
+      ...(P.fruit?[{label:"악마의 열매 수련",desc:"열매를 정확하게 사용하는 연습을 한다.",effect:{fruitMastery:2,health:-2}}]:[]),
+      ...(known.length?[{label:"패기 수련",desc:"이미 익힌 패기만 차분히 단련한다.",effect:{hakiAll:2,health:-3}}]:[]),
+      {label:"휴식 및 식사",desc:"식사를 하고 몸을 회복한다.",effect:{health:12,happiness:1}},
+      ...(crew.length?[{label:"동료와 시간 보내기",desc:"함께 이야기하며 유대를 쌓는다.",effect:{bond:3,happiness:4}}]:[])
+    ];
+    for(const m of mentors)if((!onlyMentor||m.name===onlyMentor)&&crew.some(n=>n.name===m.name)&&!trained[m.name]){
+      const haki=Object.fromEntries(Object.entries(m.haki||{}).filter(([k])=>known.includes(hakiKeys[k])));
+      list.push({label:m.label,desc:m.desc,effect:{...m.effect,...haki},mentor:m.name});
+    }
+    return list;
+  }
+  function markMentor(P,o){if(o?.mentor)growthState(P).mentors[o.mentor]=true;}
+  function insight(P,id){
+    const d=insightData[id],g=growthState(P);
+    if(!d||g.insights[id])return "";
+    g.insights[id]=true;
+    const gains=effects(P,d.effect);
+    const message="패배 후 깨달음 — "+d.text+(gains.length?" ("+gains.join(" · ")+")":"");
+    A.log(message);return message;
+  }
+  function defeatInsight(P,foe){
+    const id=Object.keys(insightData).find(k=>insightData[k].foe.test(String(foe))&&state(P).index>=nodeIndex(insightData[k].first));
+    return id?insight(P,id):"";
+  }
+  function battleGrowth(P,fp){
+    // Single growth payout on victory; ordinary retries grant no training stats.
+    const g=growthState(P);g.wins=(g.wins||0)+1;
+    const gain={combat:fp>=105||g.wins%3===0?1:0,martial:fp>=110?2:1};
+    if(P.fruit&&fp>=70&&(fp>=110||g.wins%3===0))gain.fruitMastery=1;
+    if(fp>=70&&P.haki?.length)gain.hakiAll=fp>=105?2:1;
+    const actual=effects(P,gain);
+    return actual.length?"실전 경험 — "+actual.join(" · "):"실전 경험 — 현재 구간의 성장 한계에 도달했다.";
+  }
   // 진행 커서와 영구 기록을 분리한다. 종료된 IF도 세계 상태와 이력에 남는다.
   const nodeIndex=id=>E.story.findIndex(n=>n.id===id);
   function ensureIF(P){
@@ -375,6 +482,8 @@ function createAdapter(E,A){
       if(base?.id==="gl_war_end")return E.aceWarEnd;
     }
     if(!base)return base;
+    if(base.id==="gl_timeskip"&&!s.trainingComboDone)return E.trainingCombo;
+    if(["nw_yonko","nw_elbaf_depart"].includes(base.id))return {...base,body:base.body+" 출항을 준비하며 짧은 자유시간이 생겼다.",choices:freeOptions(P,"징베")};
     const variant=base.ifVariants?.find(v=>meets(P,v.when));
     const node=variant?{...base,...variant.patch,ifCallback:variant.when}:base;
     if(node.choices?.some(o=>o.requiresWorld))return {...node,choices:node.choices.filter(o=>meets(P,o.requiresWorld))};
@@ -402,8 +511,8 @@ function createAdapter(E,A){
     return {episode:E.chapters[chapter],region:chapter<7?"이스트 블루":chapter<28?"그랜드 라인 전반부":chapter===28?"해저 왕국":"신세계",percent:Math.round(100*done/Math.max(1,list.length)),crew:active(P).length,changes};
   }
   function active(P){return (P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&!n.storyAway);}
-  function eligible(P){return E.general.filter(g=>(!g.requires||active(P).some(n=>n.name===g.requires))&&(!g.crew||active(P).length>=g.crew));}
-  function options(P,g){return g.options.filter(o=>!o.crew||active(P).length>=o.crew);}
+  function eligible(P){return E.general.filter(g=>(g.id!=="free_time"||freeRest.has(current(P)?.id)||state(P).pending==="free_time")&&(!g.requires||active(P).some(n=>n.name===g.requires))&&(!g.crew||active(P).length>=g.crew));}
+  function options(P,g){return g.id==="free_time"?freeOptions(P):g.options.filter(o=>!o.crew||active(P).length>=o.crew);}
   function ready(P){
     const s=state(P),node=current(P);
     if(!node)return null;
@@ -411,13 +520,17 @@ function createAdapter(E,A){
     if(node.rest){
       const pool=eligible(P);
       let g=pool.find(x=>x.id===s.pending);
-      if(!g){const fresh=pool.filter(x=>!s.seen.includes(x.id));g=A.pick(fresh.length?fresh:pool);s.pending=g.id;}
+      if(!g){
+        if(freeRest.has(node.id))g=pool.find(x=>x.id==="free_time");
+        else {const regular=pool.filter(x=>!["free_time","training","fruit","zoro"].includes(x.id));const fresh=regular.filter(x=>!s.seen.includes(x.id));g=A.pick(fresh.length?fresh:regular);}
+        s.pending=g.id;
+      }
       return g;
     }
     return node;
   }
   function initialize(P){
-    P.story={version:2,index:0,pending:null,seen:[],attempts:0,arrivedChapter:0};
+    P.story={version:2,index:0,pending:null,seen:[],attempts:0,arrivedChapter:0,growth:{mentors:{},insights:{}}};
     P.flags.storyMode=true; P.canonId="luffy";
     P.flags.rankingChallenge=false;
     P.age=17;P.ageBand="청소년기";P.name="몽키 D. 루피";P.gender="남성";P.race="인간";
@@ -431,13 +544,33 @@ function createAdapter(E,A){
   }
   function valid(P){const s=P?.story;return !!s&&s.version===2&&Number.isInteger(s.index)&&s.index>=0&&s.index<=E.story.length&&Array.isArray(s.seen)&&s.seen.every(id=>E.general.some(g=>g.id===id))&&Number.isInteger(s.attempts)&&s.attempts>=0&&s.attempts<=2&&(s.viviStep===undefined||(E.story[s.index]?.id==="gl_robin_join"&&Number.isInteger(s.viviStep)&&s.viviStep>=0&&s.viviStep<E.viviSail.length))&&(s.aceStep===undefined||(E.story[s.index]?.id==="gl_brothers"&&Number.isInteger(s.aceStep)&&s.aceStep>=0&&s.aceStep<E.aceAfter.length&&["success","revenge"].includes(s.worldState?.events?.aceRescue)))&&(s.ifHistory===undefined&&s.worldState===undefined||Array.isArray(s.ifHistory)&&s.worldState&&typeof s.worldState.characters?.ace?.alive==="boolean"&&typeof s.worldState.characters?.vivi?.alive==="boolean"&&s.worldState.events&&typeof s.worldState.events==="object")&&(s.attempts===0||!!current(P)?.battle)&&(s.pending===null||!!current(P)?.rest&&E.general.some(g=>g.id===s.pending));}
   function effects(P,e={}){
-    const caps={health:100,happiness:100,combat:100,knowledge:100,fruitMastery:40,money:1e12,bounty:1e12,relationship:100};
+    const cap=limits(P),caps={health:100,happiness:100,combat:cap.combat,knowledge:100,fruitMastery:cap.fruitMastery,money:1e12,bounty:1e12,relationship:100},changes=[];
+    const gain=(old,v,max,min=0)=>v>=0?Math.max(old,Math.min(max,old+v)):Math.max(min,old+v);
+    const addHaki=(h,v)=>{
+      if(!(P.haki||[]).includes(h))return;
+      P.hakiLv ||= {};
+      const old=P.hakiLv[h]||0;
+      P.hakiLv[h]=gain(old,v,cap.haki);
+      if(P.hakiLv[h]>old)changes.push(h+" +"+(P.hakiLv[h]-old));
+    };
     for(const [k,v] of Object.entries(e)){
+      if(k==="martial"){
+        const old=P.kid?.skills?.무투술||0,delta=Math.max(0,gain(old,v,cap.martial)-old);
+        if(delta){A.train(P,delta);changes.push("무투술 +"+delta);}
+        continue;
+      }
+      if(k in hakiKeys){addHaki(hakiKeys[k],v);continue;}
+      if(k==="hakiAll"){for(const h of P.haki||[])addHaki(h,v);continue;}
       const key=k==="bond"?"relationship":k;
-      if(key in caps)P[key]=Math.max(key==="health"?1:0,Math.min(caps[key],(P[key]||0)+v));
+      if(key in caps){
+        const old=P[key]||0;P[key]=gain(old,v,caps[key],key==="health"?1:0);
+        const label={combat:"전투력",fruitMastery:"열매 숙련도",knowledge:"지식"}[key];
+        if(label&&P[key]>old)changes.push(label+" +"+(P[key]-old));
+      }
       if(k==="bond")for(const n of active(P))n.rel=Math.min(100,(n.rel||0)+v);
       if(k==="bounty"&&P.bounty>0)P.bountyIssued=true;
     }
+    return changes;
   }
   function syncCrew(P,node){
     if(node.join&&!P.npcs.some(n=>n.storyCrew&&n.name===node.join))A.join(P,node.join,crewMeta[node.join]);
@@ -450,8 +583,8 @@ function createAdapter(E,A){
     if(node.age && P.age<node.age){const d=node.age-P.age;P.age=node.age;for(const n of P.npcs.filter(n=>n.storyCrew))n.age+=d;}
     if(node.bounty){P.bounty=node.bounty;P.bountyIssued=true;}
     if(node.ability){P.abilities ||= [];if(!P.abilities.includes(node.ability))P.abilities.push(node.ability);}
-    if(node.haki){P.haki ||= [];P.hakiLv ||= {};for(const h of node.haki){if(!P.haki.includes(h))P.haki.push(h);P.hakiLv[h]=Math.max(P.hakiLv[h]||0,node.age?30:10);}}
-    if(node.age){if(P.story.hakiFocus)P.hakiLv[P.story.hakiFocus]=40;P.canonSeen ||= {};P.canonSeen.newera=P.age;}
+    if(node.haki){P.haki ||= [];P.hakiLv ||= {};for(const h of node.haki){if(!P.haki.includes(h))P.haki.push(h);P.hakiLv[h]=Math.max(P.hakiLv[h]||0,node.hakiLevel??(node.age?30:10));}}
+    if(node.age){if(P.story.hakiFocus)P.hakiLv[P.story.hakiFocus]=Math.max(P.hakiLv[P.story.hakiFocus]||0,40);P.canonSeen ||= {};P.canonSeen.newera=P.age;}
     if(node.haki?.includes("패왕색")){P.abilities ||= [];if(!P.abilities.includes("패왕색 패기"))P.abilities.push("패왕색 패기");}
     if(node.canon){P.canonSeen ||= {};P.canonSeen[node.canon]=P.age;}
     if(node.advanced){
@@ -480,29 +613,29 @@ function createAdapter(E,A){
     if(P.vessel)P.vessel.crew=Math.min(P.vessel.cap||99,1+active(P).length);
   }
   function advance(P,i){
-    ensureIF(P);
+    ensureIF(P);growthState(P);
     const s=state(P),node=current(P);
     if(!node)return false;
     let selected;
     if(node.rest){
       const g=ready(P),o=options(P,g)[i];if(!o)return false;
-      effects(P,o.effect);if(g.id==="training"||g.id==="zoro"&&i===0)A.train(P,i===0?3:1);
+      effects(P,{...o.effect,...(g.id==="training"||g.id==="zoro"&&i===0?{martial:i===0?3:1}:{})});markMentor(P,o);
       s.seen.push(g.id);s.pending=null;A.log(g.title+" — "+o.label);
     }else if(node.battle){
       if(i!==0)return false;
       const b=node.battle;
-      if(b.forcedLoss){effects(P,node.effect);A.log(b.lose);s.attempts=0;}
+      if(b.forcedLoss){effects(P,node.effect);A.log(b.lose);defeatInsight(P,b.foe);s.attempts=0;}
       else {
       if(s.attempts<2){
         // 실제 공용 battle()을 호출하므로 전략 전투, 승패 결과창, 전투력 등이 그대로 적용된다.
         const won=A.battle(P,b);
-        if(!won){s.attempts++;effects(P,{health:5,combat:2,fruitMastery:1});P.health=Math.max(25,P.health);delete P.flags.injuredUntil;A.log("다시 일어나 "+b.foe+"에게 도전할 준비를 함");return true;}
-      }else{A.log("궁지에서 기회를 잡아 "+b.foe+"을(를) 제압함");}
-      effects(P,{combat:2,fruitMastery:1,happiness:2});effects(P,node.effect);A.log(b.win);s.attempts=0;
+        if(!won){s.attempts++;defeatInsight(P,b.foe);effects(P,{health:5});P.health=Math.max(25,P.health);delete P.flags.injuredUntil;A.log("다시 일어나 "+b.foe+"에게 도전할 준비를 함");return true;}
+      }else{const {base}=storyBattleRules(b,P);battleGrowth(P,60-base*110+(base<=-.2?10+(-base-.2)*100:0));A.log("궁지에서 기회를 잡아 "+b.foe+"을(를) 제압함");}
+      effects(P,{happiness:2,health:3});effects(P,node.effect);A.log(b.win);s.attempts=0;
       }
     }else{
       const o=node.choices?.[i];if(node.choices&&!o||!node.choices&&i!==0)return false;
-      if(o){selected=o;effects(P,o.effect);if(o.hakiFocus)s.hakiFocus=o.hakiFocus;}effects(P,node.effect);A.log(node.title+(o?" — "+o.label:""));
+      if(o){selected=o;effects(P,o.effect);markMentor(P,o);if(o.hakiFocus)s.hakiFocus=o.hakiFocus;}effects(P,node.effect);if(scriptedLoss[node.id])insight(P,scriptedLoss[node.id]);A.log(node.title+(o?" — "+o.label:""));
     }
     if(node.id==="gl_vivi_farewell"){
       const joined=!!selected?.viviSail;
@@ -525,6 +658,8 @@ function createAdapter(E,A){
       recordIF(P,change.route,node.id,selected.label,change.outcome||"success",{}, {},false,change.world||{});
     }
     syncCrew(P,selected?.join?{...node,join:selected.join}:node);
+    if(selected?.postTraining)effects(P,selected.postTraining);
+    if(node.id==="training_combo"){s.trainingComboDone=true;return true;}
     if(node.ifCallback||node.requiresWorld){
       const rule=node.ifCallback||node.requiresWorld;
       const route=rule.character==="ace"?"ace_rescue":rule.character==="vivi"?"vivi_boarding":"world_followup";
@@ -538,9 +673,9 @@ function createAdapter(E,A){
   }
   function fixIdentity(P){P.name="몽키 D. 루피";P.gender="남성";P.race="인간";P.canonId="luffy";P.flags.storyMode=true;}
   function needsArrival(P){const node=current(P),s=state(P);if(!node)return false; if(!Number.isInteger(s.arrivedChapter))s.arrivedChapter=Math.max(0,P.place?.name===locations[node.chapter]||node.chapter===4&&P.place?.name==="바라티에"?node.chapter:node.chapter-1); return s.arrivedChapter<node.chapter;}
-  function chips(e={}){const labels={health:"건강",happiness:"행복",combat:"전투력",knowledge:"지식",fruitMastery:"열매 숙련도",bond:"관계",money:"돈",bounty:"현상금",martial:"무투술"};return Object.entries(e).filter(([k,v])=>labels[k]&&v).map(([k,v])=>[(v>0?"▲ ":"▼ ")+labels[k],v>0?"up":"down"]);}
+  function chips(e={}){const labels={health:"건강",happiness:"행복",combat:"전투력",knowledge:"지식",fruitMastery:"열매 숙련도",bond:"관계",money:"돈",bounty:"현상금",martial:"무투술",arm:"무장색",obs:"견문색",king:"패왕색",hakiAll:"습득한 패기"};return Object.entries(e).filter(([k,v])=>labels[k]&&v).map(([k,v])=>[(v>0?"▲ ":"▼ ")+labels[k],v>0?"up":"down"]);}
   function scene(P){
-    ensureIF(P);skipLocked(P);
+    ensureIF(P);growthState(P);skipLocked(P);
     const s=state(P),node=current(P);
     if(!node)return null;
     fixIdentity(P);
@@ -550,16 +685,17 @@ function createAdapter(E,A){
     }
     const event=ready(P);
     let list;
-    if(node.rest)list=options(P,event).map((o,i)=>({title:o.label,desc:"",impact:chips({...o.effect,...(event.id==="training"||event.id==="zoro"&&i===0?{martial:i===0?3:1}:{})})}));
+    if(node.rest)list=options(P,event).map((o,i)=>({title:o.label,desc:o.desc||"",impact:chips({...o.effect,...(event.id==="training"||event.id==="zoro"&&i===0?{martial:i===0?3:1}:{})})}));
     else if(node.battle?.forcedLoss)list=[{title:"맞서 싸운다",desc:"원작의 필수 패배 장면입니다.",impact:[["원작 패배","risk"],...chips(node.effect)]}];
-    else if(node.battle)list=[{title:s.attempts>=2?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2?"원작의 이야기를 이어갑니다.":A.odds(node.battle),impact:s.attempts>=2?chips({combat:2,fruitMastery:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
-    else list=node.choices?node.choices.map(o=>({title:o.label,desc:(o.desc||"")+(o.rescueBattle?" "+A.odds(o.rescueBattle):""),impact:[...chips({...node.effect,...o.effect}),...(o.join?[["♥ 동료 합류","rel"]]:[]),...(o.rescueBattle?[["⚔ 전투","risk"],["IF 분기 가능","big"]]:[])]})):[{title:"다음 장면",desc:"",impact:[...chips(node.effect),...(node.join||node.returning?[["♥ 동료 합류","rel"]]:[]),...(node.away?[["동료 일시 이탈","risk"]]:[]),...(node.ship?[["⛵ 선박 변경","big"]]:[])]}];
+    else if(node.battle)list=[{title:s.attempts>=2?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2?"원작의 이야기를 이어갑니다.":A.odds(node.battle),impact:s.attempts>=2?chips({combat:1,martial:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
+    else list=node.choices?node.choices.map(o=>({title:o.label,desc:(o.desc||"")+(o.rescueBattle?" "+A.odds(o.rescueBattle):""),impact:[...chips({...node.effect,...o.effect,...o.postTraining}),...(o.join?[["♥ 동료 합류","rel"]]:[]),...(o.rescueBattle?[["⚔ 전투","risk"],["IF 분기 가능","big"]]:[])]})):[{title:"다음 장면",desc:"",impact:[...chips(node.effect),...(node.join||node.returning?[["♥ 동료 합류","rel"]]:[]),...(node.away?[["동료 일시 이탈","risk"]]:[]),...(node.ship?[["⛵ 선박 변경","big"]]:[])]}];
     const milestones=[...(node.bounty?[["▲ 현상금","up"]]:[]),...(node.age?[["2년 경과","big"]]:[]),...(node.haki?[["▲ 패기","up"]]:[]),...(node.ability?[["▲ "+node.ability,"up"]]:[]),...(node.advanced?[["▲ 고급 패기","up"]]:[]),...(node.awaken?[["▲ 열매 각성","up"]]:[])];
     if(milestones.length)for(const o of list)o.impact=[...(o.impact||[]),...milestones];
+    const lesson=scriptedLoss[node.id]&&!state(P).growth.insights[scriptedLoss[node.id]]?"\n\n패배 후 깨달음: "+insightData[scriptedLoss[node.id]].text:"";
     const tags=node.tags|| (node.id==="dreams"?["The Dreams of Five People"]:node.battle?[node.battle.foe==="해왕류"?"seaking":"battle"]:node.id==="mihawk"?["mihawk"]:node.id==="join_zoro"?["zoro"]:node.id==="sanji"?["sanji"]:["luffy"]);
-    return {key:"story_"+node.id,essential:true,tags,title:event.title,body:event.body+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>advance(P,i),_romancePriority:true}))};
+    return {key:"story_"+node.id,essential:true,tags,title:event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>advance(P,i),_romancePriority:true}))};
   }
-  return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets};
+  return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets,battleGrowth,defeatInsight,limits};
 
 }
 const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
@@ -585,8 +721,8 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   emperor:P=>{window.Warlord?.sync();achieve("사황");},
   news:(P,id)=>{const ev=CANON_EVENTS.find(e=>e.id===id);if(!ev)throw Error("스토리 세계 소식 없음: "+id);applyCanonMilestone(ev);addNews(ev.title);},
   log:line=>log(line),
-  odds:b=>`예상 승률 ${Math.round(Math.max(winChance(.55-b.level/75),Math.max(.05,Math.min(.9,.35+diff().odds)))*100)}%`,
-  battle:(P,b)=>battle({foe:b.foe,base:.55-b.level/75,nonFatal:true,loseHp:[5,12],minChance:.35})
+  odds:b=>{const {base,minChance}=storyBattleRules(b,p);return "예상 승률 "+Math.round(Math.max(winChance(base),Math.max(.05,Math.min(.9,minChance+diff().odds)))*100)+"%";},
+  battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P),nonFatal:true,loseHp:[5,12]})
 });
 /* 기존 setEvent, showArtFor, 선택 결과, 전투, 인생 정보, 지도, 저장을 사용한다. */
 function storyDraw(x,record=true){
@@ -617,4 +753,4 @@ function storyFinish(){
   if(following){scenes=[following];sceneIndex=0;storyDraw(following);saveGame(false);return;}
   storyPresent();
 }
-if(typeof module!=="undefined"&&module.exports)module.exports={LuffyStory,createAdapter};
+if(typeof module!=="undefined"&&module.exports)module.exports={LuffyStory,createAdapter,storyBattleRules};
