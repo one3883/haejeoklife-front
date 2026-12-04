@@ -13696,14 +13696,14 @@
 
       // ── 특수 능력치 ──
       // 열매 등급 기본값 + 열매 숙련도 + 패기·육식 등 특수 기술을 합산한다.
-      function specialPower() {
+      function specialPower(opts = {}) {
         if (!p) return 0;
         let v = 0;
         if (p.fruit)
           v +=
             { S: 40, A: 30, B: 20, C: 12 }[
               p.fruitGrade || fruitGrade(p.fruit)
-            ] + (p.fruitMastery || 0);
+             ] + (p.fruitMastery || 0) * (opts.storyFruitFactor ?? 1);
         const h = p.haki || [],
           HL = p.hakiLv || {};
         if (h.includes("견문색")) v += 6 + Math.round((HL.견문색 || 10) * 0.15);
@@ -14245,17 +14245,17 @@
           (!flags.raceHidden && flags.race_identity && p.age-(flags.racePursuitAge??-99)>=6 && Math.random()<0.35 ? scene("pursuit","세계정부의 추적","버커니어족 생존자를 찾는 정부 요원이 항구에 나타났습니다.",[c("신분을 위장한다","재산 -10% · 추적 중단",()=>{p.money=Math.floor(p.money*0.9);flags.raceHidden=true;}),c("추적자를 물리친다","전투 발생",()=>{flags.racePursuitAge=p.age;battle({foe:"세계정부 추적자",base:-0.12,loseHp:[10,22]});})]) : null);
         return null;
       }
-      function myPower() {
+      function myPower(opts = {}) {
         return (
           p.combat * 0.5 +
-          specialPower() * 0.45 +
+          specialPower(opts) * 0.45 +
           comboBonus() * 70 +
           Math.min(8, traitBonus("용기") * 0.4) + racePower()
         );
       }
       function winChance(base, opts = {}) {
         const inj = p.flags && p.flags.injuredUntil >= p.age ? 0.1 : 0;
-        let c = 0.5 + (myPower() + (opts.storyPowerAdjustment || 0) - foePower(base)) / 110;
+        let c = 0.5 + (myPower(opts) + (opts.storyPowerAdjustment || 0) - foePower(base)) / 110;
         const cap = (base <= -0.2 ? 0.72 : 0.97) + yubashiriBonus(); // 최상위 강적은 능력치만으로 확실히 이길 수 없다
         c = Math.min(cap, c) + diff().odds - inj;
         return Math.max(0.03, Math.min(0.97 + yubashiriBonus(), c));
@@ -14305,7 +14305,7 @@
         ignoreRaftelAutoWin = false,
         extra: bonusChance = 0,
         storyChanceBonus = 0,
-        storyPowerAdjustment = 0, storyNonlethal = false,
+        storyPowerAdjustment = 0, storyNonlethal = false, storyFruitFactor = 1,
         sparring = false, allyCanon = null,
       }) {
         // 쿠마와의 전투에서는 져도 목숨을 잃지 않는다
@@ -14316,7 +14316,7 @@
         if (p.story || /쿠마/.test(String(foe))) nonFatal = true;
         const raw = Math.min(
             0.97 + yubashiriBonus(),
-            winChance(base, { ignoreRaftelAutoWin, storyPowerAdjustment:p.story ? storyPowerAdjustment : 0 }) + bonusChance + (raceSulong(foe, base) ? 0.10 : 0),
+            winChance(base, { ignoreRaftelAutoWin, storyPowerAdjustment:p.story ? storyPowerAdjustment : 0, storyFruitFactor:p.story && foe==="검은수염" ? storyFruitFactor : 1 }) + bonusChance + (raceSulong(foe, base) ? 0.10 : 0),
           ),
           floor =
             minChance == null
