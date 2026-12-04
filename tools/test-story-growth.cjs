@@ -14,7 +14,7 @@ const engineFactory=new Function("p","random","NativeLuffyStory",`
  const wa=()=>"",log=()=>{},removeMod=()=>{},achieve=()=>{},addNews=()=>{},gainStanding=()=>{};
  let scenes=[{}],sceneIndex=0;
  ${nativeSource}
- return {chance:b=>Math.max(winChance(b.base),Math.max(.05,Math.min(.9,b.minChance+diff().odds))),train:n=>sk("무투술",n),
+ return {chance:b=>{const c=Math.max(winChance(b.base),Math.max(.05,Math.min(.9,b.minChance+diff().odds)));return b.storyChanceBonus?Math.min(1,.97+yubashiriBonus(),c+b.storyChanceBonus):c;},train:n=>sk("무투술",n),
  fight:(b,rules)=>{scenes=[{}];const won=battle({foe:b.foe,...rules,nonFatal:true,loseHp:[5,12]});return {won,body:scenes.at(-1).body};}};
 `);
 let seed=20261204;
@@ -85,6 +85,6 @@ for(const roll of [0,.004999,.005,.999]){
  const engine=engineFactory(player,()=>.999,adapter);
  const result=engine.fight({foe:"크로커다일"},{base:-.9,minChance:.18});assert(!result.won);
  assert.equal(player.health===0,roll<.005);assert.equal(!!player.flags.deathCause?.unavoidable,roll<.005);
- if(roll<.005){assert.equal(adapter.scene(player),null);assert.equal(adapter.advance(player,0),false);assert(result.body.includes("목숨을 잃었습니다"));}
+ if(roll<.005){assert.equal(adapter.scene(player),null);assert.equal(adapter.advance(player,0),false);assert(result.body.includes("목숨을 잃었습니다"));assert(!result.body.includes("목숨은 건졌습니다"));}else{assert(result.body.includes("목숨은 건졌습니다"));assert(!result.body.includes("목숨을 잃었습니다"));}
 }
 console.log(JSON.stringify({runs:N,maximumSteps,forcedTotal,minimumHealth,statOrder:["combat","martial","fruit","arm","obs","king","health"],chapterAverages:chapters.map((r,i)=>({chapter:i,name:E.chapters[i],stats:r.sum.map(v=>+(v/r.count).toFixed(1))})),bosses:Object.entries(bosses).map(([id,b])=>({id,foe:b.foe,predicted:+(100*b.sum/b.n).toFixed(1),firstWin:+(100*b.won/b.n).toFixed(1),fallback:b.fallback})),profiles,deltas},null,2));
