@@ -80,7 +80,7 @@ const normal={...clone(sample),combat:50,fruitMastery:10},lifeEngine=engineFacto
 assert(lifeEngine.fight({foe:"일반 해적"},{base:-.1,minChance:.18}).won);assert(normal.combat>50);
 // Fatal and non-fatal battle outcomes use production battle(), with deterministic death rolls.
 for(const roll of [0,.004999,.005,.999]){
- const player={...clone(sample),story:{version:2,index:E.story.findIndex(n=>n.id==="gl_crocodile"),attempts:0,pending:null,seen:[]}};
+ const player={...clone(sample),health:80,story:{version:2,index:E.story.findIndex(n=>n.id==="gl_crocodile"),attempts:0,pending:null,seen:[]}};
  const adapter=createAdapter(E,{deathRoll:()=>roll,log(){},train(){}});
  const engine=engineFactory(player,()=>.999,adapter);
  const result=engine.fight({foe:"크로커다일"},{base:-.9,minChance:.18});assert(!result.won);
