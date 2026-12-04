@@ -745,7 +745,7 @@ function createAdapter(E,A){
     if(node.pirateKing){
       P.flags.pirateKingAchieved=true;P.flags.pirateKingEndingShown=true;P.flags.pirateKingEndingQueued=false;
       P.flags.pirateKingSagaStage=10;P.flags.raftel=true;P.flags.onePiece=true;P.flags.endingTitle="바다에서 가장 자유로운 사나이";
-      P.rankTitle="해적왕";P.crew="밀짚모자 해적단";P.bounty=5600000000;P.bountyIssued=true;
+      P.rankTitle="해적왕";P.crew="밀짚모자 해적단";P.bounty=5600000000;P._bountyRef=P.bounty;P.bountyIssued=true;
       if(P.dream?.status==="달성"&&P.dream.id!=="pirate_king")(P.completedDreams||=[]).push({...P.dream});
       P.dream={id:"pirate_king",since:P.dream?.since??17,status:"달성",newDreamOffered:true};
       A.king?.(P);
@@ -797,12 +797,12 @@ function createAdapter(E,A){
     const sdFoes={"nw_wano_ruin":"kaido_dragon","nw_rooftop":"kaido_hybrid","nw_kaido_fall":"kaido_hybrid","nw_kaido_final":"kaido_hybrid","nw_egg_lucci":"lucci_awakened"};
     const SD=globalThis.CanonSD;
     const sdFoe=node.battle?.foe?(sdFoes[node.id]||SD?.resolve(node.battle.foe)):null;
-    const sdId=sdFoe||sdScenes[node.id]||SD?.resolve(node.join)||null;
+    const sdId=sdFoe||sdScenes[node.id]||SD?.resolve(node.join)||(node.chapter>=35?tags.map(tag=>SD?.resolve(tag)).find(Boolean):null)||null;
     const sceneTags=node.chapter===24||node.id==="gl_message"?["summit-war",...tags.filter(t=>t!=="summit-war"&&t!=="Summit War")]:tags;
     return {key:"story_"+node.id,essential:true,tags:sceneTags,sdId,sdPlayerId:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||null,title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
   }
   function finishStory(P){
-    const s=state(P);if(!s||!s.ending||s.index!==E.story.length||!P.flags.imuDefeated||P.health<=0||storyPendingResult(P))return false;
+    const s=state(P);if(!s||!["adventure","home","mentor","disband"].includes(s.ending)||s.index!==E.story.length||!P.flags.imuDefeated||P.health<=0||storyPendingResult(P))return false;
     const ending=s.ending,crew=active(P);
     // Archive the completed story on the same save; the annual engine only checks P.story.
     P.storyHistory=s;P.flags.storyFinale={version:1,ending,completed:true};P.flags.storyMode=false;
@@ -813,7 +813,7 @@ function createAdapter(E,A){
       P.careerTrack=P.job;P.careerStartAge=P.age;P.rankTitle="해적왕";P.rankLevel=0;P.flags.retired=ending!=="disband";
       if(ending==="home"||ending==="mentor")A.place(P,"후샤 마을");else A.place(P,"엘바프 항구");
     }
-    if(ending==="adventure"){P.crew="밀짚모자 해적단";P.flags.ownCrew=true;A.place(P,"엘바프 항구");}
+    if(ending==="adventure"){P.crew="밀짚모자 해적단";P.flags.ownCrew=true;A.place(P,"엘바프 항구");for(const n of crew){n.home=P.place.name;n.mapFollow=true;}}
     const world=s.worldState;for(const n of P.npcs||[])if(n.storyCrew&&world?.companions?.[n.canonId||n.name])world.companions[n.canonId||n.name].present=!!n.alive&&!n.storyAway;
     delete P.story;A.finish?.(P,ending);return true;
   }
@@ -835,7 +835,7 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   career:P=>{setCareer("해적","해적"); P.rankTitle="선장"; P.rankLevel=Math.max(0,careerLadder().indexOf("선장")); for(const e of CANON_EVENTS){P.canonSeen[e.id]=Math.max(0,e.year-P.birthYear);if(e.id==="luffy_departure")break;}},
   fruit:P=>eatFirstFruit("고무고무 열매"),
   ship:(P,name)=>{if(name==="없음"){P.ship=null;P.vessel=null;return;}P.ship=name;P.vessel=makeVessel(name==="사우전드 써니호"?"브리간틴":"소형 범선",name);P.vessel.crew=1;},
-  join:(P,name,m)=>{const n=makeNpc({name,role:"동료",title:m.job,job:m.job,age:m.age,gender:m.gender||"남성",race:m.race||"인간",power:m.power,rel:65,aff:"해적"});n.storyCrew=true; n.canonId=({조로:"zoro",나미:"nami",우솝:"usopp",상디:"sanji",쵸파:"chopper",로빈:"robin",프랑키:"franky",브룩:"brook",비비:"vivi",징베:"jinbe",로키:"loki",보니:"bonney"})[name];n.mapFollow=true;n.home=P.place.name;registerCompanionNpc(n,"밀짚모자 해적단",false);},
+  join:(P,name,m)=>{const n=makeNpc({name,role:"동료",title:m.job,job:m.job,age:m.age,gender:m.gender||"남성",race:m.race||"인간",power:m.power,rel:65,aff:"해적"});n.storyCrew=true; if(name==="로키")n.scale=3; n.canonId=({조로:"zoro",나미:"nami",우솝:"usopp",상디:"sanji",쵸파:"chopper",로빈:"robin",프랑키:"franky",브룩:"brook",비비:"vivi",징베:"jinbe",로키:"loki",보니:"bonney"})[name];n.mapFollow=true;n.home=P.place.name;registerCompanionNpc(n,"밀짚모자 해적단",false);},
   away:(P,n,id,home)=>{const scattered={조로:"쿠라이가나 섬",나미:"웨더리아",우솝:"보잉 열도",상디:"카마바카 왕국",쵸파:"토리노 왕국",로빈:"테킬라 울프",프랑키:"발지모아",브룩:"나마쿠라 섬"};n.mapFollow=false;n.home=id==="gl_scatter"?scattered[n.name]:id==="nami_leaves"?"코코야시 마을":id==="if_vivi_return"?"알바나":home==="와노쿠니"?"쿠리":home||P.place.name;n.isCrewCompanion=false;P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==n.id);},
   returning:(P,n)=>{n.mapFollow=true;n.home=P.place.name;n.isCrewCompanion=true;registerCompanionNpc(n,"동료와 재회",false);},
   train:(P,n)=>sk("무투술",n),
