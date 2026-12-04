@@ -740,6 +740,7 @@
     a.off = hash(a.id) % 997;
     return a;
   }
+  const storyLuffy=P=>!!(P.story||P.flags?.storyMode||P.flags?.storyFinale?.completed||P.storyHistory?.version===2&&P.canonId==="luffy");
   function playerActor(P) {
     const look = playerLook(P);
     const L = G("careerLadders");
@@ -754,7 +755,7 @@
       captain: P.status === "해적" && (P.rankTitle === "선장" || !!(P.flags && (P.flags.ownCrew || P.flags.pirateKingAchieved))),
       player: true, weapon: resolveWeapon(P),
     });
-    if(P.story || P.flags?.storyMode) { actor.canonId=scenePlayerId||"luffy"; actor.stage="adult"; actor.weapon=null; }
+    if(storyLuffy(P)) { actor.canonId=(P.story?scenePlayerId:null)||"luffy"; actor.stage="adult"; actor.weapon=null; }
     return actor;
   }
   window.inheritChildLook = function(P,n,sp) {
@@ -812,12 +813,12 @@
   function buildCast(P, ctx, maxC) {
     const pl = playerActor(P);
     if (["battle", "encounter", "sea", "crisis", "work"].includes(ctx) && !sceneCanonId) return { list: [pl], pl };
-    if(sceneCanonId&&sceneCanonId!=="seaking"&&!(P.story&&sceneCanonId==="luffy")&&ctx!=="family"&&ctx!=="death"&&ctx!=="birth"){
+    if(sceneCanonId&&sceneCanonId!=="seaking"&&!(storyLuffy(P)&&sceneCanonId==="luffy")&&ctx!=="family"&&ctx!=="death"&&ctx!=="birth"){
       const d=window.CanonSD?.list.find(x=>x.id===sceneCanonId);
       if(d){const n=(P.npcs||[]).find(n=>n.alive&&window.CanonSD.npcId(n)===d.id)||{id:"scene:"+d.id,name:d.name,canonId:d.id,age:35,gender:d.id==="hancock"?"여성":"남성",race:"인간",job:"해적",aff:"해적"};
       return {list:[pl,npcActor(P,n,pl,false)],pl};}
     }
-    if(P.story){const crew=(P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&!n.storyAway).slice(0,maxC);return {list:[pl,...crew.map(n=>npcActor(P,n,pl,false))],pl};}
+    if(P.story||P.flags?.storyFinale?.ending==="adventure"){const crew=(P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&!n.storyAway&&(P.story||n.isCrewCompanion)).slice(0,maxC);return {list:[pl,...crew.map(n=>npcActor(P,n,pl,false))],pl};}
     const fam = (P.npcs || []).filter((n) => n && n.alive);
     const parents = fam.filter((n) => n.role === "부모");
     const spouse = fam.find((n) => n.role === "배우자");
@@ -878,7 +879,7 @@
   }
   function computeSig(P) {
     const f = P.flags || {};
-    return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel, P.story?"luffy":"", P.story?(P.npcs||[]).filter(n=>n.storyCrew&&!n.storyAway&&n.alive).map(n=>n.id).join(","):"",
+    return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel, storyLuffy(P)?"luffy":"", P.story?(P.npcs||[]).filter(n=>n.storyCrew&&!n.storyAway&&n.alive).map(n=>n.id).join(","):"",
       f.ownCrew ? 1 : 0, f.warlord ? 1 : 0, f.pirateKingAchieved ? 1 : 0, P.place && P.place.name, P.ship ? 1 : 0,
       sceneCtx, sceneCanonId, scenePlayerId, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
   }
