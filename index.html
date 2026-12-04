@@ -1897,6 +1897,66 @@
         text-size-adjust: 100%;
       }
     </style>
+    <style>
+      /* Story reading layout: narrative and choices first; navigation/status below. */
+      #storyMeta[hidden] { display: none !important; }
+      #game.story-reading #sceneArt {
+        height: clamp(96px, 19vw, 148px) !important;
+        margin-bottom: 8px !important;
+      }
+      #game.story-reading #eventTitle {
+        margin: 8px 0 10px;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+      }
+      #game.story-reading #scene {
+        color: var(--ink);
+        font-size: 17px;
+        line-height: 1.7;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+      }
+      #game.story-reading #choices { margin-top: 14px; }
+      #game.story-reading #choices:empty { margin-top: 0; }
+      #storyMeta {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+        margin-top: 16px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+        overflow-wrap: anywhere;
+        word-break: keep-all;
+      }
+      .story-meta-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 10px;
+      }
+      .story-meta-line span { min-width: 0; }
+      #storyEpisode { color: var(--ink); font-weight: 700; }
+      #storyProgress, #storyCrew, #storyIFCount { font-variant-numeric: tabular-nums; }
+      #storyTravelStatus { margin-top: 4px; }
+      #storyTravelStatus[hidden], #storyIFCount[hidden], #storyIFHistory[hidden] { display: none !important; }
+      #storyMetaDetails { margin-top: 3px; }
+      #storyMetaDetails summary {
+        cursor: pointer;
+        min-height: 32px;
+        padding: 7px 0;
+        font-weight: 600;
+        touch-action: manipulation;
+      }
+      #storyMetaDetails[open] summary { color: var(--ink); }
+      #storyRegion, #storyIFHistory { white-space: pre-line; margin: 0 0 5px 12px; }
+      @media (max-width: 760px) {
+        #game.story-reading #sceneArt { height: clamp(96px, 25vw, 136px) !important; }
+        #game.story-reading #eventTitle { font-size: 22px; }
+        #game.story-reading #scene { font-size: 16px; line-height: 1.7; }
+        #storyMeta { margin-top: 12px; }
+      }
+    </style>
     <link rel="stylesheet" href="world-map.css?v=2" />
   </head>
   <body>
@@ -2252,6 +2312,20 @@
                 </div>
               </section>
               <div class="choices" id="choices"></div>
+              <aside id="storyMeta" aria-label="스토리 진행 정보" hidden>
+                <div class="story-meta-line">
+                  <span id="storyEpisode"></span>
+                  <span id="storyProgress"></span>
+                  <span id="storyCrew"></span>
+                  <span id="storyIFCount"></span>
+                </div>
+                <div id="storyTravelStatus"></div>
+                <details id="storyMetaDetails">
+                  <summary id="storyMetaLabel">상세 정보</summary>
+                  <div id="storyRegion"></div>
+                  <div id="storyIFHistory"></div>
+                </details>
+              </aside>
               <!-- '다음 장면'은 장면 길이와 상관없이 늘 같은 자리(화면 아래)에서 누를 수 있게 따로 떼어 고정한다 -->
               <div class="nextDock">
                 <button
@@ -4025,7 +4099,29 @@
           return true;
         });
       }
-      function setEvent(title, body, choices, phase = "일상", record = true) {
+      function updateStoryMeta(meta) {
+        const panel = $("storyMeta");
+        $("game").classList.toggle("story-reading", !!meta);
+        panel.hidden = !meta;
+        if (!meta) {
+          $("storyMetaDetails").open = false;
+          return;
+        }
+        $("storyEpisode").textContent = meta.episode + " 편";
+        $("storyProgress").textContent = "진행도 " + meta.percent + "%";
+        $("storyCrew").textContent = "동료 " + meta.crew + "명";
+        $("storyIFCount").textContent = "IF " + meta.changes + "개";
+        $("storyIFCount").hidden = !meta.changes;
+        const travel = [meta.ship ? "선박: " + meta.ship : "", meta.place ? "위치: " + meta.place : ""].filter(Boolean).join(" · ");
+        $("storyTravelStatus").textContent = travel;
+        $("storyTravelStatus").hidden = !travel;
+        $("storyRegion").textContent = meta.region + " — " + meta.episode + " 편";
+        $("storyIFHistory").textContent = meta.ifSummary || "";
+        $("storyIFHistory").hidden = !meta.ifSummary;
+        $("storyMetaLabel").textContent = meta.ifSummary ? "상세 정보 · IF 선택 기록" : "상세 정보";
+      }
+      function setEvent(title, body, choices, phase = "일상", record = true, storyMeta = null) {
+        updateStoryMeta(storyMeta);
         const dialogue = phase === "인물 대화";
         if (typeof showArtFor === "function" && p) {
           if (phase.startsWith("출생")) showArtFor(null, "birth");
@@ -4059,7 +4155,15 @@
         }
         $("continueBtn").disabled = !!choices;
         $("phase").textContent = phase;
-        if (record) archiveEvent(title, body, phase);
+        if (record) {
+          // Preserve the archived status snapshot, but put the actual event first.
+          const archivedBody = storyMeta ? body + "\n\n" +
+            storyMeta.region + " — " + storyMeta.episode + " 편\n" +
+            "진행도: " + storyMeta.percent + "% · 동료: " + storyMeta.crew + "명 · IF: " + storyMeta.changes + "개" +
+            ($("storyTravelStatus").textContent ? "\n" + $("storyTravelStatus").textContent : "") +
+            (storyMeta.ifSummary ? "\n\n" + storyMeta.ifSummary : "") : body;
+          archiveEvent(title, archivedBody, phase);
+        }
         $("eventTitle").textContent = title;
         $("scene").textContent = body;
         $("scene").classList.toggle("npc-dialogue", dialogue);
@@ -47577,7 +47681,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map.js?v=6story" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=1" defer></script>
-    <script src="story-mode.js?v=20261204finalsaga" defer></script>
+    <script src="story-mode.js?v=20261204reading" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
