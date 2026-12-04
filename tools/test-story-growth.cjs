@@ -28,8 +28,8 @@ function run(random,policy="random",collect=false){
  const seenFree=new Set(),mentorOffers=new Set(),mentorUsed=new Set(),regionSeen=new Set(),stages=[];
  let ad,engine,steps=0,forced=0,healthMin=100,current=null;
  const A={pick:xs=>xs[Math.floor(random()*xs.length)],place:(p,name)=>p.place={name},career:p=>{p.status="해적";},fruit:p=>{p.fruit="고무고무 열매";p.fruitCount=(p.fruitCount||0)+1;},
- ship:(p,name)=>{p.ship=name==="없음"?null:name;p.vessel=p.ship?{cap:10,crew:1}:null;},join:(p,name,m)=>p.npcs.push({name,canonId:name,alive:true,storyCrew:true,rel:65,...m}),away:()=>{},returning:()=>{},log:()=>{},odds:b=>"예상 승률 "+Math.round(engine.chance(storyBattleRules(b))*100)+"%",train:(p,n)=>engine.train(n),
- battle:(p,b)=>{assert(!b.forcedLoss);const rules=storyBattleRules(b),chance=engine.chance(rules),result=engine.fight(b,rules);assert(result.body.includes("승리 확률 "+Math.round(chance*100)+"%"));if(collect&&current&&!p.story.attempts&&current.battle===b){const row=bosses[current.id]||={foe:b.foe,n:0,sum:0,won:0,fallback:0};row.n++;row.sum+=chance;row.won+=+result.won;}return result.won;},
+ ship:(p,name)=>{p.ship=name==="없음"?null:name;p.vessel=p.ship?{cap:10,crew:1}:null;},join:(p,name,m)=>p.npcs.push({name,canonId:name,alive:true,storyCrew:true,rel:65,...m}),away:()=>{},returning:()=>{},log:()=>{},odds:b=>"예상 승률 "+Math.round(engine.chance(storyBattleRules(b,P))*100)+"%",train:(p,n)=>engine.train(n),
+ battle:(p,b)=>{assert(!b.forcedLoss);const rules=storyBattleRules(b,p),chance=engine.chance(rules),result=engine.fight(b,rules);assert(result.body.includes("승리 확률 "+Math.round(chance*100)+"%"));if(collect&&current&&!p.story.attempts&&current.battle===b){const row=bosses[current.id]||={foe:b.foe,n:0,sum:0,won:0,fallback:0};row.n++;row.sum+=chance;row.won+=+result.won;}return result.won;},
  awaken:p=>{p.flags.awakened=true;p.abilities.push(p.fruit+" 각성");},arrival:(p,name)=>({key:"arrival",title:name+" 도착",choices:[{title:"이동",impact:[["스토리 진행","big"]],run:()=>p.place={name}}]})};
  ad=createAdapter(E,A);engine=engineFactory(P,random,ad);ad.initialize(P);
  const regionIds=new Set(["gl_giants","gl_desert","gl_upperyard","gl_arena","nw_zou_raizo","nw_udon"]);
@@ -40,7 +40,7 @@ function run(random,policy="random",collect=false){
   const x=ad.scene(P),node=ad.current(P);assert(x&&x.choices.length&&x.choices.every(c=>c.impact.length));
   if(x.storyArrival){x.choices[0].run();continue;}
   assert.equal(node.chapter,previousChapter);const before=P.story.index,attempts=P.story.attempts;
-  if(x.title==="항해 중 자유시간"||node.id==="nw_elbaf_depart"){
+  if(x.title==="항해 중 자유시간"||["nw_yonko","nw_elbaf_depart"].includes(node.id)){
    assert(!seenFree.has(node.chapter),"multiple free time");seenFree.add(node.chapter);
    const titles=x.choices.map(o=>o.title);assert.equal(titles.includes("패기 수련"),!!P.haki.length);
    for(const name of mentorNames)if(titles.some(t=>t.startsWith(name+" — "))){assert(ad.active(P).some(n=>n.name===name),"absent mentor");assert(!mentorUsed.has(name),"repeated mentor");mentorOffers.add(name);}
@@ -64,7 +64,7 @@ function run(random,policy="random",collect=false){
   P.story=clone(P.story);assert(ad.valid(P));
   if(P.story.index===E.story.length||ad.current(P)?.chapter!==previousChapter){if(collect){const row=chapters[previousChapter];row.count++;stats(P).forEach((v,j)=>row.sum[j]+=v);}previousChapter=ad.current(P)?.chapter??E.chapters.length;}
  }
- assert.equal(P.story.index,E.story.length);assert.equal(stages.length,4);assert.equal(regionSeen.size,6);assert.equal(P.fruitCount,1);assert(P.flags.awakened&&P.flags.ryuo&&P.flags.foresight&&P.flags.conqCoat);assert.equal(P.bounty,3000000000);assert.equal(P.story.seen.length,E.story.filter(n=>n.rest).length);assert(Object.keys(P.story.growth.insights).length<=5);assert(seenFree.size<=17);assert(mentorOffers.has("징베")||mentorUsed.has("징베"));if(policy==="mentors")assert.equal(mentorUsed.size,5);
+ assert.equal(P.story.index,E.story.length);assert.equal(stages.length,4);assert.equal(regionSeen.size,6);assert.equal(P.fruitCount,1);assert(P.flags.awakened&&P.flags.ryuo&&P.flags.foresight&&P.flags.conqCoat);assert.equal(P.bounty,3000000000);assert.equal(P.story.seen.length,E.story.filter(n=>n.rest).length);assert(Object.keys(P.story.growth.insights).length<=5);assert(seenFree.size<=18);assert(mentorOffers.has("징베")||mentorUsed.has("징베"));if(policy==="mentors")assert.equal(mentorUsed.size,5);
  maximumSteps=Math.max(steps,maximumSteps);return {final:stats(P),free:seenFree.size,forced,healthMin,mentorUsed:[...mentorUsed]};
 }
 const N=1000;let forcedTotal=0,minimumHealth=100;
@@ -72,7 +72,7 @@ for(let i=0;i<N;i++){const r=run(rng,"random",true);forcedTotal+=r.forced;minimu
 const profiles={};for(const p of ["physical","martial","fruit","haki","rest","mentors"]){const sums=Array(7).fill(0);for(let i=0;i<40;i++){const r=run(rng,p);r.final.forEach((v,j)=>sums[j]+=v);}profiles[p]=sums.map(v=>+(v/40).toFixed(1));}
 assert(chapters.every(r=>r.count===N),"all chapters complete");
 const sample={flags:{},npcs:[],difficulty:"normal",status:"해적",age:19,race:"인간",combat:52,fruit:"고무고무 열매",fruitGrade:"S",fruitMastery:17,abilities:[],haki:["무장색"],hakiLv:{무장색:24},kid:{skills:{무투술:12}},vessel:{crew:4}};
-const challenge=storyBattleRules({level:82}),chance=p=>engineFactory(p,()=>.5,null).chance(challenge),base=chance(sample),deltas={};
+const challenge=storyBattleRules({level:82},sample),chance=p=>engineFactory(p,()=>.5,null).chance(challenge),base=chance(sample),deltas={};
 for(const [k,apply] of Object.entries({combat:p=>p.combat+=5,martial:p=>p.kid.skills.무투술+=5,fruit:p=>p.fruitMastery+=5,haki:p=>p.hakiLv.무장색+=5})){const next=clone(sample);apply(next);const delta=chance(next)-base;assert(delta>0,k+" did not affect shared winChance");deltas[k]=+(delta*100).toFixed(2);}
 const old={...clone(sample),flags:{},story:{version:2,index:E.story.findIndex(n=>n.id==="gl_crocodile"),attempts:0,pending:null,seen:[]},combat:92,fruitMastery:39};
 const oldAdapter=createAdapter(E,{train(){},log(){}}),saved=stats(old);assert.equal(oldAdapter.defeatInsight(old,"크로커다일"),"");oldAdapter.battleGrowth(old,120);assert.equal(old.combat,saved[0]);assert.equal(old.fruitMastery,saved[2]);
