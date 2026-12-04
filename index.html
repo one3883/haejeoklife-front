@@ -14277,7 +14277,7 @@
         const _tacPeek =
           typeof tacBattlePeek === "function" ? tacBattlePeek(foe, base) : null;
         if (_tacPeek && _tacPeek.foe) foe = _tacPeek.foe;
-        if (/쿠마/.test(String(foe))) nonFatal = true;
+        if (p.story || /쿠마/.test(String(foe))) nonFatal = true;
         const raw = Math.min(
             0.97 + yubashiriBonus(),
             winChance(base, { ignoreRaftelAutoWin }) + bonusChance + (raceSulong(foe, base) ? 0.10 : 0),
@@ -14371,7 +14371,9 @@
             p.combat = clamp(p.combat + 1);
             extra = "\n\n실전 경험이 쌓였습니다. (전투력 +1)";
           }
-        } else if (fatalOnLoss) {
+        } else if (p.story && typeof NativeLuffyStory !== "undefined" && NativeLuffyStory.fatalDefeat(p, foe)) {
+          extra = "\n\n치명상을 입어 목숨을 잃었습니다.";
+        } else if (fatalOnLoss && !p.story) {
           p.health = 0;
           p.flags.deathCause = { ...death, unavoidable: true };
           extra = "\n\n패배로 목숨을 잃었습니다.";
@@ -14431,7 +14433,7 @@
               p.age + 1,
             );
         }
-        if (!ok && p.story && typeof NativeLuffyStory !== "undefined") {
+        if (!ok && p.story && p.health>0 && typeof NativeLuffyStory !== "undefined") {
           const lesson = NativeLuffyStory.defeatInsight(p, foe);
           if (lesson) extra += "\n\n" + lesson;
         }
@@ -31003,6 +31005,7 @@
       const ART_LABEL = {
         mihawk: "세계 최강의 검사",
         "summit war": "정상전쟁",
+        "summit-war": "정상전쟁",
         shanks: "샹크스",
         bigmom: "빅맘",
         teach: "검은수염",
@@ -31029,6 +31032,7 @@
         "Luffy Battle": "assets/Luffy%20Battle.png",
         Mihawk: "assets/scene-mihawk.webp",
         "Summit War": "assets/scene-summit-war.webp",
+        "summit-war": "assets/scene-summit-war.webp",
         Shanks: "assets/scene-shanks.webp",
         bigmom: "assets/scene-bigmom.webp",
         Teach: "assets/scene-teach.webp",
@@ -37048,7 +37052,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const storySkills = p.story ? {
           boundman: ab.includes("기어 4 바운드맨"), snakeman: ab.includes("기어 4 스네이크맨"),
           foresight: !!p.flags.foresight, ryuo: !!p.flags.ryuo,
-          conqCoat: !!p.flags.conqCoat, gear5: ab.includes("기어 5")
+          conqCoat: !!p.flags.conqCoat
         } : null;
         return {
           ...(storySkills ? {storySkills} : {}),
@@ -37935,7 +37939,6 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (story.foresight && ab.obs) out.push({id:"story_foresight",group:"haki",icon:"👁️",name:"견문색: 미래 예지",dmg:.65,evade:true,critNext:true,cd:4,desc:"이번 턴 공격 회피 · 다음 공격 치명타 확정 · 재사용 4턴"});
           if (story.ryuo && ab.arm) out.push({id:"story_ryuo",group:"haki",icon:"⬛",name:"무장색: 류오",dmg:1.9+armF*.35,pierce:true,cd:3,desc:"내부 파괴 공격 · 방어 무시 · 재사용 3턴"});
           if (story.conqCoat && ab.king) out.push({id:"story_conqcoat",group:"haki",icon:"👑",name:"패휘감",dmg:2.25+kingF*.4,pierce:true,cd:4,desc:"패왕색을 두른 일격 · 방어 무시 · 재사용 4턴"});
-          if (story.gear5 && ab.rubber && ab.awakened) out.push({id:"story_gear5",group:"fruit",icon:"☀️",name:"기어 5 — 자유로운 전투",dmg:1.7,block:.45,buffNext:[1.4,2],cd:5,desc:"받는 피해 -45% · 다음 2번의 공격 피해 ×1.4 · 재사용 5턴"});
         }
         const moves = ab.raceMoves || [];
         const racialMove = (id,name,dmg,cd,more={}) => out.push({id, name, group:"basic", icon:"⚡", dmg, cd, desc:"종족 전용 기술 · 재사용 "+cd+"턴", ...more});
@@ -47507,7 +47510,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=6story" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
-    <script src="story-mode.js?v=training1" defer></script>
+    <script src="story-mode.js?v=flow2" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
