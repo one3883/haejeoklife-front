@@ -16,11 +16,11 @@
       content="#0b1a2b"
       media="(prefers-color-scheme: dark)"
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap"
+      crossorigin="anonymous"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
     />
     <!-- Google tag (gtag.js) -->
     <script
@@ -107,10 +107,7 @@
         );
         color: var(--ink);
         font:
-          15px/1.55 system-ui,
-          -apple-system,
-          "Noto Sans KR",
-          sans-serif;
+          15px/1.55 var(--ui-font);
       }
       .wrap {
         max-width: 1120px;
@@ -801,7 +798,7 @@
       /* ================= 테마: 한낮의 그랜드 라인 =================
          하늘에서 시작해 아래로 내려갈수록 깊어지는 바다.
          하늘 #8FD3F4 · 그랜드 라인 #0E7BB8 · 심해 #0A2E4A · 돛천 #F5FAFC · 밀짚 #F2B705
-         제목 Black Han Sans · 본문 Gowun Dodum
+         제목·본문 Pretendard Variable
          --gold는 글씨용(밝은 바탕에서 읽히는 짙은 밀짚), --straw는 버튼 바탕용 밝은 밀짚 */
       :root {
         --bg: #0a2e4a;
@@ -827,12 +824,7 @@
         );
         background-color: #0a2e4a;
         color: var(--ink);
-        font-family:
-          "Gowun Dodum",
-          system-ui,
-          -apple-system,
-          "Noto Sans KR",
-          sans-serif;
+        font-family: var(--ui-font);
       }
       /* 하나뿐인 대담한 요소: 화면 끝까지 꽉 찬 하늘과 수평선 파도 */
       .hero {
@@ -858,8 +850,8 @@
         display: none;
       }
       .hero h1 {
-        font-family: "Black Han Sans", sans-serif;
-        font-weight: 400;
+        font-family: var(--ui-font);
+        font-weight: 800;
         font-size: clamp(40px, 9vw, 72px);
         letter-spacing: 0.01em;
         color: var(--ink);
@@ -889,8 +881,8 @@
       .eventtitle,
       .tac-title,
       .tac-result {
-        font-family: "Black Han Sans", sans-serif;
-        font-weight: 400;
+        font-family: var(--ui-font);
+        font-weight: 800;
         letter-spacing: 0.01em;
       }
       .scene {
@@ -1518,7 +1510,7 @@
       .fruit-track b { position:absolute; height:100%; width:var(--level,0%); border-radius:inherit; background:var(--fruit-accent); opacity:.45; }
       .fruit-control[data-mode="range"] .fruit-track b { left:50%; transform:translateX(-50%); }
       .fruit-track span { position:absolute; top:50%; transform:translate(-50%,-50%); color:#fff; }
-      .fruit-track i { z-index:1; text-shadow:0 1px 3px #222; position:absolute; top:50%; transform:translate(-50%,-50%); color:var(--fruit-accent); font: bold 24px sans-serif; }
+      .fruit-track i { z-index:1; text-shadow:0 1px 3px #222; position:absolute; top:50%; transform:translate(-50%,-50%); color:var(--fruit-accent); font: bold 24px var(--ui-font); }
       .fruit-scale,.fruit-buttons { display:flex; justify-content:space-between; gap:8px; }
       .fruit-scale { margin:8px 0; font-size:.85em; }
       .fruit-control input { width:100%; min-height:44px; margin:0; accent-color:var(--fruit-accent); }
@@ -1957,7 +1949,18 @@
         #storyMeta { margin-top: 12px; }
       }
     </style>
-    <link rel="stylesheet" href="world-map.css?v=2" />
+    <style>
+      /* Shared variable-weight font for all game modes, controls and overlays.
+         Keep a system fallback for offline/CDN failure. */
+      :root {
+        --ui-font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+          system-ui, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      }
+      button, input, select, textarea, optgroup {
+        font-family: var(--ui-font);
+      }
+    </style>
+    <link rel="stylesheet" href="world-map.css?v=3pretendard" />
   </head>
   <body>
     <div class="wrap">
@@ -33929,7 +33932,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const g = c.getContext("2d");
         const SERIF = 'Georgia,"Times New Roman",serif',
           KR =
-            '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif',
+            '"Pretendard Variable",Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif',
           INK = "#3a2210";
         const fit = (t, font, size, maxW, min = 14) => {
           let s = size;
