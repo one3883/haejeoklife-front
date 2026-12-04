@@ -55,7 +55,7 @@ function run(random,{collect=false,death=false,forceIF=null,ending=null,resume=f
    if(forceIF!==null&&["if_ace_blackbeard_death","eb_if_depart","ff_bonney","ff_shanks_choice","fw_vivi"].includes(current.id))choice=forceIF?0:1;
    if(current.id==="ep_ending"&&ending!==null)choice=ending;
    lastBattle=null;const cap=ad.limits(P);assert(x.choices?x.choices[choice].run():x.autoRun(),"choice failed "+current.id);
-   if(current.battle&&attempts===2&&!current.battle.forcedLoss){assert(P.story.index!==before);if(collect&&metrics[current.id])metrics[current.id].forced++;forced++;}
+   if(current.battle&&attempts===2&&!current.battle.forcedLoss){assert(ad.current(P)?.id!==current.id,"forced win did not advance "+current.id);if(collect&&metrics[current.id])metrics[current.id].forced++;forced++;}
    if(lastBattle){
      const beforeResult=clone(P),saved=storyRememberResult(P,lastBattle.scene,"결과 요약");
      assert(saved);P.story=clone(P.story);assert(storyPendingResult(P));assert.equal(ad.advance(P,0),false);
