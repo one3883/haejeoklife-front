@@ -621,6 +621,39 @@ function createAdapter(E,A){
     }
     return node;
   }
+  // Ending submenus keep the original final node and cursor for save compatibility.
+  const finaleBack={label:"다른 미래를 선택한다",endingMenu:"main"};
+  function loveCandidates(P){
+    const npcs=P.npcs||[],w=state(P).worldState,sp=npcs.find(n=>n.id===P.spouseId&&n.alive),lv=npcs.find(n=>n.id===P.saga?.loverId&&n.alive&&n.role==="연인");
+    const existing=sp||lv;
+    return npcs.filter(n=>{
+      const id=n.canonId||n.dialogueProfile;
+      return !!id&&n.alive&&n.age/(n.scale||1)>=18&&P.age>=18&&
+        w?.characters?.[id]?.alive!==false&&!(A.bloodRelative?.(n)||n.bloodRelative||["부모","형제","자녀","손주","조부모","친족"].includes(n.role))&&
+        !["garp","dragon","ace","sabo","luffy"].includes(id)&&(!existing||existing.id===n.id)&&
+        (n.role==="배우자"&&sp?.id===n.id||n.role==="연인"&&lv?.id===n.id||n.rel>=80)&&
+        !(n.spouse&&n.role!=="배우자");
+    }).sort((a,b)=>(b.rel||0)-(a.rel||0)||String(a.id).localeCompare(String(b.id)));
+  }
+  function settlementPlaces(P){
+    return (A.settlements?.(P)||[]).filter(x=>x?.name&&x?.sea);
+  }
+  function endingNode(P,base){
+    const menu=state(P).endingMenu;
+    if(menu==="love"){
+      const candidates=loveCandidates(P);
+      return {...base,title:"사랑하는 사람과 함께",body:candidates.length?"모험을 함께하거나 깊은 인연을 맺은 사람 중 누구와 새로운 삶을 시작할까?":"아직 함께 새로운 삶을 시작할 만큼 친밀한 성인 원작 인물이 없습니다. 다른 미래를 선택할 수 있습니다.",choices:[...candidates.map(n=>({label:n.name+"와 함께한다",desc:"친밀도 "+Math.round(n.rel||0)+" · "+(n.role||"인연"),ending:"love",partnerId:n.id,effect:{happiness:8}})),finaleBack]};
+    }
+    if(menu==="settle"){
+      const seas=[...new Set(settlementPlaces(P).map(x=>x.sea))];
+      return {...base,title:"평온한 일상 — 정착할 바다",body:"긴 모험을 마쳤다. 이제 어느 바다에서 남은 삶을 보내고 싶은가?",choices:[...seas.map(sea=>({label:sea,endingMenu:"settle:"+sea})),finaleBack]};
+    }
+    if(menu?.startsWith("settle:")){
+      const sea=menu.slice(7);
+      return {...base,title:"평온한 일상 — 정착할 장소",body:sea+"에서 앞으로 살아갈 장소를 선택한다.",choices:[...settlementPlaces(P).filter(x=>x.sea===sea).map(x=>({label:x.name,desc:x.country||sea,ending:"home",settlement:x.name,effect:{health:5}})),{label:"다른 바다를 선택한다",endingMenu:"settle"},finaleBack]};
+    }
+    return base;
+  }
   function current(P){
     const s=state(P),base=E.story[s.index];
     if(s.viviStep!==undefined)return E.viviSail[s.viviStep];
@@ -634,6 +667,7 @@ function createAdapter(E,A){
       if(base?.id==="gl_war_end")return E.aceWarEnd;
     }
     if(!base)return base;
+    if(base.id==="ep_ending")return endingNode(P,base);
     if(base.id==="gl_timeskip"&&!s.trainingComboDone)return E.trainingCombo;
     if(["nw_yonko","nw_elbaf_depart"].includes(base.id))return {...base,body:base.body+" 출항을 준비하며 짧은 자유시간이 생겼다.",choices:freeOptions(P,"징베")};
     const variant=base.ifVariants?.find(v=>meets(P,v.when));
@@ -792,6 +826,23 @@ function createAdapter(E,A){
       A.log(node.title+" — 장난감이 되어 모험 종료");
       return true; // do not advance the cursor or grant the canonical victory rewards
     }
+    if(node.id==="ep_ending"){
+      const o=node.choices?.[i];if(!o)return false;
+      if(o.endingMenu){
+        if(o.endingMenu==="main")delete s.endingMenu;else s.endingMenu=o.endingMenu;
+        return true;
+      }
+      if(o.ending==="love"){
+        const partner=loveCandidates(P).find(n=>n.id===o.partnerId);
+        if(!partner||!A.love?.(P,partner))return false;
+        s.endingPartnerId=partner.id;s.endingPartnerName=partner.name;
+      }
+      if(o.ending==="home"){
+        if(!settlementPlaces(P).some(x=>x.name===o.settlement))return false;
+        s.endingSettlement=o.settlement;
+      }
+      delete s.endingMenu;
+    }
     let selected;
     if(node.rest){
       const g=ready(P),o=options(P,g)[i];if(!o)return false;
@@ -886,8 +937,8 @@ function createAdapter(E,A){
     if(milestones.length&&list)for(const o of list)o.impact=[...(o.impact||[]),...milestones];
     const lesson=scriptedLoss[node.id]&&!state(P).growth.insights[scriptedLoss[node.id]]?"\n\n패배 후 깨달음: "+insightData[scriptedLoss[node.id]].text:"";
     const tags=node.tags|| (node.id==="dreams"?["The Dreams of Five People"]:node.battle?[node.battle.foe==="해왕류"?"seaking":"battle"]:node.id==="mihawk"?["mihawk"]:node.id==="join_zoro"?["zoro"]:node.id==="sanji"?["sanji"]:["luffy"]);
-    const cursor=s.index,viviStep=s.viviStep,aceStep=s.aceStep,training=s.trainingComboDone;
-    const run=i=>state(P).index===cursor&&state(P).viviStep===viviStep&&state(P).aceStep===aceStep&&state(P).trainingComboDone===training&&current(P)?.id===node.id?advance(P,i):false;
+    const cursor=s.index,viviStep=s.viviStep,aceStep=s.aceStep,training=s.trainingComboDone,endingMenu=s.endingMenu;
+    const run=i=>state(P).index===cursor&&state(P).viviStep===viviStep&&state(P).aceStep===aceStep&&state(P).trainingComboDone===training&&state(P).endingMenu===endingMenu&&current(P)?.id===node.id?advance(P,i):false;
     // SD-only metadata: never change scene image tags, encounter names, state or stats.
     const sdScenes={"barrel":"alvida","coby":"koby","coby_farewell":"koby","nami_meet":"nami","buggy_cage":"buggy","nami_temp":"nami","usopp":"usopp","kuro_plan":"kuro","protect_slope":"usopp","merry":"usopp","krieg_arrives":"krieg","nami_leaves":"nami","cocoyashi":"nami","hat":"nami","nami_joins":"nami","scaffold":"buggy","smoker":"smoker","gl_mountain":"nami","gl_vivi":"vivi","gl_robin_warning":"robin","gl_giant_trap":"mr3","gl_nami_fever":"nami","gl_doctor":"chopper","gl_chopper":"chopper","gl_desert":"vivi","gl_vivi_argument":"vivi","gl_water_weakness":"robin","gl_alabasta_feast":"vivi","gl_robin_join":"robin","gl_bellamy_mock":"bellamy","gl_foxy":"foxy","gl_franky_family":"franky","gl_usopp_duel":"usopp","gl_robin_depart":"robin","gl_flag":"robin","gl_sunny":"franky","gl_brook":"brook","gl_zombies":"oars","gl_brook_join":"brook","gl_brothers":"sabo","nw_shirahoshi":"shirahoshi","nw_hody_rebellion":"hody","nw_noah":"shirahoshi","nw_kinemon":"kinemon","nw_children":"chopper","nw_caesar_trap":"caesar","nw_momonosuke":"momonosuke","nw_shinokuni":"caesar","nw_punk_depart":"smoker","nw_sugar":"usopp","nw_grand_fleet":"bartolomeo","nw_dress_depart":"bartolomeo","nw_road_poneglyph":"robin","nw_zou_depart":"carrot","nw_wedding":"brook","nw_wano_reunite":"kinemon","nw_udon":"kid","nw_oden":"kinemon","nw_yamato":"yamato","nw_wano_free":"momonosuke","nw_egghead_arrive":"bonney","nw_bonney":"bonney","nw_vegapunk":"vegapunk","nw_broadcast":"vegapunk"};
     const sdPlayers={"gl_gear2":"luffy_gear2","gl_blueno":"luffy_gear2","gl_gear3":"luffy_gear3","gl_lucci":"luffy_gear3","nw_boundman":"luffy_boundman","nw_doffy":"luffy_boundman","nw_cracker":"luffy_boundman","nw_snakeman":"luffy_snakeman","nw_katakuri":"luffy_snakeman","nw_nika":"luffy_gear5","nw_kaido_final":"luffy_gear5","nw_egg_lucci":"luffy_gear5","nw_kizaru":"luffy_gear5"};
@@ -899,19 +950,22 @@ function createAdapter(E,A){
     return {key:"story_"+node.id,essential:true,tags:sceneTags,sdId,sdPlayerId:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||null,title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
   }
   function finishStory(P){
-    const s=state(P);if(!s||!["adventure","home","mentor","disband"].includes(s.ending)||s.index!==E.story.length||!P.flags.imuDefeated||P.health<=0||storyPendingResult(P))return false;
-    const ending=s.ending,crew=active(P);
-    // Archive the completed story on the same save; the annual engine only checks P.story.
-    P.storyHistory=s;P.flags.storyFinale={version:1,ending,completed:true};P.flags.storyMode=false;
+    const s=state(P);if(!s||!["adventure","love","home","mentor","disband"].includes(s.ending)||s.index!==E.story.length||!P.flags.imuDefeated||P.health<=0||storyPendingResult(P))return false;
+    const ending=s.ending,crew=active(P),terminal=ending==="mentor"||ending==="home";
+    const partner=(P.npcs||[]).find(n=>n.id===s.endingPartnerId&&n.alive);
+    const settlement=ending==="home"?(s.endingSettlement||"후샤 마을"):ending==="mentor"?"후샤 마을":ending==="love"?(settlementPlaces(P).find(x=>x.name===partner?.home)?.name||"엘바프 항구"):null;
+    const titles={adventure:"끝나지 않는 모험",love:"사랑하는 사람과 함께",mentor:"다음 시대를 위하여",home:"평온한 일상",disband:"각자의 꿈을 향해"};
+    P.storyHistory=s;P.flags.storyFinale={version:2,ending,completed:true,terminal,title:titles[ending],settlement,partnerId:partner?.id||null,partnerName:partner?.name||null};P.flags.storyMode=false;
     if(ending!=="adventure"){
-      for(const n of crew){n.storyAway=true;n.mapFollow=false;n.isCrewCompanion=false;n.role="친구";A.away(P,n,"ep_ending",n.home||P.place?.name);}
+      for(const n of crew){n.storyAway=true;n.mapFollow=false;n.isCrewCompanion=false;if(n.role!=="배우자"&&n.role!=="연인")n.role="친구";A.away(P,n,"ep_ending",n.home||P.place?.name);}
       P.flags.crewCompanions=[];P.flags.ownCrew=false;P.crew=null;A.ship(P,"없음");
-      P.status="민간인";P.job=ending==="mentor"?"은퇴자":ending==="home"?"은퇴자":"모험가";
-      P.careerTrack=P.job;P.careerStartAge=P.age;P.rankTitle="해적왕";P.rankLevel=0;P.flags.retired=ending!=="disband";
-      if(ending==="home"||ending==="mentor")A.place(P,"후샤 마을");else A.place(P,"엘바프 항구");
+      P.status="민간인";P.job=terminal?"은퇴자":"모험가";
+      P.careerTrack=P.job;P.careerStartAge=P.age;P.rankTitle="해적왕";P.rankLevel=0;P.flags.retired=terminal;
+      A.place(P,settlement||"엘바프 항구");
+      if(ending==="love"&&partner){partner.home=P.place.name;partner.storyAway=false;partner.mapFollow=false;partner.lastSeen=P.age;}
     }
     if(ending==="adventure"){P.crew="밀짚모자 해적단";P.flags.ownCrew=true;A.place(P,"엘바프 항구");for(const n of crew){n.home=P.place.name;n.mapFollow=true;}}
-    const world=s.worldState;for(const n of P.npcs||[])if(n.storyCrew&&world?.companions?.[n.canonId||n.name])world.companions[n.canonId||n.name].present=!!n.alive&&!n.storyAway;
+    const world=s.worldState;for(const n of P.npcs||[])if(n.storyCrew&&world?.companions?.[n.canonId||n.name])world.companions[n.canonId||n.name].present=!!n.alive&&!n.storyAway&&!!n.isCrewCompanion;
     delete P.story;A.finish?.(P,ending);return true;
   }
   return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets,battleGrowth,defeatInsight,fatalDefeat,limits,clampGrowth,finishStory,prepare:ensureIF};
@@ -943,6 +997,17 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   log:line=>log(line),
   king:P=>{achieve("원피스를 손에 넣음");achieve("해적왕 달성");achieve("꿈을 이룸: 해적왕이 되기");addNews(P.name+" — 해적왕 등극 (IF 최종장)");},
   freed:P=>{addNews("세계정부의 기존 체제가 무너지고 새로운 시대가 열림 (IF 최종장)");},
+  bloodRelative:n=>isBloodRelative(n),
+  settlements:()=>places.filter(x=>!x.storyOnly&&!x.special&&x.w>0&&!/플레반스|오하라|마리조아|임펠다운|라프텔|근해|그레이 터미널|콜보산|G-8|바르티고/.test(x.name)),
+  love:(P,n)=>{
+    if(P.spouseId===n.id&&n.role==="배우자")return true;
+    const role=n.role;
+    if(marry(n,{preserveIdentity:true})===false||P.spouseId!==n.id)return false;
+    (n.bondHist||=[]).push({a:P.age,from:role,to:"배우자"});
+    if(P.saga?.loverId===n.id)P.saga.loverId=null;
+    P.flags.canonMarriage=true;
+    return true;
+  },
   finish:(P,ending)=>{for(const ev of CANON_EVENTS)if(P.canonSeen[ev.id]===undefined)P.canonSeen[ev.id]=P.age;P.flags.canonNewsPending={};P.flags.gomuSagaStage=99;P.flags.storyFinale.completed=true;if(ending==="mentor"){const n=makeNpc({role:"제자",age:15,job:"해적 견습",rel:75,power:20});n.discArt="무예";}document.body.classList.remove("story-forced");},
   odds:b=>{const {base,minChance,storyChanceBonus,storyPowerAdjustment=0,storyFruitFactor=1}=storyBattleRules(b,p);const chance=Math.max(winChance(base,{storyPowerAdjustment,storyFruitFactor}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round((storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance)*100)+"%";},
   battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P),nonFatal:true,loseHp:[5,12]})
@@ -978,13 +1043,34 @@ function storyShowPending(record=false){
   if(!record&&el){el.textContent=x.selectionText||"";el.style.whiteSpace="pre-line";el.style.display=x.selectionText?"":"none";}
   return true;
 }
+// Successful retirement is not death; retain the completed save for viewing.
+function showStoryEnding(){
+  const finale=p.flags.storyFinale;
+  if(!finale?.terminal)return false;
+  stopClock();if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
+  scenes=[];sceneIndex=0;awaiting=false;paused=true;
+  if(!finished)saveGame(false);
+  finished=true;
+  const place=finale.settlement||p.place?.name||"후샤 마을";
+  const body=finale.ending==="mentor"?"해적왕은 바다에서 물러나 "+place+"에서 새로운 세대의 스승이 되었다. 수많은 모험의 경험과 자유를 향한 의지는 제자들에게 이어진다.":"해적왕은 "+place+"에 정착했다. 거센 바다에서의 모험을 추억하며 남은 삶을 평온하게 살아간다.";
+  setEvent("엔딩 — "+finale.title,body+"\n\n해적왕의 모험이 완결되었습니다.\n"+NativeLuffyStory.ifSummary({...p,story:p.storyHistory}),null,"스토리 완결",false);
+  showArtFor({tags:["luffy"]});
+  $("continueBtn").disabled=true;$("hint").textContent="스토리 엔딩을 달성했습니다.";
+  const button=document.createElement("button");button.className="choice";button.type="button";button.textContent="타이틀로 돌아가기";button.onclick=()=>location.reload();$("choices").appendChild(button);
+  const fill=$("yearProgress");if(fill)fill.style.width="100%";
+  const bar=$("yearBar");if(bar)bar.setAttribute("aria-valuenow","100");
+  return true;
+}
 function storyPresent(record=true){
   stopClock();if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
   if(p.story)NativeLuffyStory.prepare(p);
   if(storyShowPending(false))return;
   if(p.health<=0||p.flags.deathCause?.unavoidable){die();return;}
   if(NativeLuffyStory.finishStory?.(p)){
-    scenes=[];sceneIndex=0;setEvent("새로운 시대 — 자유 인생","지금까지의 모험과 인연은 기록으로 남았습니다. 이제 자신의 선택으로 한 해씩 살아갑니다.",null,"자유 인생");saveGame(false);return;
+    if(showStoryEnding())return;
+    const finale=p.flags.storyFinale;
+    const body=finale.ending==="love"?finale.partnerName+"와 함께 "+finale.settlement+"에서 새로운 삶을 시작합니다. 이제 사랑하는 사람과 한 해씩 살아갑니다.":"동료들과 계속해서 새로운 바다를 항해합니다. 지금까지의 모험과 인연은 기록으로 남았습니다.";
+    scenes=[];sceneIndex=0;setEvent("엔딩 — "+(finale.title||"새로운 시대"),body,null,"자유 인생");saveGame(false);return;
   }
   NativeLuffyStory.fixIdentity(p);
   const x=NativeLuffyStory.scene(p);
