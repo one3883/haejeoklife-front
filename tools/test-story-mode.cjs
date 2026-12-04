@@ -4,12 +4,14 @@ const assert=require("node:assert/strict");
 const {LuffyStory:E,createAdapter}=require("../story-mode.js");
 let seed=20261204;
 const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-const crew=["조로","나미","우솝","상디","쵸파","로빈","프랑키","브룩"];
+const crew=["조로","나미","우솝","상디","쵸파","로빈","프랑키","브룩","징베"];
+const newsOrder=["dressrosa","totland","reverie","wano","egghead"];
+const ids=E.story.map(n=>n.id);assert.equal(new Set(ids).size,ids.length);assert.equal(ids.indexOf("gl_fishman_departure"),156);assert.equal(ids[157],"nw_fishman_dive");
 function run(random,forceVivi,forceAce,forceRescueWin){
- const P={flags:{},npcs:[]};
- const A={pick:xs=>xs[Math.floor(random()*xs.length)],place:(p,name)=>p.place={name},career:p=>{p.status="해적";},fruit:p=>p.fruit="고무고무 열매",ship:(p,name)=>{p.ship=name==="없음"?null:name;p.vessel=p.ship?{cap:10,crew:1}:null;},join:(p,name,m)=>p.npcs.push({name,alive:true,storyCrew:true,rel:65,...m}),away:()=>{},returning:()=>{},train:()=>{},log:()=>{},odds:()=>"",battle:(p,b)=>b.foe==="아카이누"&&forceRescueWin!==undefined?forceRescueWin:random()<.5,arrival:(p,name)=>({key:"arrive_"+name,title:name+" 도착",choices:["섬을 탐험한다","마을에서 정보를 모은다","배를 정비하고 쉰다"].map(title=>({title,impact:[["▲ 건강","up"]],run:()=>{p.place={name};}}))})};
+ const P={flags:{},npcs:[],fruitCount:0};let news=[],battles=0,awakened=0,legacyChecked=false;
+ const A={pick:xs=>xs[Math.floor(random()*xs.length)],place:(p,name)=>p.place={name},career:p=>{p.status="해적";},fruit:p=>{p.fruit="고무고무 열매";p.fruitCount++;},ship:(p,name)=>{p.ship=name==="없음"?null:name;p.vessel=p.ship?{cap:10,crew:1}:null;},join:(p,name,m)=>p.npcs.push({name,canonId:({"비비":"vivi","징베":"jinbe"})[name]||name,alive:true,storyCrew:true,rel:65,...m}),away:()=>{},returning:()=>{},train:()=>{},log:()=>{},odds:()=>"",battle:(p,b)=>{assert(!b.forcedLoss);battles++;return b.foe==="아카이누"&&forceRescueWin!==undefined?forceRescueWin:random()<.5;},news:(p,id)=>{assert.equal(id,newsOrder[news.length]);news.push(id);},awaken:p=>{awakened++;p.flags.awakened=true;p.abilities.push(p.fruit+" 각성");},arrival:(p,name)=>({key:"arrive_"+name,title:name+" 도착",choices:["섬을 탐험한다","마을에서 정보를 모은다","배를 정비하고 쉰다"].map(title=>({title,impact:[["▲ 건강","up"]],run:()=>{p.place={name};}}))})};
  const ad=createAdapter(E,A);ad.initialize(P);let steps=0,arrivals=0,viviSelected=false,viviDone=false,aceSelected=false,aceWon=false,aceRevenge=false,aceEnded=false;
- while(ad.current(P)&&steps++<400){
+ while(ad.current(P)&&steps++<650){
    const x=ad.scene(P);assert.equal(P.canonId,"luffy");assert(x.choices.every(c=>c.impact.length));
    if(x.storyArrival){const before=P.story.index;x.choices[Math.floor(random()*x.choices.length)].run();assert.equal(P.story.index,before);P.story=JSON.parse(JSON.stringify(P.story));assert(!ad.scene(P).storyArrival);arrivals++;continue;}
    assert(x.key.startsWith("story_"));
@@ -27,9 +29,42 @@ function run(random,forceVivi,forceAce,forceRescueWin){
      aceSelected=choice===1;
      assert(x.choices[1].impact.some(c=>c[0].includes("전투")));
    }
+   if(["nw_mmera","nw_sabo","nw_tama","nw_yamato"].includes(node.id)){assert.equal(!!node.ifCallback,aceWon);if(aceWon)assert(x.body.includes("검은수염"));}
+   if(node.id==="nw_reverie")assert.equal(!!node.ifCallback,viviSelected);
+   if(node.id==="nw_vivi_signal")assert(viviSelected);
+   const beforeBattles=battles;
    const c=x.choices[choice];assert(c.run());
+   if(node.battle?.forcedLoss)assert.equal(battles,beforeBattles);
    P.story=JSON.parse(JSON.stringify(P.story));assert(ad.valid(P));assert(P.health>0);
    const w=P.story.worldState,h=P.story.ifHistory;
+   for(const id of newsOrder)assert.equal(P.canonSeen[id]!==undefined,news.includes(id));
+   if(node.id==="gl_fishman_departure"){
+     assert.equal(P.story.index,157);assert.equal(ad.current(P).id,"nw_fishman_dive");
+     const save=JSON.parse(JSON.stringify(P));delete save.story.worldState.alliances;delete save.story.worldState.companions;delete save.story.worldState.unlocks;
+     const history=JSON.stringify(save.story.ifHistory),money=save.money,abilities=JSON.stringify(save.abilities);
+     Object.assign(P,save);assert(ad.valid(P));assert.equal(ad.current(P).id,"nw_fishman_dive");assert.equal(JSON.stringify(P.story.ifHistory),history);
+     ad.ifSummary(P);assert.equal(P.money,money);assert.equal(JSON.stringify(P.abilities),abilities);assert.equal(P.bounty,400000000);assert.equal(ad.active(P).length,8);
+     if(!aceWon){const older=JSON.parse(JSON.stringify(P));delete older.story.ifHistory;delete older.story.worldState;assert(ad.valid(older));ad.ifSummary(older);assert.equal(older.story.worldState.characters.vivi.everJoined,viviSelected);assert.equal(older.story.worldState.characters.ace.deathCause,"아카이누");assert(ad.valid(older));}
+     legacyChecked=true;
+   }
+   if(node.id==="nw_jinbe_offer")assert(!ad.active(P).some(n=>n.name==="징베"));
+   if(node.id==="nw_law_alliance")assert.equal(w.alliances.heart_pirates,"active");
+   if(node.id==="nw_dress_sunny"){assert.equal(ad.active(P).length,4);assert(!ad.eligible(P).some(g=>g.requires==="나미"||g.requires==="상디"));}
+   if(node.id==="nw_dress_free"){assert.equal(P.bounty,500000000);assert(P.canonSeen.dressrosa!==undefined);}
+   if(node.id==="nw_grand_fleet"){assert.equal(w.fleet.ships,7);assert.equal(w.fleet.members,5640);assert.equal(ad.active(P).length,4);}
+   if(node.id==="nw_zou_reunion")assert.equal(ad.active(P).length,7);
+   if(node.id==="nw_zou_depart"){assert.equal(ad.active(P).length,3);assert(!ad.eligible(P).some(g=>g.requires==="조로"||g.requires==="우솝"));}
+   if(node.id==="nw_sanji_return")assert.equal(ad.active(P).length,4);
+   if(node.id==="nw_future"){assert(P.flags.foresight);assert(P.abilities.includes("견문색: 미래 예지"));}
+   if(node.id==="nw_fifth_emperor"){assert.equal(P.bounty,1500000000);assert(!P.flags.emperor);}
+   if(node.id==="nw_udon"){assert.equal(ad.active(P).length,0);assert(!ad.eligible(P).some(g=>g.requires||g.crew));}
+   if(node.id==="nw_ryuo"){assert(P.flags.ryuo);assert(P.abilities.includes("무장색: 류오"));}
+   if(node.id==="nw_jinbe_join"){assert.equal(ad.active(P).length,9);assert.equal(w.characters.jinbe.crew,"permanent");assert.equal(w.companions.jinbe.present,true);}
+   if(node.id==="nw_conqcoat"){assert(P.flags.conqCoat);assert(P.abilities.includes("패휘감"));}
+   if(node.id==="nw_nika"){assert(P.flags.awakened);assert.equal(P.fruitCount,1);assert.equal(P.fruit,"고무고무 열매");assert(P.abilities.includes("기어 5"));}
+   if(node.id==="nw_yonko"){assert.equal(P.bounty,3000000000);assert(P.flags.emperor);}
+   if(node.id==="nw_egg_escape")assert(P.canonSeen.egghead!==undefined);
+   if(node.id==="nw_vivi_signal")assert.equal(w.events.viviSignalSeen,true);
    if(node.id==="gl_ace_freed"){
      aceWon=w.events.aceRescue==="success";
      assert.equal(w.characters.ace.alive,true);
@@ -88,9 +123,16 @@ function run(random,forceVivi,forceAce,forceRescueWin){
  assert.equal(h.filter(r=>r.event==="gl_vivi_farewell").length,1);
  if(aceWon){assert.equal(h.find(r=>r.event==="gl_ace_freed").changes.characters.ace.alive,true);assert.equal(h.find(r=>r.event==="if_ace_blackbeard_death").changes.characters.ace.alive,false);}
  assert(ad.ifSummary(P).includes(aceWon?"검은수염":"아카이누"));
- // Simulate pre-history saves: completed Vivi inferred from actual crew data, canon death inferred from completed node.
- if(!aceWon){delete P.story.ifHistory;delete P.story.worldState;assert(ad.valid(P));ad.ifSummary(P);assert.equal(P.story.worldState.characters.vivi.everJoined,viviSelected);assert.equal(P.story.worldState.characters.ace.deathCause,"아카이누");assert(ad.valid(P));}
- assert.equal(arrivals,E.chapters.length-1);assert.equal(P.story.index,E.story.length);assert.deepEqual(ad.active(P).map(n=>n.name),crew);assert.equal(P.bounty,400000000);assert.equal(P.story.seen.length,E.story.filter(n=>n.rest).length);assert.equal(P.ship,"사우전드 써니호");assert.equal(P.age,19);assert(P.abilities.includes("기어 2"));assert(P.abilities.includes("기어 3"));assert.equal(P.canonSeen.return,19);return steps;
+ assert(legacyChecked);assert.equal(awakened,1);
+ assert.deepEqual(news,newsOrder);
+ assert.equal(!!w.events.viviSignalSeen,viviSelected);
+ assert.equal(w.events.elbafDeparture,true);
+ assert.equal(w.alliances.heart_pirates,"ended");
+ for(const id of ["nw_mmera","nw_sabo","nw_tama","nw_yamato"])assert.equal(h.some(r=>r.event===id&&r.outcome==="followup"),aceWon);
+ for(const id of ["nw_reverie","nw_vivi_signal"])assert.equal(h.some(r=>r.event===id&&r.outcome==="followup"),viviSelected);
+ for(const skill of ["기어 4 바운드맨","기어 4 스네이크맨","견문색: 미래 예지","무장색: 류오","패휘감","기어 5","고무고무 열매 각성"])assert.equal(P.abilities.filter(a=>a===skill).length,1);
+ assert.equal(ad.progress(P).percent,100);
+ assert.equal(arrivals,E.chapters.length-1);assert.equal(P.story.index,E.story.length);assert.deepEqual(ad.active(P).map(n=>n.name),crew);assert.equal(P.bounty,3000000000);assert.equal(P.story.seen.length,E.story.filter(n=>n.rest).length);assert.equal(P.ship,"사우전드 써니호");assert.equal(P.age,19);assert(P.abilities.includes("기어 2"));assert(P.abilities.includes("기어 3"));assert.equal(P.canonSeen.return,19);return steps;
 }
 let max=0;for(let i=0;i<1000;i++)max=Math.max(max,run(rng));max=Math.max(max,run(()=>.999999,true,true,true));max=Math.max(max,run(()=>.999999,false,true,false));max=Math.max(max,run(()=>.999999,false,false));
-console.log("PASS: 1000 randomized full-route simulations + forced Ace rescue success/failure/canon and legacy saves; max steps",max);
+console.log("PASS: 1000 randomized East Blue–Egghead simulations + forced IF outcomes, legacy and mid-route saves; max steps",max);
