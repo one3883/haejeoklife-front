@@ -624,16 +624,14 @@ function createAdapter(E,A){
   // Ending submenus keep the original final node and cursor for save compatibility.
   const finaleBack={label:"다른 미래를 선택한다",endingMenu:"main"};
   function loveCandidates(P){
-    const npcs=P.npcs||[],w=state(P).worldState,sp=npcs.find(n=>n.id===P.spouseId&&n.alive),lv=npcs.find(n=>n.id===P.saga?.loverId&&n.alive&&n.role==="연인");
+    const npcs=P.npcs||[],sp=npcs.find(n=>n.id===P.spouseId&&n.alive),lv=npcs.find(n=>n.id===P.saga?.loverId&&n.alive&&n.role==="연인");
     const existing=sp||lv;
-    return npcs.filter(n=>{
-      const id=n.canonId||n.dialogueProfile;
-      return !!id&&n.alive&&n.age/(n.scale||1)>=18&&P.age>=18&&
-        w?.characters?.[id]?.alive!==false&&!(A.bloodRelative?.(n)||n.bloodRelative||["부모","형제","자녀","손주","조부모","친족"].includes(n.role))&&
-        !["garp","dragon","ace","sabo","luffy"].includes(id)&&(!existing||existing.id===n.id)&&
-        (n.role==="배우자"&&sp?.id===n.id||n.role==="연인"&&lv?.id===n.id||n.rel>=80)&&
-        !(n.spouse&&n.role!=="배우자");
-    }).sort((a,b)=>(b.rel||0)-(a.rel||0)||String(a.id).localeCompare(String(b.id)));
+    return npcs.filter(n=>(n.canonId==="nami"||n.storyCrew&&n.name==="나미")&&n.alive&&n.age/(n.scale||1)>=18&&P.age>=18&&(!existing||existing.id===n.id)&&!n.bloodRelative&&!A.bloodRelative?.(n));
+  }
+  function hancockEndingAllowed(P){
+    const npcs=P.npcs||[],existing=npcs.find(n=>n.id===P.spouseId&&n.alive)||npcs.find(n=>n.id===P.saga?.loverId&&n.alive&&n.role==="연인");
+    const n=npcs.find(n=>n.dialogueProfile==="hancock"||n.canonId==="hancock"||n.name==="보아 핸콕");
+    return P.age>=18&&state(P).worldState?.characters?.hancock?.alive!==false&&n?.alive!==false&&(!existing||existing===n);
   }
   function settlementPlaces(P){
     return (A.settlements?.(P)||[]).filter(x=>x?.name&&x?.sea);
@@ -642,7 +640,7 @@ function createAdapter(E,A){
     const menu=state(P).endingMenu;
     if(menu==="love"){
       const candidates=loveCandidates(P);
-      return {...base,title:"사랑하는 사람과 함께",body:candidates.length?"모험을 함께하거나 깊은 인연을 맺은 사람 중 누구와 새로운 삶을 시작할까?":"아직 함께 새로운 삶을 시작할 만큼 친밀한 성인 원작 인물이 없습니다. 다른 미래를 선택할 수 있습니다.",choices:[...candidates.map(n=>({label:n.name+"와 함께한다",desc:"친밀도 "+Math.round(n.rel||0)+" · "+(n.role||"인연"),ending:"love",partnerId:n.id,effect:{happiness:8}})),finaleBack]};
+      return {...base,title:"사랑하는 사람과 함께",body:"긴 모험을 마친 뒤, 나미와 핸콕 중 누구와 새로운 삶을 시작할까?",choices:[...candidates.map(n=>({label:"나미와 함께한다",desc:"나미와 사랑을 이루고 새로운 삶을 시작한다.",ending:"love",partnerId:n.id,effect:{happiness:8}})),...(hancockEndingAllowed(P)?[{label:"핸콕과 함께한다",desc:"아마존 릴리로 향해 기존 핸콕 연애 이야기를 시작한다.",ending:"love",partnerRoute:"hancock"}]:[]),finaleBack]};
     }
     if(menu==="settle"){
       const seas=[...new Set(settlementPlaces(P).map(x=>x.sea))];
@@ -833,9 +831,16 @@ function createAdapter(E,A){
         return true;
       }
       if(o.ending==="love"){
-        const partner=loveCandidates(P).find(n=>n.id===o.partnerId);
-        if(!partner||!A.love?.(P,partner))return false;
-        s.endingPartnerId=partner.id;s.endingPartnerName=partner.name;
+        if(o.partnerRoute==="hancock"){
+          if(!hancockEndingAllowed(P))return false;
+          s.endingPartnerRoute="hancock";s.endingPartnerName="보아 핸콕";
+          const partner=(P.npcs||[]).find(n=>n.alive&&(n.dialogueProfile==="hancock"||n.canonId==="hancock"||n.name==="보아 핸콕"));
+          if(partner)s.endingPartnerId=partner.id;
+        }else{
+          const partner=loveCandidates(P).find(n=>n.id===o.partnerId);
+          if(!partner||!A.love?.(P,partner))return false;
+          s.endingPartnerId=partner.id;s.endingPartnerName=partner.name;
+        }
       }
       if(o.ending==="home"){
         if(!settlementPlaces(P).some(x=>x.name===o.settlement))return false;
@@ -953,9 +958,10 @@ function createAdapter(E,A){
     const s=state(P);if(!s||!["adventure","love","home","mentor","disband"].includes(s.ending)||s.index!==E.story.length||!P.flags.imuDefeated||P.health<=0||storyPendingResult(P))return false;
     const ending=s.ending,crew=active(P),terminal=ending==="mentor"||ending==="home";
     const partner=(P.npcs||[]).find(n=>n.id===s.endingPartnerId&&n.alive);
-    const settlement=ending==="home"?(s.endingSettlement||"후샤 마을"):ending==="mentor"?"후샤 마을":ending==="love"?(settlementPlaces(P).find(x=>x.name===partner?.home)?.name||"엘바프 항구"):null;
+    const settlement=ending==="home"?(s.endingSettlement||"후샤 마을"):ending==="mentor"?"후샤 마을":ending==="love"?(s.endingPartnerRoute==="hancock"?"아마존 릴리":settlementPlaces(P).find(x=>x.name===partner?.home)?.name||"엘바프 항구"):null;
     const titles={adventure:"끝나지 않는 모험",love:"사랑하는 사람과 함께",mentor:"다음 시대를 위하여",home:"평온한 일상",disband:"각자의 꿈을 향해"};
-    P.storyHistory=s;P.flags.storyFinale={version:2,ending,completed:true,terminal,title:titles[ending],settlement,partnerId:partner?.id||null,partnerName:partner?.name||null};P.flags.storyMode=false;
+    P.storyHistory=s;P.flags.storyFinale={version:2,ending,completed:true,terminal,title:titles[ending],settlement,partnerId:partner?.id||null,partnerName:partner?.name||s.endingPartnerName||null};P.flags.storyMode=false;P.canonId="luffy";
+    if(s.endingPartnerRoute==="hancock")P.flags.storyHancockRomance=true;
     if(ending!=="adventure"){
       for(const n of crew){n.storyAway=true;n.mapFollow=false;n.isCrewCompanion=false;if(n.role!=="배우자"&&n.role!=="연인")n.role="친구";A.away(P,n,"ep_ending",n.home||P.place?.name);}
       P.flags.crewCompanions=[];P.flags.ownCrew=false;P.crew=null;A.ship(P,"없음");
@@ -1069,8 +1075,8 @@ function storyPresent(record=true){
   if(NativeLuffyStory.finishStory?.(p)){
     if(showStoryEnding())return;
     const finale=p.flags.storyFinale;
-    const body=finale.ending==="love"?finale.partnerName+"와 함께 "+finale.settlement+"에서 새로운 삶을 시작합니다. 이제 사랑하는 사람과 한 해씩 살아갑니다.":"동료들과 계속해서 새로운 바다를 항해합니다. 지금까지의 모험과 인연은 기록으로 남았습니다.";
-    scenes=[];sceneIndex=0;setEvent("엔딩 — "+(finale.title||"새로운 시대"),body,null,"자유 인생");saveGame(false);return;
+    const body=finale.ending==="love"?(p.flags.storyHancockRomance?"아마존 릴리에서 보아 핸콕과 다시 마주합니다. 기존 연애 이야기를 통해 서로의 마음을 확인하고 새로운 삶을 시작합니다.":finale.partnerName+"와 함께 "+finale.settlement+"에서 새로운 삶을 시작합니다. 이제 사랑하는 사람과 한 해씩 살아갑니다."):"동료들과 계속해서 새로운 바다를 항해합니다. 지금까지의 모험과 인연은 기록으로 남았습니다.";
+    scenes=[];sceneIndex=0;setEvent("엔딩 — "+(finale.title||"새로운 시대"),body,null,"자유 인생");showArtFor({tags:["luffy"]});saveGame(false);return;
   }
   NativeLuffyStory.fixIdentity(p);
   const x=NativeLuffyStory.scene(p);
