@@ -5766,11 +5766,7 @@
             opt("다른 섬을 방문한다","새로운 생활권",()=>{const dest=rand(places.filter(x=>!x.storyOnly&&!/마리조아|임펠다운|라프텔|플레반스/.test(x.name)&&x.name!==p.place.name));if(dest)arrive(dest);})]);
         }
         const family=familyScene();if(family)scenes.push(family);
-        const sp=npcById(p.spouseId);
-        if(sp?.alive&&canHaveChild(sp)&&p.age<45&&Math.random()<.25){
-          // Existing family generator owns pregnancy/child events; do not create duplicate children here.
-          const fam=familyScene();if(fam)scenes.push(fam);
-        }
+        const birth=annualChildBirthScene();if(birth)scenes.push(birth);
         if(ending==="mentor"){
           add("teach","다음 시대의 모험가","젊은 모험가들이 해적왕의 경험을 배우러 찾아왔습니다.",[
             opt("제자를 지도한다","제자의 무예 향상",()=>{let n=(p.npcs||[]).find(n=>n.alive&&n.role==="제자");if(!n){n=makeNpc({role:"제자",age:16,job:"모험가",power:20,rel:65});n.discArt="무예";}n.power=Math.min(100,n.power+5);n.rel=Math.min(100,n.rel+3);npcStory(n,"해적왕에게 무예를 배움");}),
@@ -31420,9 +31416,9 @@
           log(x.title);
         }
         const title = `${ageLabel()} — ${x.title}`;
-        const choices = window.NpcDialogue?.offer(x, () => {
+        const choices = (!p.flags?.storyFinale?.completed && window.NpcDialogue?.offer(x, () => {
           setEvent(title, body, x.choices, "올해의 사건", false);
-        }) || x.choices;
+        })) || x.choices;
         setEvent(title, body, choices, "올해의 사건");
         recordCanonNewsSpacing(p, x);
         if (!x.choices) completeCanonLocal(x);
