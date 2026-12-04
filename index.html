@@ -29006,6 +29006,7 @@
       function specialCap() {
         return (
           100 +
+          (p?.story && p.age >= 19 ? 40 : 0) +
           (p && p.abilities.includes("패왕색 패기") ? 20 : 0) +
           (p && p.flags && p.flags.ragnir ? 50 : 0)
         );
