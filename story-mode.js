@@ -1254,7 +1254,7 @@ function createAdapter(E,A){
       A.place(P,settlement||"엘바프 항구");
       if(ending==="love"&&partner){partner.home=P.place.name;partner.storyAway=false;partner.mapFollow=false;partner.lastSeen=P.age;}
     }
-    if(ending==="adventure"){P.crew="밀짚모자 해적단";P.flags.ownCrew=true;A.place(P,"엘바프 항구");for(const n of crew){n.home=P.place.name;n.mapFollow=true;}}
+    if(ending==="adventure"){P.flags.storyFinale.firstVoyage={status:"pending"};P.crew="밀짚모자 해적단";P.flags.ownCrew=true;A.place(P,"엘바프 항구");for(const n of crew){n.home=P.place.name;n.mapFollow=true;}}
     const world=s.worldState;for(const n of P.npcs||[])if(n.storyCrew&&world?.companions?.[n.canonId||n.name])world.companions[n.canonId||n.name].present=!!n.alive&&!n.storyAway&&!!n.isCrewCompanion;
     delete P.story;A.finish?.(P,ending);return true;
   }
@@ -1402,4 +1402,45 @@ function storyFinish(){
   if(p.health<=0||p.flags.deathCause?.unavoidable){die();return;}
   storyPresent();
 }
-if(typeof module!=="undefined"&&module.exports)module.exports={LuffyStory,createAdapter,storyBattleRules,storyPendingResult,storyRememberResult};
+
+/* The first free voyage belongs to a living, present Straw Hat. The plan is save data,
+   not a rerolled scene: loading or repainting cannot change the proposed destination. */
+function firstPostStoryVoyagePlan(P,places,visited=[],pick=xs=>xs[0]){
+  const f=P?.flags?.storyFinale,v=f?.firstVoyage;
+  if(!f?.completed||f.terminal||f.earlyAce||f.ending!=="adventure"||v?.status!=="pending")return null;
+  if(v.plan)return v.plan;
+  const crew=(P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&!n.storyAway&&n.isCrewCompanion!==false);
+  const priorities=["나미","로빈","징베","우솝","상디","쵸파","프랑키","브룩","조로","비비"];
+  const companion=priorities.map(name=>crew.find(n=>n.name===name)).find(Boolean)||crew[0];
+  if(!companion){v.status="skipped";return null;}
+  const here=P.place?.name,sea=P.sea||P.place?.sea;
+  const pool=places.filter(x=>x.name&&x.name!==here&&x.sea===sea&&x.w>0&&!x.special&&!x.storyOnly&&!/마리조아|임펠다운|라프텔|플레반스|오하라|바르티고|근해/.test(x.name+" "+x.country));
+  const seen=new Set([...visited,here]),countries=new Set([P.place?.country,...places.filter(x=>seen.has(x.name)).map(x=>x.country)].filter(Boolean));
+  const novel=pool.filter(x=>!seen.has(x.name)&&!countries.has(x.country));
+  const unvisited=pool.filter(x=>!seen.has(x.name));
+  const rank=xs=>{const canon=xs.filter(x=>x.canon==="본편");return canon.length?canon:xs;};
+  const candidates=novel.length?novel:unvisited.length?unvisited:pool;
+  const dest=candidates.length?pick(rank(candidates)):null;
+  if(!dest){v.status="skipped";return null;}
+  const remaining=pool.filter(x=>x.name!==dest.name);
+  const familiar=remaining.filter(x=>seen.has(x.name));
+  const usual=(familiar.length?pick(familiar):remaining.length?pick(remaining):null);
+  v.plan={companionId:companion.id,companionName:companion.name,destination:dest.name,usualDestination:usual?.name||null,unexplored:!seen.has(dest.name),newIsland:!countries.has(dest.country)};
+  return v.plan;
+}
+function completeFirstPostStoryVoyage(P,choice,places,move){
+  const v=P?.flags?.storyFinale?.firstVoyage;
+  if(v?.status!=="pending"||!v.plan||!["investigate","continue"].includes(choice))return false;
+  const plan=v.plan,name=choice==="investigate"?plan.destination:plan.usualDestination;
+  const dest=places.find(x=>x.name===name);
+  if(dest)move(dest);
+  if(choice==="investigate"){
+    P.knowledge=Math.min(100,(P.knowledge||0)+4);P.happiness=Math.min(100,(P.happiness||0)+3);P.relationship=Math.min(100,(P.relationship||0)+3);
+    const n=(P.npcs||[]).find(n=>n.id===plan.companionId&&n.alive&&!n.storyAway);
+    if(n)n.rel=Math.min(100,(n.rel||0)+5);
+  }else P.knowledge=Math.min(100,(P.knowledge||0)+2);
+  v.status="done";v.choice=choice;v.resolvedAge=P.age;v.actualDestination=dest?.name||null;
+  return true;
+}
+
+if(typeof module!=="undefined"&&module.exports)module.exports={LuffyStory,createAdapter,storyBattleRules,storyPendingResult,storyRememberResult,firstPostStoryVoyagePlan,completeFirstPostStoryVoyage};
