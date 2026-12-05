@@ -5856,7 +5856,7 @@
       // story/fruit/government scene generators are intentionally not invoked.
       function storyHancockAvailable(){
         const finale=p.flags?.storyFinale;
-        if(!finale?.completed||finale.terminal||p.age<18)return false;
+        if(!finale?.completed||finale.terminal||finale.earlyAce||p.age<18)return false;
         const n=(p.npcs||[]).find(n=>n.dialogueProfile==="hancock"||n.canonId==="hancock"||n.name==="보아 핸콕");
         const spouse=npcById(p.spouseId),lover=npcById(p.saga?.loverId);
         return n?.alive!==false&&p.storyHistory?.worldState?.characters?.hancock?.alive!==false&&
@@ -5889,7 +5889,7 @@
           }
         }
         if(ending==="adventure"){
-          add("voyage","새로운 바다의 항로","해적왕이 된 뒤에도 동료들과 함께 미지의 바다를 찾아 나섭니다.",[
+          add("voyage","새로운 바다의 항로",p.flags.storyFinale.earlyAce?"흰수염 해적단의 동료들과 함께 새로운 항해를 이어갑니다.":"해적왕이 된 뒤에도 동료들과 함께 미지의 바다를 찾아 나섭니다.",[
             opt("다음 섬으로 항해한다","항로 탐색 · 지식 +2",()=>{const dest=rand(places.filter(x=>x.sea===p.sea&&!/마리조아|임펠다운|라프텔|플레반스/.test(x.name)&&x.name!==p.place.name));if(dest)arrive(dest);p.knowledge+=2;}),
             opt("동료들과 연회를 연다","행복 +5 · 관계 +3",()=>{p.happiness+=5;p.relationship+=3;for(const n of p.npcs||[])if(n.alive&&n.isCrewCompanion)n.rel=Math.min(100,n.rel+3);})]);
         }else{
@@ -8677,6 +8677,8 @@
         return year;
       }
       function canonEraLabel() {
+        if(p.flags?.storyFinale?.earlyAce)return p.flags.storyFinale.earlyAceOutcome==="victory"?"IF — 정상전쟁 미발생":"IF — 정상전쟁 이후";
+        if(p.story?.earlyAceStep!==undefined)return p.story.worldState?.events?.marinefordOccurred?"IF — 정상전쟁":p.story.worldState?.events?.aceCaptured?"IF — 에이스 체포":"IF — 에이스와의 항해";
         if(p.flags?.storyFinale?.completed)return "IF — 최종전쟁 이후";
         ensureCanonTimeline();
         const ev = CANON_EVENTS.slice().reverse().find(e => seenCanon(e.id));
@@ -31781,7 +31783,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         title.textContent = "인생 정보";
         title.style.marginTop = "0";
         const content = document.createElement("div");
-        content.textContent = info + (typeof NativeLuffyStory !== "undefined" && (p.story||p.storyHistory) ? NativeLuffyStory.ifSummary(p.story?p:{...p,story:p.storyHistory}) : "") + (p.flags?.storyFinale?.completed?"\n\nIF 최종장 완료 · "+p.flags.endingTitle:"");
+        content.textContent = info + (typeof NativeLuffyStory !== "undefined" && (p.story||p.storyHistory) ? NativeLuffyStory.ifSummary(p.story?p:{...p,story:p.storyHistory}) : "") + (p.flags?.storyFinale?.completed?"\n\n"+(p.flags.storyFinale.earlyAce?"에이스 IF 루트 완료":"IF 최종장 완료")+" · "+p.flags.endingTitle:"");
         const close = document.createElement("button");
         close.className = "btn";
         close.textContent = "닫기 · 사건 화면으로 돌아가기";
@@ -31801,7 +31803,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           portraits.append(tile);
         }
         try {
-          addPortrait(p.name, p.story || p.flags?.storyMode || p.flags?.storyFinale?.completed ? window.CanonSD?.copy("luffy",p.story?.prologueStep!==undefined?(p.age<13?"child":"teen")+(p.flags.storyStrawHat?"":"-nohat"):"") : window.PlayerWeaponSD?.preview(p));
+          addPortrait(p.name, p.story || p.flags?.storyMode || p.flags?.storyFinale?.completed ? window.CanonSD?.copy("luffy",(p.story?.prologueStep!==undefined||p.story?.earlyAceStep!==undefined&&p.age<17)?(p.age<13?"child":"teen")+(p.flags.storyStrawHat?"":"-nohat"):"") : window.PlayerWeaponSD?.preview(p));
           for (const n of p.npcs || []) {
             const id = n?.alive && window.CanonSD?.npcId(n);
             if (id && (n.storyCrew || ["동료","배우자","연인","친구","스승","제자","라이벌"].includes(n.role))) {
@@ -47741,7 +47743,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map.js?v=6story" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=2endings" defer></script>
-    <script src="story-mode.js?v=20261205shanksart" defer></script>
+    <script src="story-mode.js?v=20261205earlyace" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
