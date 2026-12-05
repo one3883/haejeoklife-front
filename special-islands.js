@@ -27,6 +27,9 @@ function allowedSpecialScene(s,d){
 }
 fitScene=function(s){
  if(!s)return null;
+ // 엔딩 이후에는 안전한 post-story 사건 풀이 우선이다. 특수 섬의 일반 모드 필터로 항해·가족 사건을 막지 않는다.
+ if(p?.flags?.storyFinale?.completed&&!p.flags.storyFinale.terminal)
+  return s.specialPlace&&s.specialPlace!==p.place?.name?null:oldFit.apply(this,arguments);
  if(legacyChild())return s.specialPlace&&s.specialPlace!==p.place.name?null:oldFit.apply(this,arguments);
  const d=current(),k=String(sceneKey(s));
  if(d&&!allowedSpecialScene(s,d))return null;
