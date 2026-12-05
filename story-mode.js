@@ -546,7 +546,8 @@ function createAdapter(E,A){
   const earlyIndex=id=>earlyVoyage.findIndex(n=>n.id==="early_ace_"+id);
   const earlyMeta={
     "마스크드 듀스":{job:"선의",age:18,power:26,canonId:"deuce"},
-    "마르코":{job:"1번대 대장",age:42,power:90,canonId:"marco"}
+    "마르코":{job:"1번대 대장",age:42,power:90,canonId:"marco"},
+    "흰수염":{job:"선장",age:72,power:100,canonId:"whitebeard"}
   };
   function earlyRecruit(P,name){
     if(name==="에이스"){
@@ -554,7 +555,7 @@ function createAdapter(E,A){
     }else{
       const m=earlyMeta[name];let n=P.npcs.find(n=>n.canonId===m.canonId||n.name===name);
       if(!n){A.join(P,name,m);n=P.npcs.find(n=>n.name===name);}
-      if(n){n.canonId=m.canonId;n.storyCrew=true;n.storyAway=false;n.mapFollow=true;n.isCrewCompanion=true;}
+      if(n){n.canonId=m.canonId;n.storyCrew=true;n.storyAway=false;n.mapFollow=true;n.isCrewCompanion=true;worldPatch(P,{characters:{[m.canonId]:{alive:true,crew:P.crew,location:P.place.name}}});}
     }
     for(const n of active(P))n.partyName=P.crew;
     syncCrew(P,{});
@@ -594,6 +595,7 @@ function createAdapter(E,A){
     const s=state(P),o=node.choices?.[i];
     if(node.choices&&!o||!node.choices&&i!==0)return false;
     prepareEarlyAce(P,node);
+    if(node.id==="early_ace_war"&&!s.worldState.events.marinefordOccurred){worldPatch(P,{events:{marinefordOccurred:true}});A.earlyNews?.("세계의 소식 — 정상전쟁 발발 (IF)");}
     if(node.battle){
       const won=s.attempts>=2&&!node.decisive||A.battle(P,node.battle);
       if(P.health<=0||P.flags.deathCause?.unavoidable){
@@ -611,6 +613,7 @@ function createAdapter(E,A){
           s.earlyAceStep=earlyIndex(won?"victory":"capture");
         }else{
           recordIF(P,EA,node.id,won?"정상전쟁에서 에이스 구출":"정상전쟁에서 에이스를 잃음","completed",{ace:{alive:won,rescuedAtMarineford:won,location:won?"샤본디 제도":"마린포드",deathCause:won?null:"아카이누",deathEvent:won?null:"early_ace_marineford"},whitebeard:{alive:false,deathCause:"정상전쟁",location:"마린포드"}},{earlyAceVoyage:won?"rescued":"lost",marinefordOccurred:true,aceRescue:won?"survived":"failed",meraMeraOwner:won?"ace":null});
+          earlyDeath(P,"whitebeard","흰수염","정상전쟁");
           if(!won)earlyDeath(P,"ace","포트거스 D. 에이스","아카이누");
           s.earlyAceStep=earlyIndex(won?"rescued":"lost");
         }
@@ -624,9 +627,8 @@ function createAdapter(E,A){
     if(node.betrayal)worldPatch(P,{characters:{thatch:{alive:false,deathCause:"검은수염"},blackbeard:{fruit:"어둠어둠 열매",crew:"none"}},events:{thatchKilled:true}});
     syncCrew(P,{ship:node.ship,bounty:node.bounty,haki:node.haki,hakiLevel:node.hakiLevel});
     if(o?.independent){earlyIndependent(P);return true;}
-    if(o?.whitebeard){earlyFaction(P,"흰수염 해적단");recordIF(P,EA,node.id,"흰수염 해적단 합류","completed",{ace:{crew:"흰수염 해적단",location:"모비 딕호"},whitebeard:{alive:true}},{earlyAceVoyage:"whitebeard"});}
-    if(node.id==="early_ace_capture")A.earlyNews?.("에이스 공개 처형 발표 (IF)");
-    if(node.id==="early_ace_war")A.earlyNews?.("세계의 소식 — 정상전쟁 발발 (IF)");
+    if(o?.whitebeard){earlyFaction(P,"흰수염 해적단");earlyRecruit(P,"흰수염");worldPatch(P,{characters:{deuce:{crew:"흰수염 해적단"}}});recordIF(P,EA,node.id,"흰수염 해적단 합류","completed",{ace:{crew:"흰수염 해적단",location:"모비 딕호"},whitebeard:{alive:true}},{earlyAceVoyage:"whitebeard"});}
+    if(node.id==="early_ace_capture")A.earlyNews?.("세계의 소식 — 에이스 공개 처형 발표 (IF)");
     A.log(node.title+(o?" — "+o.label:""));clampGrowth(P);
     if(node.end){s.earlyAceEnding=node.end;recordIF(P,EA,node.id,node.title,"completed",{}, {earlyAceVoyage:node.end});return true;}
     s.earlyAceStep++;return true;
@@ -1211,6 +1213,7 @@ function createAdapter(E,A){
     let list;
     if(node.rest)list=options(P,event).map((o,i)=>({title:o.label,desc:o.desc||"",impact:chips({...o.effect,...(event.id==="training"||event.id==="zoro"&&i===0?{martial:i===0?3:1}:{})})}));
     else if(node.battle?.forcedLoss)list=[{title:"맞서 싸운다",desc:"원작의 필수 패배 장면입니다.",impact:[["원작 패배","risk"],...chips(node.effect)]}];
+    else if(node.decisive)list=[{title:"형과 함께 싸운다",desc:(A.odds?.(node.battle)||"")+" · 단 한 번의 승부 · 패배 시 사망 확률 0.5%",impact:[["⚔ 전투","risk"],["IF 결말 분기","big"]]}];
     else if(node.battle)list=[{title:s.attempts>=2?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2?"원작의 이야기를 이어갑니다.":(A.odds?.(node.battle)||"")+(node.battle.nonlethal?" · 목숨을 걸지 않는 승부":" · 패배 시 사망 확률 0.5%"),impact:s.attempts>=2?chips({combat:1,martial:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
     else list=node.choices?node.choices.map(o=>({title:o.label,desc:(o.desc||"")+(o.rescueBattle?" "+A.odds(o.rescueBattle):""),impact:[...chips({...node.effect,...o.effect,...o.postTraining}),...(o.join?[["♥ 동료 합류","rel"]]:[]),...(o.rescueBattle?[["⚔ 전투","risk"],["IF 분기 가능","big"]]:o.ifChange||o.earlyAce?[["IF 분기","big"]]:[])]})):null;
     const milestones=[...(node.bounty?[["▲ 현상금","up"]]:[]),...(node.age?[["2년 경과","big"]]:[]),...(node.haki?[["▲ 패기","up"]]:[]),...(node.ability?[["▲ "+node.ability,"up"]]:[]),...(node.advanced?[["▲ 고급 패기","up"]]:[]),...(node.awaken?[["▲ 열매 각성","up"]]:[])];
