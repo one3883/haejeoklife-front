@@ -21132,7 +21132,7 @@
             ]};
         }
         if (revengeDreamMissing(p,stage).length || (!freed && Math.random() >= (stage===4 ? .85 : .55))) return null;
-        const valid = () => active() && !revengeDreamMissing(p,stage).length && (stage===4 || !worldFreed());
+        const valid = () => active() && !revengeDreamMissing(p,stage).length && worldFreed() === freed && (stage===4 || !freed);
         const wait = () => {p.flags.revengeNext = p.age + ri(2,4);};
         const advance = () => {
           if (!valid()) return;
@@ -21140,12 +21140,14 @@
           p.flags.revengeNext = p.age + (stage===3 ? 1 : ri(2,3));
           log("복수의 여정 — " + step.label + " 완료");
         };
-        const finish = () => {
+        const finish = (afterBattle = false) => {
           if (!valid() || stage !== 4) return;
           p.flags.revengeDreamStage = 5;
           p.flags.revengeDone = true;
           achieve("천룡인에게 복수하고 살아남음");
           log("천룡인에게 복수하고 해군의 추격에서 벗어남");
+          const doneScene = dreamScene();
+          if (doneScene) scenes.splice(sceneIndex + (afterBattle ? 2 : 1), 0, doneScene);
         };
         const postpone = {title:"아직 때가 아니다",desc:"준비를 갖춘 뒤 다시 도전한다.",run:()=>{if(valid())wait();}};
         const abandon = {title:"복수를 단념한다",desc:"원한을 내려놓고 새로운 꿈을 찾는다.",run:()=>{if(!valid())return;d.status="포기";failRecord("꿈을 포기함: 천룡인에게 복수하기");p.happiness+=3;log("복수를 단념함");scenes.splice(sceneIndex+1,0,dreamPickScene(true));}};
@@ -21171,7 +21173,7 @@
             const won=battle({foe:step.foe,base:step.base,loseHp:step.hp});
             if(!won){wait();log("복수의 여정에서 패배함 — 살아남으면 다시 도전할 수 있음");return;}
             if(!valid())return;
-            if(stage===4){finish();return;}
+            if(stage===4){finish(true);return;}
             if(stage===3){
               shiftWorld("marineAlert",3);
               p.bountyIssued=true;
