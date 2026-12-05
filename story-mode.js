@@ -401,7 +401,7 @@ function createAdapter(E,A){
   const prologue=[
     child("shanks",7,F,"빨간 머리 해적단","후샤 마을의 술집에 샹크스와 동료들이 찾아왔다. 바다 이야기를 듣자 마음이 들떴다.",{tags:["shanks"],meet:["shanks"],choices:[childhoodChoice("모험 이야기를 더 들려달라고 한다",{happiness:2},["shanks",2]),childhoodChoice("해적단의 깃발을 바라본다",{knowledge:1})]}),
     child("request",7,F,"나도 해적이 될 거야","샹크스에게 배에 태워 달라고 부탁하지만 아직 너무 어리다는 답이 돌아왔다. 언젠가 바다로 나가겠다고 다짐한다.",{tags:["shanks"],effect:{happiness:1}}),
-    child("fruit",7,F,"고무고무 열매","술집에 놓인 상자 속 이상한 열매를 무심코 먹었다. 샹크스가 놀라 당신의 팔을 잡자 팔이 길게 늘어났다. 이제 헤엄칠 수 없는 몸이 되었다.",{fruit:true,fruitAvatar:"고무고무 열매",tags:["shanks"],effect:{happiness:-2}}),
+    child("fruit",7,F,"고무고무 열매","술집에 놓인 샹크스의 상자에서 기묘한 무늬의 열매를 발견했다. 맛이 궁금하지만 샹크스의 물건이다. 어떻게 할까?",{fruit:true,fruitAvatar:"고무고무 열매",tags:["shanks"],choices:[{label:"고무고무 열매를 먹는다",desc:"원작대로 고무 능력을 얻는다.",effect:{happiness:-2}},{label:"[IF] 열매를 먹지 않는다",desc:"다른 악마의 열매를 만나는 IF 루트.",refuseGomu:true}]}),
     child("higuma",7,F,"산적 히그마","산적 히그마가 샹크스를 모욕한다. 샹크스는 싸우지 않고 웃어넘겼지만 당신은 화가 난다.",{tags:["shanks"],choices:[childhoodChoice("샹크스가 왜 참았는지 묻는다",{knowledge:1},["shanks",2]),childhoodChoice("분한 마음을 드러낸다",{happiness:-2})]}),
     child("sea",7,F,"바다에 빠진 소년","히그마에게 붙잡혀 바다로 끌려간다. 바다의 주인이 나타나고 열매를 먹은 당신은 헤엄치지 못한 채 가라앉는다.",{tags:["seaking"],effect:{health:-8}}),
     child("rescue",7,F,"샹크스가 지켜 준 목숨","샹크스가 바다의 주인으로부터 당신을 구했다. 안도하며 울음을 터뜨리는데 그의 왼팔이 사라져 있었다.",{tags:["Shanks Arm","shanks"],effect:{happiness:-5,health:8},bond:["shanks",6]}),
@@ -444,9 +444,59 @@ function createAdapter(E,A){
     const delta=Math.max(0,age-P.age);P.age=age;P.ageBand=age<13?"아동기":"청소년기";
     if(delta)for(const n of P.npcs||[])if(n.storyRelative)n.age+=delta;
   }
-  function grantChildFruit(P){
-    if(P.fruit==="고무고무 열매")return;
-    A.fruit(P);P.fruitCount=1;
+  // Main-story fruit owners are excluded. In this IF, off-screen owners never obtain the selected fruit.
+  const ALT_FRUITS={B:["폭폭 열매","눈눈 열매","무기무기 열매"],C:["가시가시 열매","킬로킬로 열매","개개 열매 모델 닥스훈트","개개 열매 모델 자칼","뱀뱀 열매 모델 아나콘다","뱀뱀 열매 모델 킹코브라","용용 열매 모델 스피노사우루스","용용 열매 모델 파키케팔로사우루스","벌레벌레 열매 모델 장수풍뎅이","벌레벌레 열매 모델 말벌","거미거미 열매 모델 로사미갈레"]};
+  const altRoute=P=>state(P)?.worldState?.events?.gomuRefused===true;
+  function altFruit(P){
+    const s=state(P);
+    if(!s.altFruitOffer){const grade=A.pick(["B","B","B","C","C","C","C"]);s.altFruitOffer=A.pick(ALT_FRUITS[grade]);}
+    return s.altFruitOffer;
+  }
+  function grantChildFruit(P,fruit="고무고무 열매"){
+    if(P.fruit||P.fruitCount>0)return false;
+    A.fruit(P,fruit);P.fruitCount=1;return P.fruit===fruit;
+  }
+  const altText={
+    coast:{win:"새로운 능력으로 바다의 주인을 쫓아냈다."},
+    gl_enel_immune:{title:"신 에넬의 압도적인 힘",body:"번개가 하늘섬을 뒤흔든다. 당신의 열매로는 에넬의 번개를 무효화할 수 없다. 코니스가 알려 준 다이얼과 동료들이 만든 틈을 이용해 방주 맥심에 접근한다."},
+    gl_golden_bell:{body:"와이퍼가 해루석으로 에넬의 움직임을 방해하고, 나미가 다이얼을 건넨다. 방주를 막고 황금종을 울리기 위해 동료들이 만든 기회에 모든 힘을 쏟는다."},
+    gl_gear2:{title:"새로운 전투 기술",body:"블루노의 육식에 대응하려면 힘만으로는 부족하다. 열매의 능력과 무투를 연결해 빠르고 정확하게 움직이는 방법을 찾아낸다."},
+    gl_blueno:{win:"새로 익힌 전투 기술로 철괴를 뚫고 블루노를 쓰러뜨렸다."},
+    gl_gear3:{title:"능력의 한계 돌파",body:"로빈을 구하기 위해 지금까지 익힌 능력을 한곳에 집중한다. 몸의 한계를 넘지 않도록 힘을 조절하며 강력한 공격법을 익힌다."},
+    nw_boundman:{title:"열매와 무장색의 조합",body:"수련 중 익힌 능력에 무장색 패기를 결합한다. 강한 상대의 방어를 뚫기 위해 새로운 힘을 실전에 적용한다."},
+    nw_doffy:{body:"시민과 동료들이 시간을 벌어 준다. 무장색 패기와 열매의 힘을 모아 도플라밍고에게 마지막 공격을 가한다."},
+    nw_cracker:{body:"크래커의 비스킷 병사를 나미가 비로 무르게 만든다. 당신은 열매와 패기를 활용해 병사들의 방어를 무너뜨린다."},
+    nw_snakeman:{title:"응용 기술의 완성",body:"카타쿠리의 견문색을 넘기 위해 능력의 사용 방식을 바꾼다. 공격의 타이밍을 끊임없이 변화시키며 승부에 나선다."},
+    nw_kaido_final:{body:"모모노스케가 오니가시마를 옮기는 사이 열매의 힘과 패기를 모아 마지막 일격을 가한다."},
+    nw_egg_lucci:{body:"루치가 베가펑크를 제거하러 나타난다. 열매의 능력과 패기로 연구소를 지킨다."},
+    nw_kizaru:{body:"키자루가 베가펑크를 노린다. 열매의 능력과 패기로 맞서며 동료들이 도망갈 시간을 벌어 준다."},
+    eb_imu_first:{body:"군코를 통해 드러난 이무의 힘이 일당의 앞을 가로막는다. 당신은 열매와 패기로 맞서며 동료들이 피할 시간을 벌려 한다."},
+    eb_coop:{body:"로키와 나란히 서서 군코를 통해 드러난 이무의 힘에 맞선다. 로키의 용의 힘과 자신의 능력을 조합해 동료들이 물러날 틈을 만든다."}
+  };
+  const altWords=value=>typeof value==="string"?value.replaceAll("고무고무 열매","악마의 열매").replaceAll("고무 몸의 반동","능력의 특성").replaceAll("고무의 탄성","열매의 능력").replaceAll("고무 몸","능력자의 몸").replaceAll("고무 팔","열매 능력").replaceAll("고무 주먹","능력을 활용한 공격").replaceAll("늘어나는 팔의 조준","능력의 정확한 사용"):value;
+  const altOption=o=>({...o,label:altWords(o.label),desc:altWords(o.desc)});
+  function altNode(P,node){
+    if(!node||!altRoute(P))return node;
+    if(node.id==="child_sea")return {...node,body:"히그마에게 붙잡혀 바다로 내던져졌다. 수영은 할 수 있지만 손이 묶인 채 거센 물살에 휩쓸린다. 바다의 주인이 눈앞에 나타난다."};
+    if(node.id==="child_training_8")return {...node,body:"에이스는 어설픈 주먹을 보고 다시 자세를 잡으라고 한다. 아직 능력은 없지만 매일 몸을 단련한다.",choices:node.choices.filter(o=>!o.effect?.fruitMastery)};
+    if(node.id==="child_rubber_10"){
+      const fruit=altFruit(P);
+      return {...node,title:"악마의 열매를 발견하다",body:"에이스와 콜보산에서 수련하던 중 나무 아래 기묘한 무늬의 과일을 발견했다. 어린 시절 샹크스의 상자에서 본 것과 닮았다. 발견한 열매는 "+fruit+"이다.",fruitAvatar:fruit,altFruitDiscovery:true,effect:{combat:2},choices:[{label:fruit+"를 먹는다",desc:"새로운 능력을 얻고 그 힘으로 모험을 이어 간다.",effect:{fruitMastery:2}}]};
+    }
+    if(node.id==="child_ace_depart")return {...node,choices:node.choices.filter(o=>!o.earlyAce),body:"17살이 된 에이스가 작은 배를 준비했다. 형을 배웅하며 3년 뒤 자신의 깃발을 올리겠다는 약속을 되새긴다."};
+    if(node.id==="child_move_16")return {...node,title:"나만의 전투 기술",body:"새로운 열매의 특성과 무투술을 결합해 자신만의 공격법을 다듬는다.",choices:node.choices.map(altOption)};
+    if(node.id==="merry")return {...node,choices:node.choices.filter(o=>o.ifChange?.route!=="usopp_abandoned"),body:"카야가 고잉 메리호를 선물했다. 바다의 용감한 전사를 꿈꾸는 우솝이 짐을 들고 항구로 나온다. 이제 함께 바다로 향할 차례다."};
+    if(node.id==="nw_nika"){
+      const logia=P.fruit==="눈눈 열매";
+      return {...node,title:logia?"능력의 극한":"악마의 열매 각성",body:"CP0의 개입으로 카이도의 일격을 맞고 쓰러진다. 동료들의 목소리를 듣고 다시 일어난 당신은 "+P.fruit+"의 "+(logia?"원소 제어를 극한까지 끌어올린다.":"잠재력을 깨워 새로운 힘을 이끌어 낸다."),ability:undefined,awaken:!logia,world:{events:{nikaAwakened:false,alternateFruitLimitBreak:true}}};
+    }
+    if(node.id==="eb_imu_descends")return {...node,title:"IF — 새벽이 오지 않는 바다",body:"이무가 엘바프에 모습을 드러낸다. 로키와 동료들이 함께 싸우지만 그 힘을 막아 내지 못한다. 당신은 동료들을 지키기 위해 마지막까지 맞서지만, 태양의 신으로 각성하지 못한 이 세계에서는 끝내 이무의 공격을 넘지 못한다.",choices:[{label:"동료들을 지키기 위해 맞선다",desc:"이 IF 스토리의 마지막 장면이다."}],effect:undefined,battle:undefined,world:undefined,altFruitDeath:true,gameOver:{type:"이무에게 패배",detail:"엘바프에서 동료들을 지키기 위해 이무와 맞섰으나 끝내 패배하여 목숨을 잃었다.",unavoidable:true}};
+    const patch=altText[node.id]||{},out={...node,title:patch.title||altWords(node.title),body:patch.body||altWords(node.body)};
+    if(node.choices)out.choices=node.choices.map(altOption);
+    if(node.battle)out.battle={...node.battle,win:patch.win||altWords(node.battle.win),lose:altWords(node.battle.lose)};
+    if(/^기어 /.test(node.ability||""))delete out.ability;
+    if(/^luffy_(gear|boundman|snakeman)/.test(node.sdPlayerId||""))delete out.sdPlayerId;
+    return out;
   }
   function grantHat(P){if(!P.flags.storyStrawHat){P.flags.storyStrawHat=true;A.log("샹크스의 밀짚모자를 받음");}}
   function launch(P,skip){
@@ -487,7 +537,11 @@ function createAdapter(E,A){
       A.log(node.battle.win);s.attempts=0;
     }
     for(const id of node.meet||[])relative(P,id);
-    if(node.fruit){grantChildFruit(P);P.combat=Math.min(P.combat,12);}
+    if(node.fruit){
+      if(o?.refuseGomu){recordIF(P,"alternate_fruit",node.id,o.label,"success",{luffy:{fruit:null}},{gomuRefused:true,nikaAwakened:false,gomuOwner:"shanks"});A.memory?.(P,"샹크스의 열매를 먹지 않기로 함");}
+      else{grantChildFruit(P);P.combat=Math.min(P.combat,12);}
+    }
+    if(node.altFruitDiscovery){const fruit=altFruit(P);if(!grantChildFruit(P,fruit))return false;P.combat=Math.min(P.combat,limits(P).combat);recordIF(P,"alternate_fruit",node.id,fruit+" 섭취","completed",{luffy:{fruit}},{alternateFruit:fruit});}
     if(node.hat){grantHat(P);A.memory?.(P,"샹크스에게 밀짚모자를 맡아 훌륭한 해적이 되기로 약속함");}
     if(node.brothers){childBond(P,["ace",10]);childBond(P,["sabo",10]);s.worldState.events.childhoodBrothers=true;A.memory?.(P,"에이스와 사보와 의형제가 되어 자유로운 바다를 약속함");}
     if(node.saboMissing){relative(P,"sabo").storyMissing=true;s.worldState.events.saboPresumedDead=true;A.memory?.(P,"사보의 비보를 듣고 형제의 꿈을 이어가기로 다짐함");}
@@ -722,6 +776,7 @@ function createAdapter(E,A){
   // Actual lost battles only. Forced canon defeats are narrative scenes.
   function fatalDefeat(P,foe){
     if(!P.story||P.flags.deathCause?.unavoidable)return !!P.flags.deathCause?.unavoidable;
+    if(altRoute(P))return false;
     if((A.deathRoll||Math.random)()>=.005)return false;
     P.health=0;
     P.flags.deathCause={type:foe+"와의 전투",detail:foe+"와의 전투에서 패배해 치명상을 입고 목숨을 잃었다.",unavoidable:true};
@@ -920,8 +975,8 @@ function createAdapter(E,A){
   function current(P){
     const s=state(P),base=E.story[s.index];
     if(s.earlyAceStep!==undefined)return earlyVoyage[s.earlyAceStep];
-    if(s.prologueStep!==undefined)return s.prologueStep===-1?prologueMenu:prologue[s.prologueStep];
-    if(s.viviStep!==undefined)return E.viviSail[s.viviStep];
+    if(s.prologueStep!==undefined)return s.prologueStep===-1?prologueMenu:altNode(P,prologue[s.prologueStep]);
+    if(s.viviStep!==undefined)return altNode(P,E.viviSail[s.viviStep]);
     if(s.aceStep!==undefined){
       const a=E.aceAfter[s.aceStep];
       if(E.finalSaga&&a?.id==="if_ace_blackbeard_death")return {...a,title:"IF — 돌아오지 못한 형",body:"검은수염과 맞붙은 에이스의 소식이 끊겼다. 구조선을 보내 마지막으로 그의 퇴로를 확보할 수 있다. 원래 선택대로라면 에이스는 돌아오지 못한다.",choices:[{label:"구조선을 보내 에이스의 퇴로를 연다",effect:{bond:4},aceSurvives:true},{label:"전해진 소식을 받아들인다",effect:{happiness:-20}}]};
@@ -933,10 +988,10 @@ function createAdapter(E,A){
     }
     if(!base)return base;
     if(base.id==="ep_ending")return endingNode(P,base);
-    if(base.id==="gl_timeskip"&&!s.trainingComboDone)return E.trainingCombo;
+    if(base.id==="gl_timeskip"&&!s.trainingComboDone)return altNode(P,E.trainingCombo);
     if(["nw_yonko","nw_elbaf_depart"].includes(base.id))return {...base,body:base.body+" 출항을 준비하며 짧은 자유시간이 생겼다.",choices:freeOptions(P,"징베")};
     const variant=base.ifVariants?.find(v=>meets(P,v.when));
-    const node=changedStory(P,variant?{...base,...variant.patch,ifCallback:variant.when}:base);
+    const node=altNode(P,changedStory(P,variant?{...base,...variant.patch,ifCallback:variant.when}:base));
     if(node.choices?.some(o=>o.requiresWorld))return {...node,choices:node.choices.filter(o=>meets(P,o.requiresWorld))};
     return node;
   }
@@ -947,12 +1002,13 @@ function createAdapter(E,A){
     const v=w.events.viviBoarding,a=w.events.aceRescue;
     const entries=[];
     if(w.events.earlyAceVoyage)entries.push("에이스와 함께 출항: "+({spade:"스페이드 해적단",independent:"독립하여 밀짚모자 해적단 창단",whitebeard:"흰수염 해적단",captured:"에이스 체포",victory:"불과 고무의 형제",rescued:"새로운 시대의 형제",lost:"지켜내지 못한 약속",player_dead:"이루지 못한 꿈"}[w.events.earlyAceVoyage]||w.events.earlyAceVoyage));
+    if(w.events.gomuRefused)entries.push("고무고무 열매 미섭취"+(w.events.alternateFruit?" · "+w.events.alternateFruit+" 섭취":"")+(w.events.altFruitElbafDeath?" · 엘바프에서 이무에게 패배하여 사망":""));
     if(w.characters.vivi.everJoined&&["accepted","returned"].includes(v))entries.push("비비 승선 제안: "+({accepted:"승선 중",returned:"승선 후 왕국 귀환"}[v]));
     if(w.characters.ace.rescuedAtMarineford&&["success","revenge","completed","survived"].includes(a))entries.push("에이스 구출: "+({success:"구출 성공 · 생존",revenge:"구출 성공 · 검은수염 추적 중",completed:"구출 성공 · 이후 검은수염과의 전투에서 사망",survived:"구출 성공 · 검은수염 추격에서도 생환"}[a]));
     if(w.characters.vivi.everJoined&&w.events.viviSignalSeen)entries.push("비비의 표식 — 후속 사건 확인");
     if(w.events.usoppAbandoned)entries.push("우솝을 버리고 가기: "+(w.events.playerDefeatedBySugar?"드레스로자에서 슈거에게 패배 · 장난감이 되어 모험 종료":"시롭 마을에서 미승선"));
     if(w.characters.ace.deathEvent==="revenge_battle")entries.push("이글이글 열매: 검은수염이 탈취"+(w.events.saboDiedAtReverie?" · 사보 세계회의에서 사망":w.events.saboMissedFruit?" · 사보 미획득":""));
-    for(const r of s.ifHistory)if(r.outcome==="success"&&!["vivi_boarding","ace_rescue","usopp_abandoned",EA].includes(r.route))entries.push(r.choice+" — "+r.event);
+    for(const r of s.ifHistory)if(r.outcome==="success"&&!["vivi_boarding","ace_rescue","usopp_abandoned","alternate_fruit",EA].includes(r.route))entries.push(r.choice+" — "+r.event);
     const summary=entries.length?"\n\nIF 선택 기록\n"+entries.join("\n"):"";
     return summary+(w.fleet?"\n\n밀짚모자 대선단: "+w.fleet.ships+"개 선단 · "+w.fleet.members.toLocaleString()+"명 (별도 동맹)":"");
   }
@@ -968,7 +1024,7 @@ function createAdapter(E,A){
   }
   function active(P){return (P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&!n.storyAway);}
   function eligible(P){return E.general.filter(g=>(g.id!=="free_time"||freeRest.has(current(P)?.id)||state(P).pending==="free_time")&&(!g.requires||active(P).some(n=>n.name===g.requires))&&(!g.crew||active(P).length>=g.crew));}
-  function options(P,g){return g.id==="free_time"?freeOptions(P):g.options.filter(o=>!o.crew||active(P).length>=o.crew);}
+  function options(P,g){const opts=g.id==="free_time"?freeOptions(P):g.options.filter(o=>!o.crew||active(P).length>=o.crew);return altRoute(P)?opts.map(o=>({...altOption(o),...(g.id==="treasure"&&o.effect?.fruitMastery?{label:"밧줄을 던져 건져 올린다",effect:{...o.effect,fruitMastery:0}}:{})})):opts;}
   function ready(P){
     const s=state(P),node=current(P);
     if(!node)return null;
@@ -983,7 +1039,7 @@ function createAdapter(E,A){
         else {const regular=pool.filter(x=>!["free_time","training","fruit","zoro"].includes(x.id));const fresh=regular.filter(x=>!s.seen.includes(x.id));g=A.pick(fresh.length?fresh:regular);}
         s.pending=g.id;
       }
-      return g;
+      return altRoute(P)?{...g,body:altWords(g.body)}:g;
     }
     return node;
   }
@@ -1060,7 +1116,7 @@ function createAdapter(E,A){
         P.hakiLv[h]=Math.max(P.hakiLv[h]||0,level);
       }
     }
-    if(node.awaken&&P.fruit==="고무고무 열매"){
+    if(node.awaken&&P.fruit&&(P.fruit==="고무고무 열매"||altRoute(P))){
       if(!P.flags.awakened){if(A.awaken)A.awaken(P);else{P.flags.awakened=true;if(!P.abilities.includes(P.fruit+" 각성"))P.abilities.push(P.fruit+" 각성");}}
     }
     if(node.emperor&&!P.flags.emperor){P.flags.emperor=true;A.emperor?.(P);}
@@ -1092,6 +1148,11 @@ function createAdapter(E,A){
     if(s.prologueStep!==undefined)return advanceChild(P,node,i);
     if(node.gameOver){
       if(i!==0)return false;
+      if(node.altFruitDeath){
+        recordIF(P,"alternate_fruit",node.id,"엘바프에서 이무에게 패배","game_over",{luffy:{alive:false,location:"엘바프",deathCause:"이무",deathEvent:node.id}},{altFruitElbafDeath:true,nikaAwakened:false});
+        P.flags.endingTitle="새벽이 오지 않는 바다";P.health=0;P.flags.deathCause={...node.gameOver};delete P.flags.pendingDeath;
+        A.log("엘바프에서 이무에게 패배하여 사망");return true;
+      }
       recordIF(P,"usopp_abandoned",node.id,"슈거의 능력으로 장난감이 됨","game_over",{luffy:{alive:true,location:"드레스로자 왕도",status:"toy"}},{playerDefeatedBySugar:true});
       P.health=0;
       P.flags.deathCause={...node.gameOver};
@@ -1215,8 +1276,8 @@ function createAdapter(E,A){
     if(node.rest)list=options(P,event).map((o,i)=>({title:o.label,desc:o.desc||"",impact:chips({...o.effect,...(event.id==="training"||event.id==="zoro"&&i===0?{martial:i===0?3:1}:{})})}));
     else if(node.battle?.forcedLoss)list=[{title:"맞서 싸운다",desc:"원작의 필수 패배 장면입니다.",impact:[["원작 패배","risk"],...chips(node.effect)]}];
     else if(node.decisive)list=[{title:"형과 함께 싸운다",desc:(A.odds?.(node.battle)||"")+" · 단 한 번의 승부 · 패배 시 사망 확률 0.5%",impact:[["⚔ 전투","risk"],["IF 결말 분기","big"]]}];
-    else if(node.battle)list=[{title:s.attempts>=2?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2?"원작의 이야기를 이어갑니다.":(A.odds?.(node.battle)||"")+(node.battle.nonlethal?" · 목숨을 걸지 않는 승부":" · 패배 시 사망 확률 0.5%"),impact:s.attempts>=2?chips({combat:1,martial:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
-    else list=node.choices?node.choices.map(o=>({title:o.label,desc:(o.desc||"")+(o.rescueBattle?" "+A.odds(o.rescueBattle):""),impact:[...chips({...node.effect,...o.effect,...o.postTraining}),...(o.join?[["♥ 동료 합류","rel"]]:[]),...(o.rescueBattle?[["⚔ 전투","risk"],["IF 분기 가능","big"]]:o.ifChange||o.earlyAce?[["IF 분기","big"]]:[])]})):null;
+    else if(node.battle)list=[{title:s.attempts>=2?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2?"원작의 이야기를 이어갑니다.":(A.odds?.(node.battle)||"")+(node.battle.nonlethal?" · 목숨을 걸지 않는 승부":altRoute(P)?" · 패배 시 재도전":" · 패배 시 사망 확률 0.5%"),impact:s.attempts>=2?chips({combat:1,martial:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
+    else list=node.choices?node.choices.map(o=>({title:o.label,desc:(o.desc||"")+(o.rescueBattle?" "+A.odds(o.rescueBattle):""),impact:[...chips({...node.effect,...o.effect,...o.postTraining}),...(o.join?[["♥ 동료 합류","rel"]]:[]),...(o.rescueBattle?[["⚔ 전투","risk"],["IF 분기 가능","big"]]:o.ifChange||o.earlyAce||o.refuseGomu?[["IF 분기","big"]]:[])]})):null;
     const milestones=[...(node.bounty?[["▲ 현상금","up"]]:[]),...(node.age?[["2년 경과","big"]]:[]),...(node.haki?[["▲ 패기","up"]]:[]),...(node.ability?[["▲ "+node.ability,"up"]]:[]),...(node.advanced?[["▲ 고급 패기","up"]]:[]),...(node.awaken?[["▲ 열매 각성","up"]]:[])];
     if(milestones.length&&list)for(const o of list)o.impact=[...(o.impact||[]),...milestones];
     const lesson=scriptedLoss[node.id]&&!state(P).growth.insights[scriptedLoss[node.id]]?"\n\n패배 후 깨달음: "+insightData[scriptedLoss[node.id]].text:"";
@@ -1228,14 +1289,14 @@ function createAdapter(E,A){
     const sdPlayers={"gl_gear2":"luffy_gear2","gl_blueno":"luffy_gear2","gl_gear3":"luffy_gear3","gl_lucci":"luffy_gear3","nw_boundman":"luffy_boundman","nw_doffy":"luffy_boundman","nw_cracker":"luffy_boundman","nw_snakeman":"luffy_snakeman","nw_katakuri":"luffy_snakeman","nw_nika":"luffy_gear5","nw_kaido_final":"luffy_gear5","nw_egg_lucci":"luffy_gear5","nw_kizaru":"luffy_gear5"};
     const sdFoes={"nw_wano_ruin":"kaido_dragon","nw_rooftop":"kaido_hybrid","nw_kaido_fall":"kaido_hybrid","nw_kaido_final":"kaido_hybrid","nw_egg_lucci":"lucci_awakened"};
     const SD=globalThis.CanonSD;
-    const sdFoe=node.battle?.foe?(sdFoes[node.id]||SD?.resolve(node.battle.foe)):null;
+    const sdFoe=node.battle?.foe?(sdFoes[node.id]||SD?.resolve(node.battle.foe)):node.altFruitDeath?"imu":null;
     const sdId=sdFoe||node.sdId||sdScenes[node.id]||SD?.resolve(node.join)||(node.chapter>=35?tags.map(tag=>SD?.resolve(tag)).find(Boolean):null)||null;
     // 등록된 인물/결전 이미지를 우선하고, 전용 이미지가 없는 전투에는 공용 전투 그림을 사용한다.
     // 일반 사건은 태그를 비워 현재 섬 풍경으로 처리한다.
     const battleTag=node.battle?(node.battle.foe==="해왕류"?"seaking":"battle"):null;
     const artTags=battleTag?[...new Set([...tags,battleTag])]:tags;
     const sceneTags=node.chapter===24||node.id==="gl_message"?["summit-war",...artTags.filter(t=>t!=="summit-war"&&t!=="Summit War")]:artTags;
-    return {key:"story_"+node.id,essential:true,tags:sceneTags,fruitAvatar:node.fruitAvatar||null,sdId,sdPlayerId:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||null,title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
+    return {key:"story_"+node.id,essential:true,tags:sceneTags,fruitAvatar:node.fruitAvatar||null,sdId,sdPlayerId:altRoute(P)?null:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||(node.altFruitDeath?"이무":null),title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
   }
   function finishStory(P){
     const s=state(P);if(s?.earlyAceEnding)return finishEarlyAce(P);
@@ -1278,7 +1339,7 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   earlyCareer:P=>{setCareer("해적","해적");for(const e of CANON_EVENTS){if(e.id==="luffy_departure"||e.year>P.birthYear+P.age)break;P.canonSeen[e.id]=Math.max(0,e.year-P.birthYear);}},
   earlyNews:title=>addNews(title),
   earlyFinish:P=>{P.flags.canonNewsPending={};P.flags.gomuSagaStage=99;document.body.classList.remove("story-forced");},
-  fruit:P=>eatFirstFruit("고무고무 열매"),
+  fruit:(P,fruit="고무고무 열매")=>eatFirstFruit(fruit),
   relative:(P,id,m)=>{const n=makeNpc(m);n.canonId=id;n.storyRelative=true;return n;},
   memory:(P,line)=>mem(line),
   ship:(P,name)=>{if(name==="없음"){P.ship=null;P.vessel=null;return;}P.ship=name;P.vessel=makeVessel(name==="사우전드 써니호"?"브리간틴":"소형 범선",name);P.vessel.crew=1;},
@@ -1286,7 +1347,7 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   away:(P,n,id,home)=>{const scattered={조로:"쿠라이가나 섬",나미:"웨더리아",우솝:"보잉 열도",상디:"카마바카 왕국",쵸파:"토리노 왕국",로빈:"테킬라 울프",프랑키:"발지모아",브룩:"나마쿠라 섬"};n.mapFollow=false;n.home=id==="gl_scatter"?scattered[n.name]:id==="nami_leaves"?"코코야시 마을":id==="if_vivi_return"?"알바나":home==="와노쿠니"?"쿠리":home||P.place.name;n.isCrewCompanion=false;P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==n.id);},
   returning:(P,n)=>{n.mapFollow=true;n.home=P.place.name;n.isCrewCompanion=true;registerCompanionNpc(n,"동료와 재회",false);},
   train:(P,n)=>sk("무투술",n),
-  awaken:P=>awakenFruit("니카의 힘이 깨어나 기어 5에 도달함"),
+  awaken:P=>awakenFruit(P.fruit==="고무고무 열매"?"니카의 힘이 깨어나 기어 5에 도달함":P.fruit+"의 능력이 각성함"),
   emperor:P=>{window.Warlord?.sync();achieve("사황");},
   news:(P,id,title)=>{const ev=CANON_EVENTS.find(e=>e.id===id);if(!ev)throw Error("스토리 세계 소식 없음: "+id);applyCanonMilestone(ev);addNews(title||ev.title);},
   death:(P,n,cause)=>npcDie(n,cause),
