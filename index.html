@@ -20806,8 +20806,8 @@
         rich: {
           name: "엄청난 부자가 되기",
           eligible: () => true,
-          progress: () => Math.min(1, Math.max(0, p.money) / 200000000),
-          done: () => p.money >= 200000000,
+          progress: () => Math.min(1, Math.max(0, p.money) / 80000000),
+          done: () => p.money >= 80000000,
           ending: "바다의 거부",
         },
         family: {
@@ -20836,10 +20836,7 @@
         revenge: {
           name: "천룡인에게 복수하기",
           eligible: () => !!(p.flags.capturedByNobles || p.flags.slaveMark),
-          progress: () =>
-            p.flags.revengeDone
-              ? 1
-              : Math.min(0.9, p.combat / 150 + specialPower() / 200),
+          progress: () => p.flags.revengeDone ? 1 : revengeDreamStage(p) / 5,
           done: () => !!p.flags.revengeDone,
           ending: "천룡인에게 맞선 자",
         },
@@ -21085,6 +21082,116 @@
         addNews(`${p.name}, 평생의 꿈 '${D.name}'을(를) 이루다`);
         return true;
       }
+      // Five-stage personal revenge arc. Saved completion flags remain authoritative.
+      const REVENGE_DREAM_STEPS = [
+        {title:"잊을 수 없는 얼굴", label:"천룡인의 행방 조사", combat:0},
+        {title:"천룡인의 호위 부대", label:"호위 부대 격파", combat:65, foe:"천룡인의 호위 부대", base:-0.12, hp:[15,30], tags:["battle"]},
+        {title:"사이퍼 폴의 개입", label:"CP0 격파", combat:78, arm:20, foe:"CP0 요원", base:-0.24, hp:[20,40], tags:["battle"]},
+        {title:"오랜 원한의 끝", label:"천룡인에게 복수", combat:85, arm:30, foe:"천룡인의 최정예 호위", base:-0.30, hp:[25,45], tags:["battle"]},
+        {title:"복수의 대가 — 해군의 추격", label:"해군의 추격에서 탈출", combat:0, foe:"해군 추격 함대", base:-0.22, hp:[18,35], tags:["navy"]},
+      ];
+      function revengeDreamStage(player) {
+        if (player.flags?.revengeDone) return 5;
+        return Math.max(0, Math.min(4, Math.floor(Number(player.flags?.revengeDreamStage) || 0)));
+      }
+      function revengeDreamMissing(player, stage) {
+        const step = REVENGE_DREAM_STEPS[stage];
+        if (!step) return [];
+        const missing = [];
+        if (player.age < 18) missing.push("18세 이상");
+        if ((player.combat || 0) < step.combat) missing.push("전투력 " + step.combat);
+        if ((player.hakiLv?.무장색 || 0) < (step.arm || 0)) missing.push("무장색 " + step.arm);
+        if (stage < 4 && player.health < 35) missing.push("건강 35");
+        return missing;
+      }
+      function revengeDreamHint(player) {
+        const stage = revengeDreamStage(player);
+        if (stage >= 5) return "복수의 여정 완료";
+        const missing = revengeDreamMissing(player, stage);
+        return "복수의 여정 " + stage + "/5 · 다음: " + REVENGE_DREAM_STEPS[stage].label +
+          (missing.length ? " · 필요 조건: " + missing.join(" / ") : "");
+      }
+      function revengeDreamScene() {
+        const d = p.dream, stage = revengeDreamStage(p);
+        const step = REVENGE_DREAM_STEPS[stage];
+        const active = () => p.dream === d && d?.id === "revenge" && d.status === "진행" &&
+          p.alive !== false && p.health > 0 && !p.story && !p.flags.impelDown &&
+          p.job !== "노예" && !/수감/.test(p.job || "") &&
+          !["천룡인","천룡인 소유 노예"].includes(p.status) &&
+          revengeDreamStage(p) === stage && stage < 5 && p.age >= 18;
+        if (!step || !active() || p.age < (p.flags.revengeNext || 0)) return null;
+        // Once the old government falls, its organized pursuit ceases. A revenge
+        // that was actually carried out can finish; unfinished revenge cannot skip steps.
+        const freed = worldFreed();
+        if (freed && stage < 4) {
+          return {essential:true, key:"dream_revenge_world_freed", title:"복수의 대상이 사라진 세상",
+            body:"세계정부의 지배가 끝났습니다. 예전의 천룡인과 호위 조직은 더 이상 같은 권력을 갖지 않습니다. 이제 오랫동안 붙들었던 원한을 어떻게 할지 생각해야 합니다.",
+            callbackValid:()=>active() && worldFreed(), choices:[
+              {title:"복수를 내려놓고 새로운 삶을 시작한다",desc:"복수의 꿈을 포기하고 다른 꿈을 정한다.",run:()=>{if(!active() || !worldFreed())return;d.status="포기";failRecord("꿈을 포기함: 천룡인에게 복수하기");p.happiness+=3;log("세계정부가 무너진 뒤 복수를 내려놓음");scenes.splice(sceneIndex+1,0,dreamPickScene(true));}},
+              {title:"지금은 결정을 내리지 않는다",desc:"꿈은 유지하지만 복수 사건은 진행되지 않는다.",run:()=>{if(active())p.flags.revengeNext=p.age+5;}}
+            ]};
+        }
+        if (revengeDreamMissing(p,stage).length || (!freed && Math.random() >= (stage===4 ? .85 : .55))) return null;
+        const valid = () => active() && !revengeDreamMissing(p,stage).length && (stage===4 || !worldFreed());
+        const wait = () => {p.flags.revengeNext = p.age + ri(2,4);};
+        const advance = () => {
+          if (!valid()) return;
+          p.flags.revengeDreamStage = stage + 1;
+          p.flags.revengeNext = p.age + (stage===3 ? 1 : ri(2,3));
+          log("복수의 여정 — " + step.label + " 완료");
+        };
+        const finish = () => {
+          if (!valid() || stage !== 4) return;
+          p.flags.revengeDreamStage = 5;
+          p.flags.revengeDone = true;
+          achieve("천룡인에게 복수하고 살아남음");
+          log("천룡인에게 복수하고 해군의 추격에서 벗어남");
+        };
+        const postpone = {title:"아직 때가 아니다",desc:"준비를 갖춘 뒤 다시 도전한다.",run:()=>{if(valid())wait();}};
+        const abandon = {title:"복수를 단념한다",desc:"원한을 내려놓고 새로운 꿈을 찾는다.",run:()=>{if(!valid())return;d.status="포기";failRecord("꿈을 포기함: 천룡인에게 복수하기");p.happiness+=3;log("복수를 단념함");scenes.splice(sceneIndex+1,0,dreamPickScene(true));}};
+        const scene = (body, choices) => ({essential:true,major:true,key:"dream_revenge_"+stage,
+          title:step.title,body,tags:step.tags,callbackValid:valid,choices});
+        if (stage===0) return scene(
+          "몸에 남은 낙인과 오래된 기억을 떠올리던 중, 예전 당신을 지배했던 천룡인의 소식을 알고 있다는 사람을 만났습니다. 그 사람이 전해 줄 기록은 오랫동안 품었던 복수의 첫 단서가 될지도 모릅니다.",
+          [{title:"그 천룡인의 행방을 알아본다",desc:"오랜 조사 끝에 복수의 대상을 확인한다. 행복 -4",run:()=>{if(!valid())return;p.happiness-=4;advance();}},postpone,abandon]);
+        if (stage===4 && freed) return scene(
+          "복수를 마친 당신에게 세계정부의 붕괴 소식이 전해졌습니다. 뒤를 쫓던 해군의 추격도 중단되었습니다. 마침내 과거의 굴레에서 벗어났습니다.",
+          [{title:"자유로운 삶으로 돌아간다",desc:"복수의 여정을 마친다.",run:finish}]);
+        const bodies = {
+          1:"조사 끝에 찾은 천룡인의 호위 부대가 당신을 가로막습니다. 오랜 원한을 끝내기 위해서는 먼저 이들을 넘어야 합니다.",
+          2:"호위 부대의 패배 소식이 세계정부에 전해졌습니다. 천룡인의 안전을 책임지는 CP0가 당신 앞에 나타납니다. 더는 평범한 적을 상대하는 싸움이 아닙니다.",
+          3:"수년간의 추적과 싸움 끝에 마침내 자신을 짓밟았던 천룡인과 마주했습니다. 그를 지키는 마지막 호위를 넘어서면 오랫동안 품어 온 원한을 끝낼 수 있습니다.",
+          4:"복수를 마쳤지만 아직 끝난 것은 아닙니다. 세계정부의 수배령을 받고 출동한 해군 함대가 당신을 따라붙었습니다. 살아서 이 추격을 벗어나야 진정으로 복수의 여정이 끝납니다.",
+        };
+        const fight = {
+          title:stage===4?"해군의 추격을 뿌리친다":stage===3?"마지막 호위를 넘어 복수한다":"맞서 싸운다",
+          desc:(stage===3?"승리하면 복수를 이루지만 세계정부의 수배 대상이 된다.":stage===4?"승리해야 복수의 꿈을 완성한다.":"승리하면 다음 단계로 나아간다.")+oddsText(step.base),
+          run:()=>{
+            if(!valid())return;
+            const won=battle({foe:step.foe,base:step.base,loseHp:step.hp});
+            if(!won){wait();log("복수의 여정에서 패배함 — 살아남으면 다시 도전할 수 있음");return;}
+            if(!valid())return;
+            if(stage===4){finish();return;}
+            if(stage===3){
+              shiftWorld("marineAlert",3);
+              p.bountyIssued=true;
+              p.bounty=(p.bounty||0)+3*ri(100000000,300000000);
+              addNews("천룡인 습격 사건 — 범인은 '"+p.name+"'");
+              achieve("천룡인에게 복수함");
+              log("자신을 짓밟았던 천룡인에게 복수함");
+            }
+            advance();
+          }
+        };
+        const choices=[fight];
+        if(stage===4 && skv("항해술")>=60 && p.knowledge>=35) choices.push({
+          title:"항해 경험을 살려 추격을 벗어난다",desc:"항해술 60 · 지식 35 필요. 재산 10%를 잃지만 살아서 탈출한다.",
+          run:()=>{if(!valid()||skv("항해술")<60||p.knowledge<35)return;p.money=Math.max(0,Math.floor(p.money*.9));finish();}
+        });
+        choices.push(postpone);
+        if(stage<4)choices.push(abandon);
+        return scene(bodies[stage],choices);
+      }
       function dreamScene() {
         const d = p.dream;
         if (!d) {
@@ -21161,59 +21268,10 @@
               },
             ],
           };
-        if (
-          d.id === "revenge" &&
-          (p.combat >= 55 || ["해적", "혁명군"].includes(p.status)) &&
-          !p.flags.revengeDone &&
-          p.age >= (p.flags.revengeNext || 0) &&
-          Math.random() < 0.65
-        )
-          return {
-            essential: true,
-            key: "dream_revenge",
-            title: "천룡인에 대한 복수",
-            body: "당신을 짓밟았던 천룡인이 근처 섬을 방문한다는 소식이 들렸습니다. 호위 병력이 겹겹이 둘러싸고 있습니다.",
-            choices: [
-              {
-                title: "습격한다",
-                desc:
-                  "성공하면 세계정부 전체가 당신을 쫓는다." + oddsText(-0.1),
-                run: () => {
-                  p.flags.revengeNext = p.age + ri(3, 5);
-                  if (
-                    battle({
-                      foe: "천룡인의 호위 부대",
-                      base: -0.1,
-                      loseHp: [20, 40],
-                    })
-                  ) {
-                    p.flags.revengeDone = true;
-                    shiftWorld("marineAlert", 3);
-                    p.bountyIssued = true;
-                    p.bounty = (p.bounty || 0) + 3 * ri(100000000, 300000000);
-                    addNews(`천룡인 습격 사건 — 범인은 '${p.name}'`);
-                  } else if (p.health > 0 && Math.random() < 0.3) {
-                    p.health = 0;
-                    p.flags.deathCause = {
-                      type: "천룡인 습격 실패",
-                      detail:
-                        "천룡인을 노렸지만 호위 부대에 붙잡혔습니다. 세계정부는 본보기로 당신을 공개 처형했습니다.",
-                    };
-                  }
-                },
-              },
-              {
-                title: "복수를 단념한다",
-                desc: "원한을 내려놓는다.",
-                run: () => {
-                  d.status = "포기";
-                  failRecord(`꿈을 포기함: ${D.name}`);
-                  p.happiness += 3;
-                  log("복수를 단념함");
-                },
-              },
-            ],
-          };
+        if (d.id === "revenge") {
+          const revenge = revengeDreamScene();
+          if (revenge) return revenge;
+        }
         const impossible =
           (d.id === "pirate_king" &&
             p.status === "해군" &&
@@ -22049,7 +22107,7 @@
           const swordHint = p.dream?.status !== "진행" ? "" : p.dream.id === "swordsman"
             ? "최강의 검사: 28세 이상 · 전투력 " + Math.floor(p.combat) + "/95 · 검술 " + skv("검술") + "/85 · 무장색 " + (p.hakiLv?.무장색 || 0) + "/55 · 검호 격파 " + Object.keys(p.flags.swordRivalWins || {}).length + "/3 · 만물의 호흡 " + (p.abilities.includes("만물의 호흡") ? "완료" : "미습득") + " · 슈스이 " + (p.abilities.includes("명도•슈스이") ? "보유" : "미보유")
             : p.dream.id === "navy_hero" ? "해군 영웅: 중장 이상 · 공적 " + ((p.standing || {}).해군 || 0) + "/90 · 주요 전공 " + (Object.keys(p.flags.navyDistinguishedWins || {}).length + (p.flags.navyCommandVictories || 0)) + "/6 · 지휘 성공 " + (p.flags.navyCommandVictories || 0) + "/2"
-            : p.dream.id === "pirate_king" && !(p.flags.pirateKingSagaStage > 0) ? "해적왕 도전 준비: 선장 · 32~36세 이후 · 전투력 85 · 악명 65 · 무장색 30 · 방문한 바다 4곳" : p.dream.id === "rich" ? "목표 재산: 2억 베리" : "";
+            : p.dream.id === "pirate_king" && !(p.flags.pirateKingSagaStage > 0) ? "해적왕 도전 준비: 선장 · 32~36세 이후 · 전투력 85 · 악명 65 · 무장색 30 · 방문한 바다 4곳" : p.dream.id === "rich" ? "목표 재산: 8천만 베리" : p.dream.id === "revenge" ? revengeDreamHint(p) : "";
           const st = Object.entries(p.standing || {})
             .filter(([k, v]) => v > 0)
             .map(([k, v]) => `${STANDING_NAME[k]} ${v}`)
