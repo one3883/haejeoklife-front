@@ -4258,6 +4258,7 @@
           finishScene();
           return;
         }
+        if(showPostStoryFirstVoyage())return;
         stopClock();
         newYear();
       }
@@ -4321,6 +4322,7 @@
           die();
           return;
         }
+        if(showPostStoryFirstVoyage())return;
         {
           const r0 = realAge();
           p.age++;
@@ -5869,6 +5871,33 @@
         if(p.place.name!==dest.name)arrive(dest);
         const meeting=window.NpcDialogue?.encounterFor("hancock");
         if(meeting&&!scenes.slice(sceneIndex+1).some(x=>x.key===meeting.key))scenes.splice(sceneIndex+1,0,meeting);
+      }
+      // Play the companion-led voyage once, before any new year or other post-story event.
+      function showPostStoryFirstVoyage(){
+        const v=p?.flags?.storyFinale?.firstVoyage;
+        if(v?.status!=="pending"||p.story||finished||awaiting||p.health<=0||p.flags.pendingDeath||forcedDeathCause())return false;
+        const plan=firstPostStoryVoyagePlan(p,places,syncVisitedPlaces(),xs=>rand(xs));
+        if(!plan){if(v.status==="skipped")saveGame(false);return false;}
+        stopClock();
+        const name=plan.companionName,dest=plan.destination;
+        const subject=plan.newIsland?"아직 우리 지도에 빈칸으로 남은 섬":plan.unexplored?"아직 우리가 둘러보지 못한 곳":"전에 지나쳤지만 더 조사할 만한 곳";
+        const speeches={
+          "나미":`나미가 해도를 펼치고 빈 항로를 짚는다. “루피, ${dest} 쪽에 ${subject}이 있어. 이번에는 내 제안대로 가 보는 게 어때?”`,
+          "로빈":`로빈이 오래된 항해 기록을 펼친다. “${dest}에 관한 기록이 흥미롭네. 이번엔 그곳의 이야기를 알아보는 건 어떨까?”`,
+          "징베":`징베가 해류를 살피고 항로를 제안한다. “선장, ${dest} 쪽으로 향하면 어떻겠나? 새로운 항로를 알아둘 만하네.”`
+        };
+        const body=(speeches[name]||`${name}이(가) 해도를 살피다가 ${dest} 쪽을 가리킨다. “루피, 이번에는 저곳에 들러 보자!”`)+"\n\n해적왕이 된 뒤의 첫 항해. 이번에는 동료의 꿈과 호기심이 써니호의 방향을 정할 수도 있다.";
+        const resolve=choice=>{
+          if(!completeFirstPostStoryVoyage(p,choice,places,arrive))return;
+          log(choice==="investigate"?name+"의 제안으로 "+dest+"을(를) 조사함":name+"의 제안을 다음으로 미루고 기존 항로를 이어감");
+          if(v.actualDestination)for(const n of p.npcs||[])if(n.alive&&n.storyCrew&&!n.storyAway&&n.mapFollow)n.home=p.place.name;
+          saveGame(false);
+        };
+        const x={key:"poststory_first_voyage",essential:true,title:name==="나미"?"나미의 지도에 남은 빈칸":name+"의 항로 제안",body,tags:name==="나미"?["nami"]:name==="로빈"?["robin"]:name==="징베"?["jinbe"]:[],choices:[
+          {title:"동료의 제안을 따라 "+dest+"을(를) 조사한다",desc:"새 항로 탐색 · 지식 +4 · 행복 +3 · 관계 +3 · 제안한 동료 친밀도 +5",_romancePriority:true,run:()=>resolve("investigate")},
+          {title:"원래 항로를 이어간다",desc:(plan.usualDestination?plan.usualDestination+"으로 항해 · ":"현재 항로 유지 · ")+"지식 +2",_romancePriority:true,run:()=>resolve("continue")}
+        ]};
+        scenes=[x];sceneIndex=0;saveGame(false);showScene();return true;
       }
       function buildPostStoryYear(){
         scenes=[];sceneIndex=0;
@@ -21850,6 +21879,7 @@
         if(p.flags?.storyFinale?.completed)p.canonId="luffy";
         if(p.flags?.storyFinale?.earlyAce&&p.flags.storyFinale.earlyAceOutcome==="victory")p.flags.storyFinale.terminal=true;
         if (p.flags?.storyFinale?.terminal && typeof showStoryEnding==="function") { showStoryEnding(); return; }
+        if(showPostStoryFirstVoyage())return;
         setEvent(
           "저장된 인생을 이어갑니다",
           `${p.name}, ${realAge()}세. ${p.place.country}의 ${p.place.name}에서 ${p.job}${ro(p.job)} 살아가고 있습니다.\n\n마지막으로 저장된 시점부터 다음 해가 이어집니다.`,
@@ -31616,6 +31646,7 @@
           if (finished || p.flags.pendingDeath) return;
         }
         const previous = scenes[sceneIndex];
+        if(!previous&&showPostStoryFirstVoyage())return;
         completeCanonLocal(previous);
         // 실제 표시된 다른 사건마다 25% 기회를 얻되, 기존 후보가 있는 연도의 끝에 배치한다.
         // 연간 사건이 옛 시대 조건으로 미리 생성되므로 뉴스 이후에 오래된 후보를 노출하지 않는다.
@@ -47747,7 +47778,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map.js?v=6story" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=2endings" defer></script>
-    <script src="story-mode.js?v=20261205earlyacefix" defer></script>
+    <script src="story-mode.js?v=20261205firstvoyage" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
