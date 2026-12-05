@@ -17535,6 +17535,8 @@
               rel: ri(70, 90),
             });
             n.parentLookId = sp.id;
+            // 출생 당시 친부모의 신원은 이후 이혼·재혼으로 바뀌지 않는다.
+            n.birthOtherParent = childParentIdentity(sp);
             if (window.inheritChildLook) window.inheritChildLook(p, n, sp);
             n.bornPlace = p.place.name;
             n.bornYear = lifeCalendarYear();
@@ -21491,6 +21493,20 @@
           p.reputation >= 60
         );
       }
+      function childParentIdentity(n) {
+        return { id:n.id, name:n.name, gender:n.gender, age:n.age, race:n.race,
+          scale:n.scale || 1, job:n.job, aff:n.aff, canonId:n.canonId || n.dialogueProfile || null };
+      }
+      function legacyOtherParent(child) {
+        const saved = child.birthOtherParent;
+        // 기존 저장의 parentLookId도 출생 당시 배우자를 가리킨다. 현재 배우자는 대체값으로 쓰지 않는다.
+        const original = npcById(saved?.id || child.parentLookId);
+        if (!saved && !original) return null;
+        const identity = saved || childParentIdentity(original);
+        const ageAtBirth = saved ? saved.age : Math.max(16 * (identity.scale || 1), identity.age - child.age);
+        return { ...identity, ageAtBirth,
+          fixedDeathAge: original?.alive === false ? (original.deathAge ?? original.age) : null };
+      }
       function afterDeath(cause) {
         clearSave();
         const t = endingTitle(cause),
@@ -21511,9 +21527,6 @@
         }
         const kids = npcsBy((n) => n.role === "자녀");
         LEGACY_CHOICES = {};
-        const sp =
-          npcById(p.spouseId) ||
-          (p.npcs || []).find((n) => n.role === "배우자");
         kids.forEach((k) => {
           // metAge는 자녀가 태어났을 때의 턴이다. 예전 bornYear는 종족 배율이 적용된 값일 수 있다.
           const birthTurn = Number.isInteger(k.metAge) && k.metAge >= 0 && k.metAge <= p.age
@@ -21534,6 +21547,7 @@
               name: p.name,
               gender: p.gender,
               race: p.race,
+              canonId: p.canonId || null,
               job: p.job,
               status: p.status,
               money: p.money,
@@ -21543,14 +21557,7 @@
               legend,
               imuDefeated: !!p.flags.imuDefeated,
             },
-            spouse: sp
-              ? {
-                  name: sp.name,
-                  gender: sp.gender,
-                  age: sp.age,
-                  alive: sp.alive,
-                }
-              : null,
+            otherParent: legacyOtherParent(k),
             siblings: kids
               .filter((x) => x.id !== k.id)
               .map((x) => ({ name: x.name, gender: x.gender, age: x.age })),
@@ -21619,14 +21626,14 @@
         p.money = { 부유: 4200, 넉넉: 2800, 보통: 650, 빈곤: 150 }[
           p.parentProfile.wealth
         ];
-        p.parents = "부모와 함께";
+        p.parents = L.otherParent ? "부모와 함께" : L.parent.gender === "남성" ? "아버지와 함께" : "어머니와 함께";
         p.flags.legacyOf = L.parent.name;
         p.flags.legendParent = L.parent.legend;
         if (L.parent.imuDefeated) p.flags.imuDefeated = true;
         p.npcs = [];
         const parentDeathAge = realAge(L.parent.deathAge);
         const parentBirthAge = parentDeathAge - realAge(L.child.turnsAtDeath);
-        makeNpc({
+        const legacyParent = makeNpc({
           role: "부모",
           title: L.parent.gender === "남성" ? "아버지" : "어머니",
           name: L.parent.name,
@@ -21645,15 +21652,24 @@
             title: L.parent.title,
           },
         });
-        if (L.spouse)
-          makeNpc({
+        if (L.parent.canonId) legacyParent.canonId = L.parent.canonId;
+        if (L.otherParent) {
+          const op = L.otherParent;
+          const parent = makeNpc({
             role: "부모",
-            title: L.spouse.gender === "남성" ? "아버지" : "어머니",
-            name: L.spouse.name,
-            gender: L.spouse.gender,
-            age: Math.max(16, L.spouse.age - L.child.ageAtDeath),
+            title: op.gender === "남성" ? "아버지" : "어머니",
+            name: op.name,
+            gender: op.gender,
+            race: op.race,
+            job: op.job,
+            aff: op.aff,
+            age: op.ageAtBirth,
+            fixedDeathAge: op.fixedDeathAge,
             rel: ri(60, 85),
           });
+          parent.scale = op.scale || 1;
+          if (op.canonId) parent.canonId = op.canonId;
+        }
         L.siblings
           .filter((s) => s.age > L.child.ageAtDeath)
           .forEach((s) =>
