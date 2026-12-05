@@ -3466,7 +3466,7 @@
           "출생 기록",
         );
         paused = false;
-        if (Math.random() < 0.012) {
+        if (Math.random() < 0.008) {
           p.flags.deathCause = {
             type: "영아 사망",
             detail:
@@ -7988,7 +7988,7 @@
             {
               title: "정면으로 맞서 싸운다",
               desc:
-                "큰 부상과 패배 위험이 있지만 명성을 얻을 수 있다." +
+                "승리하면 명성을 얻고, 패배하면 큰 부상을 입거나 사망할 수 있다." +
                 oddsText(pBase),
               run: () => {
                 if (
@@ -7997,7 +7997,6 @@
                     base: pBase,
                     loseHp: [35, 70],
                     win: () => {
-                      p.health -= ri(18, 42);
                       p.reputation += 8;
                       p.bounty += 3 * ri(10000000, 50000000);
                     },
@@ -14368,7 +14367,7 @@
           once("reef","산호초 너머의 길","배가 지나지 못하는 암초 사이에 빠른 물길을 발견합니다.",[c("항로를 조사한다","항해술 +6",()=>sk("항해술",6)),c("어부에게 알려 준다","명성 +3",()=>p.reputation+=3)]);
         if (r==="밍크족") return learn("electro","털끝에서 튀는 불꽃","밍크족 무술가가 전기를 주먹에 모으는 일렉트로를 가르칩니다.","일렉트로",25) ||
           learn("sulong","보름달을 바라보는 수련","보름달 아래 본능을 통제하는 훈련을 합니다. 통제하지 못하면 몸을 해칠 수 있습니다.","스론",65,"무투술",()=>ab.includes("일렉트로")) ||
-          (ab.includes("스론") && p.health>=25 && p.age-(flags.raceSulongAge??-99)>=5 && Math.random()<0.25 ? scene("moon","보름달 아래의 습격","보름달이 떠오른 밤, 무장한 습격자가 나타납니다. 스론을 발동할 수 있습니다.",[c("스론으로 맞선다","승률 +10%p · 건강 -8",()=>battle({foe:"야간 습격자",base:-0.15,nonFatal:true})),c("달빛을 피해 숨는다","전투를 피한다",()=>{flags.raceSulongAge=p.age;})]) : null);
+          (ab.includes("스론") && p.health>=25 && p.age-(flags.raceSulongAge??-99)>=5 && Math.random()<0.25 ? scene("moon","보름달 아래의 습격","보름달이 떠오른 밤, 무장한 습격자가 나타납니다. 스론을 발동할 수 있습니다.",[c("스론으로 맞선다","승률 +10%p · 패배 시 반동으로 건강 -8",()=>battle({foe:"야간 습격자",base:-0.15,nonFatal:true})),c("달빛을 피해 숨는다","전투를 피한다",()=>{flags.raceSulongAge=p.age;})]) : null);
         if (r==="거인족") return learn("ikoku","거인의 검기","거인족 전사가 거대한 무기로 바람을 가르는 위국의 자세를 보여 줍니다.","위국",45,"검술") ||
           learn("hakoku","두 거인의 호흡","동료 거인과 나란히 서서 같은 순간 무기를 휘두르는 패국을 연습합니다.","패국",65,"검술",()=>ab.includes("위국")&&!!raceGiantAlly()) ||
           once("giant_rescue","무너진 창고","무너진 들보 아래 사람들이 갇혔습니다. 거대한 몸으로 들보를 들어 올릴 수 있습니다.",[c("들보를 들어 올린다","명성 +5 · 건강 -4",()=>{p.reputation+=5;p.health-=4;}),c("구조대를 돕는다","명성 +2",()=>p.reputation+=2)]) ||
@@ -14495,7 +14494,13 @@
           removeMod("yonko");
         }
         const ok = _tac ? !!_tac.won : Math.random() < ch;
-        if (raceSulong(foe, base)) { p.health = Math.max(1, p.health - 8); p.flags.raceSulongAge = p.age; log("스론 변신의 반동으로 건강 8 감소"); }
+        if (raceSulong(foe, base)) {
+          p.flags.raceSulongAge = p.age;
+          if (!ok) {
+            p.health = Math.max(1, p.health - 8);
+            log("스론 변신의 반동으로 건강 8 감소");
+          }
+        }
         const fp = foePower(base),
           mp = myPower();
         let extra = "";
