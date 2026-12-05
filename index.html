@@ -4543,7 +4543,7 @@
                 : 1;
         const ladder = careerLadders[job] || [];
         const multipliers = [1, 1.18, 1.42, 1.8, 2.3, 3, 4, 5.5, 7];
-        const m =
+        const m = (job === "해군" || job === "해군 후보생") && rank === "원수" ? 8.5 :
           multipliers[Math.min(Math.max(0, level), multipliers.length - 1)];
         if (job === "해적")
           return Math.round(
@@ -6045,12 +6045,13 @@
           if (p.flags.pirateKingSagaStage === undefined)
             p.flags.pirateKingSagaStage = 0;
           if (p.flags.pirateKingSagaStartAge === undefined)
-            p.flags.pirateKingSagaStartAge = ri(30, 35);
+            p.flags.pirateKingSagaStartAge = ri(32, 36);
           if (
             !_saga.length &&
             p.job !== "노예" &&
             p.age >= p.flags.pirateKingSagaStartAge &&
             p.flags.pirateKingSagaStage < 10 &&
+            (p.flags.pirateKingSagaStage > 0 || (p.combat >= 85 && standing() >= 65 && (p.hakiLv?.무장색 || 0) >= 30 && (p.visitedSeas || []).length >= 4)) &&
             p.age >= (p.flags.pirateKingSagaNextAge ?? -Infinity)
           ) {
             const saga = pirateKingSagaScene();
@@ -7499,6 +7500,7 @@
           "대령",
           "중장",
           "대장",
+          "원수",
         ],
         "해군 후보생": [
           "후보생",
@@ -7512,6 +7514,7 @@
           "대령",
           "중장",
           "대장",
+          "원수",
         ],
         해적: ["견습 선원", "선원", "전투원", "간부", "부선장", "선장"],
         선원: ["견습 선원", "선원", "숙련 선원", "항해사", "선장"],
@@ -7620,6 +7623,7 @@
         p.careerStartAge = p.age;
         p.rankLevel = 0;
         p.lastPromotionOfferAge = -99;
+        if (p.flags) p.flags.rankPromotionAge = p.age;
         const ladder = careerLadders[job] || [
           "신입",
           "정식 직원",
@@ -7640,6 +7644,86 @@
           ]
         );
       }
+      // Career gates are shared by normal reviews and special promotions. Old saves keep their attained ranks.
+      const NAVY_PROMOTION_RULES = [
+        null, [2,15,0,0], [3,25,8,0], [5,35,15,0],
+        [7,43,23,0], [9,50,32,0], [12,58,42,0],
+        [15,66,52,1], [18,74,65,2], [23,85,80,3], [29,95,92,5], [36,100,100,8],
+      ];
+      function promotionRequirements(player, ladder, merit) {
+        const next = (player.rankLevel || 0) + 1;
+        if (next >= ladder.length) return null;
+        const navy = player.status === "해군";
+        const years = Math.max(0, player.age - (player.careerStartAge ?? player.age));
+        const lastRankAge = player.flags?.rankPromotionAge;
+        const gap = navy ? (next === 11 ? 6 : next >= 9 ? 4 : 2) : (next >= ladder.length - 1 ? 4 : 2);
+        const rankYears = lastRankAge == null ? years : Math.max(0, player.age - lastRankAge);
+        const rule = navy ? NAVY_PROMOTION_RULES[next] : null;
+        const missing = [];
+        const check = (label, actual, need) => {
+          if (actual < need) missing.push(label + " " + Math.floor(actual) + "/" + need);
+        };
+        if (rule) {
+          check("복무", years, rule[0]);
+          check("전투력", player.combat || 0, rule[1]);
+          check("공적", merit, rule[2]);
+          const wins = Object.keys(player.flags?.navyDistinguishedWins || {}).length;
+          const ops = player.flags?.navyCommandVictories || 0;
+          check("주요 전공", wins + ops, rule[3]);
+          if (next >= 9) {
+            check("무장색 패기", player.hakiLv?.무장색 || 0, next === 9 ? 25 : next === 10 ? 55 : 80);
+            check("지휘 작전 성공", ops, next === 9 ? 1 : next === 10 ? 2 : 4);
+            if (next === 11) check("나이", player.age, 50);
+          }
+        } else if (player.status !== "천룡인") {
+          check("경력", years, 2 + next * 3);
+          if (next >= ladder.length - 2) {
+            check("직업 평판", merit, next === ladder.length - 1 ? 45 : 25);
+            check("전문 역량", Math.max(player.combat || 0, player.knowledge || 0,
+              ...Object.values(player.kid?.skills || {}).map(v => Number(v) || 0)),
+              next === ladder.length - 1 ? 65 : 45);
+          }
+        }
+        check("현 직급 경력", rankYears, gap);
+        return { next, name: ladder[next], missing, senior: navy ? next >= 9 : next === ladder.length - 1 };
+      }
+      function currentPromotionRequirements() {
+        const q = promotionRequirements(p, careerLadder(), standing());
+        if (q?.name === "원수" && !seenCanon("newera")) q.missing.push("신시대의 시작 소식 이후");
+        return q;
+      }
+      function promotionReady() {
+        const q = currentPromotionRequirements();
+        return !!q && !q.missing.length;
+      }
+      function advanceCareerRank() {
+        if (!promotionReady()) return false;
+        const L = careerLadder();
+        p.rankLevel++;
+        p.rankTitle = L[p.rankLevel];
+        p.flags = p.flags || {};
+        p.flags.rankPromotionAge = p.age;
+        p.lastPromotionOfferAge = p.age;
+        if (p.careerTrack === "해군 후보생" && p.rankTitle === "정식 해군") p.job = "해군";
+        if (p.status === "해군" && p.rankTitle === "원수") {
+          p.flags.navyFleetAdmiralIF = true;
+          achieve("해군 원수 취임");
+          addNews("IF — 해군 원수에 " + p.name + " 취임");
+        }
+        return true;
+      }
+      function recordDistinguishedNavyWin(foe, power) {
+        if (p.story || p.status !== "해군" || power < 75) return;
+        const key = String(foe || "").trim();
+        if (!key) return;
+        const wins = p.flags.navyDistinguishedWins || (p.flags.navyDistinguishedWins = {});
+        wins[key] = true;
+      }
+      function promotionHint() {
+        if (!p || p.story || p.careerStartAge == null || p.age < 18 || p.status === "천룡인") return "";
+        const q = currentPromotionRequirements();
+        return !q ? "" : "다음 직급 " + q.name + ": " + (q.missing.length ? q.missing.join(" · ") : "승진 심사 자격 충족");
+      }
       function promotionScene() {
         const ladder = careerLadder(),
           next = ladder[Math.min(p.rankLevel + 1, ladder.length - 1)];
@@ -7659,33 +7743,32 @@
         // 승진에 성공했을 때의 결과(직급 +1, 돈·명성·행복)는 정식 도전과 편법이 같다.
         p.flags = p.flags || {};
         const shortcut = promotionShortcut(isNavy, isPirate);
-        body += "\n\n" + shortcut.temptation;
-        // flat이 있으면 실력과 상관없이 그 확률로 승진한다(편법). 없으면 기존 심사 점수로 판정한다.
+        const requirements = currentPromotionRequirements();
+        const senior = !!requirements?.senior;
+        if (isNavy && senior) {
+          title = next === "원수" ? "IF — 해군 원수 승계 심사" : "해군 본부 특별 인사위원회";
+          if (next === "원수") body += "\n\n현 원수의 뒤를 이을 지휘관을 선출한다는 소식이 전해졌습니다. 당신의 대장 경력과 함대 지휘 실적을 최종 검증합니다.";
+          body += "\n\n세계 각지의 지휘관들이 주요 전공과 지휘 능력을 검증합니다. 고위 계급은 추천만으로 임명되지 않습니다.";
+        }
+        body += "\n\n" + (requirements?.missing.length ? "부족한 조건: " + requirements.missing.join(" · ") : "승진 필수 조건 충족");
+        body += "\n\n" + (senior ? "고위 직급에서는 추천을 받아도 정식 심사를 통과해야 합니다." : shortcut.temptation);
+        // 모든 승진은 필수 조건을 충족해야 한다. 하급 편법은 확률 판정, 고위 추천은 심사 가산점만 적용한다.
         const tryPromotion = (flat) => {
-          const score = isNavy
-            ? p.combat * 0.65 +
-              p.knowledge * 0.15 +
-              p.reputation * 0.15 +
-              p.relationship * 0.05 +
-              Math.random() * 35
-            : p.knowledge * 0.35 +
-              p.combat * 0.35 +
-              p.reputation * 0.2 +
-              p.relationship * 0.1 +
-              Math.random() * 35;
-          const threshold =
-            next.includes("대장") ||
-            next.includes("선장") ||
-            next.includes("대표")
-              ? 72
-              : 48;
           p.lastPromotionOfferAge = p.age;
-          if (flat != null ? Math.random() >= flat : score < threshold)
+          if (!promotionReady()) {
+            log("필수 승진 조건이 충족되지 않음");
             return false;
-          p.rankLevel = Math.min(p.rankLevel + 1, ladder.length - 1);
-          p.rankTitle = ladder[p.rankLevel];
-          if (p.careerTrack === "해군 후보생" && p.rankTitle === "정식 해군")
-            p.job = "해군";
+          }
+          const nextLevel = p.rankLevel + 1;
+          const score = isNavy
+            ? p.combat * 0.55 + standing() * 0.30 + p.knowledge * 0.10 + p.relationship * 0.05 + Math.random() * 12
+            : p.knowledge * 0.35 + p.combat * 0.25 + standing() * 0.25 + p.relationship * 0.15 + Math.random() * 18;
+          const threshold = isNavy ? [0,22,30,38,45,51,58,65,72,82,92,105][nextLevel] || 95
+            : 32 + nextLevel / Math.max(1, ladder.length - 1) * 38;
+          // A recommendation can help a review; it cannot replace experience or merit.
+          if (flat != null && !senior ? Math.random() >= flat : score + (flat != null ? 4 : 0) < threshold)
+            return false;
+          if (!advanceCareerRank()) return false;
           p.money += Math.max(100, 150 * p.rankLevel);
           p.reputation += 3 + Math.floor(p.rankLevel / 2);
           p.happiness += 3;
@@ -7722,11 +7805,16 @@
               },
             },
             {
-              title: shortcut.title,
-              desc: shortcut.desc,
+              title: senior ? "상급자의 추천을 받아 심사를 준비한다" : shortcut.title,
+              desc: senior ? "필수 조건은 동일하다. 정식 심사 점수에 +4점." : shortcut.desc,
               promoTry: true,
               _pe: { traits: ["야심"] },
               run: () => {
+                if (senior) {
+                  if (tryPromotion(0.5)) log("추천을 받아 고위 직급 심사를 통과함");
+                  else log("추천을 받았지만 고위 직급 심사를 통과하지 못함");
+                  return;
+                }
                 p.flags.f_promo_shortcut = true;
                 p.flags[shortcut.flag] = true;
                 shortcut.cost();
@@ -7756,7 +7844,7 @@
           ],
         };
       }
-      // 승진 장면의 신분별 '편법' 선택지. 실력과 상관없이 반반으로 승진하지만 늘 대가가 있고, 30%는 들통난다.
+      // 하급 승진 편법: 필수 자격 충족 후 반반으로 판정하며 대가와 발각 위험이 있다.
       function promotionShortcut(isNavy, isPirate) {
         const tr = p.careerTrack || p.job;
         const lose = (rel) => () => {
@@ -7916,12 +8004,13 @@
         if (p.careerTrack === "천룡인" && (p.rankLevel || 0) >= 1) return false;
         const ladder = careerLadder();
         if (p.rankLevel >= ladder.length - 1) return false;
+        if (!promotionReady()) return false;
         const years = p.age - p.careerStartAge;
         if (p.status === "해군") {
-          const gap = p.combat >= 70 ? 1 : 2;
+          const gap = p.rankLevel >= 8 ? 4 : 2;
           if (years < 2 || p.age - (p.lastPromotionOfferAge ?? -99) < gap)
             return false;
-          return Math.random() < Math.min(0.95, 0.35 + p.combat * 0.006);
+          return Math.random() < Math.min(0.82, 0.35 + p.combat * 0.0045);
         }
         if (years < 4 || p.age - p.lastPromotionOfferAge < 3) return false;
         if (p.careerTrack === "혁명군") {
@@ -14489,7 +14578,7 @@
         const r = pirateKingReadiness();
         return Math.max(
           0.06,
-          Math.min(0.68, 0.08 + 0.6 * r - 0.025 * Math.max(0, stage - 1)),
+          Math.min(0.55, 0.06 + 0.48 * r - 0.025 * Math.max(0, stage - 1)),
         );
       }
       function pirateKingOddsText(base, stage) {
@@ -14514,7 +14603,7 @@
         extra: bonusChance = 0,
         storyChanceBonus = 0,
         storyPowerAdjustment = 0, storyNonlethal = false, storyFruitFactor = 1,
-        sparring = false, allyCanon = null,
+        sparring = false, allyCanon = null, swordDuel = false,
       }) {
         // 쿠마와의 전투에서는 져도 목숨을 잃지 않는다
         // v66 전략 전투: 다시 실행할 때는 턴제 전투를 치른 상대 이름을 그대로 쓴다
@@ -14524,7 +14613,7 @@
         if (p.story || /쿠마/.test(String(foe))) nonFatal = true;
         const raw = Math.min(
             0.97 + yubashiriBonus(),
-            winChance(base, { ignoreRaftelAutoWin, storyPowerAdjustment:p.story ? storyPowerAdjustment : 0, storyFruitFactor:p.story && foe==="검은수염" ? storyFruitFactor : 1 }) + bonusChance + (raceSulong(foe, base) ? 0.10 : 0),
+            swordDuel ? swordDuelChance(base, p, skv("검술"), diff().odds) : winChance(base, { ignoreRaftelAutoWin, storyPowerAdjustment:p.story ? storyPowerAdjustment : 0, storyFruitFactor:p.story && foe==="검은수염" ? storyFruitFactor : 1 }) + bonusChance + (raceSulong(foe, base) ? 0.10 : 0),
           ),
           floor =
             minChance == null
@@ -14539,7 +14628,7 @@
         // v66 전략 전투: 승패를 정하는 굴림만 턴제 전투 결과로 대신한다 (전략 전투가 꺼져 있거나 자동 사건이면 기존 굴림)
         const _tac =
           typeof tacBattleHook === "function"
-            ? tacBattleHook({ foe, base, ch, nonFatal, sparring, allyCanon, sulong: !sparring && raceSulong(foe, base) })
+            ? tacBattleHook({ foe, base, ch, nonFatal, sparring, allyCanon, swordDuel, sulong: !swordDuel && !sparring && raceSulong(foe, base) })
             : null;
         if (sparring) {
           const won = _tac ? !!_tac.won : Math.random() < ch;
@@ -14570,7 +14659,7 @@
           removeMod("yonko");
         }
         const ok = _tac ? !!_tac.won : Math.random() < ch;
-        if (raceSulong(foe, base)) {
+        if (!swordDuel && raceSulong(foe, base)) {
           p.flags.raceSulongAge = p.age;
           if (!ok) {
             p.health = Math.max(1, p.health - 8);
@@ -14597,6 +14686,7 @@
         const nobleVsImu = /이무/.test(foe) && isHighNoble();
         if (ok) {
           LifeScore.battleWon(foe, fp);
+          recordDistinguishedNavyWin(foe, fp);
           if (win) win();
           if (p.story && typeof NativeLuffyStory !== "undefined") NativeLuffyStory.clampGrowth(p);
           gainStanding(2);
@@ -15588,7 +15678,7 @@
           );
           bonus.push(0.25);
         }
-        const base = -0.35 + bonus.reduce((a, b) => a + b, 0);
+        const base = Math.min(-0.25, -0.35 + bonus.reduce((a, b) => a + b, 0));
         return {
           essential: true,
           key: "imu_offer",
@@ -18027,7 +18117,7 @@
             revoExpandScene(),
             revoInformantScene(),
           );
-          if (sd >= 60 && !p.flags.commanderOffer && p.rankLevel < 4)
+          if (sd >= 60 && !p.flags.commanderOffer && p.rankLevel === 3 && promotionReady())
             pool.push(commanderScene());
         } else if (p.job === "현상금 사냥꾼") {
           pool.push(rivalHunterScene(), trapContractScene());
@@ -18757,7 +18847,7 @@
           choices: [
             {
               title: "선봉 부대를 지휘한다",
-              desc: "성공하면 승진한다." + oddsText(-0.05),
+              desc: "성공하면 주요 지휘 실적과 공적을 얻는다. 하급 계급은 승진 조건 충족 시 승진할 수 있다." + oddsText(-0.05),
               run: () => {
                 if (
                   battle({
@@ -18769,10 +18859,11 @@
                   gainStanding(10);
                   p.reputation += 5;
                   shiftWorld("piratePower", -1);
-                  const L = careerLadder();
-                  if (p.rankLevel < L.length - 1) {
-                    p.rankLevel++;
-                    p.rankTitle = L[p.rankLevel];
+                  if (p.flags.navyLastCommandVictoryAge !== p.age) {
+                    p.flags.navyLastCommandVictoryAge = p.age;
+                    p.flags.navyCommandVictories = (p.flags.navyCommandVictories || 0) + 1;
+                  }
+                  if (p.rankLevel < 8 && advanceCareerRank()) {
                     log(`작전 성공으로 ${p.rankTitle}(으)로 승진함`);
                   }
                   addNews(
@@ -18801,14 +18892,10 @@
           choices: [
             {
               title: "제안을 받아들인다",
-              desc: "한 계급 승진하고 처우가 좋아지지만, 더 강한 적과 싸우게 된다.",
+              desc: "처우가 좋아진다. 하급 계급은 승진 조건 충족 시 승진할 수 있다.",
               run: () => {
                 p.flags.admiralUnit = true;
-                const L = careerLadder();
-                if (p.rankLevel < L.length - 1) {
-                  p.rankLevel++;
-                  p.rankTitle = L[p.rankLevel];
-                }
+                if (p.rankLevel < 8) advanceCareerRank();
                 addMod({
                   id: "admiral_unit",
                   label: "대장 직속 부대",
@@ -18950,10 +19037,8 @@
               title: "임명을 받아들인다",
               desc: "혁명군의 간부가 된다.",
               run: () => {
+                if (p.rankLevel !== 3 || !advanceCareerRank()) return;
                 p.flags.commanderOffer = true;
-                const L = careerLadder();
-                p.rankLevel = Math.max(p.rankLevel, 4);
-                p.rankTitle = L[p.rankLevel];
                 gainStanding(6);
                 achieve("혁명군 군단장");
                 addNews(`혁명군에 새 군단장 '${p.name}'`);
@@ -20688,15 +20773,13 @@
         swordsman: {
           name: "세계 최고의 검사가 되기",
           eligible: () => p.flags.swordsman || p.combat >= 15,
-          progress: () =>
-            p.flags.bestSword
-              ? 1
-              : Math.min(
-                  0.95,
-                  (p.combat / 100) * 0.5 +
-                    (p.abilities.includes("만물의 호흡") ? 0.2 : 0) +
-                    (p.abilities.includes("명도•슈스이") ? 0.2 : 0),
-                ),
+          progress: () => p.flags.bestSword ? 1 : Math.min(.95,
+            .18 * Math.min(1, skv("검술") / 85) +
+            .15 * Math.min(1, p.combat / 95) +
+            .15 * Math.min(1, (p.hakiLv?.무장색 || 0) / 55) +
+            (p.abilities.includes("만물의 호흡") ? .12 : 0) +
+            (p.abilities.includes("명도•슈스이") ? .10 : 0) +
+            .25 * Math.min(1, Object.keys(p.flags.swordRivalWins || {}).length / 3)),
           done: () => !!p.flags.bestSword,
           ending: "세계 최강의 검사",
         },
@@ -20723,8 +20806,8 @@
         rich: {
           name: "엄청난 부자가 되기",
           eligible: () => true,
-          progress: () => Math.min(1, Math.max(0, p.money) / 80000000),
-          done: () => p.money >= 80000000,
+          progress: () => Math.min(1, Math.max(0, p.money) / 200000000),
+          done: () => p.money >= 200000000,
           ending: "바다의 거부",
         },
         family: {
@@ -20802,11 +20885,10 @@
                 ((p.standing || {}).해군 || 0) / 250,
             ),
           done: () =>
-            p.status === "해군" &&
-            (p.rankTitle === "대장" ||
-              (p.rankTitle === "중장" &&
-                ((p.standing || {}).해군 || 0) >= 90)) &&
-            ((p.standing || {}).해군 || 0) >= 70,
+            p.status === "해군" && ["중장","대장","원수"].includes(p.rankTitle) &&
+            ((p.standing || {}).해군 || 0) >= 90 &&
+            Object.keys(p.flags.navyDistinguishedWins || {}).length + (p.flags.navyCommandVictories || 0) >= 6 &&
+            (p.flags.navyCommandVictories || 0) >= 2,
           ending: "바다의 정의를 지킨 해군의 영웅",
         },
         hometown: {
@@ -21038,12 +21120,11 @@
         }
         if (
           d.id === "swordsman" &&
-          p.combat >= 90 &&
-          p.abilities.includes("만물의 호흡") &&
-          p.abilities.includes("명도•슈스이") &&
+          swordReadiness(p, skv("검술")).ready &&
+          p.age >= (p.flags.swordPathNext || 0) &&
           !p.flags.bestSword &&
           p.age >= (p.flags.swordDuelNext || 0) &&
-          Math.random() < 0.5
+          Math.random() < 0.35
         )
           return {
             essential: true,
@@ -21056,17 +21137,18 @@
                 title: "검을 뽑는다",
                 desc:
                   "패배하면 살아남지 못할 수도 있다. 살아남으면 몇 년 뒤 다시 도전할 수 있다." +
-                  oddsText(-0.45),
+                  swordOddsText(-0.45),
                 run: () => {
                   if (
                     battle({
                       foe: "세계 최강의 검사",
                       base: -0.45,
+                      swordDuel: true,
                       loseHp: [25, 50],
                     })
                   )
                     p.flags.bestSword = true;
-                  else p.flags.swordDuelNext = p.age + ri(3, 5);
+                  else p.flags.swordDuelNext = p.age + ri(5, 8);
                 },
               },
               {
@@ -21963,11 +22045,16 @@
         if (db) {
           const D = p.dream ? DREAMS[p.dream.id] : null;
           const pr = D ? Math.round(D.progress() * 100) : 0;
+          const rankHint = promotionHint();
+          const swordHint = p.dream?.status !== "진행" ? "" : p.dream.id === "swordsman"
+            ? "최강의 검사: 28세 이상 · 전투력 " + Math.floor(p.combat) + "/95 · 검술 " + skv("검술") + "/85 · 무장색 " + (p.hakiLv?.무장색 || 0) + "/55 · 검호 격파 " + Object.keys(p.flags.swordRivalWins || {}).length + "/3 · 만물의 호흡 " + (p.abilities.includes("만물의 호흡") ? "완료" : "미습득") + " · 슈스이 " + (p.abilities.includes("명도•슈스이") ? "보유" : "미보유")
+            : p.dream.id === "navy_hero" ? "해군 영웅: 중장 이상 · 공적 " + ((p.standing || {}).해군 || 0) + "/90 · 주요 전공 " + (Object.keys(p.flags.navyDistinguishedWins || {}).length + (p.flags.navyCommandVictories || 0)) + "/6 · 지휘 성공 " + (p.flags.navyCommandVictories || 0) + "/2"
+            : p.dream.id === "pirate_king" && !(p.flags.pirateKingSagaStage > 0) ? "해적왕 도전 준비: 선장 · 32~36세 이후 · 전투력 85 · 악명 65 · 무장색 30 · 방문한 바다 4곳" : p.dream.id === "rich" ? "목표 재산: 2억 베리" : "";
           const st = Object.entries(p.standing || {})
             .filter(([k, v]) => v > 0)
             .map(([k, v]) => `${STANDING_NAME[k]} ${v}`)
             .join(" · ");
-          db.innerHTML = `<b>꿈과 평판</b><br>${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? `진행 ${pr}%` : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
+          db.innerHTML = `<b>꿈과 평판</b><br>${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${swordHint ? `<span class="small">${swordHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? `진행 ${pr}%` : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
             p.traits
               ? `<br><span class="small">성향: ${Object.entries(p.traits)
                   .map(([k, v]) => `${k} ${v}`)
@@ -28811,7 +28898,7 @@
 
       /* ===================== v26 ===================== */
       function isAdmiral() {
-        return p.status === "해군" && p.rankTitle === "대장";
+        return p.status === "해군" && ["대장","원수"].includes(p.rankTitle);
       }
       function canDemote() {
         return !isAdmiral();
@@ -29030,7 +29117,7 @@
         )
           return 1;
         const L = careerLadder(),
-          top = Math.max(1, L.length - 1),
+          top = p.status === "해군" ? 10 : Math.max(1, L.length - 1),
           lv = Math.min(top, p.rankLevel || 0);
         return Math.pow((top - lv) / top, 0.8); // 해군 중장 ≈ 20%, 대장 0%
       }
@@ -29336,10 +29423,57 @@
       /* =========================================================== */
 
       // ── 세계 최강의 검사로 가는 길: 다즈 보네스 → 좀비 류마 → 세계 최강의 검사 ──
+      function swordReadiness(player, skill) {
+        const count = Object.keys(player.flags?.swordRivalWins || {}).length;
+        const arms = player.hakiLv?.무장색 || 0;
+        return { skill, arms, count, ready: player.age >= 28 && player.combat >= 95 &&
+          skill >= 85 && arms >= 55 && count >= 3 &&
+          player.abilities.includes("만물의 호흡") && player.abilities.includes("명도•슈스이") };
+      }
+      function swordDuelChance(base, player, skill, difficulty = 0, enemyPower = foePower(base)) {
+        const power = Math.min(100, player.combat || 0) * .35 +
+          Math.min(100, skill) * .55 +
+          Math.min(100, player.hakiLv?.무장색 || 0) * .32 +
+          Math.min(100, player.hakiLv?.견문색 || 0) * .08;
+        const cap = base <= -.4 ? .55 : base <= -.2 ? .72 : .86;
+        const injury = player.flags?.injuredUntil >= player.age ? .1 : 0;
+        return Math.max(.03, Math.min(cap, .5 + (power - enemyPower) / 110 + difficulty - injury));
+      }
+      function swordOddsText(base) {
+        return " (검술 결투 예상 승률 " + Math.round(swordDuelChance(base, p, skv("검술"), diff().odds) * 100) + "%)";
+      }
+      const SWORD_RIVALS = [
+        {id:"steel", name:"철검을 쓰는 검호", base:-.12, skill:35, combat:65, arm:0,
+          body:"항구에서 명성이 자자한 검호가 당신에게 검을 겨누었습니다. 강철을 베었다는 소문을 듣고 찾아왔다고 합니다."},
+        {id:"wandering", name:"떠돌이 검호", base:-.20, skill:55, combat:78, arm:20,
+          body:"오랫동안 그랜드 라인을 떠돌며 검을 갈아 온 검호가 당신의 이름을 듣고 결투를 청했습니다."},
+        {id:"master", name:"신세계의 검술 달인", base:-.30, skill:72, combat:88, arm:35,
+          body:"수많은 결투에서 살아남은 신세계의 검술 달인이 검을 뽑습니다. 이 승부를 넘으면 최강을 논하는 검사들 사이에 이름이 오를 것입니다."},
+      ];
+      function swordRivalScene() {
+        if (p.age < 18 || !p.abilities.includes("만물의 호흡") ||
+            p.age < (p.flags.swordPathNext || 0)) return null;
+        const rival = SWORD_RIVALS.find(r => !p.flags.swordRivalWins?.[r.id]);
+        if (!rival || skv("검술") < rival.skill || p.combat < rival.combat ||
+            (p.hakiLv?.무장색 || 0) < rival.arm) return null;
+        return {essential:true, major:true, key:"sword_rival_" + rival.id, tags:["battle"],
+          title:rival.name + "의 도전", body:rival.body, choices:[
+            {title:"검술로 결투한다", desc:"승리하면 검호로서의 전적을 쌓는다." + swordOddsText(rival.base),
+              run:()=>{
+                p.flags.swordPathNext = p.age + ri(3,5);
+                if (battle({foe:rival.name,base:rival.base,swordDuel:true,loseHp:[15,30]})) {
+                  (p.flags.swordRivalWins || (p.flags.swordRivalWins = {}))[rival.id] = true;
+                  sk("검술", 8); p.reputation += 5;
+                  achieve(rival.name + " 격파");
+                }
+              }},
+            {title:"아직 수련이 부족하다",desc:"다음 기회에 결투한다.",run:()=>{p.flags.swordPathNext=p.age+ri(3,5);}}
+          ]};
+      }
       function swordPathScene() {
-        if (p.age < (p.flags.swordPathNext || 0) || Math.random() >= 0.65)
+        if (p.age < 18 || p.age < (p.flags.swordPathNext || 0) || Math.random() >= 0.65)
           return null;
-        if (!p.abilities.includes("만물의 호흡") && p.combat >= 60)
+        if (!p.abilities.includes("만물의 호흡") && p.combat >= 60 && skv("검술") >= 25)
           return {
             essential: true,
             major: true,
@@ -29350,18 +29484,19 @@
               {
                 title: "강철을 벤다",
                 desc:
-                  "이기면 '만물의 호흡'을 깨닫는다. (검술 +50)" +
-                  oddsText(-0.1),
+                  "이기면 '만물의 호흡'을 깨닫는다. (검술 +15)" +
+                  swordOddsText(-0.1),
                 run: () => {
                   if (
                     battle({
                       foe: "강철 인간 다즈 보네스",
-                      base: -0.1,
+                      base: -0.1, swordDuel: true,
                       loseHp: [15, 30],
                     })
                   ) {
                     p.abilities.push("만물의 호흡");
-                    sk("검술", 50);
+                    sk("검술", 15);
+                    p.flags.swordPathNext = p.age + 3;
                     achieve("만물의 호흡을 깨달음");
                     log("다즈 보네스를 베고 만물의 호흡을 깨달음");
                   } else p.flags.swordPathNext = p.age + ri(2, 4);
@@ -29380,7 +29515,7 @@
         if (
           p.abilities.includes("만물의 호흡") &&
           !p.abilities.includes("명도•슈스이") &&
-          p.combat >= 70
+          p.combat >= 75 && skv("검술") >= 45
         )
           return {
             essential: true,
@@ -29393,13 +29528,14 @@
               {
                 title: "전설의 검호에게 도전한다",
                 desc:
-                  "이기면 '명도•슈스이'를 얻는다. (검술 +50)" + oddsText(-0.2),
+                  "이기면 '명도•슈스이'를 얻는다. (검술 +15)" + swordOddsText(-0.2),
                 run: () => {
                   if (
-                    battle({ foe: "좀비 류마", base: -0.2, loseHp: [18, 35] })
+                    battle({ foe: "좀비 류마", base: -0.2, swordDuel: true, loseHp: [18, 35] })
                   ) {
                     p.abilities.push("명도•슈스이");
-                    sk("검술", 50);
+                    sk("검술", 15);
+                    p.flags.swordPathNext = p.age + 3;
                     achieve("명도 슈스이를 손에 넣음");
                     log("좀비 류마를 쓰러뜨리고 명도 슈스이를 손에 넣음");
                   } else p.flags.swordPathNext = p.age + ri(2, 4);
@@ -29415,7 +29551,7 @@
               },
             ],
           };
-        return null;
+        return swordRivalScene();
       }
       function ageLabel() {
         return lifeScale() === 1
@@ -35275,14 +35411,14 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               {
                 title: "전설의 검호에게 도전한다",
                 desc:
-                  "이기면 '명도•슈스이'를 얻는다. (검술 +50)" + oddsText(-0.2),
+                  "이기면 '명도•슈스이'를 얻는다. (검술 +15)" + oddsText(-0.2),
                 run: () => {
                   p.flags.bladeNext = p.age + ri(3, 5);
                   if (
                     battle({ foe: "좀비 류마", base: -0.2, loseHp: [18, 35] })
                   ) {
                     addAbility("명도•슈스이");
-                    sk("검술", 50);
+                    sk("검술", 15);
                     achieve("명도 슈스이를 손에 넣음");
                     log("좀비 류마를 쓰러뜨리고 명도 슈스이를 손에 넣음");
                   }
@@ -39273,6 +39409,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               dst.appendChild(ch.cloneNode(true));
         }
         const ab = tacAbilities();
+        if (info.swordDuel) Object.assign(ab, { fruits: [], logia: false, rubber: false, awakened: false, mastery: 0, rokushiki: false, king: 0, raceMoves: [], giantAlly: false });
         const k = tacCalibrate(info, ab);
         const st = tacNewState(info, ab, k, Math.random, false);
         st.done = (res) => {
@@ -46485,7 +46622,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             try {
               if (p && p.age >= 70) return false;
               const baseGap =
-                p && p.status === "해군" ? (p.combat >= 70 ? 1 : 2) : 3;
+                p && p.status === "해군" ? (p.rankLevel >= 8 ? 4 : 2) : 3;
               const gap =
                 baseGap +
                 3 * Math.min(2, (p && p.saga && p.saga.promoDeclined) || 0);
