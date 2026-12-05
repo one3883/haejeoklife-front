@@ -755,7 +755,7 @@
       captain: P.status === "해적" && (P.rankTitle === "선장" || !!(P.flags && (P.flags.ownCrew || P.flags.pirateKingAchieved))),
       player: true, weapon: resolveWeapon(P),
     });
-    if(storyLuffy(P)) { actor.canonId=(P.story?scenePlayerId:null)||"luffy"; actor.stage="adult"; actor.weapon=null; }
+    if(storyLuffy(P)) { actor.canonId=(P.story?scenePlayerId:null)||"luffy"; actor.stage="adult"; actor.weapon=null; if(P.story?.prologueStep!==undefined){actor.canonId="luffy";actor.canonVariant=(P.age<13?"child":"teen")+(P.flags?.storyStrawHat?"":"-nohat");} }
     return actor;
   }
   window.inheritChildLook = function(P,n,sp) {
@@ -881,7 +881,7 @@
     const f = P.flags || {};
     return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel, storyLuffy(P)?"luffy":"", P.story?(P.npcs||[]).filter(n=>n.storyCrew&&!n.storyAway&&n.alive).map(n=>n.id).join(","):"",
       f.ownCrew ? 1 : 0, f.warlord ? 1 : 0, f.pirateKingAchieved ? 1 : 0, P.place && P.place.name, P.ship ? 1 : 0,
-      sceneCtx, sceneCanonId, scenePlayerId, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
+      sceneCtx, sceneCanonId, scenePlayerId, P.flags?.storyStrawHat?1:0, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
   }
   function resize() {
     const r = box.getBoundingClientRect();

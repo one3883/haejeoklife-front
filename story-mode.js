@@ -386,6 +386,117 @@ function createAdapter(E,A){
   const locations=["후샤 마을","쉘즈 타운","오렌지 마을","시롭 마을","발라티에","코코야시 마을","로그타운","리버스 마운틴","위스키 피크","리틀 가든","드럼섬","나노하나","유바","알바나","모크 타운","엔젤 아일랜드","롱 링 롱 랜드","워터 세븐","에니에스 로비","워터 세븐","스릴러 바크","샤본디 제도","아마존 릴리","임펠다운","마린포드","아마존 릴리","루스카이나","샤본디 제도","어인섬","펑크 해저드","드레스로자 왕도","조우","홀케이크 아일랜드","쿠리","에그헤드"];
   if(E.extra)locations.push(...E.extra.locations);
   function state(P){return P.story;}
+
+  // A side cursor preserves all original story indices and version-2 saves.
+  const childhoodChoice=(label,effect={},bond)=>({label,effect,bond});
+  const trainingChoices=(ace=true)=>[
+    childhoodChoice(ace?"에이스와 대련한다":"기본 동작을 반복한다",{martial:2,health:-2},ace?["ace",1]:null),
+    childhoodChoice("고무고무 열매의 능력을 연습한다",{fruitMastery:1,health:-1}),
+    childhoodChoice("산속의 맹수와 싸운다",{combat:2,health:-3}),
+    childhoodChoice(ace?"에이스와 함께 시간을 보낸다":"마을에서 쉬며 출항을 생각한다",{happiness:3,health:3},ace?["ace",4]:null)
+  ];
+  const child=(id,age,place,title,body,extra={})=>({id:"child_"+id,chapter:0,childAge:age,childPlace:place,title,body,...extra});
+  const F="후샤 마을",M="콜보산",G="그레이 터미널";
+  const prologue=[
+    child("shanks",7,F,"빨간 머리 해적단","후샤 마을의 술집에 샹크스와 동료들이 찾아왔다. 바다 이야기를 듣자 마음이 들떴다.",{tags:["shanks"],meet:["shanks"],choices:[childhoodChoice("모험 이야기를 더 들려달라고 한다",{happiness:2},["shanks",2]),childhoodChoice("해적단의 깃발을 바라본다",{knowledge:1})]}),
+    child("request",7,F,"나도 해적이 될 거야","샹크스에게 배에 태워 달라고 부탁하지만 아직 너무 어리다는 답이 돌아왔다. 언젠가 바다로 나가겠다고 다짐한다.",{tags:["shanks"],effect:{happiness:1}}),
+    child("fruit",7,F,"고무고무 열매","술집에 놓인 상자 속 이상한 열매를 무심코 먹었다. 샹크스가 놀라 당신의 팔을 잡자 팔이 길게 늘어났다. 이제 헤엄칠 수 없는 몸이 되었다.",{fruit:true,tags:["shanks"],effect:{happiness:-2}}),
+    child("higuma",7,F,"산적 히그마","산적 히그마가 샹크스를 모욕한다. 샹크스는 싸우지 않고 웃어넘겼지만 당신은 화가 난다.",{tags:["shanks"],choices:[childhoodChoice("샹크스가 왜 참았는지 묻는다",{knowledge:1},["shanks",2]),childhoodChoice("분한 마음을 드러낸다",{happiness:-2})]}),
+    child("sea",7,F,"바다에 빠진 소년","히그마에게 붙잡혀 바다로 끌려간다. 바다의 주인이 나타나고 열매를 먹은 당신은 헤엄치지 못한 채 가라앉는다.",{tags:["seaking"],effect:{health:-8}}),
+    child("rescue",7,F,"샹크스가 지켜 준 목숨","샹크스가 바다의 주인으로부터 당신을 구했다. 안도하며 울음을 터뜨리는데 그의 왼팔이 사라져 있었다.",{tags:["shanks"],effect:{happiness:-5,health:8},bond:["shanks",6]}),
+    child("hat",7,F,"밀짚모자의 약속","후샤 마을을 떠나는 샹크스에게 언젠가 훌륭한 해적이 되어 만나겠다고 약속한다. 샹크스는 자신의 밀짚모자를 당신에게 맡겼다.",{tags:["shanks"],hat:true,bond:["shanks",5]}),
+    child("dadan",7,M,"가프와 다단의 산적 집","가프는 당신을 콜보산의 다단에게 맡긴다. 해군이 되라는 할아버지의 말에도 해적의 꿈은 바뀌지 않는다.",{tags:["garp"],meet:["garp","dadan"],choices:[childhoodChoice("다단에게 인사한다",{happiness:1},["dadan",3]),childhoodChoice("가프에게 해적이 되겠다고 선언한다",{happiness:1},["garp",2])]}),
+    child("ace",7,M,"까칠한 소년 에이스","다단의 집에는 에이스라는 소년이 있었다. 처음에는 말을 걸어도 쌀쌀맞지만 포기하지 않고 그의 뒤를 쫓는다.",{meet:["ace"],sdId:"ace",effect:{health:-2}}),
+    child("sabo",7,G,"숨겨 둔 보물","에이스와 사보가 그레이 터미널에 모은 보물을 발견한다. 두 사람은 바다에 나갈 꿈을 숨기고 있다.",{meet:["sabo"],sdId:"sabo",choices:[childhoodChoice("나도 함께 해적이 되겠다고 한다",{happiness:2},["ace",3]),childhoodChoice("사보의 꿈을 듣는다",{knowledge:1},["sabo",4])]}),
+    child("porchemy",7,G,"폴셰미의 추궁","폴셰미에게 붙잡혀 보물의 위치를 추궁당한다. 아무것도 말하지 않고 버티자 에이스와 사보가 찾아와 구해 준다.",{sdId:"ace",effect:{health:-9},bond:["ace",5]}),
+    child("brothers",7,M,"세 형제의 맹세","세 사람이 잔을 나누고 의형제가 된다. 누구보다 자유롭게 살겠다는 꿈을 서로에게 약속한다.",{sdId:"sabo",effect:{happiness:5,bond:3},brothers:true}),
+    child("fire",7,G,"그레이 터미널의 불길","왕국이 쓰레기장을 불태우려 한다. 에이스와 함께 불길에 갇히지만 다단 일행의 도움으로 살아남는다.",{tags:["ace"],effect:{health:-7},bond:["dadan",5]}),
+    child("sabo_depart",7,M,"사보의 출항과 비보","사보가 먼저 바다로 나갔다는 소식 뒤에 그의 배가 천룡인의 공격을 받았다는 비보가 전해진다. 에이스와 당신은 형제의 꿈을 잊지 않기로 한다.",{sdId:"sabo",saboMissing:true,effect:{happiness:-8,health:6}}),
+    child("training_8",8,M,"형과의 첫 수련","에이스는 어설픈 고무 주먹을 보고 다시 자세를 잡으라고 한다. 오늘은 무엇을 연습할까?",{sdId:"ace",effect:{combat:2,health:4},choices:trainingChoices()}),
+    child("rubber_10",10,M,"늘어나는 팔, 빗나가는 주먹","고무 팔을 원하는 곳에 정확히 보내는 데는 시간이 필요했다. 에이스와 연습하며 나만의 싸우는 법을 찾아간다.",{sdId:"ace",effect:{combat:2,fruitMastery:2},choices:trainingChoices()}),
+    child("beast_11",11,M,"콜보산의 맹수","수련 도중 맹수가 앞을 가로막는다. 에이스가 지켜보는 가운데 배운 동작으로 맞서 본다.",{battle:{foe:"콜보산의 맹수",level:12,target:.78,nonlethal:true,win:"맹수를 쫓아내고 에이스와 무사히 돌아왔다."},effect:{combat:1}}),
+    child("memory_13",13,M,"바다를 바라보는 형제","에이스와 바다가 보이는 언덕에 앉는다. 사보의 꿈을 기억하며 각자의 출항을 기다린다.",{sdId:"ace",effect:{combat:2,health:8},choices:trainingChoices()}),
+    child("ace_depart",14,F,"에이스의 출항","17살이 된 에이스가 먼저 바다로 나간다. 3년 뒤 당신도 출항하겠다고 약속하고 형의 배를 바라본다.",{sdId:"ace",aceDepart:true,effect:{happiness:2,combat:1},bond:["ace",4]}),
+    child("solo_15",15,M,"홀로 이어 가는 수련","에이스가 떠난 뒤에도 콜보산에서 매일 몸을 단련한다. 이제 누구의 도움 없이도 스스로 일어나야 한다.",{effect:{combat:2,health:4},choices:trainingChoices(false)}),
+    child("move_16",16,M,"나만의 고무 기술","길게 뻗는 팔과 반동을 이용해 고무고무 피스톨을 비롯한 공격을 다듬는다.",{effect:{combat:2,fruitMastery:2},choices:trainingChoices(false)}),
+    child("ready_17",17,F,"출항 준비","17살이 되었다. 다단과 가프, 에이스와 사보, 샹크스와 나눈 약속을 가슴에 품고 작은 배를 준비한다. 이제 해적왕을 향한 항해가 시작된다.",{effect:{health:12,happiness:4},choices:[childhoodChoice("고향 사람들에게 인사한다",{happiness:2},["dadan",2]),childhoodChoice("밀짚모자를 고쳐 쓴다",{happiness:2})]})
+  ];
+  const prologueMenu=child("start",7,F,"모험의 시작","몽키 D. 루피의 이야기를 어디서 시작할까?",{choices:[{label:"모든 이야기의 시작",desc:"7살부터 유년기 프롤로그를 플레이한다."},{label:"위대한 모험의 시작",desc:"유년기를 건너뛰고 17살부터 출항한다."}]});
+  const relatives={
+    shanks:{name:"샹크스",role:"스승",job:"해적",aff:"해적",age:27,rel:65,power:90,home:F},
+    garp:{name:"몽키 D. 가프",role:"조부모",title:"할아버지",job:"해군",aff:"해군",age:66,rel:65,power:95,home:F},
+    dadan:{name:"컬리 다단",role:"보호자",job:"산적",gender:"여성",age:43,rel:55,power:35,home:M},
+    ace:{name:"포트거스 D. 에이스",role:"형제",title:"의형",job:"아이",age:10,rel:50,power:20,home:M},
+    sabo:{name:"사보",role:"형제",title:"의형",job:"아이",age:10,rel:55,power:18,home:M}
+  };
+  function relative(P,id){
+    let n=(P.npcs||[]).find(n=>n.canonId===id);
+    if(n)return n;
+    const m=relatives[id],data={gender:"남성",...m,age:m.age+Math.max(0,P.age-7)};
+    n=A.relative?.(P,id,data);
+    if(!n){n={...data,id:"story-relative-"+id,alive:true,scale:1};(P.npcs||=[]).push(n);}
+    n.canonId=id;n.storyRelative=true;n.storyCrew=false;n.mapFollow=false;n.home=m.home;
+    return n;
+  }
+  function childBond(P,pair){if(!pair)return;const n=relative(P,pair[0]);n.rel=Math.min(100,(n.rel||0)+pair[1]);n.lastSeen=P.age;}
+  function childAge(P,age){
+    const delta=Math.max(0,age-P.age);P.age=age;P.ageBand=age<13?"아동기":"청소년기";
+    if(delta)for(const n of P.npcs||[])if(n.storyRelative)n.age+=delta;
+  }
+  function grantChildFruit(P){
+    if(P.fruit==="고무고무 열매")return;
+    A.fruit(P);P.fruitCount=1;
+  }
+  function grantHat(P){if(!P.flags.storyStrawHat){P.flags.storyStrawHat=true;A.log("샹크스의 밀짚모자를 받음");}}
+  function launch(P,skip){
+    const s=state(P);
+    if(skip){
+      childAge(P,17);
+      for(const id of Object.keys(relatives))relative(P,id);
+      for(const [id,rel] of Object.entries({shanks:78,garp:67,dadan:65,ace:82,sabo:76}))relative(P,id).rel=rel;
+      grantChildFruit(P);grantHat(P);
+      P.health=85;P.happiness=68;P.knowledge=8;P.relationship=35;P.combat=30;P.fruitMastery=8;
+      relative(P,"sabo").storyMissing=true;relative(P,"ace").home="바다";
+      s.prologueCompleted="skipped";
+    }else{
+      P.combat=Math.max(30,Math.min(34,P.combat));P.fruitMastery=Math.max(8,Math.min(11,P.fruitMastery||0));
+      P.health=Math.max(75,P.health);s.prologueCompleted="played";
+    }
+    relative(P,"ace").job="해적";
+    relative(P,"sabo").storyMissing=true;
+    s.worldState.events.childhoodBrothers=true;s.worldState.events.saboPresumedDead=true;
+    delete s.prologueStep;s.attempts=0;A.career(P);P.crew="밀짚모자 해적단";P.focus="운동";
+    if(!P.ship)A.ship(P,"작은 배");A.place(P,F);
+  }
+  function prepareChild(P,node){if(!node||node.childAge===undefined)return;childAge(P,node.childAge);A.place(P,node.childPlace);}
+  function advanceChild(P,node,i){
+    const s=state(P);
+    if(s.prologueStep===-1){
+      if(i===1){launch(P,true);return true;}
+      if(i!==0)return false;s.prologueStep=0;return true;
+    }
+    const o=node.choices?.[i];
+    if(node.choices&&!o||!node.choices&&i!==0)return false;
+    prepareChild(P,node);
+    if(node.battle){
+      if(s.attempts<2&&!A.battle(P,node.battle)){
+        if(P.health<=0||P.flags.deathCause?.unavoidable)return true;
+        s.attempts++;P.health=Math.max(25,P.health);delete P.flags.injuredUntil;clampGrowth(P);return true;
+      }
+      A.log(node.battle.win);s.attempts=0;
+    }
+    for(const id of node.meet||[])relative(P,id);
+    if(node.fruit){grantChildFruit(P);P.combat=Math.min(P.combat,12);}
+    if(node.hat){grantHat(P);A.memory?.(P,"샹크스에게 밀짚모자를 맡아 훌륭한 해적이 되기로 약속함");}
+    if(node.brothers){childBond(P,["ace",10]);childBond(P,["sabo",10]);s.worldState.events.childhoodBrothers=true;A.memory?.(P,"에이스와 사보와 의형제가 되어 자유로운 바다를 약속함");}
+    if(node.saboMissing){relative(P,"sabo").storyMissing=true;s.worldState.events.saboPresumedDead=true;A.memory?.(P,"사보의 비보를 듣고 형제의 꿈을 이어가기로 다짐함");}
+    if(node.aceDepart){const ace=relative(P,"ace");ace.job="해적";ace.home="바다";}
+    effects(P,node.effect);effects(P,o?.effect);childBond(P,node.bond);childBond(P,o?.bond);
+    clampGrowth(P);A.log(node.title+(o?" — "+o.label:""));
+    if(++s.prologueStep===prologue.length)launch(P,false);
+    return true;
+  }
+
   // One free-time slot at most per chapter; other existing rest nodes remain normal events.
   const freeRest=new Set(["rest_0","rest_1","rest_4","rest_6","rest_7","rest_9","gl_rest_logpose","gl_rest_giant_farewell","gl_rest_robin_join","gl_rest_sky_farewell","gl_rest_usopp_return","gl_rest_brook_join","nw_fishman_rest","nw_punk_rest","nw_dress_rest","nw_zou_rest"]);
   const mentors=[
@@ -417,6 +528,7 @@ function createAdapter(E,A){
     return s.growth;
   }
   function limits(P){
+    if(state(P).prologueStep!==undefined)return {combat:P.age<8?12:P.age<11?20:P.age<14?26:34,fruitMastery:P.age<11?5:11,martial:10,haki:0};
     const ch=E.story[state(P).index]?.chapter??34;
     const row=ch<7?[49,19,30,15]:ch<16?[62,26,45,20]:ch<26?[70,30,60,25]:ch<28?[80,34,72,50]:ch<32?[89,37,85,65]:[100,40,100,100];
     return {combat:row[0],fruitMastery:row[1],martial:row[2],haki:row[3]};
@@ -482,6 +594,7 @@ function createAdapter(E,A){
   const nodeIndex=id=>E.story.findIndex(n=>n.id===id);
   function ensureIF(P){
     const s=state(P);
+    if(s.prologueStep===undefined)P.flags.storyStrawHat=true;
     if(s.ifHistory&&s.worldState){repairSugarSave(P);extendWorld(P);return;}
     s.ifHistory=[];
     s.worldState={characters:{ace:{alive:true,location:"미상",rescuedAtMarineford:false,deathCause:null,deathEvent:null},vivi:{alive:true,location:"알라바스타",crew:"none",everJoined:false}},events:{}};
@@ -619,6 +732,7 @@ function createAdapter(E,A){
       const bodies={gl_brothers:"에이스가 살아 돌아왔다는 소식에 안도한다. 어린 시절 사보와 에이스와 나눴던 맹세를 떠올린다.",nw_tama:"오타마에게 에이스가 살아 돌아왔다는 소식을 전한다. 오타마는 언젠가 다시 만날 약속을 기억한다.",nw_yamato:"야마토가 에이스와 웃었던 날을 이야기한다. 당신은 에이스가 검은수염의 추격에서도 살아 돌아왔다고 전한다."};
       node={...node,body:bodies[node.id],effect:node.id==="gl_brothers"?{happiness:5}:node.effect};
     }
+    if(state(P).worldState?.events?.childhoodBrothers&&["gl_brothers","nw_sabo"].includes(node.id))node={...node,body:node.body+" 콜보산에서 세 사람이 잔을 나누며 자유로운 바다를 약속했던 날이 다시 떠오른다."};
     return node;
   }
   // Ending submenus keep the original final node and cursor for save compatibility.
@@ -654,6 +768,7 @@ function createAdapter(E,A){
   }
   function current(P){
     const s=state(P),base=E.story[s.index];
+    if(s.prologueStep!==undefined)return s.prologueStep===-1?prologueMenu:prologue[s.prologueStep];
     if(s.viviStep!==undefined)return E.viviSail[s.viviStep];
     if(s.aceStep!==undefined){
       const a=E.aceAfter[s.aceStep];
@@ -691,6 +806,7 @@ function createAdapter(E,A){
   function progress(P){
     ensureIF(P);
     const s=state(P),node=current(P),chapter=node?.chapter??E.chapters.length-1;
+    if(s.prologueStep!==undefined)return {episode:"유년기 프롤로그",region:"이스트 블루",percent:Math.round(100*Math.max(0,s.prologueStep)/prologue.length),crew:0,changes:0};
     const list=E.story.filter(n=>n.chapter===chapter&&(!n.requiresWorld||meets(P,n.requiresWorld)));
     const done=list.filter(n=>nodeIndex(n.id)<s.index).length;
     const changes=new Set(s.ifHistory.filter(r=>r.outcome==="success").map(r=>r.route)).size;
@@ -702,6 +818,7 @@ function createAdapter(E,A){
   function ready(P){
     const s=state(P),node=current(P);
     if(!node)return null;
+    if(s.prologueStep!==undefined){prepareChild(P,node);return node;}
     A.place(P,locations[node.chapter]);
     if(node.rest){
       const pool=eligible(P);
@@ -715,7 +832,7 @@ function createAdapter(E,A){
     }
     return node;
   }
-  function initialize(P){
+  function initialize(P,choosePrologue=false){
     P.story={version:2,index:0,pending:null,seen:[],attempts:0,arrivedChapter:0,growth:{mentors:{},insights:{}}};
     P.flags.storyMode=true; P.canonId="luffy";
     P.flags.rankingChallenge=false;
@@ -724,11 +841,12 @@ function createAdapter(E,A){
     P.parentProfile={occupation:"혁명가",rank:"혁명군 총사령관",wealth:"미상"};
     P.birthYear=1505;P.canonSeen={};P.money=0;P.health=85;P.happiness=65;P.knowledge=8;P.relationship=35;P.bounty=0;P.bountyIssued=false;
     P.npcs=[];P.fruit=null;P.fruitCount=0;P.abilities=[];P.haki=[];
-    A.career(P);A.fruit(P);P.combat=30;P.fruitMastery=8;
-    P.crew="밀짚모자 해적단";P.focus="운동";A.ship(P,"작은 배");
+    if(choosePrologue)P.story.prologueStep=-1;
     A.place(P,locations[0]);ensureIF(P);
+    if(choosePrologue){P.story.prologueStep=-1;P.age=7;P.ageBand="아동기";P.job="아이";P.status="민간인";P.careerTrack=null;P.rankTitle="";P.rankLevel=0;P.combat=6;P.fruitMastery=0;P.hakiLv={};P.crew=null;P.ship=null;P.vessel=null;P.focus="운동";}
+    else {A.career(P);A.fruit(P);P.combat=30;P.fruitMastery=8;P.flags.storyStrawHat=true;P.crew="밀짚모자 해적단";P.focus="운동";A.ship(P,"작은 배");}
   }
-  function valid(P){const s=P?.story;return !!s&&s.version===2&&Number.isInteger(s.index)&&s.index>=0&&s.index<=E.story.length&&Array.isArray(s.seen)&&s.seen.every(id=>E.general.some(g=>g.id===id))&&Number.isInteger(s.attempts)&&s.attempts>=0&&s.attempts<=2&&(s.viviStep===undefined||(E.story[s.index]?.id==="gl_robin_join"&&Number.isInteger(s.viviStep)&&s.viviStep>=0&&s.viviStep<E.viviSail.length))&&(s.aceStep===undefined||(E.story[s.index]?.id==="gl_brothers"&&Number.isInteger(s.aceStep)&&s.aceStep>=0&&s.aceStep<E.aceAfter.length&&["success","revenge"].includes(s.worldState?.events?.aceRescue)))&&(s.ifHistory===undefined&&s.worldState===undefined||Array.isArray(s.ifHistory)&&s.worldState&&typeof s.worldState.characters?.ace?.alive==="boolean"&&typeof s.worldState.characters?.vivi?.alive==="boolean"&&s.worldState.events&&typeof s.worldState.events==="object")&&(s.attempts===0||!!current(P)?.battle)&&(s.pending===null||!!current(P)?.rest&&E.general.some(g=>g.id===s.pending));}
+  function valid(P){const s=P?.story;return !!s&&s.version===2&&Number.isInteger(s.index)&&s.index>=0&&s.index<=E.story.length&&(s.prologueStep===undefined||s.index===0&&Number.isInteger(s.prologueStep)&&s.prologueStep>=-1&&s.prologueStep<prologue.length&&s.viviStep===undefined&&s.aceStep===undefined)&&Array.isArray(s.seen)&&s.seen.every(id=>E.general.some(g=>g.id===id))&&Number.isInteger(s.attempts)&&s.attempts>=0&&s.attempts<=2&&(s.viviStep===undefined||(E.story[s.index]?.id==="gl_robin_join"&&Number.isInteger(s.viviStep)&&s.viviStep>=0&&s.viviStep<E.viviSail.length))&&(s.aceStep===undefined||(E.story[s.index]?.id==="gl_brothers"&&Number.isInteger(s.aceStep)&&s.aceStep>=0&&s.aceStep<E.aceAfter.length&&["success","revenge"].includes(s.worldState?.events?.aceRescue)))&&(s.ifHistory===undefined&&s.worldState===undefined||Array.isArray(s.ifHistory)&&s.worldState&&typeof s.worldState.characters?.ace?.alive==="boolean"&&typeof s.worldState.characters?.vivi?.alive==="boolean"&&s.worldState.events&&typeof s.worldState.events==="object")&&(s.attempts===0||!!current(P)?.battle)&&(s.pending===null||!!current(P)?.rest&&E.general.some(g=>g.id===s.pending));}
   function effects(P,e={}){
     const cap=limits(P),caps={health:100,happiness:100,combat:cap.combat,knowledge:100,fruitMastery:cap.fruitMastery,money:1e12,bounty:1e12,relationship:100},changes=[];
     const gain=(old,v,max,min=0)=>v>=0?Math.max(old,Math.min(max,old+v)):Math.max(min,old+v);
@@ -770,7 +888,7 @@ function createAdapter(E,A){
       if(n.name==="나미"&&node.clear==="namiTemporary")n.title="항해사";
     }
     if(node.ship)A.ship(P,node.ship);
-    if(node.age && P.age<node.age){const d=node.age-P.age;P.age=node.age;for(const n of P.npcs.filter(n=>n.storyCrew))n.age+=d;}
+    if(node.age && P.age<node.age){const d=node.age-P.age;P.age=node.age;for(const n of P.npcs.filter(n=>n.storyCrew||n.storyRelative))n.age+=d;}
     if(node.bounty){P.bounty=node.bounty;P.bountyIssued=true;}
     if(node.ability){P.abilities ||= [];if(!P.abilities.includes(node.ability))P.abilities.push(node.ability);}
     if(node.haki){P.haki ||= [];P.hakiLv ||= {};for(const h of node.haki){if(!P.haki.includes(h))P.haki.push(h);P.hakiLv[h]=Math.max(P.hakiLv[h]||0,node.hakiLevel??(node.age?30:10));}}
@@ -815,6 +933,7 @@ function createAdapter(E,A){
     ensureIF(P);growthState(P);
     const s=state(P),node=current(P);
     if(!node||P.health<=0||P.flags.deathCause?.unavoidable||storyPendingResult(P))return false;
+    if(s.prologueStep!==undefined)return advanceChild(P,node,i);
     if(node.gameOver){
       if(i!==0)return false;
       recordIF(P,"usopp_abandoned",node.id,"슈거의 능력으로 장난감이 됨","game_over",{luffy:{alive:true,location:"드레스로자 왕도",status:"toy"}},{playerDefeatedBySugar:true});
@@ -893,6 +1012,8 @@ function createAdapter(E,A){
       recordIF(P,change.route,node.id,selected.label,change.outcome||"success",{}, {},false,change.world||{});
     }
     syncCrew(P,selected?.join?{...node,join:selected.join}:node);
+    for(const id of ["ace","sabo"]){const n=(P.npcs||[]).find(n=>n.storyRelative&&n.canonId===id),w=s.worldState.characters[id];if(n&&w?.alive===false&&n.alive){n.alive=false;n.deathAge=n.age;n.deathCause=w.deathCause||"사망";n.storyMissing=false;}}
+    if(node.id==="nw_sabo"){const n=(P.npcs||[]).find(n=>n.storyRelative&&n.canonId==="sabo");if(n){n.storyMissing=false;n.home="혁명군";n.job="혁명군";n.rel=Math.min(100,n.rel+5);}s.worldState.events.saboPresumedDead=false;}
     if(selected?.world)worldPatch(P,selected.world);
     if(node.id==="ff_zoro"){const z=P.npcs.find(n=>n.storyCrew&&n.name==="조로");if(z)z.title="세계 최강의 검사";}
     if(node.pirateKing){
@@ -920,13 +1041,14 @@ function createAdapter(E,A){
     return true;
   }
   function fixIdentity(P){P.name="몽키 D. 루피";P.gender="남성";P.race="인간";P.canonId="luffy";P.flags.storyMode=true;}
-  function needsArrival(P){const node=current(P),s=state(P);if(!node)return false; if(!Number.isInteger(s.arrivedChapter))s.arrivedChapter=Math.max(0,P.place?.name===locations[node.chapter]||node.chapter===4&&P.place?.name==="바라티에"?node.chapter:node.chapter-1); return s.arrivedChapter<node.chapter;}
+  function needsArrival(P){const node=current(P),s=state(P);if(!node||s.prologueStep!==undefined)return false; if(!Number.isInteger(s.arrivedChapter))s.arrivedChapter=Math.max(0,P.place?.name===locations[node.chapter]||node.chapter===4&&P.place?.name==="바라티에"?node.chapter:node.chapter-1); return s.arrivedChapter<node.chapter;}
   function chips(e={}){const labels={health:"건강",happiness:"행복",combat:"전투력",knowledge:"지식",fruitMastery:"열매 숙련도",bond:"관계",money:"돈",bounty:"현상금",martial:"무투술",arm:"무장색",obs:"견문색",king:"패왕색",hakiAll:"습득한 패기"};return Object.entries(e).filter(([k,v])=>labels[k]&&v).map(([k,v])=>[(v>0?"▲ ":"▼ ")+labels[k],v>0?"up":"down"]);}
   function scene(P){
     ensureIF(P);growthState(P);skipLocked(P);
     const s=state(P),node=current(P);
     if(!node||P.health<=0||P.flags.deathCause?.unavoidable||storyPendingResult(P))return null;
     fixIdentity(P);
+    if(s.prologueStep!==undefined)prepareChild(P,node);
     if(needsArrival(P)){
       const x=A.arrival(P,locations[node.chapter]);
       const arrive=run=>{if(s.arrivedChapter>=node.chapter)return false;run();clampGrowth(P);s.arrivedChapter=node.chapter;return true;};
@@ -936,14 +1058,14 @@ function createAdapter(E,A){
     let list;
     if(node.rest)list=options(P,event).map((o,i)=>({title:o.label,desc:o.desc||"",impact:chips({...o.effect,...(event.id==="training"||event.id==="zoro"&&i===0?{martial:i===0?3:1}:{})})}));
     else if(node.battle?.forcedLoss)list=[{title:"맞서 싸운다",desc:"원작의 필수 패배 장면입니다.",impact:[["원작 패배","risk"],...chips(node.effect)]}];
-    else if(node.battle)list=[{title:s.attempts>=2?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2?"원작의 이야기를 이어갑니다.":A.odds(node.battle)+(node.battle.nonlethal?" · 목숨을 걸지 않는 승부":" · 패배 시 사망 확률 0.5%"),impact:s.attempts>=2?chips({combat:1,martial:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
+    else if(node.battle)list=[{title:s.attempts>=2?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2?"원작의 이야기를 이어갑니다.":(A.odds?.(node.battle)||"")+(node.battle.nonlethal?" · 목숨을 걸지 않는 승부":" · 패배 시 사망 확률 0.5%"),impact:s.attempts>=2?chips({combat:1,martial:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
     else list=node.choices?node.choices.map(o=>({title:o.label,desc:(o.desc||"")+(o.rescueBattle?" "+A.odds(o.rescueBattle):""),impact:[...chips({...node.effect,...o.effect,...o.postTraining}),...(o.join?[["♥ 동료 합류","rel"]]:[]),...(o.rescueBattle?[["⚔ 전투","risk"],["IF 분기 가능","big"]]:o.ifChange?[["IF 분기","big"]]:[])]})):null;
     const milestones=[...(node.bounty?[["▲ 현상금","up"]]:[]),...(node.age?[["2년 경과","big"]]:[]),...(node.haki?[["▲ 패기","up"]]:[]),...(node.ability?[["▲ "+node.ability,"up"]]:[]),...(node.advanced?[["▲ 고급 패기","up"]]:[]),...(node.awaken?[["▲ 열매 각성","up"]]:[])];
     if(milestones.length&&list)for(const o of list)o.impact=[...(o.impact||[]),...milestones];
     const lesson=scriptedLoss[node.id]&&!state(P).growth.insights[scriptedLoss[node.id]]?"\n\n패배 후 깨달음: "+insightData[scriptedLoss[node.id]].text:"";
     const tags=node.tags|| (node.id==="dreams"?["The Dreams of Five People"]:node.battle?[node.battle.foe==="해왕류"?"seaking":"battle"]:node.id==="mihawk"?["mihawk"]:node.id==="join_zoro"?["zoro"]:node.id==="sanji"?["sanji"]:["luffy"]);
-    const cursor=s.index,viviStep=s.viviStep,aceStep=s.aceStep,training=s.trainingComboDone,endingMenu=s.endingMenu;
-    const run=i=>state(P).index===cursor&&state(P).viviStep===viviStep&&state(P).aceStep===aceStep&&state(P).trainingComboDone===training&&state(P).endingMenu===endingMenu&&current(P)?.id===node.id?advance(P,i):false;
+    const cursor=s.index,viviStep=s.viviStep,aceStep=s.aceStep,training=s.trainingComboDone,endingMenu=s.endingMenu,prologueStep=s.prologueStep;
+    const run=i=>state(P).index===cursor&&state(P).viviStep===viviStep&&state(P).aceStep===aceStep&&state(P).trainingComboDone===training&&state(P).endingMenu===endingMenu&&state(P).prologueStep===prologueStep&&current(P)?.id===node.id?advance(P,i):false;
     // SD-only metadata: never change scene image tags, encounter names, state or stats.
     const sdScenes={"barrel":"alvida","coby":"koby","coby_farewell":"koby","nami_meet":"nami","buggy_cage":"buggy","nami_temp":"nami","usopp":"usopp","kuro_plan":"kuro","protect_slope":"usopp","merry":"usopp","krieg_arrives":"krieg","nami_leaves":"nami","cocoyashi":"nami","hat":"nami","nami_joins":"nami","scaffold":"buggy","smoker":"smoker","gl_mountain":"nami","gl_vivi":"vivi","gl_robin_warning":"robin","gl_giant_trap":"mr3","gl_nami_fever":"nami","gl_doctor":"chopper","gl_chopper":"chopper","gl_desert":"vivi","gl_vivi_argument":"vivi","gl_water_weakness":"robin","gl_alabasta_feast":"vivi","gl_robin_join":"robin","gl_bellamy_mock":"bellamy","gl_foxy":"foxy","gl_franky_family":"franky","gl_usopp_duel":"usopp","gl_robin_depart":"robin","gl_flag":"robin","gl_sunny":"franky","gl_brook":"brook","gl_zombies":"oars","gl_brook_join":"brook","gl_brothers":"sabo","nw_shirahoshi":"shirahoshi","nw_hody_rebellion":"hody","nw_noah":"shirahoshi","nw_kinemon":"kinemon","nw_children":"chopper","nw_caesar_trap":"caesar","nw_momonosuke":"momonosuke","nw_shinokuni":"caesar","nw_punk_depart":"smoker","nw_sugar":"usopp","nw_grand_fleet":"bartolomeo","nw_dress_depart":"bartolomeo","nw_road_poneglyph":"robin","nw_zou_depart":"carrot","nw_wedding":"brook","nw_wano_reunite":"kinemon","nw_udon":"kid","nw_oden":"kinemon","nw_yamato":"yamato","nw_wano_free":"momonosuke","nw_egghead_arrive":"bonney","nw_bonney":"bonney","nw_vegapunk":"vegapunk","nw_broadcast":"vegapunk"};
     const sdPlayers={"gl_gear2":"luffy_gear2","gl_blueno":"luffy_gear2","gl_gear3":"luffy_gear3","gl_lucci":"luffy_gear3","nw_boundman":"luffy_boundman","nw_doffy":"luffy_boundman","nw_cracker":"luffy_boundman","nw_snakeman":"luffy_snakeman","nw_katakuri":"luffy_snakeman","nw_nika":"luffy_gear5","nw_kaido_final":"luffy_gear5","nw_egg_lucci":"luffy_gear5","nw_kizaru":"luffy_gear5"};
@@ -991,6 +1113,8 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   },
   career:P=>{setCareer("해적","해적"); P.rankTitle="선장"; P.rankLevel=Math.max(0,careerLadder().indexOf("선장")); for(const e of CANON_EVENTS){P.canonSeen[e.id]=Math.max(0,e.year-P.birthYear);if(e.id==="luffy_departure")break;}},
   fruit:P=>eatFirstFruit("고무고무 열매"),
+  relative:(P,id,m)=>{const n=makeNpc(m);n.canonId=id;n.storyRelative=true;return n;},
+  memory:(P,line)=>mem(line),
   ship:(P,name)=>{if(name==="없음"){P.ship=null;P.vessel=null;return;}P.ship=name;P.vessel=makeVessel(name==="사우전드 써니호"?"브리간틴":"소형 범선",name);P.vessel.crew=1;},
   join:(P,name,m)=>{const n=makeNpc({name,role:"동료",title:m.job,job:m.job,age:m.age,gender:m.gender||"남성",race:m.race||"인간",power:m.power,rel:65,aff:"해적"});n.storyCrew=true; if(name==="로키")n.scale=3; n.canonId=({조로:"zoro",나미:"nami",우솝:"usopp",상디:"sanji",쵸파:"chopper",로빈:"robin",프랑키:"franky",브룩:"brook",비비:"vivi",징베:"jinbe",로키:"loki",보니:"bonney"})[name];n.mapFollow=true;n.home=P.place.name;registerCompanionNpc(n,"밀짚모자 해적단",false);},
   away:(P,n,id,home)=>{const scattered={조로:"쿠라이가나 섬",나미:"웨더리아",우솝:"보잉 열도",상디:"카마바카 왕국",쵸파:"토리노 왕국",로빈:"테킬라 울프",프랑키:"발지모아",브룩:"나마쿠라 섬"};n.mapFollow=false;n.home=id==="gl_scatter"?scattered[n.name]:id==="nami_leaves"?"코코야시 마을":id==="if_vivi_return"?"알바나":home==="와노쿠니"?"쿠리":home||P.place.name;n.isCrewCompanion=false;P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==n.id);},
