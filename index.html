@@ -36946,6 +36946,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           player: () => p,
           skill: skv,
           grow: sk,
+          rankName: level => careerLadder()[level],
           salary: () => annualSalary(),
           year: lifeCalendarYear,
           random: () => Math.random(),
