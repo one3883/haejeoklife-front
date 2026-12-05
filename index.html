@@ -4149,7 +4149,7 @@
       }
       function showFruitSceneAvatar(spec){
         const box=$("sceneFruitAvatar");if(!box)return;
-        box.replaceChildren();box.hidden=true;
+        box._fruitSpec=spec;box.replaceChildren();box.hidden=true;
         if(!spec||!showArt)return;
         const name=typeof spec==="string"?spec:spec.name;
         const tile=fruitAvatarTile(name,typeof spec==="string"?name:spec.label||name,88);
@@ -28188,6 +28188,7 @@
           npc: (p.npcs || []).length,
           sd: standing(),
           b: p.bounty || 0,
+          fruits: ownedFruitNames(),
         };
       }
       function traitFrom(c, src) {
@@ -28260,6 +28261,8 @@
           if (c.resultText) {
             el.append(document.createElement("br"), document.createTextNode(c.resultText));
           }
+          const gained=a.fruits.filter(f=>!(b.fruits||[]).includes(f));
+          if(gained.length){const row=document.createElement("div");row.className="fruit-avatar-owned";for(const f of gained){const tile=fruitAvatarTile(f,"획득 — "+f,44);if(tile)row.append(tile);}el.append(row);}
           el.style.display = "";
         }
       }
@@ -30302,6 +30305,7 @@
         if (ab) ab.textContent = v ? "그림: 켜짐" : "그림: 꺼짐";
         const a = $("sceneArt");
         if (a) a.style.display = v ? "" : "none";
+        showFruitSceneAvatar($("sceneFruitAvatar")?._fruitSpec||null);
       }
       const W = 640,
         H = 200;
@@ -31660,7 +31664,7 @@
         }
         const title = `${ageLabel()} — ${x.title}`;
         const choices = ((!p.flags?.storyFinale?.completed || p.flags.storyHancockRomance&&x.key==="dialogue_hancock_meeting") && window.NpcDialogue?.offer(x, () => {
-          setEvent(title, body, x.choices, "올해의 사건", false);
+          setEvent(title, body, x.choices, "올해의 사건", false,null,x.fruitAvatar||null);
         })) || x.choices;
         setEvent(title, body, choices, "올해의 사건",true,null,x.fruitAvatar||null);
         recordCanonNewsSpacing(p, x);
