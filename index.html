@@ -1958,7 +1958,17 @@
       }
     </style>
     <link rel="stylesheet" href="world-map.css?v=2" />
-  </head>
+  <style id="fruit-avatar-style">
+.fruit-avatar{image-rendering:pixelated;object-fit:contain;flex:none;vertical-align:middle}
+.fruit-avatar-strip[hidden],.fruit-avatar-owned[hidden]{display:none!important}
+.fruit-avatar-strip{display:flex;justify-content:center;padding:4px 0 8px}
+.fruit-avatar-strip .fruit-avatar-tile{flex-direction:column;max-width:100%;font-size:12px;text-align:center}
+.fruit-avatar-tile{display:inline-flex;align-items:center;gap:4px;min-width:0;line-height:1.35}
+.fruit-avatar-tile span{overflow-wrap:anywhere}
+.fruit-avatar-owned{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%;margin:5px 0;font-size:12px}
+.fruit-guide-row{display:inline-flex;align-items:center;gap:5px;max-width:100%;line-height:1.5}
+</style>
+</head>
   <body>
     <div class="wrap">
       <header class="hero">
@@ -2069,7 +2079,7 @@
             <label for="charFruit">악마의 열매</label
             ><select id="charFruit">
               <option value="">운명에 맡긴다</option>
-            </select>
+            </select><div id="setupFruitAvatar" class="fruit-avatar-owned" hidden></div>
           </div>
           <div class="field">
             <label for="gender">성별</label
@@ -2245,6 +2255,7 @@
               ></div>
               <h2 class="eventtitle" id="eventTitle">당신의 탄생</h2>
               <div class="scene" id="scene"></div>
+              <div id="sceneFruitAvatar" class="fruit-avatar-strip" hidden></div>
               <div id="autoChips" style="display: none; margin-top: 10px"></div>
               <div id="travel" class="travel hidden"></div>
               <div
@@ -2449,6 +2460,7 @@
         상황은 이 브라우저에 자동 저장됩니다.
       </div>
     </div>
+    <script src="fruit-avatar.js?v=1"></script>
     <script src="fruit-utility.js?v=2"></script>
     <script src="life-score.js?v=2"></script>
     <script src="life-headline.js?v=2"></script>
@@ -3204,7 +3216,7 @@
           $("race").value = "random";
           $("family").value = "random";
           $("gender").value = "무작위";
-          $("charFruit").value = "";
+          $("charFruit").value = "";const preview=$("setupFruitAvatar");if(preview){preview.replaceChildren();preview.hidden=true;}
           // 랭킹 도전은 모두 같은 조건에서 겨루도록 난이도를 '보통'으로 고정한다
           if ($("difficulty")) $("difficulty").value = "normal";
           window.__rankingChallengePending = true;
@@ -3606,6 +3618,7 @@
               .map((a) => `<span class="abilityTag">${a}</span>`)
               .join("")
           : '<span class="abilityEmpty">아직 습득한 특수 능력이 없습니다.</span>';
+        const fruitPanel=ownedFruitPanel(44);if(fruitPanel)$("abilityList").prepend(fruitPanel);
         // 패기 수치를 능력 칸에서 즉시 확인할 수 있도록 숫자와 진행 막대를 함께 표시.
         if (Array.isArray(p.haki) && p.haki.length) {
           const levels = p.hakiLv || {};
@@ -4120,7 +4133,36 @@
         $("storyIFHistory").hidden = !meta.ifSummary;
         $("storyMetaLabel").textContent = meta.ifSummary ? "상세 정보 · IF 선택 기록" : "상세 정보";
       }
-      function setEvent(title, body, choices, phase = "일상", record = true, storyMeta = null) {
+
+      // Fruit artwork is a separate, noninteractive layer. Never replaces sceneArt or SD.
+      function fruitAvatarTile(name,label=name,size=44) {
+        const canvas=window.FruitAvatar?.copy(name);
+        if(!canvas)return null;
+        const tile=document.createElement("span");tile.className="fruit-avatar-tile";
+        canvas.style.width=Math.round(size*32/44)+"px";canvas.style.height=size+"px";
+        if(label!==name)canvas.setAttribute("aria-label",label);
+        const text=document.createElement("span");text.textContent=label;
+        tile.append(canvas,text);return tile;
+      }
+      function ownedFruitNames(){
+        return [...new Set([p?.fruit,...(p?.extraFruits||[]),...(p?.flags?.smile?["스마일 (인조 열매)"]:[])].filter(n=>window.FruitAvatar?.has(n)))];
+      }
+      function showFruitSceneAvatar(spec){
+        const box=$("sceneFruitAvatar");if(!box)return;
+        box.replaceChildren();box.hidden=true;
+        if(!spec||!showArt)return;
+        const name=typeof spec==="string"?spec:spec.name;
+        const tile=fruitAvatarTile(name,typeof spec==="string"?name:spec.label||name,88);
+        if(tile){box.append(tile);box.hidden=false;}
+      }
+      function ownedFruitPanel(size=44){
+        const names=ownedFruitNames();if(!names.length)return null;
+        const box=document.createElement("div");box.className="fruit-avatar-owned";
+        for(const name of names){const tile=fruitAvatarTile(name,name,size);if(tile)box.append(tile);}
+        return box;
+      }
+      function setEvent(title, body, choices, phase = "일상", record = true, storyMeta = null, fruitAvatar = null) {
+        showFruitSceneAvatar(fruitAvatar);
         updateStoryMeta(storyMeta);
         const dialogue = phase === "인물 대화";
         if (typeof showArtFor === "function" && p) {
@@ -4742,6 +4784,7 @@
         ];
         const fruit = rollFruit();
         return {
+          fruitAvatar:{name:fruit,label:"발견한 열매 (정체 미확인)"},
           title: "악마의 열매를 발견하다",
           body: "항구의 난파선 잔해와 상자 사이에서 기묘한 무늬의 열매를 발견했습니다. 주변 사람들은 악마의 열매일지도 모른다며 수군거립니다. 큰돈을 받고 팔거나 직접 먹을 수도 있습니다.",
           choices: [
@@ -4975,6 +5018,7 @@
           essential: true,
           major: true,
           key: "darkdark_steal_" + name,
+          fruitAvatar:name,
           title: `${source}의 열매를 빼앗을까?`,
           body: `전투에서 승리해 ${source}를 쓰러뜨렸습니다. 어둠어둠 열매의 힘으로 상대의 악마의 열매 능력인 ${name}을(를) 빼앗을 수 있습니다. 두 번째 열매로 손에 넣겠습니까?`,
           choices: [
@@ -29455,7 +29499,7 @@
                     fs
                       .map(
                         (f) =>
-                          f +
+                          `<span class="fruit-guide-row"><span data-fruit-avatar="${f}"></span>`+f +
                           " · " +
                           fruitType(f) +
                           " · " +
@@ -29464,11 +29508,11 @@
                             : fruitType(f) === "동물계"
                               ? "승률 +3%p"
                               : "계통 공통 승률 보정 없음") +
-                          (S_ROUTES[f] ? " · 전용 루트" : ""),
+                          (S_ROUTES[f] ? " · 전용 루트" : "")+"</span>",
                       )
                       .join("<br>"),
                 )
-                .join("<br><br>"),
+                .join("<br><br>")+"<br><a href=\"fruit-preview.html\" target=\"_blank\" rel=\"noopener\">전체 열매 픽셀아트 미리보기</a>",
           ) +
           sec(
             "그림",
@@ -29526,6 +29570,7 @@
             "원작 연대기·세계 침수·이무",
             `• 모두 해원력 1503~1507년(루피와 같은 세대)에 태어납니다. 원작 사건은 한 해에 1~2개씩 순서대로 일어납니다.<br>• 생애 단계 80세가 넘으면 세계가 물에 잠겨 사망합니다. 예외: 이무를 쓰러뜨림, 어인·인어, 마리조아·어인섬·하늘섬 거주, 기사단 이상.<br>• <b>이무 결전</b>(55~79세): 공백의 100년 연구 중인 학자, 혁명군, 루피의 친구, 각성한 고무고무 열매 능력자, 이무를 배신하려는 오로성에게 기회가 옵니다. 1막에서 이기면 변신한 이무와 신의 기사단과의 2막이 이어집니다.`,
           );
+        for(const slot of box.querySelectorAll("[data-fruit-avatar]")){const cv=window.FruitAvatar?.copy(slot.dataset.fruitAvatar);if(cv){cv.style.width="24px";cv.style.height="33px";slot.append(cv);}}
         const close = document.createElement("button");
         close.className = "btn secondary";
         close.style.marginTop = "12px";
@@ -31617,7 +31662,7 @@
         const choices = ((!p.flags?.storyFinale?.completed || p.flags.storyHancockRomance&&x.key==="dialogue_hancock_meeting") && window.NpcDialogue?.offer(x, () => {
           setEvent(title, body, x.choices, "올해의 사건", false);
         })) || x.choices;
-        setEvent(title, body, choices, "올해의 사건");
+        setEvent(title, body, choices, "올해의 사건",true,null,x.fruitAvatar||null);
         recordCanonNewsSpacing(p, x);
         if (!x.choices) completeCanonLocal(x);
         showArtFor(x);
@@ -31844,7 +31889,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             }
           }
         } catch (e) { console.warn("Profile SD", e); }
-        card.append(title, portraits, content, close);
+        const fruits=ownedFruitPanel(52);
+        card.append(title, portraits);if(fruits)card.append(fruits);card.append(content, close);
         overlay.append(card);
         overlay.addEventListener("click", (e) => {
           if (e.target === overlay) overlay.remove();
@@ -35439,6 +35485,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             el.appendChild(og);
           }
           el.addEventListener("change", () => {
+            const box=$("setupFruitAvatar");if(box){box.replaceChildren();const tile=fruitAvatarTile(el.value,el.value,66);box.hidden=!tile;if(tile)box.append(tile);}
             if (el.value && !_fruitWarned) {
               _fruitWarned = true;
               showSetupWarning(
@@ -35467,6 +35514,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           essential: true,
           major: true,
           key: "chosen_fruit",
+          fruitAvatar:f,
           title: "기묘한 무늬의 열매",
           body: `다섯 살이 되던 해, 바닷가 바위틈에서 소용돌이 무늬가 새겨진 기묘한 열매를 주웠습니다. 배가 고팠던 당신은 어른들이 말릴 새도 없이 한입 크게 베어 물었습니다.\n\n세상에서 가장 끔찍한 맛이 입안에 퍼졌고, 그날부터 몸속에 낯선 힘이 깃들기 시작했습니다. 당신이 먹은 것은 '${f}'였습니다.`,
           choices: null,
@@ -47778,7 +47826,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map.js?v=6story" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=2endings" defer></script>
-    <script src="story-mode.js?v=20261205firstvoyage" defer></script>
+    <script src="story-mode.js?v=20261205fruitart" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
