@@ -4318,11 +4318,11 @@
       function newYear() {
         if (p?.story) return;
         if (finished) return;
-        if(showPostStoryFirstVoyage())return;
         if (p.flags.pendingDeath || forcedDeathCause()) {
           die();
           return;
         }
+        if(showPostStoryFirstVoyage())return;
         {
           const r0 = realAge();
           p.age++;
@@ -5875,7 +5875,7 @@
       // Play the companion-led voyage once, before any new year or other post-story event.
       function showPostStoryFirstVoyage(){
         const v=p?.flags?.storyFinale?.firstVoyage;
-        if(v?.status!=="pending"||p.story||finished||awaiting)return false;
+        if(v?.status!=="pending"||p.story||finished||awaiting||p.health<=0||p.flags.pendingDeath||forcedDeathCause())return false;
         const plan=firstPostStoryVoyagePlan(p,places,syncVisitedPlaces(),xs=>rand(xs));
         if(!plan){if(v.status==="skipped")saveGame(false);return false;}
         stopClock();
