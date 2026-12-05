@@ -17,8 +17,8 @@ const arcs=[
 ["thriller","sabaody","스릴러 바크","그림자를 되찾는 밤","모리아의 좀비 군단이 그림자를 빼앗습니다.","압살롬","겟코 모리아","브룩","그림자를 잃은 사람들을 숨긴다","모리아의 보물 일부","브룩"],
 ["sabaody","sabaody","샤본디 제도","봉쇄된 섬","천룡인 폭행 사건 뒤 해군이 상륙합니다.","해군 센토마루","해군 키자루","실버즈 레일리","경매장 주변의 사람들을 구한다","경매장의 버려진 재물","유스타스 키드"],
 ["amazon","ace_exec","아마존 릴리","여인섬의 소동","외부인이 여인섬에 나타나 쿠자 전사들이 경계합니다.","보아 마리골드","보아 썬더소니아","몽키 D. 루피","혼란에 휘말린 주민을 돕는다",null,"몽키 D. 루피"],
-["fish","return","어인섬","어인섬의 소동","호디 존스가 왕궁을 점거하고 광장에 군대를 모읍니다.","다루마","호디 존스","징베","광장에 갇힌 주민들을 구한다","신 어인 해적단의 물자","징베"],
-["punk","return","펑크 해저드","얼음과 불의 연구소","시저의 실험 시설에서 아이들이 위험에 빠집니다.","모네","시저 클라운","트라팔가 로","실험실의 아이들을 구한다","연구소의 버려진 물자","트라팔가 로"],
+["fish","dressrosa","어인섬","어인섬의 소동","호디 존스가 왕궁을 점거하고 광장에 군대를 모읍니다.","다루마","호디 존스","징베","광장에 갇힌 주민들을 구한다","신 어인 해적단의 물자","징베"],
+["punk","dressrosa","펑크 해저드","얼음과 불의 연구소","시저의 실험 시설에서 아이들이 위험에 빠집니다.","모네","시저 클라운","트라팔가 로","실험실의 아이들을 구한다","연구소의 버려진 물자","트라팔가 로"],
 ["dress","dressrosa","드레스로자","드레스로자를 덮은 '새장'","새장이 조여 오고 돈키호테 패밀리와의 전투가 벌어집니다.","델린저","돈키호테 도플라밍고","레베카","새장 안 주민들을 대피시킨다","패밀리의 무기 창고","퀴로스"],
 ["cake","totland","토트랜드","엉망이 된 다과회","결혼식이 무너지고 빅맘 해적단이 추격을 시작합니다.","샬롯 오븐","샬롯 카타쿠리","상디","다과회 주변의 주민들을 피신시킨다","홀케이크 성의 물자","상디"],
 ["wano","wano","와노쿠니","와노쿠니의 새벽","오니가시마 결전이 시작되고 백수 해적단이 움직입니다.","페이지원","킹","야마토","꽃의 도읍 주민들을 지킨다","백수 해적단의 무기","로로노아 조로"],
@@ -28,6 +28,8 @@ const arcs=[
 const state=()=>p.flags.canonIntervention||(p.flags.canonIntervention={done:{},ties:{}});
 const blocked=()=>!p||!p.flags||p.job==="노예"||p.job==="수감자"||p.flags.impelDown||p.fruit==="고무고무 열매"||p.status==="천룡인";
 const here=a=>p.place&&(p.place.name===a[2]||p.place.country===a[2]||(a[0]==="dress"&&p.place.name==="그린 비트"));
+// 어인섬·펑크 해저드의 개입은 귀환 뉴스가 실제로 적용된 뒤에만 가능하다.
+const eligible=a=>canonMilestoneInProgress(a[1])&&(!["fish","punk"].includes(a[0])||seenCanon("return"));
 const alive=name=>!!name&&!(p.npcs||[]).some(n=>n.name===name&&!n.alive)&&!(name==="몽키 D. 루피"&&p.flags.luffyDead);
 const wanted=()=>["해적","혁명군"].includes(p.status);
 const choice=(title,desc,run)=>({title,desc,run});
@@ -74,13 +76,13 @@ function scene(a){
  if(adult&&loot&&wanted())cs.push(choice("혼란을 틈타 "+loot+"을 확보한다","재산과 현상금 증가 · 주민 관계 감소",()=>{reward(ri(100000,400000),true);p.relationship-=5;p.health-=ri(1,8);tie(ally,-8,a);}));
  cs.push(choice("관여하지 않고 몸을 숨긴다","전투 위험 회피 · 개입 기회 포기",()=>{p.happiness-=1;log(title+"을 멀리서 지켜봄");}));
  for(const c of cs){const run=c.run;c.run=()=>{state().done[id]=true;run();};}
- return {key:"intervention_"+id,essential:true,tags:["Luffy Battle"],title,body:body+" 당신은 이 사건에 직접 개입할 수 있습니다. 원작의 큰 결말은 바뀌지 않습니다.",choices:cs,callbackValid:()=>!blocked()&&canonMilestoneInProgress(milestone)&&here(a)&&!state().done[id]};
+ return {key:"intervention_"+id,essential:true,tags:["Luffy Battle"],title,body:body+" 당신은 이 사건에 직접 개입할 수 있습니다. 원작의 큰 결말은 바뀌지 않습니다.",choices:cs,callbackValid:()=>!blocked()&&eligible(a)&&here(a)&&!state().done[id]};
 }
 window.CanonIntervention={
  hasMilestone:id=>arcs.some(a=>a[1]===id),
  forMilestone(id){
   if(blocked()||p.health<=0||p.age<13)return [];
-  return arcs.filter(a=>a[1]===id&&here(a)&&!state().done[a[0]]).slice(0,1).map(scene);
+  return arcs.filter(a=>a[1]===id&&eligible(a)&&here(a)&&!state().done[a[0]]).slice(0,1).map(scene);
  }
 };
 const oldBuild=buildYearScenes;
