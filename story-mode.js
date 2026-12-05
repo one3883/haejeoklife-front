@@ -698,7 +698,7 @@ function createAdapter(E,A){
     gl_usopp_return:{title:"새로운 배의 출항 준비",body:"동료들이 써니호에 짐을 싣고 다음 항해를 준비한다.",effect:{bond:2}},
     gl_reunion:{body:"각자의 섬에서 수련을 마친 동료들이 써니호로 돌아온다. 더 강해진 일곱 동료와 다시 만났다."},
     nw_zou_depart:{body:"조로·로빈·프랑키는 와노쿠니로 향하고 나미·쵸파·브룩·페드로와 몰래 승선한 캐럿은 홀케이크로 갑니다."},
-    eb_feast:{title:"거인들의 연회",body:"거인들의 술잔은 배만 하다. 도리와 브로기가 리틀 가든에서의 모험을 떠올리며 건배한다.",tags:["luffy"],choices:[{label:"거인들과 함께 건배한다",effect:{happiness:5,bond:3}},{label:"상디의 요리를 거인들과 나눈다",effect:{health:10,bond:2}}]},
+    eb_feast:{title:"거인들의 연회",body:"거인들의 술잔은 배만 하다. 도리와 브로기가 리틀 가든에서의 모험을 떠올리며 건배한다.",tags:[],choices:[{label:"거인들과 함께 건배한다",effect:{happiness:5,bond:3}},{label:"상디의 요리를 거인들과 나눈다",effect:{health:10,bond:2}}]},
     eb_nightmare:{body:"악몽에서 태어난 괴물이 거인족 아이들에게 다가간다. 나미와 로빈이 아이들을 데리고 물러나는 동안 길을 막는다."},
     ff_usopp:{title:"반 오거의 저격",body:"반 오거가 순간이동하며 사각을 노린다. 프랑키가 엄호 사격을 퍼붓고 조로가 동료들의 퇴로를 지킨다.",tags:["franky"],choices:[{label:"프랑키에게 적의 위치를 알려 준다",effect:{bond:4}},{label:"동료들이 엄호할 틈을 만든다",effect:{happiness:3,bond:2}}],world:{events:{vanAugurRepelled:true}}},
     ff_yasopp:{title:"야솝과의 만남",body:"야솝에게 시롭 마을에서 만났던 아들의 이야기를 전한다.",tags:["shanks"],choices:[{label:"시롭 마을에서의 기억을 전한다",effect:{bond:2}}]},
@@ -1063,7 +1063,7 @@ function createAdapter(E,A){
     const milestones=[...(node.bounty?[["▲ 현상금","up"]]:[]),...(node.age?[["2년 경과","big"]]:[]),...(node.haki?[["▲ 패기","up"]]:[]),...(node.ability?[["▲ "+node.ability,"up"]]:[]),...(node.advanced?[["▲ 고급 패기","up"]]:[]),...(node.awaken?[["▲ 열매 각성","up"]]:[])];
     if(milestones.length&&list)for(const o of list)o.impact=[...(o.impact||[]),...milestones];
     const lesson=scriptedLoss[node.id]&&!state(P).growth.insights[scriptedLoss[node.id]]?"\n\n패배 후 깨달음: "+insightData[scriptedLoss[node.id]].text:"";
-    const tags=node.tags|| (node.id==="dreams"?["The Dreams of Five People"]:node.battle?[node.battle.foe==="해왕류"?"seaking":"battle"]:node.id==="mihawk"?["mihawk"]:node.id==="join_zoro"?["zoro"]:node.id==="sanji"?["sanji"]:["luffy"]);
+    const tags=node.tags|| (node.id==="dreams"?["The Dreams of Five People"]:node.battle?[node.battle.foe==="해왕류"?"seaking":"battle"]:node.id==="mihawk"?["mihawk"]:node.id==="join_zoro"?["zoro"]:node.id==="sanji"?["sanji"]:[]);
     const cursor=s.index,viviStep=s.viviStep,aceStep=s.aceStep,training=s.trainingComboDone,endingMenu=s.endingMenu,prologueStep=s.prologueStep;
     const run=i=>state(P).index===cursor&&state(P).viviStep===viviStep&&state(P).aceStep===aceStep&&state(P).trainingComboDone===training&&state(P).endingMenu===endingMenu&&state(P).prologueStep===prologueStep&&current(P)?.id===node.id?advance(P,i):false;
     // SD-only metadata: never change scene image tags, encounter names, state or stats.
@@ -1073,7 +1073,11 @@ function createAdapter(E,A){
     const SD=globalThis.CanonSD;
     const sdFoe=node.battle?.foe?(sdFoes[node.id]||SD?.resolve(node.battle.foe)):null;
     const sdId=sdFoe||node.sdId||sdScenes[node.id]||SD?.resolve(node.join)||(node.chapter>=35?tags.map(tag=>SD?.resolve(tag)).find(Boolean):null)||null;
-    const sceneTags=node.chapter===24||node.id==="gl_message"?["summit-war",...tags.filter(t=>t!=="summit-war"&&t!=="Summit War")]:tags;
+    // 등록된 인물/결전 이미지를 우선하고, 전용 이미지가 없는 전투에는 공용 전투 그림을 사용한다.
+    // 일반 사건은 태그를 비워 현재 섬 풍경으로 처리한다.
+    const battleTag=node.battle?(node.battle.foe==="해왕류"?"seaking":"battle"):null;
+    const artTags=battleTag?[...new Set([...tags,battleTag])]:tags;
+    const sceneTags=node.chapter===24||node.id==="gl_message"?["summit-war",...artTags.filter(t=>t!=="summit-war"&&t!=="Summit War")]:artTags;
     return {key:"story_"+node.id,essential:true,tags:sceneTags,sdId,sdPlayerId:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||null,title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
   }
   function finishStory(P){
