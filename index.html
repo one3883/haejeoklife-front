@@ -31124,7 +31124,8 @@
         if (phase === "yearend") return { id: "yearend", svg: ART.yearend() };
         if (/^arrive_/.test(k)) {
           const name = t.replace(/ 도착$/, "");
-          const pl = places.find((q) => q.name === name) || p.place;
+          const pl = places.find((q) => q.name === name) ||
+            (p.story && typeof storyDestination === "function" ? storyDestination(name) : null) || p.place;
           return { id: "island_" + pl.name, svg: islandArt(pl) };
         }
         const c = (() => {
@@ -31189,6 +31190,8 @@
           return null;
         })();
         if (c) return { id: c, svg: ART[c]() };
+        // 스토리 모드의 일반 장면은 해적/유년기 공용 그림 대신 현재 섬의 풍경을 기본으로 한다.
+        if (p.story && p.place) return { id: "island_" + p.place.name, svg: islandArt(p.place) };
         // 그 밖: 신분이나 지금 사는 섬의 풍경
         if (p.status === "해적") return { id: "pirate", svg: ART.pirate() };
         if (p.status === "해군") return { id: "navy_status", svg: ART.navy() }; // 해군 관련 사건이 아니면 등록한 navy 사진을 쓰지 않는다
