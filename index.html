@@ -3553,6 +3553,7 @@
         $("bountyWrap").style.display =
           p.status === "해적" ||
           p.status === "혁명군" ||
+          hasIssuedBounty() ||
           p.flags.pirateKingAchieved
             ? ""
             : "none";
@@ -6167,8 +6168,7 @@
           scenes.push(bountyHunterScene());
         if (
           age >= 18 &&
-          p.status === "해적" &&
-          p.bountyIssued &&
+          canBePursued() &&
           Math.random() < 0.32
         ) {
           const pursuit = bountyPursuitScene();
@@ -7613,7 +7613,7 @@
             p.vessel = null;
             p.ship = null;
           }
-          if (prevStatus === "해적") {
+          if (prevStatus === "해적" && !p.flags.revengeConfronted) {
             p.bounty = 0;
             p.bountyIssued = false;
           }
@@ -8082,41 +8082,40 @@
         };
       }
 
+      // 수배 여부는 직업과 독립적이다. 칠무해 동결 및 수감 중에는 기존 규칙대로 현상금이 표시되지 않는다.
+      function hasIssuedBounty(player = p) {
+        return !!(player?.bountyIssued && Number(player.bounty) > 0 && !player.flags?.impelDown);
+      }
+      function canBePursued() {
+        return hasIssuedBounty() && !worldFreed() && !window.Warlord?.active() &&
+          !p.story && p.status !== "천룡인" && p.job !== "노예";
+      }
+      function pursuitRoster(b, seen, serving = () => false) {
+        const newEra = seen("newera"), abolished = seen("reverie");
+        const admirals = newEra
+          ? ["볼사리노(키자루)", "잇쇼(후지토라)", "아라마키(료쿠규)"]
+          : ["사카즈키(아카이누)", "볼사리노(키자루)", "쿠잔(아오키지)"];
+        if (b >= 1500000000) return {kind:"대장급 추격", foes:admirals, base:-.35};
+        if (b >= 500000000) return {kind:"최고 전력의 해군 추격", foes:newEra ? admirals : [...admirals,"센고쿠"], base:-.30};
+        if (b < 100000000) return null;
+        const navy = ["해군 본부 중장 부대","사이퍼 폴 요원", ...(newEra ? ["해군 대장 후지토라의 부대"] : [])];
+        if (abolished) return {kind:"해군 정예 부대의 추격",foes:navy,base:-.15};
+        const warlords = [
+          "쥬라큘 미호크",
+          "보아 핸콕",
+          ...(!seen("dressrosa") ? ["돈키호테 도플라밍고"] : []),
+          ...(!seen("crocodile") ? ["크로커다일"] : []),
+          ...(!seen("marineford") ? ["바솔로뮤 쿠마"] : []),
+          ...(serving("moria") ? ["겟코 모리아"] : []),
+        ];
+        return {kind:"칠무해급 인물의 개입",foes:warlords,base:-.1};
+      }
       function bountyPursuitScene() {
-        if (p.status !== "해적" || !p.bountyIssued || worldFreed()) return null;
+        if (!canBePursued()) return null;
         const b = p.bounty || 0;
-        let pursuer = null,
-          kind = "";
-        if (b >= 1500000000) {
-          pursuer = rand([
-            "사카즈키(아카이누)",
-            "볼사리노(키자루)",
-            "잇쇼(후지토라)",
-          ]);
-          kind = "대장급 추격";
-        } else if (b >= 500000000) {
-          pursuer = rand(["볼사리노(키자루)", "쿠잔(아오키지)", "센고쿠"]);
-          kind = "최고 전력의 해군 추격";
-        } else if (b >= 100000000) {
-          if (seenCanon("reverie")) {
-            pursuer = rand([
-              "해군 본부 중장 부대",
-              "사이퍼 폴 요원",
-              "해군 대장 후지토라의 부대",
-            ]);
-            kind = "해군 정예 부대의 추격";
-          } else {
-            pursuer = rand([
-              "쥬라큘 미호크",
-              "돈키호테 도플라밍고",
-              "바솔로뮤 쿠마",
-              "보아 행콕",
-              "크로커다일",
-              "겟코 모리아",
-            ].filter(n=>n!=="겟코 모리아" || window.Warlord?.serving("moria")));
-            kind = "칠무해급 인물의 개입";
-          }
-        } else return null;
+        const roster = pursuitRoster(b, seenCanon, id => !!window.Warlord?.serving(id));
+        if (!roster) return null;
+        const pursuer = rand(roster.foes), kind = roster.kind;
         if (
           p.flags.lastPursuitAge !== undefined &&
           p.age - p.flags.lastPursuitAge < 3
@@ -8136,17 +8135,16 @@
               log("과거 인연의 도움으로 추격을 피함");
             },
           };
-        const pBase = /아카이누|키자루|후지토라/.test(pursuer)
+        const pBase = /아카이누|키자루|후지토라|료쿠규/.test(pursuer)
           ? -0.35
           : /센고쿠|아오키지/.test(pursuer)
             ? -0.25
-            : seenCanon("reverie")
-              ? -0.15
-              : -0.1;
+            : roster.base;
         return {
           essential: true,
           title: kind,
-          body: `당신의 현상금 ${Math.floor(b).toLocaleString()} 베리가 위험한 해적으로 알려지면서 ${pursuer}가 당신의 행적을 추적하기 시작했습니다. 해군 본부 또는 세계정부의 움직임이 포착됐습니다. 이들과 정면으로 맞서면 목숨을 잃을 수도 있습니다.`,
+          callbackValid: canBePursued,
+          body: `당신에게 걸린 ${Math.floor(b).toLocaleString()} 베리의 현상금 때문에 ${pursuer}가 당신의 행적을 추적하기 시작했습니다. 해군 본부 또는 세계정부의 움직임이 포착됐습니다. 이들과 정면으로 맞서면 목숨을 잃을 수도 있습니다.`,
           choices: [
             {
               title: "정면으로 맞서 싸운다",
@@ -8172,7 +8170,7 @@
                     },
                   })
                 )
-                  enqueueCrewRecruitment(`${pursuer}와의 추격전에서 승리함`);
+                  if (p.status === "해적") enqueueCrewRecruitment(`${pursuer}와의 추격전에서 승리함`);
               },
             },
             {
@@ -8339,8 +8337,8 @@
               setCareer("현상금 사냥꾼", "민간인");
               p.crew = null;
               p.ship = null;
-              p.bounty = 0;
-              p.bountyIssued = false;
+              // 천룡인 습격에 의한 수배는 단순한 전직으로 해제되지 않는다.
+              if (!p.flags.revengeConfronted) { p.bounty = 0; p.bountyIssued = false; }
               p.huntRank = "신참 사냥꾼";
               p.huntContractsCompleted = 0;
               p.huntFailedContracts = 0;
@@ -8559,7 +8557,7 @@
       function joinPirates() {
         setCareer("해적", "해적");
         p.reputation -= 5;
-        if (!(p.careerMemory && p.careerMemory["해적"])) {
+        if (!hasIssuedBounty() && !(p.careerMemory && p.careerMemory["해적"])) {
           p.bounty = 0;
           p.bountyIssued = false;
         }
@@ -8644,6 +8642,10 @@
         if (/^crew_policy_(protect|infamy|family|crisis)$/.test(k)) return 1; // 미결 선택 복원용: 완료 여부는 별도 플래그로 검사
         if (s.promotion) return 0;
         if (k === "voyage") return s.minCooldown ?? 2;
+        // 지휘 실적은 원수까지 최소 4회 필요하므로 일반 사건의 평생 2회 제한을 적용하지 않는다.
+        if (k === "job_bigop") return 4;
+        // 민간인 직업 전용 사건은 각자의 명시적인 재등장 간격을 사용한다.
+        if (/^jobx_civil_(?:cook|doctor|shipwright|merchant|farmer|fisher|dock|clerk)_\d+$/.test(k)) return 8;
         if (k === "haki_learn") return p.flags.hakiDeclines ? 4 : 2;
         if (/^(cel_knight_up|cel_gorousei)$/.test(k)) return 4;
         if (/^(cel_knight|cel_duty|job_formcrew|직업을 바꿀 기회)$/.test(k)) return 3;
@@ -15543,6 +15545,8 @@
       function lockReason(c) {
         if (!p || c._forceOpen) return null;
         const r = c.req || {};
+        if (hasIssuedBounty() && !worldFreed() && /^(해군에 지원한다|해군에 입대한다|해군에 입대|해군 후보생이 된다)$/.test(c.title || ""))
+          return "현상금이 걸려 해군에 지원할 수 없음";
         if (r.knowledge && p.knowledge < r.knowledge)
           return `지식 ${r.knowledge} 이상 필요 (현재 ${Math.round(p.knowledge)})`;
         if (r.skill)
@@ -18113,7 +18117,7 @@
           pool.push(navyTrainingScene());
           if (!isAdmiral()) pool.push(superiorScene());
           if (!p.flags.navyFaction) pool.push(factionScene());
-          if (sd >= 40 || p.rankLevel >= 3) pool.push(bigOpScene());
+          if ((sd >= 40 || p.rankLevel >= 3) && p.age - (p.seenScenes?.job_bigop ?? -Infinity) >= 4) pool.push(bigOpScene());
           if (sd >= 60 && !p.flags.admiralUnit) pool.push(admiralUnitScene());
         } else if (st === "혁명군") {
           pool.push(
@@ -21201,8 +21205,10 @@
                 if (!freed) {
                   // This one-time bounty is applied at the confrontation, not on failed escape attempts.
                   shiftWorld("marineAlert",3);
+                  if (window.Warlord?.active()) window.Warlord.end("천룡인 습격");
                   p.bountyIssued = true;
                   p.bounty = (p.bounty || 0) + 3 * ri(100000000,300000000);
+                  if (p.status === "해군") dismissNavy("천룡인 습격으로 수배되어");
                   addNews("천룡인 습격 사건 — 범인은 '" + p.name + "'");
                 } else addNews(p.name + ", 옛 천룡인 가문에 복수");
                 p.flags.revengeConfronted = true;
@@ -28976,7 +28982,7 @@
         p.happiness -= 8;
         p.flags.navyDismissed = true;
         failRecord("해군에서 제명당함");
-        addNews(`해군 ${rank} ${p.name}, 해적과 결혼해 제명 처분`);
+        addNews(`해군 ${rank} ${p.name}, ${why} 제명 처분`);
         log(`${why} 해군에서 제명당함`);
       }
 
@@ -32088,7 +32094,7 @@
 부모 재산 형편: ${p.parentProfile?.wealth || "미상"}
 직업: ${jobTitle()} / 신분: ${p.status}
 연봉(연간 예상 수입): ${annualSalary().toLocaleString()} 베리
-${window.Warlord?.active() ? "현상금: 동결 · 수배 해제 (취임 전 " + Math.floor(p.flags.warlordRecord?.preBounty || 0).toLocaleString() + " 베리)\n" : p.status === "해적" || p.status === "혁명군" ? "현상금: " + Math.floor(p.bounty || 0).toLocaleString() + " 베리\n" : ""}재산: ${Math.floor(p.money).toLocaleString()} 베리
+${window.Warlord?.active() ? "현상금: 동결 · 수배 해제 (취임 전 " + Math.floor(p.flags.warlordRecord?.preBounty || 0).toLocaleString() + " 베리)\n" : p.status === "해적" || p.status === "혁명군" || hasIssuedBounty() ? "현상금: " + Math.floor(p.bounty || 0).toLocaleString() + " 베리\n" : ""}재산: ${Math.floor(p.money).toLocaleString()} 베리
 ${p.fruit ? "악마의 열매: " + p.fruit + " (" + (p.fruitGrade || fruitGrade(p.fruit)) + "등급)" : "악마의 열매 능력 없음"}${hunter}
 사용 능력: ${p.abilities.length ? p.abilities.join(", ") : "없음"}
 ${p.crew ? "소속: " + p.crew : ""}
@@ -32489,7 +32495,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           autoAdvanceTimer = null;
         }
         render();
-        let details = `${p.name}${eun(p.name)} ${realAge()}세에 사망했습니다.\n\n사인 분류: ${cause.type}\n구체적인 사망 원인: ${cause.detail}\n\n출생지: ${(p.birthPlace || p.place).country} · ${(p.birthPlace || p.place).name}\n종족: ${p.race}\n최종 직업: ${jobTitle()}\n최종 신분: ${p.status}\n${p.status === "해적" || p.status === "혁명군" ? "최종 현상금: " + Math.floor(p.bounty || 0).toLocaleString() + " 베리\n" : ""}재산: ${Math.floor(p.money).toLocaleString()} 베리\n${p.crew ? "소속 해적단: " + p.crew : ""}\n${p.ship ? "마지막 탑승 선박: " + p.ship : ""}\n\n당신은 ${realAge()}년의 세월을 살았습니다.`;
+        let details = `${p.name}${eun(p.name)} ${realAge()}세에 사망했습니다.\n\n사인 분류: ${cause.type}\n구체적인 사망 원인: ${cause.detail}\n\n출생지: ${(p.birthPlace || p.place).country} · ${(p.birthPlace || p.place).name}\n종족: ${p.race}\n최종 직업: ${jobTitle()}\n최종 신분: ${p.status}\n${p.status === "해적" || p.status === "혁명군" || hasIssuedBounty() ? "최종 현상금: " + Math.floor(p.bounty || 0).toLocaleString() + " 베리\n" : ""}재산: ${Math.floor(p.money).toLocaleString()} 베리\n${p.crew ? "소속 해적단: " + p.crew : ""}\n${p.ship ? "마지막 탑승 선박: " + p.ship : ""}\n\n당신은 ${realAge()}년의 세월을 살았습니다.`;
         setEvent(
           "한 사람의 인생이 끝나다",
           p.lifeHeadline +
@@ -39683,7 +39689,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           const place = p.ship ? `${p.ship} · ${p.place.name}` : p.place.name;
           const outlaw =
             p.status === "해적" ||
-            p.status === "혁명군" ||
+            p.status === "혁명군" || hasIssuedBounty() ||
             (p.flags && p.flags.pirateKingAchieved);
           box.innerHTML =
             `<div class="ms-top">${p.name ? esc(p.name) + " · " : ""}${realAge()}세 · ${esc(jobTitle())}</div>` +
@@ -48085,7 +48091,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="companion-battle.js?v=20261205foefilter" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
     <script src="canon-intervention.js?v=20261202newsEra" defer></script>
-    <script src="impel-down.js?v=20261206canonOrder" defer></script>
+    <script src="impel-down.js?v=20261206wanted" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
     <script src="companion-events.js?v=20261201map" defer></script>
     <!-- 건강과 행복: 두 스탯이 사망 위험·싸움·수입에 실제로 영향을 준다. companion-events.js 뒤에 불러온다 -->
