@@ -207,7 +207,7 @@
       if(e.standing) api.standing(e.standing);
       if(e.mod) api.mod({id:"civilian_job_"+jobs[job].id,label:"직업 활동 성과",until:api.year()+5,mult:e.mod,jobs:[job],statuses:["민간인"]});
       if(e.fruitChance){
-        const ok=!p.fruit && !(p.fruitCount>0) && p.age-(p.flags?.civilianFruitAge??-99)>=10;
+        const ok=!p.fruit && !(p.fruitCount>0) && !p.flags?.hiddenFruit && p.age-(p.flags?.civilianFruitAge??-99)>=10;
         if(ok && api.random()<e.fruitChance) {
           p.flags=p.flags||{};p.flags.civilianFruitAge=p.age;
           api.fruit(job);
@@ -217,9 +217,9 @@
     }
     function ordinary(job,row,i) {
       const p=P(), def=jobs[job], rule=row[4]||{};
-      if(!valid(job,p)||rule.government&&api.freed()||rule.fruit&&(p.fruit||p.fruitCount>0))return null;
+      if(!valid(job,p)||rule.government&&api.freed()||rule.fruit&&(p.fruit||p.fruitCount>0||p.flags?.hiddenFruit||p.age-(p.flags?.civilianFruitAge??-99)<10))return null;
       const key="jobx_civil_"+def.id+"_"+(i+1);
-      const validNow=()=>P()===p&&valid(job,p)&&(!rule.government||!api.freed())&&(!rule.fruit||(!p.fruit&&!(p.fruitCount>0)));
+      const validNow=()=>P()===p&&valid(job,p)&&(!rule.government||!api.freed())&&(!rule.fruit||(!p.fruit&&!(p.fruitCount>0)&&!p.flags?.hiddenFruit&&p.age-(p.flags?.civilianFruitAge??-99)>=10));
       const choices=[row[2],row[3]].filter(x=>!x[2].minRank||(p.rankLevel||0)>=x[2].minRank).map(([title,desc,e])=>{
         const req=reqFor(job,e),cost=req.money||0;
         return {title,desc:desc+(cost?" · 필요 자금 "+cost.toLocaleString()+" 베리":""),req,run:()=>{
@@ -227,7 +227,7 @@
           const success=e.chance==null||api.random()<clamp(e.chance+api.skill(def.skill)/250+(p.knowledge||0)/500,.05,.9);
           if(cost)p.money-=cost;
           if(success)effects(job,{...e,cost:0});
-          else effects(job,e.fail||{happiness:-3});
+          else effects(job,{...(e.fail||{happiness:-3}),cost:0});
           api.log(row[0]+" — "+title+(success?"":" (실패)"));
         }};
       });
@@ -293,7 +293,7 @@
       const s=state(p,job),n=s.stage||0;
       if(n>=5)return a.title+" — 완결";
       const row=a.stages[n];
-      return a.title+" "+n+"/5 · 다음 단계: "+row[0]+" · "+jobs[job].skill+" "+row[7]+" 이상 · 직급 단계 "+row[8]+" 이상";
+      return a.title+" "+n+"/5 · 다음 단계: "+row[0]+" · "+jobs[job].skill+" "+row[7]+" 이상 · "+(api.rankName?.(row[8]) || "직급 단계 "+row[8])+" 이상";
     }
     return {next,candidates,arc,hint};
   }
