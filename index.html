@@ -2465,6 +2465,7 @@
     <script src="life-score.js?v=2"></script>
     <script src="life-headline.js?v=2"></script>
     <script src="crew-policy.js?v=1"></script>
+    <script src="civilian-career-events.js?v=1"></script>
     <script>
       const STORY_PAGE = new URLSearchParams(location.search).get("mode") === "story";
       const places = [
@@ -8694,6 +8695,7 @@
       function annualScenePriority(s) {
         const k = String(sceneKey(s));
         if (s.callback || /^arc_|^cb_|^seed_back_/.test(k)) return 3;
+        if (/^jobx_civarc_/.test(k)) return 2;
         if (/^dream_(done|goal|pick)|^fr_awaken|^powerpower_awaken|^hk_(ryuo|foresight|coat)|^sword_daz/.test(k)) return 2;
         return progressionPriority(s);
       }
@@ -22136,6 +22138,7 @@
           const D = p.dream ? DREAMS[p.dream.id] : null;
           const pr = D ? Math.round(D.progress() * 100) : 0;
           const rankHint = promotionHint();
+          const civilianHint = civilianCareerEvents()?.hint() || "";
           const swordHint = p.dream?.status !== "진행" ? "" : p.dream.id === "swordsman"
             ? "최강의 검사: 28세 이상 · 전투력 " + Math.floor(p.combat) + "/95 · 검술 " + skv("검술") + "/85 · 무장색 " + (p.hakiLv?.무장색 || 0) + "/55 · 검호 격파 " + Object.keys(p.flags.swordRivalWins || {}).length + "/3 · 만물의 호흡 " + (p.abilities.includes("만물의 호흡") ? "완료" : "미습득") + " · 슈스이 " + (p.abilities.includes("명도•슈스이") ? "보유" : "미보유")
             : p.dream.id === "navy_hero" ? "해군 영웅: 중장 이상 · 공적 " + ((p.standing || {}).해군 || 0) + "/90 · 주요 전공 " + (Object.keys(p.flags.navyDistinguishedWins || {}).length + (p.flags.navyCommandVictories || 0)) + "/6 · 지휘 성공 " + (p.flags.navyCommandVictories || 0) + "/2"
@@ -22144,7 +22147,7 @@
             .filter(([k, v]) => v > 0)
             .map(([k, v]) => `${STANDING_NAME[k]} ${v}`)
             .join(" · ");
-          db.innerHTML = `<b>꿈과 평판</b><br>${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${swordHint ? `<span class="small">${swordHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? `진행 ${pr}%` : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
+          db.innerHTML = `<b>꿈과 평판</b><br>${civilianHint ? `<span class="small">${civilianHint}</span><br>` : ""}${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${swordHint ? `<span class="small">${swordHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? `진행 ${pr}%` : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
             p.traits
               ? `<br><span class="small">성향: ${Object.entries(p.traits)
                   .map(([k, v]) => `${k} ${v}`)
@@ -36938,6 +36941,36 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           else if (job !== "해군 후보생" && job !== "해적 견습")
             KEY_JOB[key] = job;
         }
+      function civilianCareerEvents() {
+        return window.CivilianCareerEvents?.create({
+          player: () => p,
+          skill: skv,
+          grow: sk,
+          salary: () => annualSalary(),
+          year: lifeCalendarYear,
+          random: () => Math.random(),
+          standing: gainStanding,
+          mod: addMod,
+          freed: worldFreed,
+          log,
+          achieve,
+          fruit: (job) => {
+            if (p.fruit || p.fruitCount > 0 || p.flags.hiddenFruit) return;
+            const owner = p;
+            const scene = devilFruitScene();
+            scenes.splice(sceneIndex + 1, 0, {
+              ...scene,
+              key: "jobx_civil_fruit_" + job,
+              minAge: 18,
+              body: job === "어부"
+                ? "바다에서 건져 올린 과일을 확인하니 진짜 악마의 열매였습니다. 어떻게 하겠습니까?"
+                : "감정 결과, 상인이 내놓은 과일은 진짜 악마의 열매였습니다. 어떻게 하겠습니까?",
+              callbackValid: () => p === owner && p.status === "민간인" &&
+                p.job === job && !p.fruit && !(p.fruitCount > 0) && !p.flags.hiddenFruit,
+            });
+          },
+        });
+      }
       function jobExtraScene() {
         if (
           p.age < 16 ||
@@ -36948,12 +36981,16 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           return null;
         const job = p.status === "혁명군" ? "혁명군" : p.job;
         const f = JOBX[job];
-        if (!f) return null;
         const seen = p.seenScenes || {};
-        // 아직 안 본 사건을 먼저, 모두 봤다면 오래전에 본 것만
-        const fresh = f().filter(
+        const fresh = (f ? f() : []).filter(
           (s) => seen[s.key] === undefined || p.age - seen[s.key] >= s.cooldown,
         );
+        if (p.status === "민간인" && p.age >= 18 && window.CivilianCareerEvents?.jobs[job]) {
+          const owner = p;
+          const old = fresh.map(s => ({...s, callbackValid: () => p === owner &&
+            p.status === "민간인" && p.job === job && !p.flags.retired && !p.flags.impelDown}));
+          return civilianCareerEvents().next(job, old);
+        }
         return fresh.length ? rand(fresh) : null;
       }
 
