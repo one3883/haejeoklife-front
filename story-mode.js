@@ -584,7 +584,7 @@ function createAdapter(E,A){
     for(const n of active(P)){n.storyAway=true;n.storyCrew=false;n.mapFollow=false;n.isCrewCompanion=false;A.away(P,n,"early_ace_offer","모비 딕호 근해");worldPatch(P,{companions:{[n.canonId||n.name]:{present:false}}});}
     P.flags.crewCompanions=[];P.flags.yonkoUnder=false;delete P.flags.yonkoLord;
     delete s.earlyAceStep;s.index=0;s.attempts=0;s.pending=null;s.arrivedChapter=0;
-    A.career(P);P.crew="밀짚모자 해적단";P.flags.ownCrew=true;A.ship(P,"작은 배");A.place(P,F);
+    P.combat=Math.max(30,P.combat);P.fruitMastery=Math.max(8,P.fruitMastery||0);P.health=Math.max(75,P.health);A.career(P);P.crew="밀짚모자 해적단";P.flags.ownCrew=true;A.ship(P,"작은 배");A.place(P,F);
   }
   function earlyDeath(P,id,name,cause){
     const n=P.npcs.find(n=>n.canonId===id||n.name===name);
