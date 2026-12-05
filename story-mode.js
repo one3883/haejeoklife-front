@@ -374,6 +374,7 @@ function storyBattleRules(b,P){
   if(P?.story&&Number.isFinite(b.target)){
     // New chapter encounters alone use adjustable difficulty; retain the shared power curve.
     rules.minChance=Math.max(.05,Math.min(.18,b.target-.12));
+    if(Number.isFinite(b.maxChance))rules.maxChance=Math.max(.03,Math.min(1,b.maxChance));
     rules.storyNonlethal=!!b.nonlethal;
     rules.storyPowerAdjustment=Number(b.powerAdjustment)||0;
     if(b.darkness){const h=Object.values(P.hakiLv||{}).map(Number),avg=h.length?h.reduce((a,v)=>a+v,0)/h.length:0;
@@ -527,13 +528,13 @@ function createAdapter(E,A){
     eaNode("moby",17,"모비 딕호 근해","모비 딕호에서의 생활","흰수염 해적단의 깃발 아래 새 생활이 시작된다. 마르코가 선내 규칙을 알려 준다.",{join:"마르코",effect:{health:8,bond:4}}),
     eaNode("marco",17,"모비 딕호 근해","불사조 마르코","마르코가 재생하는 불꽃을 보여 주며 대련을 제안한다. 무작정 돌진하는 대신 상대의 움직임을 살핀다.",{sdId:"marco",battle:eaFight("마르코",58,.70,"마르코와 대련을 마치고 한 수 배웠다.",{nonlethal:true}),effect:{martial:4,combat:2}}),
     eaNode("teach",17,"모비 딕호 근해","검은수염 티치","오랫동안 배에 탄 티치가 꿈 이야기를 꺼낸다. 평범한 선원처럼 웃는 그와 이야기를 나눈다.",{sdId:"blackbeard",choices:[eaOpt("티치의 꿈을 묻는다",{knowledge:3}),eaOpt("에이스와 함께 식사한다",{bond:4,happiness:3})]}),
-    eaNode("territory",17,"신세계 근해","사황의 깃발","흰수염의 보호를 받는 섬에 다른 해적들이 침입한다. 형제는 주민들을 지키러 나선다.",{battle:eaFight("흰수염의 영역을 습격한 해적",64,.70,"침입자들을 쫓아내고 섬을 지켰다."),bounty:100000000,effect:{bond:3}}),
+    eaNode("territory",17,"신세계 근해","사황의 깃발","흰수염의 보호를 받는 섬에 다른 해적들이 침입한다. 형제는 주민들을 지키러 나선다.",{battle:eaFight("영역을 습격한 해적",64,.70,"침입자들을 쫓아내고 섬을 지켰다."),bounty:100000000,effect:{bond:3}}),
     eaNode("haki",17,"모비 딕호 근해","패기의 가르침","비스타와 마르코는 능력에 의존하지 않는 싸움의 기본을 가르친다. 보이지 않는 기척과 의지를 느끼는 법을 배운다.",{haki:["무장색","견문색"],hakiLevel:10,effect:{martial:4}}),
     eaNode("train2",17,"모비 딕호 근해","갑판의 수련","한동안 임무가 없다. 형과 함께 다음 전투를 준비한다.",{choices:[...eaTrain,eaOpt("패기를 수련한다",{hakiAll:3,health:-3})]}),
     eaNode("commander",17,"모비 딕호 근해","2번대 대장 에이스","에이스가 2번대 대장으로 임명된다. 당신도 그의 부대에서 임무를 맡는다. 가족을 지키는 것이 새로운 목표가 된다.",{sdId:"ace",effect:{happiness:5,bond:5}}),
     eaNode("thatch",17,"모비 딕호 근해","동료를 죽인 배신자","티치가 어둠어둠 열매를 손에 넣기 위해 삿치를 죽이고 도주했다. 에이스는 형제의 원수를 직접 찾아가겠다고 한다.",{sdId:"blackbeard",betrayal:true,effect:{happiness:-8}}),
     eaNode("pursuit",17,"바나로섬","형제의 추격","흰수염의 만류에도 에이스는 티치를 쫓았다. 당신도 형을 홀로 보내지 않고 함께 바나로섬으로 향한다.",{sdId:"ace",choices:[eaOpt("형과 작전을 상의한다",{knowledge:4,bond:3}),eaOpt("마지막으로 몸을 단련한다",{combat:3,martial:3})]}),
-    eaNode("banaro",17,"바나로섬","IF — 검은수염과의 결투","어둠의 힘은 능력자의 힘을 빼앗는다. 에이스와 호흡을 맞춰 티치를 막아야 한다. 이 싸움의 결과가 정상전쟁의 운명을 바꾼다.",{sdId:"blackbeard",battle:eaFight("검은수염",88,.58,"형제의 협공으로 검은수염을 쓰러뜨렸다.",{darkness:true,powerAdjustment:12}),decisive:"banaro"}),
+    eaNode("banaro",17,"바나로섬","IF — 검은수염과의 결투","어둠의 힘은 능력자의 힘을 빼앗는다. 에이스와 호흡을 맞춰 티치를 막아야 한다. 이 싸움의 결과가 정상전쟁의 운명을 바꾼다.",{sdId:"blackbeard",battle:eaFight("검은수염",105,.10,"형제의 협공으로 검은수염을 쓰러뜨렸다.",{darkness:true,powerAdjustment:-12,maxChance:.10}),decisive:"banaro"}),
     eaNode("victory",17,"모비 딕호 근해","불과 고무의 형제","검은수염을 쓰러뜨리고 무사히 돌아왔다. 에이스의 처형도 정상전쟁도 일어나지 않는다. 흰수염은 두 아들을 맞아 연회를 연다.",{sdId:"ace",end:"victory",effect:{happiness:15,health:12},bounty:250000000}),
     eaNode("capture",17,"샤본디 제도","형을 빼앗긴 날","패배한 당신은 동료들의 구조로 살아남았지만 에이스는 해군에 넘겨졌다. 공개 처형 소식이 바다에 퍼진다.",{sdId:"ace",effect:{happiness:-12,health:12}}),
     eaNode("war_prepare",17,"모비 딕호 근해","아들을 되찾기 위한 출항","흰수염이 에이스를 구하기 위해 모든 산하 해적단을 모은다. 당신도 모비 딕호에 올라 마린포드로 향한다.",{sdId:"whitebeard",choices:[eaOpt("동료들과 구조 계획을 세운다",{knowledge:4,bond:3}),eaOpt("전투를 대비해 수련한다",{combat:3,martial:3,health:5})]}),
@@ -638,7 +639,7 @@ function createAdapter(E,A){
     if(!end||P.health<=0||storyPendingResult(P))return false;
     const titles={victory:"불과 고무의 형제",rescued:"새로운 시대의 형제",lost:"지켜내지 못한 약속"};
     s.ending="adventure";P.storyHistory=s;
-    P.flags.storyFinale={version:2,ending:"adventure",completed:true,terminal:false,title:titles[end],earlyAce:true,earlyAceOutcome:end};
+    P.flags.storyFinale={version:2,ending:"adventure",completed:true,terminal:end==="victory",title:titles[end],earlyAce:true,earlyAceOutcome:end};
     P.flags.endingTitle=titles[end];P.flags.storyMode=false;P.canonId="luffy";
     if(end!=="victory"){P.flags.yonkoUnder=false;delete P.flags.yonkoLord;}
     if(P.place?.name==="모비 딕호 근해")A.place(P,"샤본디 제도");
@@ -1304,7 +1305,7 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
     return true;
   },
   finish:(P,ending)=>{for(const ev of CANON_EVENTS)if(P.canonSeen[ev.id]===undefined)P.canonSeen[ev.id]=P.age;P.flags.canonNewsPending={};P.flags.gomuSagaStage=99;P.flags.storyFinale.completed=true;if(ending==="mentor"){const n=makeNpc({role:"제자",age:15,job:"해적 견습",rel:75,power:20});n.discArt="무예";}document.body.classList.remove("story-forced");},
-  odds:b=>{const {base,minChance,storyChanceBonus,storyPowerAdjustment=0,storyFruitFactor=1}=storyBattleRules(b,p);const chance=Math.max(winChance(base,{storyPowerAdjustment,storyFruitFactor}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round((storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance)*100)+"%";},
+  odds:b=>{const {base,minChance,maxChance=1,storyChanceBonus,storyPowerAdjustment=0,storyFruitFactor=1}=storyBattleRules(b,p);const chance=Math.max(winChance(base,{storyPowerAdjustment,storyFruitFactor}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round(Math.min(maxChance,storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance)*100)+"%";},
   battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P),nonFatal:true,loseHp:[5,12]})
 });
 /* 기존 setEvent, showArtFor, 선택 결과, 전투, 인생 정보, 지도, 저장을 사용한다. */
@@ -1347,9 +1348,9 @@ function showStoryEnding(){
   if(!finished)saveGame(false);
   finished=true;
   const place=finale.settlement||p.place?.name||"후샤 마을";
-  const body=finale.ending==="mentor"?"해적왕은 바다에서 물러나 "+place+"에서 새로운 세대의 스승이 되었다. 수많은 모험의 경험과 자유를 향한 의지는 제자들에게 이어진다.":"해적왕은 "+place+"에 정착했다. 거센 바다에서의 모험을 추억하며 남은 삶을 평온하게 살아간다.";
-  setEvent("엔딩 — "+finale.title,body+"\n\n해적왕의 모험이 완결되었습니다.\n"+NativeLuffyStory.ifSummary({...p,story:p.storyHistory}),null,"스토리 완결",false);
-  showArtFor({tags:["luffy"]});
+  const body=finale.earlyAce&&finale.earlyAceOutcome==="victory"?"검은수염을 쓰러뜨린 두 형제는 흰수염과 동료들의 품으로 무사히 돌아왔다. 에이스의 공개 처형도 정상전쟁도 일어나지 않았다. 가족을 지켜 낸 불꽃과 고무의 모험은 여기서 막을 내린다.":finale.ending==="mentor"?"해적왕은 바다에서 물러나 "+place+"에서 새로운 세대의 스승이 되었다. 수많은 모험의 경험과 자유를 향한 의지는 제자들에게 이어진다.":"해적왕은 "+place+"에 정착했다. 거센 바다에서의 모험을 추억하며 남은 삶을 평온하게 살아간다.";
+  setEvent("엔딩 — "+finale.title,body+"\n\n"+(finale.earlyAce?"에이스 IF 루트가 완결되었습니다.":"해적왕의 모험이 완결되었습니다.")+"\n"+NativeLuffyStory.ifSummary({...p,story:p.storyHistory}),null,"스토리 완결",false);
+  showArtFor({tags:finale.earlyAce?["ace"]:["luffy"]});
   $("continueBtn").disabled=true;$("hint").textContent="스토리 엔딩을 달성했습니다.";
   const button=document.createElement("button");button.className="choice";button.type="button";button.textContent="타이틀로 돌아가기";button.onclick=()=>location.reload();$("choices").appendChild(button);
   const fill=$("yearProgress");if(fill)fill.style.width="100%";

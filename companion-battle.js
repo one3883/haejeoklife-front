@@ -14,7 +14,14 @@ const css=document.createElement("style");css.textContent=`
 const eligible=n=>n&&n.alive&&n.role==="동료"&&n.aff===myAff()&&(!window.isCompanionNow||window.isCompanionNow(n))&&n.age>=16&&!n.dispatched&&!n.mission&&!n.severeInjury&&!(n.dispatchUntil>=p.age)&&!(n.injuredUntil>=p.age)&&!(n.health!=null&&n.health<30)&&!p.flags.impelDown;
 window.canBattleSupport=eligible;
 const zoroAlly=(st,n)=>st?.allyCanon==="zoro"&&n?.alive&&window.ZoroRoute?.npc()===n&&window.ZoroRoute.present({p,n});
-const allowed=(n,st)=>!st?.sparring&&(eligible(n)||zoroAlly(st,n));
+// A combatant cannot simultaneously be the player's supporter, including canonical aliases.
+const isOpponent=(n,st)=>{
+ if(!n||!st?.foe)return false;
+ if(String(n.name||"").trim()===String(st.foe).trim())return true;
+ const foeId=window.CanonSD?.resolve(st.foe);
+ return !!foeId&&window.CanonSD?.npcId(n)===foeId;
+};
+const allowed=(n,st)=>!st?.sparring&&!isOpponent(n,st)&&(eligible(n)||zoroAlly(st,n));
 const list=st=> (p.npcs||[]).filter(n=>allowed(n,st));
 const power=n=>Math.max(0,Math.min(100,Number(n.power)||0));
 function options(n,st){
