@@ -9723,7 +9723,9 @@
         };
       }
       function marinefordScene() {
-        if (p.age < 18) return null;
+        if (p.age < 18 || !seenCanon("ace_exec") || seenCanon("marineford")) return null;
+        // 구 저장에서 처형 준비 뉴스 전에 이미 참전한 기록이 있다면 다시 보여 주지 않는다.
+        if ((p.eventArchive || []).some(e => /정상전쟁 소집령|흰수염의 출진/.test(String(e.t || "")))) return null;
         if (p.status === "해군")
           return {
             essential: true,
@@ -10243,7 +10245,6 @@
             shiftWorld("marineAlert", 1);
             shiftWorld("unrest", 1);
           },
-          local: () => [marinefordScene()].filter(Boolean),
         },
         {
           year: 1522,
@@ -10278,7 +10279,8 @@
               statuses: ["해적"],
             });
           },
-          local: () => [],
+          // 처형 발표 이후, 정상전쟁 결과 뉴스 이전의 직접 개입이다.
+          local: () => [marinefordScene()].filter(Boolean),
         },
         {
           year: 1523,
@@ -21282,7 +21284,7 @@
                 run: () => {
                   if (
                     battle({
-                      foe: "세계 최강의 검사",
+                      foe: "세계 최강의 검사 쥬라큘 미호크",
                       base: -0.45,
                       swordDuel: true,
                       loseHp: [25, 50],
@@ -28361,6 +28363,7 @@
           m: p.money,
           sp: specialPower(),
           job: jobTitle(),
+          rawJob: p.job,
           st: p.status,
           pl: p.place.name,
           lr: p.kid ? p.kid.rep : 0,
@@ -28595,7 +28598,7 @@
       ]);
       // 현상 유지 선택지는 최근에 골랐더라도 지우지 않는다
       const KEEP_CHOICE =
-        /계속한다|유지|그대로|지금 하는 일|지금의 삶|지금 자리|머문다|출항하지 않는다/;
+        /계속한다|유지|그대로|지금 하는 일|지금의 삶|지금 자리|머문다|출항하지 않는다|^사지 않는다$|^항구에서 한 해 쉬어 간다$/;
       // 자동 사건의 세계 정세 변화가 플레이어에게 닿는 방식
       function worldToPlayer(before) {
         const w = p.worldState || {},
@@ -45973,6 +45976,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (fr) return { n: fr, who: `친구 ${fr.name}` };
           return { n: null, who: null };
         }
+        // 직급 표시명(jobTitle)이 아니라 실제 직업/신분 변화를 기준으로 판단한다.
+        function startedNewLife(b, a) {
+          if (a.st === "해군" && (b.st === "해군" || /^(해군|해군 후보생)$/.test(b.rawJob))) return false;
+          return a.st !== b.st || a.rawJob !== b.rawJob;
+        }
         function aftermathFor(x, c, b, a, chained) {
           const w = who(),
             sal = p.age >= 16 ? Math.max(1, annualSalary()) : 1;
@@ -46221,7 +46229,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             w !== "cel" &&
             !isMinorJob() &&
             p.age >= 16 &&
-            (a.st !== b.st || a.job !== b.job)
+            startedNewLife(b, a)
           ) {
             const par = closeNpcs((n) => n.role === "부모")[0];
             const react = !par
@@ -48077,7 +48085,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="companion-battle.js?v=20261205foefilter" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
     <script src="canon-intervention.js?v=20261202newsEra" defer></script>
-    <script src="impel-down.js?v=20261202newsEra" defer></script>
+    <script src="impel-down.js?v=20261206canonOrder" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
     <script src="companion-events.js?v=20261201map" defer></script>
     <!-- 건강과 행복: 두 스탯이 사망 위험·싸움·수입에 실제로 영향을 준다. companion-events.js 뒤에 불러온다 -->

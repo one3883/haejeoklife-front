@@ -94,7 +94,8 @@ function pool(s){
  return list;
 }
 function prisonInterventions(){
- if(!active()||canonNewsApplied("marineford"))return [];
+ // 처형 준비 뉴스가 실제로 적용된 이후에만 루피와 티치가 침입한다.
+ if(!active()||!canonNewsApplied("ace_exec")||canonNewsApplied("marineford"))return [];
  const out=[];
  if(!p.flags.impelLuffySeen){
  const e=event("luffy","밀짚모자 루피의 침입","에이스를 구하려는 루피의 침입으로 임펠다운이 혼란에 빠졌습니다.",[
@@ -108,7 +109,7 @@ function prisonInterventions(){
  }
  return out;
 }
-window.ImpelDownCanon={forMilestone:id=>id==="ace_exec"?prisonInterventions():[]};
+window.ImpelDownCanon={forMilestone:id=>id==="marineford"?prisonInterventions():[]};
 const oldBuild=buildYearScenes;
 buildYearScenes=function(){
  const s=prison();if(!s)return oldBuild.apply(this,arguments);
