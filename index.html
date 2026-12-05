@@ -14488,6 +14488,7 @@
         };
         if (
           p.flags.yonkoUnder &&
+          String(foe)!=="흰수염의 영역을 습격한 해적" &&
           lordAliases[p.flags.yonkoLord]?.test(String(foe))
         ) {
           log(`${p.flags.yonkoLord}의 산하에서 이탈함`);
@@ -21847,6 +21848,7 @@
         render();
         if (p.story) { storyPresent(false); return; }
         if(p.flags?.storyFinale?.completed)p.canonId="luffy";
+        if(p.flags?.storyFinale?.earlyAce&&p.flags.storyFinale.earlyAceOutcome==="victory")p.flags.storyFinale.terminal=true;
         if (p.flags?.storyFinale?.terminal && typeof showStoryEnding==="function") { showStoryEnding(); return; }
         setEvent(
           "저장된 인생을 이어갑니다",
@@ -37410,6 +37412,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       // ── 보스 판별 (표시용 패턴만 바꾸며, 능력치·승률은 기존 값을 그대로 쓴다) ──
       function tacBossKind(foe) {
         const f = String(foe);
+        // Legacy saves may still carry the old generic invader name.
+        if (f==="흰수염의 영역을 습격한 해적"||f==="영역을 습격한 해적") return null;
         if (/S[-–]와니|S[-–]Crocodile|세라핌 크로커다일/i.test(f)) return "wani";
         if (/이무/.test(f)) return "imu";
         if (/카이도/.test(f)) return "kaido";
@@ -47722,7 +47726,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="collection.js?v=20261125a" defer></script>
     <script src="canon-sd.js?v=20261205childhood" defer></script>
     <script src="pixel-avatar.js?v=20261205childhood" defer></script>
-    <script src="companion-battle.js?v=20261127d" defer></script>
+    <script src="companion-battle.js?v=20261205foefilter" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
     <script src="canon-intervention.js?v=20261202newsEra" defer></script>
     <script src="impel-down.js?v=20261202newsEra" defer></script>
@@ -47743,7 +47747,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map.js?v=6story" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=2endings" defer></script>
-    <script src="story-mode.js?v=20261205earlyace" defer></script>
+    <script src="story-mode.js?v=20261205earlyacefix" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
