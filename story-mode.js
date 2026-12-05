@@ -539,7 +539,7 @@ function createAdapter(E,A){
     for(const id of node.meet||[])relative(P,id);
     if(node.fruit){
       if(o?.refuseGomu){recordIF(P,"alternate_fruit",node.id,o.label,"success",{luffy:{fruit:null}},{gomuRefused:true,nikaAwakened:false,gomuOwner:"shanks"});A.memory?.(P,"샹크스의 열매를 먹지 않기로 함");}
-      else{grantChildFruit(P);P.combat=Math.min(P.combat,12);}
+      else{grantChildFruit(P);P.combat=Math.min(P.combat,12);A.log("팔이 길게 늘어나며 고무의 능력을 얻었음을 깨달음");}
     }
     if(node.altFruitDiscovery){const fruit=altFruit(P);if(!grantChildFruit(P,fruit))return false;P.combat=Math.min(P.combat,limits(P).combat);recordIF(P,"alternate_fruit",node.id,fruit+" 섭취","completed",{luffy:{fruit}},{alternateFruit:fruit});}
     if(node.hat){grantHat(P);A.memory?.(P,"샹크스에게 밀짚모자를 맡아 훌륭한 해적이 되기로 약속함");}
@@ -1016,7 +1016,7 @@ function createAdapter(E,A){
     ensureIF(P);
     const s=state(P),node=current(P),chapter=node?.chapter??E.chapters.length-1;
     if(s.earlyAceStep!==undefined)return {episode:s.earlyAceStep<earlyIndex("moby")?"스페이드 해적단 IF":s.earlyAceStep<earlyIndex("capture")?"흰수염 해적단 IF":"정상전쟁 IF",region:P.place?.sea||"위대한 항로",percent:s.earlyAceEnding?100:Math.round(100*s.earlyAceStep/(earlyVoyage.length-1)),crew:active(P).length,changes:1};
-    if(s.prologueStep!==undefined)return {episode:"유년기 프롤로그",region:"이스트 블루",percent:Math.round(100*Math.max(0,s.prologueStep)/prologue.length),crew:0,changes:0};
+    if(s.prologueStep!==undefined)return {episode:"유년기 프롤로그",region:"이스트 블루",percent:Math.round(100*Math.max(0,s.prologueStep)/prologue.length),crew:0,changes:altRoute(P)?1:0};
     const list=E.story.filter(n=>n.chapter===chapter&&(!n.requiresWorld||meets(P,n.requiresWorld)));
     const done=list.filter(n=>nodeIndex(n.id)<s.index).length;
     const changes=new Set(s.ifHistory.filter(r=>r.outcome==="success").map(r=>r.route)).size;
@@ -1077,6 +1077,7 @@ function createAdapter(E,A){
       if(k in hakiKeys){addHaki(hakiKeys[k],v);continue;}
       if(k==="hakiAll"){for(const h of P.haki||[])addHaki(h,v);continue;}
       const key=k==="bond"?"relationship":k;
+      if(key==="fruitMastery"&&altRoute(P)&&!P.fruit)continue;
       if(key in caps){
         const old=P[key]||0;P[key]=gain(old,v,caps[key],key==="health"?1:0);
         const label={combat:"전투력",fruitMastery:"열매 숙련도",knowledge:"지식"}[key];
