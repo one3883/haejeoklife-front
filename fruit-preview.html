@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>악마의 열매 픽셀아트 검수</title>
+<style>
+:root{color-scheme:dark;--bg:#111a22;--panel:#1d2935;--line:#35485a;--ink:#f1f4f6;--muted:#abbac7;--gold:#edca80}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif}main{max-width:1500px;margin:auto;padding:24px 16px 40px}h1{margin:0 0 4px;font-size:26px}p{margin:4px 0 16px;color:var(--muted)}a{color:#9fcaed}header{border-bottom:1px solid var(--line);padding-bottom:15px;margin-bottom:16px}.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}input,select,button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--panel);padding:8px;border-radius:6px}input{flex:1;min-width:140px}button{cursor:pointer}.check{padding:12px;border:1px solid var(--line);background:var(--panel);border-radius:8px;white-space:pre-wrap}.ok{color:#96d5a6}.bad{color:#ff9c9c}.grade{margin:22px 0 8px;color:var(--gold);font-size:16px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:8px}.tile{border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel);padding:8px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}.tile strong{font-size:12px;overflow-wrap:anywhere}.tile small{font-size:11px;color:var(--muted)}.art{width:100%;min-height:94px;display:grid;place-items:center;background-color:#25313d;background-image:conic-gradient(#303e49 25%,transparent 0 50%,#303e49 0 75%,transparent 0);background-size:12px 12px;border-radius:5px}.art canvas{image-rendering:pixelated;width:64px;height:88px}.light .art{background-color:#e3e3de;background-image:conic-gradient(#c8c9c5 25%,transparent 0 50%,#c8c9c5 0 75%,transparent 0)}.native .art canvas{width:32px;height:44px}.native .art{min-height:54px}[hidden]{display:none!important}@media(max-width:450px){main{padding:15px 9px}.grid{grid-template-columns:repeat(auto-fill,minmax(102px,1fr))}.tile{padding:5px}}
+</style>
+</head>
+<body><main><header><a href="index.html">게임으로 돌아가기</a><h1>악마의 열매 픽셀아트</h1><p>32 × 44px · 투명 배경 · 모든 열매를 동일한 해상도로 검수</p><div id="check" class="check" role="status">검사 중</div><div class="controls"><input id="query" type="search" placeholder="열매 검색" aria-label="열매 검색"><select id="grade" aria-label="등급 필터"><option value="">모든 등급</option><option>S</option><option>A</option><option>B</option><option>C</option><option>특수</option></select><button id="size" type="button">원본 크기</button><button id="bg" type="button">밝은 배경</button></div></header><div id="gallery"></div></main>
+<script src="fruit-avatar.js?v=1"></script>
+<script>
+"use strict";
+const A=window.FruitAvatar,by=id=>document.getElementById(id),gallery=by("gallery"),status=by("check"),items=A.catalog();
+const groups=[];
+for(const grade of ["S","A","B","C","특수"]){
+ const section=document.createElement("section"),h=document.createElement("h2"),grid=document.createElement("div");
+ h.className="grade";h.textContent=grade==="특수"?"특수 · 인조 열매":grade+"등급";grid.className="grid";
+ section.append(h,grid);gallery.append(section);const tiles=[];
+ for(const d of items.filter(x=>x.grade===grade)){
+  const tile=document.createElement("article"),art=document.createElement("div"),title=document.createElement("strong"),note=document.createElement("small"),ref=document.createElement("small");
+  tile.className="tile";art.className="art";title.textContent=d.name;note.textContent=d.note;ref.textContent=d.reference;
+  const canvas=A.copy(d.name);if(canvas)art.append(canvas);else art.textContent="렌더링 실패";
+  tile.append(art,title,note,ref);grid.append(tile);tiles.push({tile,d});
+ }
+ groups.push({section,grade,tiles});
+}
+function filter(){const q=by("query").value.trim().toLowerCase(),g=by("grade").value;for(const group of groups){let count=0;for(const {tile,d} of group.tiles){tile.hidden=!!(g&&g!==d.grade||q&&!d.name.toLowerCase().includes(q));if(!tile.hidden)count++;}group.section.hidden=!count;}}
+by("query").oninput=filter;by("grade").onchange=filter;
+by("size").onclick=()=>{const b=document.body.classList.toggle("native");by("size").textContent=b?"2배 확대":"원본 크기";};
+by("bg").onclick=()=>{const b=document.body.classList.toggle("light");by("bg").textContent=b?"어두운 배경":"밝은 배경";};
+function report(registered,verified){const r=A.check(registered),failed=r.missing.length+r.extra.length+r.duplicates.length+r.duplicateSilhouettes.length+r.errors.length;const canvasCount=gallery.querySelectorAll("canvas").length;status.className="check "+(failed||canvasCount!==r.count?"bad":"ok");
+status.textContent=(verified?"실제 게임 목록 대조":"엔진 내장 목록 검사")+" · 등록 "+r.registered+"종 / 생성 "+r.count+"종 / Canvas "+canvasCount+"개\n누락 "+r.missing.length+" · 중복 이미지 "+r.duplicates.length+" · 중복 실루엣 "+r.duplicateSilhouettes.length+" · 범위/투명도 오류 "+r.errors.length+" · 불필요 등록 "+r.extra.length;
+if(failed)status.textContent+="\n"+JSON.stringify(r,null,2);}
+report(undefined,false);
+fetch("index.html",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error(r.status);return r.text();}).then(s=>{const match=s.match(/const FRUIT_GRADES = (\{[\s\S]*?\n\s*\});/);if(!match)throw Error("FRUIT_GRADES");const names=[...match[1].matchAll(/"([^"]+열매(?: 모델 [^"]+)?)"/g)].map(m=>m[1]);if(!names.length)throw Error("empty");report(names,true);}).catch(()=>{status.textContent+="\n게임 목록 대조는 HTTP(S) 서버에서 가능합니다. 로컬 파일은 내장 목록 검사만 수행합니다.";});
+</script></body></html>

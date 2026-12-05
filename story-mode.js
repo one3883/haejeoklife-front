@@ -190,7 +190,7 @@ story.push(
 {"id":"nw_punk_depart","chapter":29,"title":"드레스로자로","body":"스모커와 타시기에게 아이들을 맡깁니다. 다음 목표는 도플라밍고의 SMILE 공장입니다.","effect":{"health":8},"world":{"events":{"childrenRescued":true},"companions":{"caesar":{"kind":"temporary","present":true}}}},
 {"id":"nw_dress_kingdom","chapter":30,"title":"장난감과 인간의 나라","body":"밝은 거리와 움직이는 장난감 뒤에 도플라밍고의 지배가 숨어 있습니다.","choices":[{"label":"현지의 이야기를 조사한다","effect":{"knowledge":4}},{"label":"동료와 작전을 점검한다","effect":{"bond":3}}]},
 {"id":"nw_dress_teams","chapter":30,"title":"세 팀의 작전","body":"시저 인도, SMILE 공장 파괴, 써니호 경비로 일행이 나뉩니다. 재회할 장소를 정합니다.","effect":{"knowledge":2}},
-{"id":"nw_mmera","chapter":30,"title":"다시 나타난 이글이글 열매","body":"콜로세움 우승 상품으로 에이스의 이글이글 열매가 등장합니다. 다른 사람에게 넘어가도록 둘 수 없습니다.","tags":["ace"],"ifVariants":[{"when":{"character":"ace","field":"rescuedAtMarineford","equals":true},"patch":{"body":"정상전쟁에서 구해냈지만 검은수염과의 복수전에서 잃은 형의 이글이글 열매가 우승 상품으로 등장합니다. 그때의 선택이 떠오릅니다."}}],"choices":[{"label":"정체를 숨기고 대회에 참가한다","effect":{"combat":2}},{"label":"동료에게 열매의 의미를 설명한다","effect":{"bond":3}}]},
+{"id":"nw_mmera","chapter":30,"title":"다시 나타난 이글이글 열매","fruitAvatar":"이글이글 열매","body":"콜로세움 우승 상품으로 에이스의 이글이글 열매가 등장합니다. 다른 사람에게 넘어가도록 둘 수 없습니다.","tags":["ace"],"ifVariants":[{"when":{"character":"ace","field":"rescuedAtMarineford","equals":true},"patch":{"body":"정상전쟁에서 구해냈지만 검은수염과의 복수전에서 잃은 형의 이글이글 열매가 우승 상품으로 등장합니다. 그때의 선택이 떠오릅니다."}}],"choices":[{"label":"정체를 숨기고 대회에 참가한다","effect":{"combat":2}},{"label":"동료에게 열매의 의미를 설명한다","effect":{"bond":3}}]},
 {"id":"nw_colosseum","chapter":30,"title":"코리다 콜로세움","body":"루시라는 이름으로 출전합니다. 레베카와 수많은 강자들이 우승을 노립니다.","battle":{"foe":"콜로세움의 투사","level":76,"win":"C블록의 승부를 통과했습니다."}},
 {"id":"nw_dress_sunny","chapter":30,"title":"조우로 향하는 써니호","body":"빅 맘의 배가 써니호를 위협합니다. 상디·나미·쵸파·브룩은 모모노스케와 시저를 데리고 조우로 먼저 향합니다.","away":["상디","나미","쵸파","브룩"],"awayHome":"조우","world":{"companions":{"momonosuke":{"present":false},"caesar":{"present":false}}}},
 {"id":"nw_sabo","chapter":30,"title":"살아 있던 형 사보","body":"어린 시절 잃었다고 생각한 사보와 재회합니다. 사보는 당신 대신 루시로 출전해 에이스의 열매를 지키겠다고 합니다.","tags":["sabo","ace"],"ifVariants":[{"when":{"character":"ace","field":"rescuedAtMarineford","equals":true},"patch":{"body":"사보에게 정상전쟁에서 에이스를 구한 순간과 검은수염을 쫓다가 죽은 이야기를 전합니다. 사보는 형제의 뜻을 함께 이어가자고 합니다."}}],"effect":{"happiness":10,"bond":5}},
@@ -401,7 +401,7 @@ function createAdapter(E,A){
   const prologue=[
     child("shanks",7,F,"빨간 머리 해적단","후샤 마을의 술집에 샹크스와 동료들이 찾아왔다. 바다 이야기를 듣자 마음이 들떴다.",{tags:["shanks"],meet:["shanks"],choices:[childhoodChoice("모험 이야기를 더 들려달라고 한다",{happiness:2},["shanks",2]),childhoodChoice("해적단의 깃발을 바라본다",{knowledge:1})]}),
     child("request",7,F,"나도 해적이 될 거야","샹크스에게 배에 태워 달라고 부탁하지만 아직 너무 어리다는 답이 돌아왔다. 언젠가 바다로 나가겠다고 다짐한다.",{tags:["shanks"],effect:{happiness:1}}),
-    child("fruit",7,F,"고무고무 열매","술집에 놓인 상자 속 이상한 열매를 무심코 먹었다. 샹크스가 놀라 당신의 팔을 잡자 팔이 길게 늘어났다. 이제 헤엄칠 수 없는 몸이 되었다.",{fruit:true,tags:["shanks"],effect:{happiness:-2}}),
+    child("fruit",7,F,"고무고무 열매","술집에 놓인 상자 속 이상한 열매를 무심코 먹었다. 샹크스가 놀라 당신의 팔을 잡자 팔이 길게 늘어났다. 이제 헤엄칠 수 없는 몸이 되었다.",{fruit:true,fruitAvatar:"고무고무 열매",tags:["shanks"],effect:{happiness:-2}}),
     child("higuma",7,F,"산적 히그마","산적 히그마가 샹크스를 모욕한다. 샹크스는 싸우지 않고 웃어넘겼지만 당신은 화가 난다.",{tags:["shanks"],choices:[childhoodChoice("샹크스가 왜 참았는지 묻는다",{knowledge:1},["shanks",2]),childhoodChoice("분한 마음을 드러낸다",{happiness:-2})]}),
     child("sea",7,F,"바다에 빠진 소년","히그마에게 붙잡혀 바다로 끌려간다. 바다의 주인이 나타나고 열매를 먹은 당신은 헤엄치지 못한 채 가라앉는다.",{tags:["seaking"],effect:{health:-8}}),
     child("rescue",7,F,"샹크스가 지켜 준 목숨","샹크스가 바다의 주인으로부터 당신을 구했다. 안도하며 울음을 터뜨리는데 그의 왼팔이 사라져 있었다.",{tags:["Shanks Arm","shanks"],effect:{happiness:-5,health:8},bond:["shanks",6]}),
@@ -509,7 +509,7 @@ function createAdapter(E,A){
     eaNode("depart",14,F,"IF — 형제의 출항","에이스는 아직 너무 이르다고 반대하지만 끝내 웃으며 손을 내민다. 다단에게 인사를 남기고 형의 배에 올라탄다.",{sdId:"ace",effect:{happiness:5,bond:3}}),
     eaNode("storm",14,"식시스","무인도 식시스","폭풍에 휩쓸린 작은 배가 무인도에 떠밀려 왔다. 헤엄칠 수 없는 당신과 에이스는 먹을 것부터 찾는다.",{choices:[eaOpt("섬 안쪽을 조사한다",{knowledge:3,health:-3}),eaOpt("형과 뗏목을 만든다",{bond:3,martial:1})]}),
     eaNode("deuce",14,"식시스","가면을 쓴 동료","무인도에서 의사를 꿈꾸던 마스크드 듀스를 만난다. 서로 경계하던 세 사람은 살아서 섬을 벗어나기로 한다.",{join:"마스크드 듀스",effect:{bond:3}}),
-    eaNode("fruit",14,"식시스","불꽃을 얻은 형","배고픔에 지친 에이스와 듀스가 열매를 나눠 먹는다. 먼저 한입 먹은 에이스의 몸에서 불꽃이 피어난다. 당신의 고무 능력과 형의 불꽃이 함께할 수 있게 되었다.",{sdId:"ace",aceFruit:true,effect:{happiness:4}}),
+    eaNode("fruit",14,"식시스","불꽃을 얻은 형","배고픔에 지친 에이스와 듀스가 열매를 나눠 먹는다. 먼저 한입 먹은 에이스의 몸에서 불꽃이 피어난다. 당신의 고무 능력과 형의 불꽃이 함께할 수 있게 되었다.",{sdId:"ace",aceFruit:true,fruitAvatar:"이글이글 열매",effect:{happiness:4}}),
     eaNode("spade",14,"식시스","스페이드 해적단","듀스가 지은 새 배를 타고 섬을 벗어난다. 에이스가 선장, 듀스가 부선장이 되고 당신은 형과 함께 싸우는 선원이 된다.",{ship:"스페이드호",effect:{bond:4},choices:[eaOpt("형의 선원으로서 꿈을 다짐한다",{happiness:3}),eaOpt("나도 언젠가 선장이 될 거라고 말한다",{combat:2})]}),
     eaNode("loguetown",14,"로그타운","시작과 끝의 마을","해적왕의 처형대 앞에서 에이스의 표정이 굳어진다. 당신은 세상에서 가장 자유로운 사람이 되겠다고 말한다.",{sdId:"ace",effect:{happiness:2,knowledge:2}}),
     eaNode("isuka",14,"로그타운","해군 소위 이스카","스페이드 해적단을 쫓아온 해군 소위 이스카가 항구를 봉쇄한다. 듀스가 배를 돌리는 동안 길을 연다.",{battle:eaFight("이스카",27,.78,"이스카의 추격을 뿌리치고 탈출했다."),bounty:8000000}),
@@ -866,7 +866,7 @@ function createAdapter(E,A){
       if(node.join==="우솝")node={...node,join:undefined};
     }
     if(stolen||aceAlive){
-      if(node.id==="nw_mmera")node={...node,title:stolen?"검은수염에게 넘어간 이글이글 열매":"콜로세움의 함정",body:stolen?"드레스로자에 도착해 검은수염이 에이스를 죽인 뒤 이글이글 열매까지 빼앗았다는 소식을 확인한다. 콜로세움의 경품에 형의 열매는 없다.":"에이스가 살아 있으므로 이글이글 열매는 콜로세움에 없다. 도플라밍고의 대회는 당신을 붙잡아 두기 위한 함정이다.",choices:[{label:"정체를 숨기고 대회에 참가한다",effect:{combat:2}},{label:"동료들과 작전을 논의한다",effect:{bond:3}}]};
+      if(node.id==="nw_mmera")node={...node,fruitAvatar:null,title:stolen?"검은수염에게 넘어간 이글이글 열매":"콜로세움의 함정",body:stolen?"드레스로자에 도착해 검은수염이 에이스를 죽인 뒤 이글이글 열매까지 빼앗았다는 소식을 확인한다. 콜로세움의 경품에 형의 열매는 없다.":"에이스가 살아 있으므로 이글이글 열매는 콜로세움에 없다. 도플라밍고의 대회는 당신을 붙잡아 두기 위한 함정이다.",choices:[{label:"정체를 숨기고 대회에 참가한다",effect:{combat:2}},{label:"동료들과 작전을 논의한다",effect:{bond:3}}]};
       if(node.id==="nw_sabo")node={...node,body:stolen?"사보와 재회했다. 에이스를 구출했지만 검은수염에게 형과 열매를 빼앗겼다고 전한다. 사보는 열매 없이도 형제의 뜻을 이어가겠다고 말한다.":"사보와 재회했다. 에이스도 살아 있다는 소식을 전한다. 사보는 당신 대신 루시로 출전해 혁명군의 임무를 이어가겠다고 한다."};
     }
     if(node.id==="nw_sugar"&&abandoned){
@@ -1235,7 +1235,7 @@ function createAdapter(E,A){
     const battleTag=node.battle?(node.battle.foe==="해왕류"?"seaking":"battle"):null;
     const artTags=battleTag?[...new Set([...tags,battleTag])]:tags;
     const sceneTags=node.chapter===24||node.id==="gl_message"?["summit-war",...artTags.filter(t=>t!=="summit-war"&&t!=="Summit War")]:artTags;
-    return {key:"story_"+node.id,essential:true,tags:sceneTags,sdId,sdPlayerId:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||null,title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
+    return {key:"story_"+node.id,essential:true,tags:sceneTags,fruitAvatar:node.fruitAvatar||null,sdId,sdPlayerId:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||null,title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
   }
   function finishStory(P){
     const s=state(P);if(s?.earlyAceEnding)return finishEarlyAce(P);
@@ -1313,7 +1313,7 @@ function storyDraw(x,record=true){
   const info=NativeLuffyStory.progress(p);
   // Keep the narrative independent of the episode/ship/IF status.
   const meta={...info,ship:p.ship||null,place:p.place?.name||null,ifSummary:NativeLuffyStory.ifSummary(p).trim()};
-  setEvent(ageLabel()+" — "+x.title,x.body,x.choices||null,"스토리 모드",record,meta);
+  setEvent(ageLabel()+" — "+x.title,x.body,x.choices||null,"스토리 모드",record,meta,x.fruitAvatar||null);
   showArtFor(x);
   const fill=$("yearProgress");if(fill)fill.style.width=info.percent+"%";
   const bar=$("yearBar");if(bar)bar.setAttribute("aria-valuenow",String(info.percent));
