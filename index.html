@@ -4013,7 +4013,7 @@
             desc: "지식↑ · 여행 기회",
             effect: () => {
               p.knowledge = clamp(p.knowledge + 2);
-              if (Math.random() < 0.12) travelToRandom();
+              if (!window.WorldMap?.isSettled() && Math.random() < 0.12) travelToRandom();
             },
           },
           ...common,
@@ -5941,6 +5941,7 @@
       }
       // Play the companion-led voyage once, before any new year or other post-story event.
       function showPostStoryFirstVoyage(){
+        if (window.WorldMap?.isSettled()) return false;
         const v=p?.flags?.storyFinale?.firstVoyage;
         if(v?.status!=="pending"||p.story||finished||awaiting||p.health<=0||p.flags.pendingDeath||forcedDeathCause())return false;
         const plan=firstPostStoryVoyagePlan(p,places,syncVisitedPlaces(),xs=>rand(xs));
@@ -12159,9 +12160,9 @@
         window.RomanceRoute?.syncArrival();
         const romanceIntro=window.RomanceRoute?.introScene();
         if(romanceIntro) scenes.push(romanceIntro);
-        const romanceDest=window.RomanceRoute?.destination();
+        const romanceDest=window.WorldMap?.isSettled()?null:window.RomanceRoute?.destination();
         if (
-          age >= 16 &&
+          !window.WorldMap?.isSettled() && age >= 16 &&
           p.job !== "노예" &&
           p.status !== "천룡인" &&
           !/수감/.test(p.job) &&
@@ -19650,13 +19651,14 @@
           );
           if (e) out.push(e);
         }
-        const romanceDest=window.RomanceRoute?.destination();
+        const romanceDest=window.WorldMap?.isSettled()?null:window.RomanceRoute?.destination();
         if(romanceDest)out.unshift(romanceDest);
         return out
           .filter((x, i, a) => a.findIndex((y) => y.name === x.name) === i)
           .slice(0, 4);
       }
       function voyageScene() {
+        if (window.WorldMap?.isSettled()) return null;
         if (p.age < 16 || p.status === "해군" || p.job === "노예") return null;
         const kingRoute = !!(
           p.dream &&
@@ -40866,6 +40868,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           };
         }
         function sagaTravelYear() {
+          if (window.WorldMap?.isSettled()) return;
           if (drowned()) {
             p.happiness = clamp(p.happiness + 1);
             return;
@@ -48271,7 +48274,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-zoro.js?v=2" defer></script>
     <script src="romance-route.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
-    <script src="world-map.js?v=6story" defer></script>
+    <script src="world-map.js?v=7settlement" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=2endings" defer></script>
     <script src="story-mode.js?v=20261206rokushiki" defer></script>
