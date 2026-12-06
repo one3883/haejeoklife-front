@@ -4553,6 +4553,7 @@
           학자: 720000,
           혁명군: 380000,
           천룡인: 6000000,
+          왕: 3000000,
         };
         let b = (base[job] ?? 650000) * 1.07;
         if (job === "의사 견습")
@@ -7509,7 +7510,9 @@
           ],
         };
       }
+      const NATION_FOUNDING_TOKEN = Symbol("nation founding");
       const careerLadders = {
+        왕: ["왕"],
         해군: [
           "신병",
           "이등병",
@@ -7605,7 +7608,8 @@
           "오로성",
         ],
       };
-      function setCareer(job, status = "민간인") {
+      function setCareer(job, status = "민간인", foundingToken) {
+        if (job === "왕" && (foundingToken !== NATION_FOUNDING_TOKEN || !p.flags.nation || p.flags.nationStage !== 1)) return false;
         const prevStatus = p.status;
         if (prevStatus === "해적" && status !== "해적") {
           p.crew = null;
@@ -8272,6 +8276,7 @@
       }
 
       function careerChangeScene() {
+        if (p.job === "왕") return null;
         if (p.status === "천룡인") return celestialMajorScene();
         const choices = [
           p.job === "은퇴자"
@@ -18169,6 +18174,7 @@
           : "";
       }
       function jobScene() {
+        if (p.job === "왕") return kingJobScene();
         if (p.status === "천룡인") return celestialJobScene();
         if (p.job === "학자") return scholarJobScene();
         const st = p.status,
@@ -22407,6 +22413,7 @@
         return r;
       }
       function meetsJob(j) {
+        if (j === "왕") return false;
         const r = jobReq(j);
         return (
           !(r.knowledge && p.knowledge < r.knowledge) &&
@@ -31810,10 +31817,11 @@
       }
       {
         const _setCareer = setCareer;
-        setCareer = function (job, status = "민간인") {
+        setCareer = function (job, status = "민간인", foundingToken) {
+          if (job === "왕" && (foundingToken !== NATION_FOUNDING_TOKEN || !p.flags.nation || p.flags.nationStage !== 1)) return false;
           const prev = p.careerTrack;
           if (prev && trackKey(prev) !== trackKey(job)) rememberCareer();
-          _setCareer(job, status);
+          _setCareer(job, status, foundingToken);
           if (job !== "은퇴자") {
             p.flags.retired = false;
           }
@@ -33489,39 +33497,61 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       }
 
       // ── 나라 세우기 루트: 나라 → 세계회의 → 벽의 구멍 → 이무 목격 → 루피에게 도움 요청 ──
+      function kingJobScene() {
+        if (p.job !== "왕" || !p.flags.nation) return null;
+        const name = p.flags.nation, valid = () => p.job === "왕" && p.flags.nation === name;
+        const pool = [
+          {key:"job_king_harvest", title:"흉작에 빠진 왕국", body:name+"의 농민들이 흉작으로 식량 지원을 요청합니다.", choices:[
+            {title:"사비로 식량을 구입한다",desc:"50만 베리 지출 · 명성과 행복 상승",req:{money:500000},run:()=>{if(p.money<500000)return;p.money-=500000;p.reputation+=4;p.happiness+=3;log("왕국의 농민에게 사비로 식량을 지원함");}},
+            {title:"비축 식량을 배분한다",desc:"지식과 관계 상승",run:()=>{p.knowledge+=2;p.relationship+=3;log("왕국의 비축 식량을 배분함");}}]},
+          {key:"job_king_trade",title:"왕국의 무역 협상",body:"외국 상단이 "+name+"에 새로운 항로를 열자고 제안합니다.",choices:[
+            {title:"왕실의 투자로 항로를 연다",desc:"100만 베리 지출 · 명성과 지식 상승",req:{money:1000000},run:()=>{if(p.money<1000000)return;p.money-=1000000;p.reputation+=5;p.knowledge+=3;log("왕국의 무역 항로에 투자함");}},
+            {title:"기존 상단을 보호한다",desc:"관계 상승 · 안정적인 정책",run:()=>{p.relationship+=4;p.happiness+=1;log("왕국의 기존 상단을 보호함");}}]},
+          {key:"job_king_petition",title:"왕에게 온 탄원서",body:"왕궁 앞에 주민들이 모여 재판과 세금에 관한 탄원을 올립니다.",choices:[
+            {title:"직접 사정을 듣는다",desc:"관계와 명성 상승 · 건강 감소",run:()=>{p.relationship+=4;p.reputation+=3;p.health-=2;log("왕국 주민들의 탄원을 직접 들음");}},
+            {title:"관리들에게 조사를 맡긴다",desc:"지식 상승 · 건강 유지",run:()=>{p.knowledge+=3;log("관리들에게 왕국의 탄원 조사를 맡김");}}]}
+        ].map(x=>({...x,tags:["kingdom"],cooldown:8,callbackValid:valid}));
+        const fresh=pool.filter(x=>p.seenScenes?.[x.key]===undefined);
+        return fresh.length ? pickMajorFirst(fresh,8) : null;
+      }
+      function nationFoundEligible() {
+        const gold = p.fruit === "골드골드 열매" || (p.extraFruits || []).includes("골드골드 열매");
+        return p.age >= 18 && p.health > 0 && !p.flags.pendingDeath && !p.flags.impelDown &&
+          p.job !== "노예" && p.status !== "천룡인" && p.status !== "천룡인 소유 노예" &&
+          !/수감/.test(p.job || "") && !p.flags.nation && (p.flags.nationStage ?? -1) === -1 &&
+          !p.flags.nationAsked && p.money >= 80000000 &&
+          (gold || (dreamWasCompleted("rich") && ["상인", "과학자"].includes(p.job)));
+      }
       function nationSagaScene() {
         const st = p.flags.nationStage ?? -1;
-        if (p.job === "노예" || p.status === "천룡인") return null;
+        if (p.job === "노예" || p.status === "천룡인" || p.flags.impelDown || /수감/.test(p.job || "")) return null;
+        if (p.flags.nationRoyalCareer && p.job !== "왕") return null;
         if (st === -1) {
-          if (
-            !dreamWasCompleted("rich") ||
-            !["상인", "과학자"].includes(p.job) ||
-            p.flags.nationAsked ||
-            !(p.money >= 80000000)
-          )
-            return null;
-          p.flags.nationAsked = true;
+          if (!nationFoundEligible()) return null;
           return {
             essential: true,
             major: true,
             key: "nation_found",
+            callbackValid: nationFoundEligible,
             tags: ["kingdom"],
             title: "나만의 나라",
             body: `8천만 베리 이상의 재산. 이제 당신에게는 섬 하나를 사들여 사람을 모으고, 법과 깃발을 정할 힘이 있습니다. 당신만의 나라를 세우시겠습니까?`,
             choices: [
               {
-                title: "나라를 세운다",
-                desc: "8천만 베리가 들지만 한 나라의 왕이 된다.",
+                title: "자신의 나라 세우기",
+                desc: "8천만 베리가 들지만 직업이 왕으로 바뀐다.",
                 run: () => {
-                  if (!(p.money >= 80000000)) {
-                    p.flags.nationAsked = false;
-                    log("재산이 8천만 베리 미만이라 나라를 세울 수 없음");
+                  if (!nationFoundEligible()) {
+                    log("건국 자격 또는 자금이 부족함");
                     return;
                   }
                   p.money -= 80000000;
                   const nm = `${p.name} 왕국`;
                   p.flags.nation = nm;
                   p.flags.nationStage = 1;
+                  p.flags.nationAsked = true;
+                  setCareer("왕", "민간인", NATION_FOUNDING_TOKEN);
+                  p.flags.nationRoyalCareer = true;
                   p.flags.nationNext = p.age + ri(2, 4);
                   achieve("나라를 세움");
                   addNews(`신생국 '${nm}' 건국 — 세계정부 가맹 신청`);
@@ -33532,13 +33562,14 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 title: "부자로 사는 것으로 충분하다",
                 desc: "나라는 세우지 않는다.",
                 run: () => {
+                  p.flags.nationAsked = true;
                   log("나라를 세우지 않기로 함");
                 },
               },
             ],
           };
         }
-        if (st < 1 || p.age < (p.flags.nationNext ?? 0)) return null;
+        if (st < 1 || (st !== 3 && p.age < (p.flags.nationNext ?? 0))) return null;
         const next = () => {
           p.flags.nationStage = st + 1;
           p.flags.nationNext = p.age + ri(2, 4);
@@ -33577,9 +33608,15 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 title: "구멍 너머를 들여다본다",
                 desc: "보아서는 안 될 것을 볼지도 모른다.",
                 run: () => {
-                  next();
+                  p.flags.nationStage = 3;
+                  p.flags.nationNext = p.age;
                   p.flags.nationPeek = true;
                   log("성지의 벽에 난 구멍 너머를 들여다봄");
+                  const witness = nationSagaScene();
+                  if (witness) {
+                    const pending = scenes.slice(sceneIndex + 1).filter(s => sceneKey(s) !== "nation_witness");
+                    scenes.splice(sceneIndex + 1, scenes.length - sceneIndex - 1, witness, ...pending);
+                  }
                 },
               },
               {
@@ -33597,6 +33634,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             essential: true,
             major: true,
             key: "nation_witness",
+            callbackValid: () => p.flags.nationStage === 3 && !!p.flags.nationPeek && (!p.flags.nationRoyalCareer || p.job === "왕"),
             tags: ["imu"],
             title: "세계의 진짜 주인",
             body: "구멍 너머에는 세계정부 최고 권력자 오로성이 무릎을 꿇고 있었습니다. 그리고 아무도 앉지 않는다는 '빈 왕좌'에 누군가가 앉아 있었습니다. 그 그림자가 천천히 이쪽으로 고개를 돌립니다. 이무입니다.\n\n지금 당장 이곳을 벗어나지 않으면, 당신과 당신의 나라 모두 무사하지 못할 것입니다.",
