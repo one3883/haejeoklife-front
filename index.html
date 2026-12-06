@@ -2461,7 +2461,7 @@
       </div>
     </div>
     <script src="fruit-avatar.js?v=2"></script>
-    <script src="fruit-utility.js?v=3"></script>
+    <script src="fruit-utility.js?v=4"></script>
     <script src="life-score.js?v=2"></script>
     <script src="life-headline.js?v=2"></script>
     <script src="companion-growth.js?v=1"></script>
@@ -22725,6 +22725,8 @@
         fruitAfterEat();
       }
       function fruitAfterEat() {
+        // Story mode grants the ability, but never starts ordinary-life fruit quests.
+        if (p.story || p.flags?.storyMode || p.flags?.storyFinale?.completed) return;
         if (
           p.fruit === "어둠어둠 열매" &&
           p.flags.darkdarkSagaStage === undefined
@@ -22753,6 +22755,7 @@
           p.sRoute = { id: p.fruit, stage: 0, next: Math.max(p.age + 1, 14) };
       }
       DELAYED.fruit_crew = () =>
+        !p.story && !p.flags?.storyMode && !p.flags?.storyFinale?.completed &&
         p.fruit &&
         p.fruit !== "어둠어둠 열매" &&
         !p.flags.fruitCrewAsked &&
@@ -48252,7 +48255,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map.js?v=7settlement" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=2endings" defer></script>
-    <script src="story-mode.js?v=20261206rokushiki2" defer></script>
+    <script src="story-mode.js?v=20261206if-fruits" defer></script>
     <script src="goro-route.js?v=2" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
