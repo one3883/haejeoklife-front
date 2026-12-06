@@ -4979,6 +4979,7 @@
         return {
           essential: true,
           title: "현상금 의뢰 — " + target.name,
+          sdFoeName: target.name,
           body: `해군 지부와 항구의 정보상이 현상금 수배서를 전달했습니다. 목표는 실제로 활동이 확인된 ${target.crew}의 ${target.name}입니다.\n공개 현상금: ${target.bounty ? target.bounty.toLocaleString() + " 베리" : "공식 현상금 확인 불가"}\n예상 의뢰 보수: 약 ${reward.toLocaleString()} 베리\n상대의 전투 위험도는 ${target.diff} 수준으로 평가됩니다. 현상금 사냥꾼으로서 의뢰를 맡을까요?`,
           choices: [
             {
@@ -14828,10 +14829,15 @@
             }
           }
         }
+        // Preserve the actual battle opponent in both modes, not the previous scene cast.
+        const resultFoeSD = window.canonBattleVisualId?.(foe) || window.CanonSD?.resolve(foe);
         scenes.splice(sceneIndex + 1, 0, {
           essential: true,
           tags: (scenes[sceneIndex] && scenes[sceneIndex].tags) || undefined,
-          ...(p.story ? {sdId:scenes[sceneIndex]?.sdId,sdPlayerId:scenes[sceneIndex]?.sdPlayerId,sdFoe:scenes[sceneIndex]?.sdFoe,sdFoeName:scenes[sceneIndex]?.sdFoeName} : {}),
+          sdId: resultFoeSD || undefined,
+          sdFoe: resultFoeSD || undefined,
+          sdFoeName: foe,
+          ...(p.story ? {sdPlayerId:scenes[sceneIndex]?.sdPlayerId} : {}),
           key: "battle_" + Math.random(),
           title: ok ? `전투 승리 — ${foe}` : `전투 패배 — ${foe}`,
           body: `${foe}${wa(foe)}의 전투가 벌어졌습니다.\n당신의 전투력 ${cb} · 특수 능력치 ${sp}${comboBonus() ? ` · 능력 조합 보정 +${Math.round(comboBonus() * 100)}%` : ""} → 승리 확률 ${pct}%${nonFatal && !ok && p.health > 0 && !p.flags.deathCause?.unavoidable ? "\n\n이번 결전에서 패배했지만 목숨은 건졌습니다. 부상을 치료하고 다시 도전할 수 있습니다." : ""}\n\n${ok ? "치열한 공방 끝에 상대를 쓰러뜨렸습니다!" : "상대의 힘에 밀려 쓰러지고 말았습니다."}${_tac && _tac.note ? "\n\n" + _tac.note : ""}${extra}`,
@@ -14850,6 +14856,7 @@
           const F = canonFoe("navy", 1, hi);
           return {
             key: "fight_navy_ship",
+          sdFoeName: F.label,
             cooldown: 3,
             title: `해군과의 조우 — ${F.name}`,
             body: `수평선 너머에서 ${F.group}의 군함이 나타나 정선 명령을 보내왔습니다. 뱃머리에 ${F.name}${ga(F.name)} 버티고 서 있습니다.`,
@@ -14892,6 +14899,7 @@
           const F = canonFoe("pirate", 1, hi);
           return {
             key: "fight_pirate_ship",
+          sdFoeName: F.label,
             cooldown: 3,
             title: `해적선 나포 작전 — ${F.group}`,
             body: `상선을 습격하던 ${F.group}의 배를 발견했습니다. 선장은 ${F.name}입니다. 함장이 돌격대를 꾸리라고 명령합니다.`,
@@ -14935,6 +14943,7 @@
           const fam = npcsBy((n) => ["배우자", "자녀"].includes(n.role)).length;
           return {
             key: "fight_pirate_raid",
+          sdFoeName: F.label,
             cooldown: 4,
             title: `해적의 습격 — ${F.group}`,
             body: `${p.place.name}에 ${F.group}${ga(F.group)} 상륙해 상점과 집을 털기 시작했습니다. 앞장선 자는 ${F.name}입니다. 해군은 아직 도착하지 않았습니다.${fam ? "\n집 안에서는 가족이 숨죽이고 있습니다." : ""}`,
@@ -18634,6 +18643,7 @@
           foe = F.label;
         return {
           key: "job_crewwar",
+          sdFoeName: F.label,
           cooldown: 3,
           title: "해적단 간의 전쟁",
           body: `${foe}${ga(foe)} 당신의 해적단에게 영역을 내놓으라며 선전포고를 해 왔습니다.`,
@@ -20815,6 +20825,7 @@
         return {
           essential: true,
           key: "strong_foe",
+          sdFoeName: foe,
           cooldown: 4,
           title: `강자의 표적 — ${foe}`,
           body: `${why} 강해질수록, 더 강한 적이 당신을 찾아옵니다.`,
@@ -48232,8 +48243,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="seed-sequels.js?v=1" defer></script>
     <script src="ranking.js?v=score1" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
-    <script src="canon-sd.js?v=20261206enemywave4" defer></script>
-    <script src="pixel-avatar.js?v=20261205childhood" defer></script>
+    <script src="canon-sd.js?v=20261206normal-links" defer></script>
+    <script src="pixel-avatar.js?v=20261206normal-links" defer></script>
     <script src="companion-battle.js?v=20261205foefilter" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
     <script src="canon-intervention.js?v=20261202newsEra" defer></script>
