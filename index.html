@@ -2460,8 +2460,8 @@
         상황은 이 브라우저에 자동 저장됩니다.
       </div>
     </div>
-    <script src="fruit-avatar.js?v=1"></script>
-    <script src="fruit-utility.js?v=2"></script>
+    <script src="fruit-avatar.js?v=2"></script>
+    <script src="fruit-utility.js?v=3"></script>
     <script src="life-score.js?v=2"></script>
     <script src="life-headline.js?v=2"></script>
     <script src="companion-growth.js?v=1"></script>
@@ -13934,6 +13934,9 @@
           "어둠어둠 열매",
         ],
         A: [
+          "숲숲 열매",
+          "골드골드 열매",
+          "소울소울 열매",
           "하비하비 열매",
           "쿠릉쿠릉 열매",
           "쿠궁쿠궁 열매",
@@ -13948,6 +13951,8 @@
           "고양이고양이 열매 모델 표범",
         ],
         B: [
+          "베리어베리어 열매",
+          "가스가스 열매",
           "폭폭 열매",
           "싹뚝싹뚝 열매",
           "뭉게뭉게 열매",
@@ -13964,6 +13969,8 @@
           "고양이고양이 열매 모델 검치호",
         ],
         C: [
+          "우걱우걱 열매",
+          "대굴대굴 열매",
           "가시가시 열매",
           "흉내흉내 열매",
           "스프링스프링 열매",
@@ -20172,6 +20179,8 @@
 
       // ── 악마의 열매 · 패기 성장 ──
       const LOGIA = [
+        "숲숲 열매",
+        "가스가스 열매",
         "이글이글 열매",
         "모래모래 열매",
         "얼음얼음 열매",
@@ -20231,6 +20240,27 @@
           t = fruitType(f),
           m = p.fruitMastery || 0,
           pool = [];
+        // Adult non-combat applications. Reuse normal scene cooldown and mastery cap.
+        const application = {
+          "숲숲 열매": ["fr_forest_slope","무너진 비탈의 뿌리","비가 그친 언덕에서 흙이 계속 흘러내립니다. 주민들이 길을 복구하는 동안 뿌리를 내려 비탈을 붙잡을 수 있습니다.","뿌리로 비탈을 붙잡는다","비탈에 뿌리를 내려 길을 지킴"],
+          "골드골드 열매": ["fr_gold_craft","금세공사의 주문","세공사가 자신이 마련한 금 조각을 내밉니다. 금을 새로 만들어 낼 수는 없지만 이미 있는 금을 섬세하게 성형할 수 있습니다.","금 조각을 장식으로 성형한다","금세공을 도와 보수를 받음"],
+          "가스가스 열매": ["fr_gas_balloon","하늘로 올라가는 관측구","기상 관측원이 가벼운 기체를 채운 관측구로 바람의 방향을 알아보려 합니다. 빈 공터에서 능력을 시험할 기회입니다.","관측구에 기체를 채운다","관측구를 띄워 바람 관측을 도움"],
+          "소울소울 열매": ["fr_soul_companion","혼이 깃든 등불","당신의 영혼 일부를 나누어 작은 등불에 깃들게 할 수 있습니다. 살아 움직이는 등불은 밤길을 함께 다닐 친구가 될지도 모릅니다.","자신의 혼을 조금 나누어 준다","자신의 혼을 나눈 등불과 밤길을 걸음"]
+        }[f];
+        if (application && p.age >= 16 && p.job !== "노예" && !p.flags.impelDown) {
+          const [key,title,body,action,summary] = application;
+          pool.push({key,title,body,minAge:16,cooldown:8,fruitAvatar:f,choices:[
+            {title:action,desc:f==="골드골드 열매"?"숙련도와 소액 보수. 건강이 조금 감소한다.":"숙련도가 오르지만 힘을 소모한다.",run:()=>{
+              p.fruitMastery=Math.min(40,(p.fruitMastery||0)+3);
+              p.health-=3;
+              if(f==="골드골드 열매")p.money+=ri(15000,45000);
+              if(f==="가스가스 열매")p.knowledge+=2;
+              if(f==="소울소울 열매")p.happiness+=2;
+              log(summary);
+            }},
+            {title:"능력을 쓰지 않고 쉰다",desc:"건강이 조금 회복된다.",run:()=>{p.health+=2;log("능력을 쓰지 않고 휴식을 취함");}}
+          ]});
+        }
         if (m < 15)
           pool.push({
             key: "fr_wild",
@@ -37725,6 +37755,13 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       // [기술 이름, 효과 유형]  유형: blast 강타 · pierce 관통 · multi 연타 · burn 지속 피해 · guard 방어 · evade 회피
       //                            heal 회복 · stun 행동 방해 · drain 흡수 · buff 변신 강화
       const TAC_FRUIT = {
+        "숲숲 열매": ["숲숲 — 수목 속박", "stun"],
+        "우걱우걱 열매": ["우걱우걱 — 포식 변형", "buff"],
+        "골드골드 열매": ["골드골드 — 황금 강타", "blast"],
+        "베리어베리어 열매": ["베리어베리어 — 배리어 월", "guard"],
+        "가스가스 열매": ["가스가스 — 가스탄", "burn"],
+        "대굴대굴 열매": ["대굴대굴 — 바퀴 돌진", "blast"],
+        "소울소울 열매": ["소울소울 — 혼의 불꽃", "burn"],
         "흔들흔들 열매": ["진동 — 대지진의 일격", "blast"],
         "고무고무 열매": ["고무고무 개틀링", "multi"],
         "물고기물고기 열매 모델 청룡": ["청룡의 열식", "burn"],
@@ -37788,6 +37825,13 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       };
       // 확인된 각성 기술과 게임 내 각성 전용 기술을 같은 전투 효과 유형으로 구현한다.
       const TAC_AWAKENED_FRUIT = {
+        "숲숲 열매": ["각성 숲숲 — 삼림 지배", "stun"],
+        "우걱우걱 열매": ["각성 우걱우걱 — 전장 포식", "buff"],
+        "골드골드 열매": ["각성 골드골드 — 황금 제국", "blast"],
+        "베리어베리어 열매": ["각성 베리어베리어 — 절대 장벽", "guard"],
+        "가스가스 열매": ["각성 가스가스 — 가스 지대", "burn"],
+        "대굴대굴 열매": ["각성 대굴대굴 — 궤도 연격", "multi"],
+        "소울소울 열매": ["각성 소울소울 — 영혼 군림", "drain"],
         "흔들흔들 열매": ["각성 진동 — 단층 붕괴", "blast"],
         "고무고무 열매": ["바즈랑건", "blast"],
         "물고기물고기 열매 모델 청룡": ["각성 청룡 — 화룡대거", "burn"],
@@ -38469,7 +38513,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           const grade = fruitGrade(f);
           const awakened = ab.awakened && i === 0;
           const awakenedMove =
-            awakened && (grade === "S" || grade === "A") && TAC_AWAKENED_FRUIT[f];
+            awakened && TAC_AWAKENED_FRUIT[f];
           const [nm, type] = awakenedMove || tacFruitDef(f);
           const g = { S: 1.25, A: 1.12, B: 1, C: 0.9 }[grade] || 1;
           const pw =
@@ -38555,6 +38599,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               cd: 5,
               desc: "변신: 다음 2번의 공격 피해 ×1.4 · 재사용 5턴",
             });
+          // New fruit-specific balance: no invulnerability, unlimited healing or damage escalation.
+          if (f === "베리어베리어 열매" && awakenedMove) Object.assign(a,{block:0.8,cd:4,desc:"받는 피해 -80% + 반격 · 재사용 4턴"});
+          if (f === "소울소울 열매" && awakenedMove) Object.assign(a,{drain:0.35,cd:4,desc:"준 피해의 35%만큼 체력 회복 · 재사용 4턴"});
           // 바즈랑건은 한 방에 힘을 모으므로 개틀링의 연타 누적을 적용하지 않는다.
           const sx = awakenedMove && f === "고무고무 열매" ? null : TAC_FRUIT_SX[f];
           if (sx) {
