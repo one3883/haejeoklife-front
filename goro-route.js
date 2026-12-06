@@ -20,7 +20,8 @@
   const opt = (title, desc, run, valid) => ({ title, desc, run: () => { if (valid()) run(); } });
   const scene = (key, title, body, valid, choices) => ({
     key: "goro_" + key, title, body, minAge: 18, essential: true,
-    ...(key.startsWith("moon_") || key === "launch" ? {tags: ["Fairy Vearth"]} : {}),
+    // 달 이동과 달 탐험은 직접 후속 장면을 관리한다. 일반 시장/이주 여파를 만들지 않는다.
+    ...(key.startsWith("moon_") || key === "launch" ? {tags: ["Fairy Vearth"], aftermath: true} : {}),
     callbackValid: valid, choices: choices.map(c => opt(...c, valid))
   });
   // 일반 꿈 추첨과 어린 시절 꿈에는 절대 등장하지 않는다.
@@ -117,6 +118,11 @@
       const dest = places.find(x => x.name === f.goroReturnPlace) || skyPlace();
       if (dest) { arrive(dest); log("페어리 바스에서 푸른 별로 귀환함"); achieve("별에서 돌아온 자"); }
     }];
+    // 이미 달 탐사를 시작한 기존 저장은 첫날을 다시 진행하지 않는다.
+    if (!f.goroFirstDay && !f.goroAutomata) return scene("moon_first_day", "페어리 바스의 첫날",
+      "방주 맥심이 회색 대지 위에 내려앉았습니다. 발밑에는 깊은 운석 구덩이가 펼쳐지고, 까만 하늘 너머로 푸른 별이 보입니다. 당신은 첫 발자국을 남기기 전에 무엇을 할지 고민합니다.", valid, [
+      ["달 표면을 조사한다", "지식 상승 · 체력 소모", () => { f.goroFirstDay=true; p.knowledge+=4; p.health-=2; log("페어리 바스의 표면을 조사함"); }],
+      ["방주에서 몸을 회복한다", "건강 회복 · 첫날 탐사 보류", () => { f.goroFirstDay=true; p.health+=4; log("방주 맥심에서 달의 첫날을 보냄"); }], leave]);
     if (!f.goroAutomata) return scene("moon_automata", "달에 잠든 병사", "달 표면에 쓰러진 작은 기계 병사를 발견했습니다. 번개를 공급하면 다시 움직일지도 모릅니다.", valid, [
       ["기계 병사에게 전력을 공급한다", "오토마타를 깨운다.", () => { f.goroAutomata = true; p.knowledge += 4; log("달의 오토마타를 깨움"); }], leave]);
     if (!f.goroSpacePirates) return scene("moon_pirates", "우주 해적의 습격", "달의 지하 유적을 파헤치던 우주 해적들이 기계 병사에게 다가옵니다.", valid, [
@@ -127,8 +133,50 @@
       ["벽화와 기계를 조사한다", "고대 문명의 비밀 발견", () => { f.goroAncientCity=true; p.knowledge += 8; achieve("고대 문명의 발견자"); log("달의 도시 비르카의 비밀을 발견함"); }], leave]);
     if (!f.goroMoonRuler) return scene("moon_ruler", "기계 병사들의 충성", "깨어난 오토마타들이 당신의 앞에 나란히 섭니다. 그들과 달에 남을지 결정할 때입니다.", valid, [
       ["달의 수호자가 된다", "달의 지배자 칭호 · 오토마타의 신뢰", () => { f.goroMoonRuler=true; p.happiness += 5; achieve("달의 지배자"); log("오토마타와 함께 달의 수호자가 됨"); }], leave]);
-    return scene("moon_life", "별빛 아래의 생활", "오토마타가 기지를 돌보고 있습니다. 지상으로 돌아갈 수도, 달에서 더 지낼 수도 있습니다.", valid, [
-      ["달에 더 머문다", "건강 회복 · 달에 정착", () => { p.health += 3; log("달에서 오토마타들과 지냄"); }], leave]);
+    // 본편 탐험 이후에는 달에서만 만날 수 있는 사건을 한 번씩 진행한다.
+    const local = [
+      {id:"workshop", title:"오토마타의 수리공", body:"기계 병사 하나가 고장 난 팔을 숨기고 순찰을 계속합니다. 비르카의 작업대에는 낡은 부품과 수리 도구가 남아 있습니다. 직접 고쳐 줄 수도, 다른 병사에게 맡길 수도 있습니다.", choices:[
+        ["직접 팔을 수리한다", "제작 성장 · 체력 소모", () => {sk("제작",5); p.health-=4; f.goroRepairedSoldier=true; log("오토마타의 팔을 직접 수리함");}],
+        ["병사들과 부품을 분류한다", "지식과 행복 상승", () => {p.knowledge+=3; p.happiness+=2; log("오토마타와 수리용 부품을 분류함");}]]},
+      {id:"crater", title:"운석 구덩이의 광맥", body:"달 표면의 커다란 구덩이 벽면에서 금속질 광석이 반짝입니다. 맥심에 실어 갈 만한 광석이지만, 구덩이의 가장자리는 쉽게 무너질 듯합니다.", choices:[
+        ["광석을 채굴한다", "재산 증가 · 낙석 위험", () => {p.money+=900000; p.health-=3; if(Math.random()<.25){p.health-=7;log("채굴 중 낙석에 다침");} log("달의 희귀 광석을 회수함");}],
+        ["광맥의 위치를 기록한다", "지식과 탐사 기록", () => {p.knowledge+=5; f.goroCraterMapped=true; log("달의 광맥 지도를 작성함");}]]},
+      {id:"mural", title:"푸른 별을 향한 벽화", body:"비르카의 벽화에는 날개를 가진 사람들이 고향을 떠나 푸른 별로 향하는 모습이 새겨져 있습니다. 먼 옛날 이곳을 떠난 이들이 어떤 삶을 살았는지 궁금해집니다.", choices:[
+        ["벽화의 내용을 해독한다", "지식 상승 · 조사 피로", () => {p.knowledge+=6; p.health-=3; f.goroMuralRecorded=true; log("달에서 지상으로 떠난 문명의 기록을 해독함");}],
+        ["벽화를 보존한다", "행복 상승 · 유적 보존", () => {p.happiness+=5; f.goroMuralPreserved=true; log("비르카의 벽화를 보존함");}]]},
+      {id:"signal", title:"어둠 속의 구조 신호", body:"버려진 갱도에서 일정한 간격으로 희미한 전기 신호가 들어옵니다. 오토마타들이 신호를 따라가려 하지만, 천장이 무너질 위험이 있습니다.", choices:[
+        ["직접 갱도를 수색한다", "구조 성공 · 부상 위험", () => {p.health-=4; p.happiness+=6; f.goroRescuedAutomata=true; if(Math.random()<.2){p.health-=6;log("갱도에서 잔해에 부딪혀 다침");}log("갱도에 갇힌 오토마타를 구함");}],
+        ["입구에서 신호를 분석한다", "안전한 조사 · 지식 상승", () => {p.knowledge+=4; f.goroSignalMapped=true; log("갱도의 구조 신호를 기록함");}]]},
+      {id:"cache", title:"우주 해적의 잔해", body:"달 표면에 버려진 우주 해적의 굴착 장비와 화물 상자가 남아 있습니다. 상자 안의 귀중품을 회수하거나, 장비의 구조를 연구할 수 있을 것 같습니다.", choices:[
+        ["남은 귀중품을 챙긴다", "재산 증가 · 체력 소모", () => {p.money+=1400000; p.health-=3; log("우주 해적이 남긴 귀중품을 회수함");}],
+        ["굴착 장비를 분해한다", "제작 기술과 지식 상승", () => {sk("제작",4);p.knowledge+=3; f.goroDrillStudied=true; log("우주 해적의 굴착 장비를 연구함");}]]},
+      {id:"power", title:"꺼져 가는 비르카", body:"지하 도시의 조명이 하나둘 꺼지기 시작합니다. 오토마타들은 동력 장치 앞에 모여 당신을 바라봅니다. 번개를 공급하면 도시 일부를 다시 밝힐 수 있을 것 같습니다.", choices:[
+        ["도시의 동력을 되살린다", "열매 숙련도 상승 · 체력 소모", () => {train(3); p.health-=5; p.happiness+=4; f.goroCityPowered=true; log("고대 도시 비르카에 다시 전력을 공급함");}],
+        ["필요한 구역만 살린다", "지식 상승 · 체력 보존", () => {p.knowledge+=4; train(1); f.goroCityPowerSaved=true; log("비르카의 동력 회로를 효율적으로 조정함");}]]},
+      {id:"parade", title:"기계 병사들의 행진", body:"수리와 순찰을 마친 오토마타들이 당신 앞에 줄을 섭니다. 작은 병사들은 훈련을 받을 준비를 마쳤지만, 모처럼 쉬게 해 주어도 좋을 듯합니다.", choices:[
+        ["함께 모의 전투를 한다", "전투력 상승 · 체력 소모", () => {p.combat+=5;p.health-=5; f.goroAutomataTrained=true;log("오토마타들과 모의 전투를 벌임");}],
+        ["오늘은 모두 쉬게 한다", "행복과 건강 회복", () => {p.happiness+=5;p.health+=2;log("오토마타들에게 휴식을 줌");}]]},
+      {id:"earth", title:"푸른 별의 기억", body:"검은 하늘에 떠 있는 푸른 별을 바라봅니다. 저 멀리 바다와 구름이 있는 고향에서는 지금도 누군가 살아가고 있을 것입니다. 달에 도달한 뒤 무엇을 남길지 생각합니다.", choices:[
+        ["탐험 일지를 완성한다", "지식 상승 · 탐험 기록", () => {p.knowledge+=5; f.goroExpeditionJournal=true; achieve("달의 탐험 기록");log("페어리 바스 탐험 일지를 완성함");}],
+        ["말없이 푸른 별을 바라본다", "행복과 건강 회복", () => {p.happiness+=4;p.health+=3;log("달에서 푸른 별을 바라보며 쉼");}]]}
+    ];
+    const row = local.find(x => !f["goroMoonSeen_"+x.id]);
+    if (row) {
+      const flag = "goroMoonSeen_"+row.id;
+      const localValid = () => valid() && !f[flag];
+      return scene("moon_local_"+row.id,row.title,row.body,localValid,[
+        ...row.choices.map(([title,desc,run]) => [title,desc,() => {run();f[flag]=true;}]), leave
+      ]);
+    }
+    // 모두 본 뒤에도 달에서 생활할 수 있으며 매번 같은 제목만 나오지 않게 순환한다.
+    const days = [
+      ["moon_life", "별빛 아래의 생활", "오토마타가 기지를 돌보고 있습니다. 방주에서 쉬거나 푸른 별로 돌아갈 수 있습니다.", "방주에서 휴식한다", () => {p.health+=3;log("방주 맥심에서 휴식함");}],
+      ["moon_patrol", "달 표면의 순찰", "오토마타 순찰대가 비르카 주변을 점검할 준비를 합니다. 달 표면의 고요한 길을 함께 걸을 수 있습니다.", "순찰대와 동행한다", () => {p.happiness+=2;p.knowledge+=1;log("오토마타와 달 표면을 순찰함");}],
+      ["moon_archive", "비르카의 기록실", "오래된 기록을 보관한 방에 불이 들어옵니다. 해독하지 못한 흔적을 천천히 살펴볼 수 있습니다.", "기록을 정리한다", () => {p.knowledge+=2;log("비르카의 기록을 정리함");}]
+    ];
+    const n = (Number(f.goroMoonLifeCount)||0)%days.length;
+    const [key,title,body,action,run] = days[n];
+    return scene(key,title,body,valid,[[action,"달에서 생활한다",() => {run();f.goroMoonLifeCount=(n+1)%days.length;}],leave]);
   }
   const utilities = [
     ["lightning", "번개가 된 인간", "번개로 몸을 바꾸면 먼 거리도 단숨에 이동할 수 있습니다. 사람이 없는 암벽에서 연습할 기회가 생겼습니다.", "낙뢰처럼 이동한다", "숙련도 +3 · 건강 -3", () => {train(3); p.health-=3;}, "짧은 거리만 연습한다", "숙련도 +1 · 지식 +2", () => {train(1);p.knowledge+=2;}],
