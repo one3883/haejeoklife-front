@@ -16170,9 +16170,9 @@
         if (!candidates.length || Math.random() >= .32) return null;
         const n=rand(candidates);
         const valid=()=>eligible(n)&&(p.flags.companionTrainingAge==null||p.age-p.flags.companionTrainingAge>=4);
-        return {key:"companion_training",title:"동료의 수련 제안",body:`${n.name}이 갑판 한쪽에서 홀로 무예를 단련하고 있습니다. 함께 실전을 가정한 대련을 하고 싶다고 제안합니다. 체력을 아끼고 다음 항해를 준비할지, 시간을 내어 동료의 성장을 도울지 결정할 때입니다.`,minAge:16,cooldown:4,maxPerLife:12,callbackValid:valid,choices:[
+        return {key:"companion_training",title:"동료의 수련 제안",body:`${n.name}${ga(n.name)} ${p.vessel?"갑판":"숙소"} 한쪽에서 홀로 무예를 단련하고 있습니다. 함께 실전을 가정한 대련을 하고 싶다고 제안합니다. 체력을 아끼고 다음 모험을 준비할지, 시간을 내어 동료의 성장을 도울지 결정할 때입니다.`,minAge:16,cooldown:4,maxPerLife:12,callbackValid:valid,choices:[
           {title:"동료와 진지하게 대련한다",desc:"동료의 전투력 상승 · 건강 소모",run:()=>{if(!valid())return;p.flags.companionTrainingAge=p.age;const gain=CompanionGrowth.training(p,n,companionGrowthNotice,companionPresent);if(gain){p.health-=3;n.rel=Math.min(100,n.rel+2);}}},
-          {title:"대신 함께 휴식한다",desc:"건강 회복 · 유대 강화",run:()=>{if(!valid())return;p.flags.companionTrainingAge=p.age;p.health+=2;n.rel=Math.min(100,n.rel+3);npcStory(n,"수련을 미루고 함께 휴식함");log(n.name+"와 함께 휴식함");}}
+          {title:"대신 함께 휴식한다",desc:"건강 회복 · 유대 강화",run:()=>{if(!valid())return;p.flags.companionTrainingAge=p.age;p.health+=2;n.rel=Math.min(100,n.rel+3);npcStory(n,"수련을 미루고 함께 휴식함");log(n.name+wa(n.name)+" 함께 휴식함");}}
         ]};
       }
       function npcDesc(n) {
@@ -16439,6 +16439,8 @@
           if (CompanionGrowth.active(p,n,companionPresent)) {
             CompanionGrowth.annual(p,n,companionGrowthNotice);
             n.lastSeen=p.age;
+          } else if (n.companionGrowth) {
+            CompanionGrowth.annual(p,n,()=>{},Math.random,false);
           } else if (ea >= 12 && ea < 55)
             n.power = Math.min(
               100,
