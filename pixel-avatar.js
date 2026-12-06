@@ -1005,14 +1005,30 @@
       const A=window.CanonSD, tags=Array.isArray(x?.tags)?x.tags:[], title=String(x?.title||"");
       sceneCanonId=null;scenePlayerId=null;sceneFoeId=null;sceneFoeName=null;
       if(A&&x&&!/^세계의 소식/.test(title)&&!["birth","death","yearend"].includes(phase)){
-        if(x.sdId&&A.list.some(d=>d.id===x.sdId))sceneCanonId=x.sdId;
-        if(x.sdPlayerId&&A.list.some(d=>d.id===x.sdPlayerId))scenePlayerId=x.sdPlayerId;
-        if(x.sdFoe&&A.list.some(d=>d.id===x.sdFoe)){sceneFoeId=x.sdFoe;sceneFoeName=x.sdFoeName;}
-        for(const tag of sceneCanonId?[]:tags){const raw=String(tag).toLowerCase().split(" ")[0];if(A.list.some(d=>d.id===raw)){sceneCanonId=raw;break;}const id=A.resolve(tag);if(id){sceneCanonId=id;break;}}
-        if(!sceneCanonId){const name=title.match(/^(?:전투 승리|전투 패배|세라핌의 습격|강자의 표적)\s*[—–-]\s*(.+)$/)?.[1];sceneCanonId=A.resolve(name);}
-        if(!sceneCanonId&&x.npc){sceneCanonId=A.npcId(x.npc);}
-        if(!sceneCanonId&&/보아 핸콕|핸콕과|핸콕의/.test(title))sceneCanonId="hancock";
-        if(!sceneCanonId&&/스릴러 바크의 지배자.*모리아/.test(title))sceneCanonId="moria";
+        // Explicit encounter identity works in both free-life and story modes.
+        const valid=id=>typeof id==="string"&&A.list.some(d=>d.id===id);
+        const battleResult=/^(?:전투 승리|전투 패배)\s*[—–-]\s*(.+)$/.exec(title);
+        const namedFoe=x.sdFoeName||battleResult?.[1];
+        if(namedFoe){
+          sceneFoeName=namedFoe;
+          sceneFoeId=valid(x.sdFoe)?x.sdFoe:A.resolve(namedFoe);
+          sceneCanonId=sceneFoeId||null;
+        }
+        if(!sceneCanonId&&valid(x.sdId))sceneCanonId=x.sdId;
+        if(valid(x.sdPlayerId))scenePlayerId=x.sdPlayerId;
+        if(!sceneCanonId&&!battleResult){
+          // Exact registered names and named encounter titles only; never scan arbitrary prose.
+          const candidate=title.match(/^(?:해군과의 조우|현상금 의뢰|세라핌의 습격|강자의 표적)\s*[—–-]\s*(.+)$/)?.[1];
+          sceneCanonId=A.resolve(title)||A.resolve(candidate);
+          if(!sceneCanonId&&!namedFoe){
+            const choices=[...new Set((x.choices||[]).map(c=>String(c.title||"").match(/^(?:밀짚모자 일행과 협력한다|동료들과 함께 싸운다|밀짚모자 측을 저지한다)\s*[—–-]\s*(.+)$/)?.[1]).filter(Boolean))];
+            if(choices.length===1)sceneCanonId=A.resolve(choices[0]);
+          }
+          if(!sceneCanonId&&!namedFoe)for(const tag of tags){const raw=String(tag).toLowerCase().split(" ")[0];if(valid(raw)){sceneCanonId=raw;break;}const id=A.resolve(tag);if(id){sceneCanonId=id;break;}}
+        }
+        if(!sceneCanonId&&!battleResult&&x.npc){sceneCanonId=A.npcId(x.npc);}
+        if(!sceneCanonId&&!battleResult&&/보아 핸콕|핸콕과|핸콕의/.test(title))sceneCanonId="hancock";
+        if(!sceneCanonId&&!battleResult&&/스릴러 바크의 지배자.*모리아/.test(title))sceneCanonId="moria";
       }
       lastSigCheck = 0;
       if (G("p")) attach();
