@@ -47,6 +47,7 @@
           try { setDream(ID); } finally { choosing = false; }
           if (p.dream?.id !== ID) return;
           p.flags.goroDreamDecided = true; p.flags.f_goal_fairy_vearth = true;
+          scenes = scenes.filter((x,i) => i <= sceneIndex || !/^dream_(pick|repick|after_completion|cross|done|retire)$/.test(String(sceneKey(x))));
           p.happiness += 3; advance(0); log("페어리 바스 탐험을 꿈꾸기 시작함");
         }],
         ["지상의 삶을 선택한다", "현재 꿈을 유지하고 달 탐험 제안을 마친다.", () => {
@@ -131,7 +132,7 @@
   const utilities = [
     ["lightning", "번개가 된 인간", "번개로 몸을 바꾸면 먼 거리도 단숨에 이동할 수 있습니다. 사람이 없는 암벽에서 연습할 기회가 생겼습니다.", "낙뢰처럼 이동한다", "숙련도 +3 · 건강 -3", () => {train(3); p.health-=3;}, "짧은 거리만 연습한다", "숙련도 +1 · 지식 +2", () => {train(1);p.knowledge+=2;}],
     ["storm", "천둥이 치는 밤", "폭풍 속에서 자신의 전기와 하늘의 번개를 구별해야 합니다.", "폭풍 속에서 출력을 제어한다", "숙련도 +4 · 건강 -5", () => {train(4);p.health-=5;}, "피뢰침을 조사한다", "지식 +4", () => {p.knowledge+=4;}],
-    ["voice", "전기로 듣는 목소리", "멀리서 희미한 전기 신호가 느껴집니다. 견문색 패기와 함께 익히면 더 먼 곳의 움직임을 감지할 수 있을 것 같습니다.", "전기 신호에 집중한다", "견문색 보유 시 숙련도 상승", () => {if((p.haki||[]).includes("견문색")){p.hakiLv.견문색=Math.min(100,(p.hakiLv.견문색||0)+4);}else p.knowledge+=3;train(1);}, "신호의 원리를 기록한다", "지식 +5", () => {p.knowledge+=5;}],
+    ["voice", "전기로 듣는 목소리", "멀리서 희미한 전기 신호가 느껴집니다. 견문색 패기와 함께 익히면 더 먼 곳의 움직임을 감지할 수 있을 것 같습니다.", "전기 신호에 집중한다", "견문색 보유 시 숙련도 상승", () => {if((p.haki||[]).includes("견문색")){p.hakiLv ||= {};p.hakiLv.견문색=Math.min(100,(p.hakiLv.견문색||0)+4);}else p.knowledge+=3;train(1);}, "신호의 원리를 기록한다", "지식 +5", () => {p.knowledge+=5;}],
     ["generator", "인간 발전기", "정전된 작업장에서 기술자가 전력을 공급해 달라고 부탁합니다.", "돈을 받고 전력을 공급한다", "30만 베리 · 건강 -2", () => {p.money+=300000;p.health-=2;}, "주민들을 무료로 돕는다", "명성 +3 · 숙련도 +2", () => {p.reputation+=3;train(2);}],
     ["judgment", "하늘에서 내리는 심판", "먼 바위에 번개를 정확히 떨어뜨리는 수련을 하려 합니다.", "엘 토르를 연습한다", "전투력 +3 · 건강 -3", () => {p.combat+=3;p.health-=3;train(2);}, "출력보다 정확도를 익힌다", "숙련도 +3", () => train(3)],
     ["god", "신이라 불리는 자", "주민들이 당신의 번개를 보고 신이라고 부르기 시작했습니다.", "신의 칭호를 받아들인다", "명성 +5 · 관계 -3", () => {p.reputation+=5;p.relationship-=3;}, "평범한 사람이라고 답한다", "관계 +4 · 행복 +2", () => {p.relationship+=4;p.happiness+=2;}]
