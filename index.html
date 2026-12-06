@@ -4563,8 +4563,10 @@
               : level >= 4 || rank === "명성 있는 의사"
                 ? 3
                 : 1;
-        const ladder = careerLadders[job] || [];
-        const multipliers = [1, 1.18, 1.42, 1.8, 2.3, 3, 4, 5.5, 7];
+        const civilianPayJobs = ["어부", "농부", "상점 점원", "항구 노동자", "조선공", "요리사", "의사 견습", "상인", "선원", "모험가", "견습생", "학자"];
+        const multipliers = civilianPayJobs.includes(job)
+          ? [1, 1.24, 1.55, 2, 2.65, 3, 4, 5.5, 7]
+          : [1, 1.18, 1.42, 1.8, 2.3, 3, 4, 5.5, 7];
         const m = (job === "해군" || job === "해군 후보생") && rank === "원수" ? 8.5 :
           multipliers[Math.min(Math.max(0, level), multipliers.length - 1)];
         if (job === "해적")
@@ -6659,23 +6661,7 @@
             },
           ];
         }
-        if (
-          p.age >= 18 &&
-          !p.abilities.includes("육식") &&
-          p.combat >= 35 &&
-          Math.random() < 0.16
-        )
-          opts.push({
-            title: "육식의 기초를 익힌다",
-            desc: "혹독한 훈련을 통해 해군식 체술의 기초를 익힌다.",
-            run: () => {
-              p.abilities.push("육식");
-              p.combat += 8;
-              p.health -= 3;
-              sk("무투술", 8);
-              log("육식의 기초를 습득함");
-            },
-          });
+        { const option = rokushikiTrainingOption(); if (option) opts.push(option); }
         if (
           p.age >= 18 &&
           !p.abilities.includes("견문색 패기") &&
@@ -8673,6 +8659,7 @@
         if (k === "job_bigop") return 4;
         // 민간인 직업 전용 사건은 각자의 명시적인 재등장 간격을 사용한다.
         if (/^jobx_civil_(?:cook|doctor|shipwright|merchant|farmer|fisher|dock|clerk)_\d+$/.test(k)) return 8;
+        if (k === "rokushiki_special_training") return 8;
         if (k === "haki_learn") return p.flags.hakiDeclines ? 4 : 2;
         if (/^(cel_knight_up|cel_gorousei)$/.test(k)) return 4;
         if (/^(cel_knight|cel_duty|job_formcrew|직업을 바꿀 기회)$/.test(k)) return 3;
@@ -14052,13 +14039,14 @@
         if (h.includes("패왕색"))
           v += 10 + Math.round((HL.패왕색 || 10) * 0.25);
         if (p.flags && p.flags.awakened) v += 12;
-        if (p.abilities.includes("육식")) v += 8;
+        const rokCount = knownRokushiki().length;
+        if (rokCount) v += 2 + 2 * rokCount;
         v +=
           p.abilities.filter(
             (a) =>
               !a.includes("열매") &&
               ![
-                "육식",
+                "육식", "철괴", "월보", "지건",
                 "견문색 패기",
                 "무장색 패기",
                 "패왕색 패기",
@@ -14113,23 +14101,7 @@
       }
       function basicHakiOptions() {
         const o = [];
-        if (
-          p.age >= 18 &&
-          !p.abilities.includes("육식") &&
-          p.combat >= 35 &&
-          Math.random() < 0.16
-        )
-          o.push({
-            title: "육식의 기초를 익힌다",
-            desc: "혹독한 훈련으로 초인적인 체술의 기초를 익힌다.",
-            run: () => {
-              p.abilities.push("육식");
-              p.combat += 8;
-              p.health -= 3;
-              sk("무투술", 8);
-              log("육식의 기초를 습득함");
-            },
-          });
+        { const option = rokushikiTrainingOption(); if (option) o.push(option); }
         if (
           p.age >= 16 &&
           !p.abilities.includes("견문색 패기") &&
@@ -17727,47 +17699,65 @@
           children.length === 0 ? (marriedYears >= 5 ? 1 : 0.4) : 0.22;
         return Math.random() < chance ? childBornScene(sp) : null;
       }
-      function rokushikiTrainingScene() {
-        if (
-          p.age < 18 ||
-          p.combat < 35 ||
-          p.job === "노예" ||
-          p.flags.retired ||
-          p.abilities.includes("육식") ||
-          p.age - (p.flags.rokushikiOfferAge ?? -99) < 3 ||
-          Math.random() >= (p.status === "해군" ? 0.50 : 0.30)
-        )
-          return null;
+      // 기존 통합 육식 보유자는 3종을 유지하며 신규 습득은 개별 능력으로 저장한다.
+      const ROKUSHIKI_MOVES = ["철괴", "월보", "지건"];
+      function knownRokushiki(abilities = p.abilities || []) {
+        return abilities.includes("육식") ? ROKUSHIKI_MOVES.slice() : ROKUSHIKI_MOVES.filter(move => abilities.includes(move));
+      }
+      function rokushikiValid() {
+        return p.age >= 18 && p.combat >= 35 && p.job !== "노예" &&
+          !p.flags.retired && !p.flags.impelDown && !/수감/.test(p.job || "") && knownRokushiki().length < 3;
+      }
+      function rokushikiCooldownReady() {
+        const last = Math.max(p.flags.rokushikiOfferAge ?? -99, p.seenScenes?.rokushiki_special_training ?? -99);
+        return rokushikiValid() && p.age - last >= 8;
+      }
+      function rokushikiChance() {
+        return knownRokushiki().length ? (p.status === "해군" ? .12 : .06) : (p.status === "해군" ? .50 : .30);
+      }
+      function learnRokushiki(move) {
+        if (!rokushikiValid() || !ROKUSHIKI_MOVES.includes(move) || knownRokushiki().includes(move) ||
+            p.flags.rokushikiOfferAge === p.age) return false;
+        p.flags.rokushikiOfferAge = p.age;
+        const first = knownRokushiki().length === 0;
+        p.abilities.push(move);
+        p.combat += first ? 8 : 3;
+        p.health -= 3;
+        sk("무투술", first ? 8 : 3);
+        log("특별 수련을 통해 육식 · " + move + "을 익힘");
+        return true;
+      }
+      function rokushikiTrainingScene(queued = false) {
+        if (!rokushikiCooldownReady() || (!queued && Math.random() >= rokushikiChance())) return null;
+        const desc = {철괴:"몸을 강철처럼 굳혀 공격을 방어한다.",월보:"공중을 박차며 적의 빈틈을 만든다.",지건:"손가락으로 적의 방어를 꿰뚫는다."};
+        const age = p.age;
         return {
           key: "rokushiki_special_training",
-          essential: true,
-          major: true,
+          cooldown: 8, minAge: 18, major: true,
           title: "육식의 달인과 특별 수련",
-          body: "초인적인 체술 육식을 익힌 교관을 만났습니다. 혹독한 수련을 견뎌 낸다면 그 기술을 배울 수 있습니다.",
+          body: "초인적인 체술 육식을 익힌 교관을 만났습니다. 아직 익히지 않은 기술 중 하나를 골라 수련할 수 있습니다.",
+          callbackValid: () => p.age === age && rokushikiValid() && p.flags.rokushikiOfferAge !== age,
           choices: [
-            {
-              title: "육식 수련에 도전한다",
-              desc: "육식을 습득하고 전투력과 무투술이 오른다. 체력이 조금 감소한다.",
-              run: () => {
-                p.flags.rokushikiOfferAge = p.age;
-                if (p.abilities.includes("육식")) return;
-                p.abilities.push("육식");
-                p.combat += 8;
-                p.health -= 3;
-                sk("무투술", 8);
-                log("특별 수련을 통해 육식을 습득함");
-              },
-            },
-            {
-              title: "다음 기회를 기다린다",
-              desc: "지금은 수련하지 않는다.",
-              run: () => {
-                p.flags.rokushikiOfferAge = p.age;
-                log("육식 특별 수련을 미룸");
-              },
-            },
+            ...ROKUSHIKI_MOVES.filter(move => !knownRokushiki().includes(move)).map(move => ({
+              title: move + " 배우기", desc: desc[move],
+              run: () => {learnRokushiki(move);}
+            })),
+            {title:"다음 기회를 기다린다",desc:"지금은 수련하지 않는다.",run:()=>{
+              p.flags.rokushikiOfferAge=p.age;log("육식 특별 수련을 미룸");
+            }}
           ],
         };
+      }
+      function queueRokushikiTraining() {
+        const sc = rokushikiTrainingScene(true);
+        if (!sc) return;
+        for (let i = scenes.length - 1; i > sceneIndex; i--)
+          if (sceneKey(scenes[i]) === sc.key) scenes.splice(i, 1);
+        scenes.splice(sceneIndex + 1, 0, sc);
+      }
+      function rokushikiTrainingOption() {
+        if (!rokushikiCooldownReady() || Math.random() >= (knownRokushiki().length ? .04 : .16)) return null;
+        return {title:"육식의 기초를 익힌다",desc:"철괴·월보·지건 중 하나를 골라 수련한다.",run:queueRokushikiTraining};
       }
       function childBornScene(sp) {
         return {
@@ -18813,26 +18803,9 @@
                 log("지옥의 합동 훈련을 견뎌 냄");
               },
             },
-            ...(p.combat >= 40 && !p.abilities.includes("육식")
-              ? [
-                  {
-                    title: "교관에게 육식을 배운다",
-                    desc: "해군 체술의 정수. 무투술이 크게 는다.",
-                    run: () => {
-                      if (Math.random() < 0.8) {
-                        p.abilities.push("육식");
-                        p.combat += 6;
-                        sk("무투술", 8);
-                        log("교관에게 육식을 배움");
-                      } else {
-                        p.combat += 3;
-                        p.health -= 4;
-                        sk("무투술", 4);
-                        log("육식 수련에서 크게 다침");
-                      }
-                    },
-                  },
-                ]
+            ...(p.combat >= 40 && rokushikiCooldownReady() &&
+              (!knownRokushiki().length || Math.random() < .12)
+              ? [{title:"교관에게 육식을 배운다",desc:"철괴·월보·지건 중 하나를 골라 수련한다.",run:queueRokushikiTraining}]
               : []),
             {
               title: "요령껏 넘긴다",
@@ -20230,7 +20203,7 @@
         if (t === "자연계") b += 0.05;
         if (t === "동물계") b += 0.03;
         if (p.flags.awakened) b += 0.06;
-        if (p.abilities.includes("육식") && (p.haki || []).includes("무장색"))
+        if (knownRokushiki().length && (p.haki || []).includes("무장색"))
           b += 0.05;
         if ((L.무장색 || 0) >= 40) b += 0.04;
         if ((L.견문색 || 0) >= 40) b += 0.04;
@@ -29033,7 +29006,7 @@
           return null;
         if (
           k === "rokushiki_special_training" &&
-          (p.abilities.includes("육식") || p.flags.retired || p.job === "노예")
+          !rokushikiValid()
         )
           return null;
         if (/^fam_child_/.test(k) && !canHaveChild(npcById(p.spouseId)))
@@ -37799,7 +37772,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           arm: lv("무장색"),
           obs: lv("견문색"),
           king: lv("패왕색"),
-          rokushiki: ab.includes("육식"),
+          rokushiki: knownRokushiki(ab).length > 0,
+          rokushikiMoves: knownRokushiki(ab),
           sword: swords.length
             ? Math.max(40, swordSkill)
             : swordSkill >= 15
@@ -38436,7 +38410,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           desc: `${Math.round(cc * 100)}% 확률로 치명타(피해 2배)${ab.obs ? " (견문색 강화)" : ""}`,
         });
         const hakiMax = Math.max(ab.arm, ab.obs, ab.king);
-        const fm = hakiMax ? 2 + (hakiMax / 100) * 0.3 : 1.7;
+        const fm = hakiMax ? 1.85 + (hakiMax / 100) * 0.25 : 1.55;
         out.push({
           id: "focus",
           group: "basic",
@@ -38543,7 +38517,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             });
         }
         if (ab.rokushiki) {
-          out.push({
+          const moves = ab.rokushikiMoves || ROKUSHIKI_MOVES;
+          if (moves.includes("지건")) out.push({
             id: "shigan",
             group: "rokushiki",
             icon: "👉",
@@ -38553,7 +38528,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             cd: 2,
             desc: "방어를 꿰뚫는 손가락 총 · 재사용 2턴",
           });
-          out.push({
+          if (moves.includes("철괴")) out.push({
             id: "tekkai",
             group: "rokushiki",
             icon: "🪨",
@@ -38563,16 +38538,16 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             cd: 3,
             desc: "몸을 강철처럼 굳혀 받는 피해 -75% · 재사용 3턴",
           });
-          out.push({
+          if (moves.includes("월보")) out.push({
             id: "geppo",
             group: "rokushiki",
             icon: "🌙",
             name: "월보",
-            dmg: 0.5,
-            block: 0.4,
+            dmg: 0.4,
+            block: 0.3,
             critNext: true,
-            cd: 3,
-            desc: "공중 기동: 받는 피해 -40% · 다음 공격 치명타 확정 · 재사용 3턴",
+            cd: 4,
+            desc: "공중 기동: 받는 피해 -30% · 다음 공격 치명타 확정 · 재사용 4턴",
           });
         }
         ab.fruits.forEach((f, i) => {
@@ -39240,7 +39215,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           ab.obs,
           ab.king,
           ab.sword,
-          ab.rokushiki,
+          ab.rokushiki, (ab.rokushikiMoves || []).join("/"),
           ab.fruits.join("/"),
           ab.mastery,
           ab.awakened,
@@ -39713,7 +39688,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               dst.appendChild(ch.cloneNode(true));
         }
         const ab = tacAbilities();
-        if (info.swordDuel) Object.assign(ab, { fruits: [], logia: false, rubber: false, awakened: false, mastery: 0, rokushiki: false, king: 0, raceMoves: [], giantAlly: false });
+        if (info.swordDuel) Object.assign(ab, { fruits: [], logia: false, rubber: false, awakened: false, mastery: 0, rokushiki: false, rokushikiMoves: [], king: 0, raceMoves: [], giantAlly: false });
         const k = tacCalibrate(info, ab);
         const st = tacNewState(info, ab, k, Math.random, false);
         st.done = (res) => {
@@ -48277,7 +48252,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map.js?v=7settlement" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=2endings" defer></script>
-    <script src="story-mode.js?v=20261206rokushiki" defer></script>
+    <script src="story-mode.js?v=20261206rokushiki2" defer></script>
     <script src="goro-route.js?v=2" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */

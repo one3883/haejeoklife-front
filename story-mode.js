@@ -470,7 +470,7 @@ function createAdapter(E,A){
     gl_golden_bell:{body:"와이퍼가 해루석으로 에넬의 움직임을 방해하고, 나미가 다이얼을 건넨다. 방주를 막고 황금종을 울리기 위해 동료들이 만든 기회에 모든 힘을 쏟는다."},
     gl_gear2:{title:"육식의 발놀림",body:"블루노가 순식간에 눈앞에서 사라지는 모습을 보고, 발을 빠르게 내딛는 육식의 원리를 파악한다. 짧은 순간에 거리를 좁히기 위해 몸을 단련한다."},
     gl_blueno:{win:"육식의 발놀림을 응용해 블루노의 빈틈을 파고들어 쓰러뜨렸다."},
-    gl_gear3:{title:"육식 습득",body:"CP9와 싸우며 관찰한 움직임을 떠올린다. 빠른 발놀림과 몸을 지탱하는 자세, 공중에서 움직이는 원리를 연결해 마침내 육식을 익힌다. 로빈을 구하기 위해 새로 배운 체술로 앞으로 나아간다."},
+    gl_gear3:{title:"육식 습득",body:"CP9와 싸우며 관찰한 움직임을 떠올린다. 몸을 강철처럼 굳히는 철괴, 공중을 박차는 월보, 손가락으로 공격하는 지건 중 하나를 집중적으로 익히기로 한다."},
     nw_boundman:{title:"열매와 무장색의 조합",body:"수련 중 익힌 능력에 무장색 패기를 결합한다. 강한 상대의 방어를 뚫기 위해 새로운 힘을 실전에 적용한다."},
     nw_doffy:{body:"시민과 동료들이 시간을 벌어 준다. 무장색 패기와 열매의 힘을 모아 도플라밍고에게 마지막 공격을 가한다."},
     nw_cracker:{body:"크래커의 비스킷 병사를 나미가 비로 무르게 만든다. 당신은 열매와 패기를 활용해 병사들의 방어를 무너뜨린다."},
@@ -504,7 +504,7 @@ function createAdapter(E,A){
     if(node.battle)out.battle={...node.battle,win:patch.win||altWords(node.battle.win),lose:altWords(node.battle.lose)};
     if(/^기어 /.test(node.ability||""))delete out.ability;
     if(node.id==="gl_gear2")out.effect={martial:3,health:-3};
-    if(node.id==="gl_gear3"){out.ability="육식";out.effect={martial:3};}
+    if(node.id==="gl_gear3"){delete out.ability;out.effect={martial:3};out.choices=["철괴","월보","지건"].map(move=>({label:move+" 배우기",rokushikiMove:move}));}
     if(/^luffy_(gear|boundman|snakeman)/.test(node.sdPlayerId||""))delete out.sdPlayerId;
     return out;
   }
@@ -1241,6 +1241,10 @@ function createAdapter(E,A){
       const change=selected.ifChange;
       recordIF(P,change.route,node.id,selected.label,change.outcome||"success",{}, {},false,change.world||{});
     }
+    if(node.id==="gl_gear3"&&altRoute(P)&&["철괴","월보","지건"].includes(selected?.rokushikiMove)){
+      P.abilities ||= [];if(!P.abilities.includes(selected.rokushikiMove)&&!P.abilities.includes("육식"))P.abilities.push(selected.rokushikiMove);
+      P.flags.rokushikiOfferAge=P.age;
+    }
     syncCrew(P,selected?.join?{...node,join:selected.join}:node);
     StoryCompanionGrowth.storyTrain(P,node,selected,growthNotice);
     StoryCompanionGrowth.storyStep(P,node,growthNotice);
@@ -1275,7 +1279,7 @@ function createAdapter(E,A){
   function fixIdentity(P){P.name="몽키 D. 루피";P.gender="남성";P.race="인간";P.canonId="luffy";P.flags.storyMode=true;
     // Version-2 IF saves already past Enies Lobby get only the missing ability, not replayed stat rewards.
     const learnedAt=nodeIndex("gl_gear3");
-    if(altRoute(P)&&learnedAt>=0&&state(P).index>learnedAt){P.abilities ||= [];if(!P.abilities.includes("육식"))P.abilities.push("육식");}
+    if(altRoute(P)&&learnedAt>=0&&state(P).index>learnedAt){P.abilities ||= [];if(!["육식","철괴","월보","지건"].some(move=>P.abilities.includes(move)))P.abilities.push("육식");}
   }
   function needsArrival(P){const node=current(P),s=state(P);if(!node||s.prologueStep!==undefined||s.earlyAceStep!==undefined)return false; if(!Number.isInteger(s.arrivedChapter))s.arrivedChapter=Math.max(0,P.place?.name===locations[node.chapter]||node.chapter===4&&P.place?.name==="바라티에"?node.chapter:node.chapter-1); return s.arrivedChapter<node.chapter;}
   function chips(e={}){const labels={health:"건강",happiness:"행복",combat:"전투력",knowledge:"지식",fruitMastery:"열매 숙련도",bond:"관계",money:"돈",bounty:"현상금",martial:"무투술",arm:"무장색",obs:"견문색",king:"패왕색",hakiAll:"습득한 패기"};return Object.entries(e).filter(([k,v])=>labels[k]&&v).map(([k,v])=>[(v>0?"▲ ":"▼ ")+labels[k],v>0?"up":"down"]);}
