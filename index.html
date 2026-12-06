@@ -4164,6 +4164,19 @@
         for(const name of names){const tile=fruitAvatarTile(name,name,size);if(tile)box.append(tile);}
         return box;
       }
+      // 성인 비정기 사건 순수입 50% 상향. 정기 급여·연금과 원금 이동은 제외.
+      function eventIncomeBonus(before, context = "", player = p) {
+        if (!player || player !== p || player.age < 16) return 0;
+        if (/^(?:loan_|npc_death_|inherit_|refund_|borrow_|debt_|asset_)/i.test(context) ||
+            /대출|원금|환불|상속|유산|빌린 돈|빌려준 돈|빌려주었던|빌려 받|돈을 빌리|돈을 빌린|보증금|예금 인출|재산을 물려받|압류.*반환|몰수.*반환|빼앗긴 돈.*되찾|연봉 지급|연금 지급/.test(context)) return 0;
+        const gain = Number(player.money) - Number(before);
+        if (!Number.isFinite(gain) || gain <= 0) return 0;
+        const bonus = Math.floor(gain * 0.5);
+        if (bonus <= 0) return 0;
+        player.money += bonus;
+        if (bonus >= 1000) log("비정기 수입 상향 보너스: +" + money(bonus));
+        return bonus;
+      }
       function setEvent(title, body, choices, phase = "일상", record = true, storyMeta = null, fruitAvatar = null) {
         showFruitSceneAvatar(fruitAvatar);
         updateStoryMeta(storyMeta);
@@ -4243,6 +4256,7 @@
                   _src = String(c.run);
                 if (typeof tacRunChoice === "function") tacRunChoice(c);
                 else c.run();
+                eventIncomeBonus(_b.m, [sceneKey(scenes[sceneIndex] || {}), title, c.title].join(" "));
                 const _tr = traitFrom(c, _src);
                 normalize();
                 const _la = lastArchive();
@@ -4448,7 +4462,11 @@
         }
         const opts = focusOptions();
         const focus = opts[p.focus] || opts[Object.keys(opts)[0]];
-        if (focus) focus.effect();
+        if (focus) {
+          const beforeFocus = p.money;
+          focus.effect();
+          eventIncomeBonus(beforeFocus, "연간 초점 활동");
+        }
         applyModYearly();
         if (p.fruit && Math.random() < 0.5)
           p.fruitMastery = Math.min(40, (p.fruitMastery || 0) + 1);
@@ -28771,6 +28789,7 @@
           const dm = p.money - b.m;
           if (dm && Math.abs(dm) < 1000) p.money = b.m + dm * 1000;
         }
+        eventIncomeBonus(b.m, [sceneKey(x), x.title, x.summary].join(" "));
         normalize();
         let a = snapLife(),
           list = autoDiffChips(b, a, sb, p.age >= 16 ? annualSalary() : 0);
@@ -31621,9 +31640,11 @@
         kaido: "카이도",
         navy: "해군",
         "island_델타 섬": "델타 섬",
+        "fairy vearth": "페어리 바스",
       };
       const CUSTOM_SCENE_ART = {
         "The Dreams of Five People": "assets/scene-five-dreams.webp",
+        "Fairy Vearth": "assets/Fairy%20Vearth.png",
         Hancock: "assets/scene-hancock.png",
         "Hancock relationship": "assets/scene-hancock-relationship.png",
         "Hancock wife": "assets/scene-hancock-wife.webp",
@@ -31969,7 +31990,11 @@
         let body = x.body;
         if (x.effect && !x.applied) {
           if (!x.choices) applyAutoEffect(x);
-          else x.effect();
+          else {
+            const beforeEffect = p.money;
+            x.effect();
+            eventIncomeBonus(beforeEffect, [sceneKey(x), x.title, x.summary].join(" "));
+          }
           x.applied = true;
           if (x.summary) log(x.summary);
         }
@@ -48211,7 +48236,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=2endings" defer></script>
     <script src="story-mode.js?v=20261206rokushiki" defer></script>
-    <script src="goro-route.js?v=1" defer></script>
+    <script src="goro-route.js?v=2" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
