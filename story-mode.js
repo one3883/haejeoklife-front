@@ -468,9 +468,9 @@ function createAdapter(E,A){
     coast:{win:"새로운 능력으로 바다의 주인을 쫓아냈다."},
     gl_enel_immune:{title:"신 에넬의 압도적인 힘",body:"번개가 하늘섬을 뒤흔든다. 당신의 열매로는 에넬의 번개를 무효화할 수 없다. 코니스가 알려 준 다이얼과 동료들이 만든 틈을 이용해 방주 맥심에 접근한다."},
     gl_golden_bell:{body:"와이퍼가 해루석으로 에넬의 움직임을 방해하고, 나미가 다이얼을 건넨다. 방주를 막고 황금종을 울리기 위해 동료들이 만든 기회에 모든 힘을 쏟는다."},
-    gl_gear2:{title:"새로운 전투 기술",body:"블루노의 육식에 대응하려면 힘만으로는 부족하다. 열매의 능력과 무투를 연결해 빠르고 정확하게 움직이는 방법을 찾아낸다."},
-    gl_blueno:{win:"새로 익힌 전투 기술로 철괴를 뚫고 블루노를 쓰러뜨렸다."},
-    gl_gear3:{title:"능력의 한계 돌파",body:"로빈을 구하기 위해 지금까지 익힌 능력을 한곳에 집중한다. 몸의 한계를 넘지 않도록 힘을 조절하며 강력한 공격법을 익힌다."},
+    gl_gear2:{title:"육식의 발놀림",body:"블루노가 순식간에 눈앞에서 사라지는 모습을 보고, 발을 빠르게 내딛는 육식의 원리를 파악한다. 짧은 순간에 거리를 좁히기 위해 몸을 단련한다."},
+    gl_blueno:{win:"육식의 발놀림을 응용해 블루노의 빈틈을 파고들어 쓰러뜨렸다."},
+    gl_gear3:{title:"육식 습득",body:"CP9와 싸우며 관찰한 움직임을 떠올린다. 빠른 발놀림과 몸을 지탱하는 자세, 공중에서 움직이는 원리를 연결해 마침내 육식을 익힌다. 로빈을 구하기 위해 새로 배운 체술로 앞으로 나아간다."},
     nw_boundman:{title:"열매와 무장색의 조합",body:"수련 중 익힌 능력에 무장색 패기를 결합한다. 강한 상대의 방어를 뚫기 위해 새로운 힘을 실전에 적용한다."},
     nw_doffy:{body:"시민과 동료들이 시간을 벌어 준다. 무장색 패기와 열매의 힘을 모아 도플라밍고에게 마지막 공격을 가한다."},
     nw_cracker:{body:"크래커의 비스킷 병사를 나미가 비로 무르게 만든다. 당신은 열매와 패기를 활용해 병사들의 방어를 무너뜨린다."},
@@ -503,6 +503,8 @@ function createAdapter(E,A){
     if(node.choices)out.choices=node.choices.map(altOption);
     if(node.battle)out.battle={...node.battle,win:patch.win||altWords(node.battle.win),lose:altWords(node.battle.lose)};
     if(/^기어 /.test(node.ability||""))delete out.ability;
+    if(node.id==="gl_gear2")out.effect={martial:3,health:-3};
+    if(node.id==="gl_gear3"){out.ability="육식";out.effect={martial:3};}
     if(/^luffy_(gear|boundman|snakeman)/.test(node.sdPlayerId||""))delete out.sdPlayerId;
     return out;
   }
@@ -1270,7 +1272,11 @@ function createAdapter(E,A){
     skipLocked(P);
     return true;
   }
-  function fixIdentity(P){P.name="몽키 D. 루피";P.gender="남성";P.race="인간";P.canonId="luffy";P.flags.storyMode=true;}
+  function fixIdentity(P){P.name="몽키 D. 루피";P.gender="남성";P.race="인간";P.canonId="luffy";P.flags.storyMode=true;
+    // Version-2 IF saves already past Enies Lobby get only the missing ability, not replayed stat rewards.
+    const learnedAt=nodeIndex("gl_gear3");
+    if(altRoute(P)&&learnedAt>=0&&state(P).index>learnedAt){P.abilities ||= [];if(!P.abilities.includes("육식"))P.abilities.push("육식");}
+  }
   function needsArrival(P){const node=current(P),s=state(P);if(!node||s.prologueStep!==undefined||s.earlyAceStep!==undefined)return false; if(!Number.isInteger(s.arrivedChapter))s.arrivedChapter=Math.max(0,P.place?.name===locations[node.chapter]||node.chapter===4&&P.place?.name==="바라티에"?node.chapter:node.chapter-1); return s.arrivedChapter<node.chapter;}
   function chips(e={}){const labels={health:"건강",happiness:"행복",combat:"전투력",knowledge:"지식",fruitMastery:"열매 숙련도",bond:"관계",money:"돈",bounty:"현상금",martial:"무투술",arm:"무장색",obs:"견문색",king:"패왕색",hakiAll:"습득한 패기"};return Object.entries(e).filter(([k,v])=>labels[k]&&v).map(([k,v])=>[(v>0?"▲ ":"▼ ")+labels[k],v>0?"up":"down"]);}
   function scene(P){
@@ -1282,7 +1288,7 @@ function createAdapter(E,A){
     if(needsArrival(P)){
       const x=A.arrival(P,locations[node.chapter]);
       const arrive=run=>{if(s.arrivedChapter>=node.chapter)return false;run();clampGrowth(P);s.arrivedChapter=node.chapter;return true;};
-      return {...x,storyArrival:true,tags:node.chapter===24?["summit-war"]:x.tags,choices:x.choices?x.choices.map(c=>({...c,impact:c.impact||[],run:()=>arrive(c.run),_romancePriority:true})):null,autoRun:x.choices?undefined:()=>arrive(x.autoRun)};
+      return {...x,storyArrival:true,tags:node.chapter===24?["summit-war"]:node.chapter===18?["Enies Lobby",...(x.tags||[]).filter(t=>t!=="Enies Lobby")]:x.tags,choices:x.choices?x.choices.map(c=>({...c,impact:c.impact||[],run:()=>arrive(c.run),_romancePriority:true})):null,autoRun:x.choices?undefined:()=>arrive(x.autoRun)};
     }
     const event=ready(P);
     let list;
@@ -1308,7 +1314,7 @@ function createAdapter(E,A){
     // 일반 사건은 태그를 비워 현재 섬 풍경으로 처리한다.
     const battleTag=node.battle?(node.battle.foe==="해왕류"?"seaking":"battle"):null;
     const artTags=battleTag?[...new Set([...tags,battleTag])]:tags;
-    const sceneTags=node.chapter===24||node.id==="gl_message"?["summit-war",...artTags.filter(t=>t!=="summit-war"&&t!=="Summit War")]:artTags;
+    const sceneTags=node.chapter===24||node.id==="gl_message"?["summit-war",...artTags.filter(t=>t!=="summit-war"&&t!=="Summit War")]:node.chapter===18?["Enies Lobby",...artTags.filter(t=>t!=="Enies Lobby")]:artTags;
     return {key:"story_"+node.id,essential:true,tags:sceneTags,fruitAvatar:node.fruitAvatar||null,sdId,sdPlayerId:altRoute(P)?null:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||(node.altFruitDeath?"이무":null),title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
   }
   function finishStory(P){
@@ -1380,7 +1386,7 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
     return true;
   },
   finish:(P,ending)=>{for(const ev of CANON_EVENTS)if(P.canonSeen[ev.id]===undefined)P.canonSeen[ev.id]=P.age;P.flags.canonNewsPending={};P.flags.gomuSagaStage=99;P.flags.storyFinale.completed=true;if(ending==="mentor"){const n=makeNpc({role:"제자",age:15,job:"해적 견습",rel:75,power:20});n.discArt="무예";}document.body.classList.remove("story-forced");},
-  odds:b=>{const {base,minChance,maxChance=1,storyChanceBonus,storyPowerAdjustment=0,storyFruitFactor=1}=storyBattleRules(b,p,NativeLuffyStory.current(p)?.id);const chance=Math.max(winChance(base,{storyPowerAdjustment,storyFruitFactor}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round(Math.min(maxChance,storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance)*100)+"%";},
+  odds:b=>{const {base,minChance,maxChance=1,storyChanceBonus,storyPowerAdjustment=0,storyFruitFactor=1}=storyBattleRules(b,p,NativeLuffyStory.current(p)?.id);const chance=Math.max(winChance(base,{storyPowerAdjustment,storyFruitFactor}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round(emperorWinChance(Math.min(maxChance,storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance),b.foe,p)*100)+"%";},
   battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P,NativeLuffyStory.current(P)?.id),nonFatal:true,loseHp:[5,12]})
 });
 /* 기존 setEvent, showArtFor, 선택 결과, 전투, 인생 정보, 지도, 저장을 사용한다. */
