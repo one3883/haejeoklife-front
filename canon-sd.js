@@ -45,10 +45,10 @@ const D=[
 ["brook","브룩",["소울 킹 브룩","Brook"],"소울 솔리드","ice"],
 ["vivi","네펠타리 비비",["비비","알라바스타의 공주 비비","Nefertari Vivi"],"공작 슬래셔","slash"],
 ["buggy","버기",["광대 버기","천냥광대 버기","Buggy"],"동강동강 포","blade"],
-["alvida","알비다",["철퇴 알비다","철퇴의 알비다","Alvida"],"철퇴 일격","club"],
-["morgan","모건",["도끼손 모건","도끼 손 모건","모건 대령","해군 대령 모건","Morgan"],"도끼 팔","slash"],
-["kuro","캡틴 크로",["크로","백계의 크로","Kuro"],"고양이 발톱","blade"],
-["krieg","돈 크리크",["크리크","Don Krieg"],"대전창","shock"],
+["alvida","알비다",["철퇴 알비다","철퇴의 알비다","Alvida","금속 곤봉 알비다"],"철퇴 일격","club"],
+["morgan","모건",["도끼손 모건","도끼 손 모건","모건 대령","해군 대령 모건","Morgan","도끼손 모건 대령"],"도끼 팔","slash"],
+["kuro","캡틴 크로",["크로","백계의 크로","Kuro","캡틴 쿠로","캡틴 크로","쿠로"],"고양이 발톱","blade"],
+["krieg","돈 크리크",["크리크","Don Krieg","수수께끼의 해적 돈 크리크","돈 클리크","클리크","돈 크리크"],"대전창","shock"],
 ["mr3","Mr.3",["Mr. 3","미스터 3","갤디노","Galdino"],"캔들 록","mochi"],
 ["wapol","와포루",["와폴","Wapol"],"먹기먹기 공장","bite"],
 ["bellamy","베라미",["하이에나 베라미","Bellamy"],"스프링 호퍼","shock"],
@@ -60,18 +60,18 @@ const D=[
 ["cracker","샬롯 크래커",["크래커","장성 크래커","Charlotte Cracker"],"프레첼","slash"],
 ["satori","신관 사토리",["사토리","Satori"],"구슬의 시련","shock"],
 ["sabo","사보",["혁명군 참모총장 사보","Sabo"],"용조권","fire"],
-["smoker","스모커",["스모커 중장","스모커 대령","하얀 사냥꾼 스모커","Smoker"],"화이트 블로","shock"],
+["smoker","스모커",["스모커 중장","스모커 대령","하얀 사냥꾼 스모커","Smoker","흰 사냥개 스모커 대령","흰 사냥개 스모커","스모커 준장"],"화이트 블로","shock"],
 ["dragon","몽키 D. 드래곤",["드래곤","혁명군 드래곤","Monkey D. Dragon"],"돌풍","wave"],
 ["roger","골 D. 로저",["골드 로저","골드 D. 로저","로저","해적왕 골 D. 로저","Gol D. Roger"],"카무사리","slash"],
-["kid","유스타스 키드",["키드","유스타스 캡틴 키드","Eustass Kid","Eustass Kidd"],"펑크 깁슨","shock"],
+["kid","유스타스 키드",["키드","유스타스 캡틴 키드","Eustass Kid","Eustass Kidd","캡틴 유스타스 키드"],"펑크 깁슨","shock"],
 ["yamato","야마토",["카이도의 자식 야마토","Yamato"],"뇌명팔괘","clubthunder"],
 ["marco","마르코",["불사조 마르코","Marco"],"불사조의 발차기","bluebolt"],
 ["sengoku","센고쿠",["부처 센고쿠","해군 원수 센고쿠","Sengoku"],"충격파","shock"],
-["bonney","쥬얼리 보니",["보니","주얼리 보니","Jewelry Bonney"],"토시토시","shock"],
+["bonney","쥬얼리 보니",["보니","주얼리 보니","Jewelry Bonney","대식가 쥬엘리 보니","쥬엘리 보니","쥬얼리 보니"],"토시토시","shock"],
 ["koby","코비",["해군 대령 코비","코비 대령","Koby","Coby"],"어니스트 임팩트","shock"],
 ["shirahoshi","시라호시",["시라호시 공주","인어공주 시라호시","Shirahoshi"],"해왕류의 목소리","wave"],
 ["king","킹",["화재의 킹","화재 킹","킹(알베르)","알베르","King"],"화룡황","fire"],
-["queen","퀸",["역재의 퀸","역재 퀸","Queen"],"브라키오 빔","laser"],
+["queen","퀸",["역재의 퀸","역재 퀸","Queen","역병 퀸"],"브라키오 빔","laser"],
 ["shiryu","시류",["비의 시류","시류우","Shiryu"],"뇌우 참격","slash"],
 ["killer","킬러",["살육 무인 킬러","Killer"],"소닉 사이드","dual"],
 ["bartolomeo","바르톨로메오",["식인종 바르톨로메오","Bartolomeo"],"배리어 크래시","shock"],
@@ -79,34 +79,34 @@ const D=[
 ["momonosuke","모모노스케",["코즈키 모모노스케","광월 모모노스케","Momonosuke"],"용의 기세","shock"],
 ["carrot","캐럿",["캐롯","Carrot"],"일렉트로","bluebolt"],
 ["vegapunk","베가펑크",["닥터 베가펑크","Dr. 베가펑크","스텔라","Vegapunk","vegapunk_stella"],"과학 장비","laser"],
-["sbear","S-베어",["S베어","세라핌 S-베어","세라핌 쿠마","S-Bear","s_bear"],"우르수스 쇼크","paw"],
+["sbear","S-베어",["S베어","세라핌 S-베어","세라핌 쿠마","S-Bear","s_bear","세라핌 S 베어"],"우르수스 쇼크","paw"],
 ["luffy_gear2","루피 기어 2",["기어 2","기어2","루피 기어2"],"JET 피스톨","rubber"],
 ["luffy_gear3","루피 기어 3",["기어 3","기어3","루피 기어3"],"기간트 피스톨","rubber"],
 ["luffy_boundman","루피 기어 4 바운드맨",["기어 4 바운드맨","기어4 바운드맨","바운드맨"],"콩 건","rubber"],
 ["luffy_snakeman","루피 기어 4 스네이크맨",["기어 4 스네이크맨","기어4 스네이크맨","스네이크맨"],"블랙 맘바","rubber"],
 ["luffy_gear5","루피 기어 5",["기어 5","기어5","루피 기어5","니카 루피"],"바즈랑 건","rubber"],
 ["kaido_dragon","카이도 용 형태",["카이도 용형","청룡 카이도","용 카이도"],"보로 브레스","fire"],
-["kaido_hybrid","카이도 인수형",["인수형 카이도","카이도의 인수형"],"항삼세 라그나라크","clubthunder"],
+["kaido_hybrid","카이도 인수형",["인수형 카이도","카이도의 인수형","카이도와 빅 맘의 협공"],"항삼세 라그나라크","clubthunder"],
 ["lucci_awakened","롭 루치 각성 형태",["롭 루치 각성형","루치 각성","각성 루치","각성한 롭 루치"],"수건","leopard"],
 ["chopper_monster","쵸파 몬스터 포인트",["몬스터 포인트","몬스터포인트","몬스터 포인트 쵸파"],"괴물의 일격","shock"],
-["pacifista","파시피스타",["PX","PX-1","파시피스타의 추격"],"레이저","laser"],
+["pacifista","파시피스타",["PX","PX-1","파시피스타의 추격","파시피스타 PX-1","해군 파시피스타","파시피스타 부대"],"레이저","laser"],
 ["punk_dragon","펑크 하자드의 용",["드래곤 13호","드래곤 13","펑크하자드의 용"],"화염 숨결","fire"],
 ["isuka","이스카",["해군 소위 이스카","Isuka"],"레이피어 참격","slash"],
-["saturn","제이가르시아 새턴",["새턴","새턴 성"],"지팡이 일격","shock"],
-["mars","마커스 마즈",["마즈","마즈 성","마커스 마스"],"패왕색 위압","haki"],
-["warcury","톱맨 워큐리",["워큐리","워큐리 성"],"패왕색 포효","haki"],
-["nusjuro","에단바론 V. 나스쥬로",["나스쥬로","나스주로","나스寿郎"],"초대 귀철","slash"],
-["jupeter","셰퍼드 주 피터",["주 피터","주피터","주 피터 성"],"흡입","wave"],
+["saturn","제이가르시아 새턴",["새턴","새턴 성","제이가르시아 새턴 성"],"지팡이 일격","shock"],
+["mars","마커스 마즈",["마즈","마즈 성","마커스 마스","마커스 마즈 성"],"패왕색 위압","haki"],
+["warcury","톱맨 워큐리",["워큐리","워큐리 성","톱맨 워큐리 성"],"패왕색 포효","haki"],
+["nusjuro","에단바론 V. 나스쥬로",["나스쥬로","나스주로","나스寿郎","에단바론 V. 나스쥬로 성","에단바론 V. 나스주로 성"],"초대 귀철","slash"],
+["jupeter","셰퍼드 주 피터",["주 피터","주피터","주 피터 성","셰퍼드 주 피터 성"],"흡입","wave"],
 ["saturn_gyuki","새턴 우귀 형태",["우귀","새턴 변신","규키"],"독 구체","poison"],
 ["mars_itsumade","마즈 이츠마데 형태",["이츠마데","마즈 변신"],"화염 숨결","fire"],
 ["warcury_hoki","워큐리 봉희 형태",["봉희","호키","워큐리 변신"],"돌진","shock"],
 ["nusjuro_bakotsu","나스쥬로 마골 형태",["마골","바코츠","나스쥬로 변신"],"얼음 참격","ice"],
 ["jupeter_worm","주 피터 샌드웜 형태",["샌드웜","주 피터 변신"],"흡입","sand"],
-["garling","피거랜드 갈링",["갈링","갈링 성"],"검술 참격","slash"],
-["shamrock","피거랜드 샴록",["샴록","샴록 성"],"케르베로스 참격","slash"],
+["garling","피거랜드 갈링",["갈링","갈링 성","피거랜드 갈링 성"],"검술 참격","slash"],
+["shamrock","피거랜드 샴록",["샴록","샴록 성","피거랜드 샴록 성"],"케르베로스 참격","slash"],
 ["gunko","군코",["만마이어 군코","만마이어 군코 성"],"화살 공격","blade"],
-["sommers","셰퍼드 소머즈",["소머즈","소머즈 성"],"가시 공격","vines"],
-["killingham","리모시프 킬링엄",["킬링엄","킬링엄 성"],"악몽 소환","shadow"],
+["sommers","셰퍼드 소머즈",["소머즈","소머즈 성","셰퍼드 소머즈 성"],"가시 공격","vines"],
+["killingham","리모시프 킬링엄",["킬링엄","킬링엄 성","리모시프 킬링엄 성"],"악몽 소환","shadow"],
 ["dorry","도리",["청귀 도리"],"거인의 검","greatslash"],
 ["brogy","브로기",["적귀 브로기"],"거인의 도끼","axes"],
 ["dorry_demon","악마화된 도리",["도리 악마화"],"악마의 참격","greatslash"],
@@ -115,7 +115,7 @@ const D=[
 ["giant_lion","거대 사자",["장난감 왕국의 맹수"],"발톱 공격","slash"],
 ["nightmare","킬링엄의 악몽 괴물",["악몽 괴물"],"악몽의 습격","shadow"],
 ["colbo_beast","콜보산의 맹수",["콜보산 맹수"],"물어뜯기","bite"],
-["humandrill","휴먼드릴",["휴먼드릴 무리","원숭이 비비","비비 원숭이","개코원숭이 휴먼드릴","Humandrill"],"모방 검술","slash"]
+["humandrill","휴먼드릴",["휴먼드릴 무리","원숭이 비비","비비 원숭이","개코원숭이 휴먼드릴","Humandrill","개코원숭이 무리","원숭이 비비 무리","휴먼 드릴 무리"],"모방 검술","slash"]
 ];
 const normalize=v=>String(v??"").normalize("NFKC").toLowerCase().replace(/[.'’‘"“”·・\s()[\]_-]/g,"");
 const ids=new Map(),aliases=new Map();
@@ -126,13 +126,15 @@ function resolve(name){
  if(n==="오로성의추격"||n==="오로성")return "saturn_gyuki";
  if(n==="신의기사단")return "sommers";
  const direct=String(name??"").toLowerCase();if(ids.has(direct))return direct;
- const crewName=String(name??"").match(/^(?:해군 본부|빅맘 해적단|로저 해적단|쿠자 해적단|스릴러 바크|임펠다운)의\s+(.+)$/);if(crewName){const found=resolve(crewName[1]);if(found)return found;}
+ // Only actual faction names can introduce a named canonical opponent; generic crews stay generic.
+ const crewName=String(name??"").match(/^(?:검은 고양이 해적단|파이어 탱크 해적단|드레이크 해적단|돈키호테 패밀리|검은수염 해적단|해군 153지부|쿠로네코 해적단|신 어인 해적단|밀짚모자 해적단|알비다 해적단|크리크 해적단|호킨스 해적단|베라미 해적단|바로크 워크스|흰수염 해적단|해군 16지부|로그타운 해군|클리크 해적단|버기 해적단|하트 해적단|키드 해적단|보니 해적단|폭시 해적단|백수 해적단|빅맘 해적단|G-5 지부|바르토 클럽|로저 해적단|쿠자 해적단|스릴러 바크|크로스 길드|신의 기사단|아론 일당|해군 본부|SWORD|임펠다운|CP9|CP0|혁명군|오로성)의\s+(.+)$/i);if(crewName){const found=resolve(crewName[1]);if(found)return found;}
+ const epithet=String(name??"").trim().match(/^['‘’"“”][^'‘’"“”]+['‘’"“”]\s+(.+)$/);if(epithet){const found=resolve(epithet[1]);if(found)return found;}
  if(/^(?:s와니|swani|scrocodile|세라핌크로커다일)/.test(n))return "wani";
  if(/^(?:거대한|초대형|대형)?해왕류(?:출현|의습격|와의전투)?$/.test(n))return "seaking";
  // Only recognized titles, never arbitrary substring matches or generic crew names.
  const title=/^(?:해적여제|여제|명왕|해적왕의오른팔|해적왕의왼팔|임펠다운서장|임펠다운의|서장|부서장|장성|왕하칠무해|칠무해|해군본부의|해군본부|해군영웅|해군대장|해군원수|해군중장|해군|사황|선장|대장|중장|원수|cp[09]|세계최강의검사|삼도류검사|밀짚모자|붉은머리|빨간머리|죽음의외과의|검은다리|불주먹|톱상어|가뭄의|백수의|천야차|폭군|강철인간)/;
  let short=n;for(let i=0;i<4;i++)short=short.replace(title,"");
- short=short.replace(/(?:대장|중장|원수|선장|대장부대|서장|부서장|노년)$/,"");
+ short=short.replace(/(?:대장부대|대장|중장|준장|대령|중령|소령|대위|중위|소위|원수|선장|서장|부서장|노년|성)$/,"");
  return aliases.get(short)||null;
 }
 function npcId(n){
@@ -145,7 +147,7 @@ function npcId(n){
  if(n.dialogueCanonical||n.canonical||n.isCanon||n.canonName||n.canonId||n.canonicalId||n.storyCrew)return id;
  // Full names are reliable in existing named NPC records; don't hijack random short names.
  const full=normalize(n.name);
- return (wave2.has(id)||wave3.has(id))?(full.length>=4&&[ids.get(id).name,...ids.get(id).aliases].some(a=>normalize(a)===full&&normalize(a).length>=4)?id:null):(full.length>=5&&ids.get(id).aliases.some(a=>normalize(a)===full&&normalize(a).length>=5)?id:null);
+ return (wave2.has(id)||wave3.has(id)||wave4.has(id))?(full.length>=4&&[ids.get(id).name,...ids.get(id).aliases].some(a=>normalize(a)===full&&normalize(a).length>=4)?id:null):(full.length>=5&&ids.get(id).aliases.some(a=>normalize(a)===full&&normalize(a).length>=5)?id:null);
 }
 const W=32,H=44,INK="#202027",SK="#edbc94",SH="#b97959",WHITE="#f6f3df",GOLD="#e9b747",BLACK="#27262e";
 const cache=new Map();
