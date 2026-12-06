@@ -188,7 +188,7 @@ function movementChoice(c){
 function settlementScene(P,s){
  if(!s||!isSettled(P)||P.story)return s;
  const k=String(s.key||s.id||"");
- if(/^(?:voyage|island_move_offer|pirate_king_route_ship|poststory_first_voyage|poststory_voyage|poststory_hancock_return|goro_sky_trip|goro_return_sky_\d+|goro_launch)$/.test(k)||/^special_.*_leave$/.test(k)||/^(?:dialogue_(?:hancock|law|zoro)_travel|arrive_|hz_|isle_)/.test(k))return null;
+ if(/^(?:voyage|island_move_offer|pirate_king_route_ship|poststory_first_voyage|poststory_voyage|poststory_hancock_return|goro_sky_trip|goro_return_sky_\d+|goro_launch)$/.test(k)||/^special_.*_leave$/.test(k)||/^(?:arrive_|hz_|isle_)/.test(k))return null;
  if(!Array.isArray(s.choices))return s;
  const choices=s.choices.filter(c=>!movementChoice(c));
  return choices.length===s.choices.length?s:choices.length?{...s,choices}:null;
@@ -392,6 +392,8 @@ arrive=function(dest){
 };
 const oldYear=newYear;
 newYear=function(){if(overlay)return;const w=update();if(w){w.drift=null;if(w.voyage){w.interruptedVoyage=w.voyage;w.voyage=null;}}return oldYear.apply(this,arguments);};
+const oldFocus=focusOptions;
+focusOptions=function(){const options=oldFocus.apply(this,arguments);if(!isSettled(current())||current()?.story)return options;const result={...options};delete result["여행 떠나기"];delete result["새로운 섬·경험 탐색"];return result;};
 const oldFit=fitScene;
 fitScene=function(s){const v=oldFit.apply(this,arguments);return settlementScene(current(),v);};
 const oldBuild=buildYearScenes;
@@ -527,8 +529,9 @@ function openMap(){
   if(!setSettlement(P,enabled,finished))return;
   saveGame(false);
   closeMap();
+  if(typeof updateFocusUI==="function")updateFocusUI();
   // Revalidate a choice already displayed before opening the map. Do not repeat its effects or archive.
-  if(enabled&&awaiting&&!P.story&&scenes?.[sceneIndex]){
+  if(enabled&&awaiting&&!P.story&&scenes?.[sceneIndex]&&document.getElementById("phase")?.textContent==="올해의 사건"){
    const x=scenes[sceneIndex],next=settlementScene(P,x);
    if(!next){awaiting=false;scenes.splice(sceneIndex,1);showScene();}
    else if(next!==x){scenes[sceneIndex]=next;setEvent(document.getElementById("eventTitle").textContent,document.getElementById("scene").textContent,next.choices,"올해의 사건",false,null,next.fruitAvatar||null);showArtFor(next);}
