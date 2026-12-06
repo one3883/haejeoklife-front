@@ -22,6 +22,8 @@ const CompanionGrowth = (function companionGrowthFactory(){
     marco:[90,90,90,90,90,90,91,92,93],
     whitebeard:[100,100,100,100,100,100,100,100,100]
   };
+  const names={조로:"zoro",나미:"nami",우솝:"usopp",상디:"sanji",쵸파:"chopper",로빈:"robin",프랑키:"franky",브룩:"brook",비비:"vivi",징베:"jinbe",로키:"loki",보니:"bonney",에이스:"ace","포트거스 D. 에이스":"ace","마스크드 듀스":"deuce",마르코:"marco",흰수염:"whitebeard"};
+  const canonKey=n=>canon[n.canonId]?n.canonId:names[n.name];
   const fruit={chopper:"사람사람 열매",robin:"꽃꽃 열매",brook:"부활부활 열매",bonney:"나이나이 열매",marco:"새새 열매 모델 불사조",whitebeard:"흔들흔들 열매"};
   const num=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
   const power=n=>Math.max(0,Math.min(100,num(n.power)));
@@ -36,7 +38,7 @@ const CompanionGrowth = (function companionGrowthFactory(){
   }
   function init(P,n,rng=Math.random){
     if(n.companionGrowth?.version===1)return n.companionGrowth;
-    const k=n.storyCrew?n.canonId:null;
+    const k=n.storyCrew?canonKey(n):null;
     const roll=rng(),t=roll<.5?0:roll<.8?1:roll<.95?2:roll<.995?3:4;
     const cap=canon[k]?100:Math.max(power(n),tiers[t][1]);
     const g=n.companionGrowth={version:1,talent:canon[k]?null:t,cap,base:power(n),martial:Math.round(power(n)*.55),haki:{},fruitMastery:n.fruit?5:0,years:0,stage:-1,lastAnnual:null,lastBattle:null,lastTraining:null,storyTraining:0};
@@ -74,18 +76,18 @@ const CompanionGrowth = (function companionGrowthFactory(){
     return delta;
   }
   function groupBonus(P,{story=false,present,names}={}){
-    const strongest=(P.npcs||[]).filter(n=>active(P,n,present)&&(!names||names.includes(n.canonId||n.name))).map(n=>power(n)*(.5+.5*Math.max(0,Math.min(100,num(n.rel,50)))/100)).sort((a,b)=>b-a).slice(0,3);
+    const strongest=(P.npcs||[]).filter(n=>active(P,n,present)&&(!names||names.includes(canonKey(n)||n.canonId||n.name))).map(n=>power(n)*(.5+.5*Math.max(0,Math.min(100,num(n.rel,50)))/100)).sort((a,b)=>b-a).slice(0,3);
     const sum=strongest.reduce((a,v,i)=>a+v*[1,.55,.3][i],0);
     return Math.min(story?.03:.04,sum/185*(story?.03:.04));
   }
   function battle(P,notify=()=>{},present){
-    const n=(P.npcs||[]).filter(n=>active(P,n,present)&&n.age/(n.scale||1)>=16&&n.age/(n.scale||1)<55).sort((a,b)=>power(b)-power(a)).find(n=>n.companionGrowth?.lastBattle!==P.age);
+    if(P.flags?.companionBattleGrowthAge===P.age)return 0;
+    const n=(P.npcs||[]).filter(n=>active(P,n,present)&&n.age/(n.scale||1)>=16&&n.age/(n.scale||1)<55).sort((a,b)=>power(b)-power(a)).find(n=>power(n)<(n.companionGrowth?.cap??100)&&n.companionGrowth?.lastBattle!==P.age);
     if(!n)return 0;
     const g=init(P,n);g.lastBattle=P.age;
     // Shared annual budget: a group victory only improves a single named member per year.
-    if(P.flags?.companionBattleGrowthAge===P.age)return 0;
     (P.flags||={}).companionBattleGrowthAge=P.age;
-    const old=power(n),delta=grow(n,g,1);
+    const delta=grow(n,g,1);
     if(delta)notify(n,`해적단 전투에서 실전 경험을 쌓음 (전투력 +${delta})`);
     return delta;
   }
@@ -107,29 +109,29 @@ const CompanionGrowth = (function companionGrowthFactory(){
     const s=stage(ch);
     for(const n of P.npcs||[]){
       if(!active(P,n))continue;
-      const row=canon[n.canonId];if(!row)continue;
+      const id=canonKey(n),row=canon[id];if(!row)continue;
       const g=init(P,n,()=>0);
       if(s<=g.stage)continue;
       g.stage=s;
-      const delta=grow(n,g,Math.max(0,row[s]-power(n)),Math.min(100,row[s]+g.storyTraining));
-      if(s>=4&&["zoro","sanji","jinbe","marco","whitebeard","ace"].includes(n.canonId)){
+      const delta=grow(n,g,Math.max(0,row[s]+g.storyTraining-power(n)),Math.min(100,row[s]+g.storyTraining));
+      if(s>=4&&["zoro","sanji","jinbe","marco","whitebeard","ace"].includes(id)){
         g.haki["무장색"]=Math.max(g.haki["무장색"]||0,s>=6?40:20);
         g.haki["견문색"]=Math.max(g.haki["견문색"]||0,s>=6?40:20);
       }
-      if(s>=5&&n.canonId==="usopp")g.haki["견문색"]=Math.max(g.haki["견문색"]||0,10);
-      if(s>=6&&n.canonId==="zoro")g.haki["패왕색"]=Math.max(g.haki["패왕색"]||0,20);
+      if(s>=5&&id==="usopp")g.haki["견문색"]=Math.max(g.haki["견문색"]||0,10);
+      if(s>=6&&id==="zoro")g.haki["패왕색"]=Math.max(g.haki["패왕색"]||0,20);
       if(delta>=5)notify(n,`새로운 모험을 거치며 전투력 +${delta} (현재 ${power(n)})`);
     }
   }
   function storyTrain(P,node,option,notify=()=>{}){
     if(!P.story||!node||!option||!(option.mentor||option.label==="동료와 대련"))return 0;
-    const eligible=(P.npcs||[]).filter(n=>active(P,n)&&canon[n.canonId]&&(!option.mentor||n.name===option.mentor));
+    const eligible=(P.npcs||[]).filter(n=>active(P,n)&&canon[canonKey(n)]&&(n.companionGrowth?.storyTraining||0)<3&&(!option.mentor||n.name===option.mentor));
     const n=eligible.find(n=>n.companionGrowth?.lastStoryTraining!==node.chapter);
     if(!n)return 0;
     const g=init(P,n,()=>0);
     if(g.storyTraining>=3)return 0;
     g.lastStoryTraining=node.chapter;g.storyTraining++;
-    const delta=grow(n,g,1,Math.min(100,canon[n.canonId][stage(node.chapter)]+g.storyTraining));
+    const delta=grow(n,g,1,Math.min(100,canon[canonKey(n)][stage(node.chapter)]+g.storyTraining));
     if(delta)notify(n,`함께한 대련으로 전투력 +${delta}`);
     return delta;
   }
