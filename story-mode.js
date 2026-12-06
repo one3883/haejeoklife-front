@@ -452,12 +452,13 @@ function createAdapter(E,A){
     const delta=Math.max(0,age-P.age);P.age=age;P.ageBand=age<13?"아동기":"청소년기";
     if(delta)for(const n of P.npcs||[])if(n.storyRelative)n.age+=delta;
   }
-  // Main-story fruit owners are excluded. In this IF, off-screen owners never obtain the selected fruit.
-  const ALT_FRUITS={B:["폭폭 열매","눈눈 열매","무기무기 열매"],C:["가시가시 열매","킬로킬로 열매","개개 열매 모델 닥스훈트","개개 열매 모델 자칼","뱀뱀 열매 모델 아나콘다","뱀뱀 열매 모델 킹코브라","용용 열매 모델 스피노사우루스","용용 열매 모델 파키케팔로사우루스","벌레벌레 열매 모델 장수풍뎅이","벌레벌레 열매 모델 말벌","거미거미 열매 모델 로사미갈레"]};
+  // IF permits high-grade powers without starting the normal-life fruit sagas.
+  // Original opponents and encounters are retained even if a power overlaps.
+  const ALT_FRUITS={"S":["흔들흔들 열매","물고기물고기 열매 모델 청룡","마그마그마 열매","번쩍번쩍 열매","얼음얼음 열매","용용 열매 모델 니드호그","힘힘 열매","어둠어둠 열매","쿠릉쿠릉 열매"],"A":["숲숲 열매","골드골드 열매","소울소울 열매","하비하비 열매","쿠궁쿠궁 열매","수술수술 열매","이글이글 열매","모래모래 열매","실실 열매","떡떡 열매","새새 열매 모델 불사조","개개 열매 모델 오오쿠치노마카미","독독 열매","고양이고양이 열매 모델 표범"],"B":["베리어베리어 열매","가스가스 열매","폭폭 열매","싹뚝싹뚝 열매","뭉게뭉게 열매","눈눈 열매","늪늪 열매","무기무기 열매","홀로홀로 열매","그림자그림자 열매","꽃꽃 열매","문문 열매","소소 열매 모델 기린","용용 열매 모델 알로사우루스","용용 열매 모델 브라키오사우루스","고양이고양이 열매 모델 검치호"],"C":["우걱우걱 열매","대굴대굴 열매","가시가시 열매","흉내흉내 열매","스프링스프링 열매","투명투명 열매","느릿느릿 열매","밀랍밀랍 열매","킬로킬로 열매","동강동강 열매","매끈매끈 열매","소소 열매 모델 바이슨","개개 열매 모델 닥스훈트","새새 열매 모델 팔콘","두더지두더지 열매","개개 열매 모델 자칼","말말 열매","코끼리코끼리 열매","뱀뱀 열매 모델 아나콘다","뱀뱀 열매 모델 킹코브라","사람사람 열매","사람사람 열매 모델 원붕이","용용 열매 모델 스피노사우루스","용용 열매 모델 파키케팔로사우루스","용용 열매 모델 트리케라톱스","벌레벌레 열매 모델 장수풍뎅이","벌레벌레 열매 모델 말벌","거미거미 열매 모델 로사미갈레"]};
   const altRoute=P=>state(P)?.worldState?.events?.gomuRefused===true;
   function altFruit(P){
     const s=state(P);
-    if(!s.altFruitOffer){const grade=A.pick(["B","B","B","C","C","C","C"]);s.altFruitOffer=A.pick(ALT_FRUITS[grade]);}
+    if(!s.altFruitOffer){const grade=A.pick(["S","A","A","B","B","B","C","C","C","C"]);s.altFruitOffer=A.pick(ALT_FRUITS[grade]);}
     return s.altFruitOffer;
   }
   function grantChildFruit(P,fruit="고무고무 열매"){
@@ -495,7 +496,7 @@ function createAdapter(E,A){
     if(node.id==="child_move_16")return {...node,title:"나만의 전투 기술",body:"새로운 열매의 특성과 무투술을 결합해 자신만의 공격법을 다듬는다.",choices:node.choices.map(altOption)};
     if(node.id==="merry")return {...node,choices:node.choices.filter(o=>o.ifChange?.route!=="usopp_abandoned"),body:"카야가 고잉 메리호를 선물했다. 바다의 용감한 전사를 꿈꾸는 우솝이 짐을 들고 항구로 나온다. 이제 함께 바다로 향할 차례다."};
     if(node.id==="nw_nika"){
-      const logia=P.fruit==="눈눈 열매";
+      const logia=["숲숲 열매","가스가스 열매","이글이글 열매","모래모래 열매","얼음얼음 열매","마그마그마 열매","번쩍번쩍 열매","쿠릉쿠릉 열매","뭉게뭉게 열매","눈눈 열매","늪늪 열매"].includes(P.fruit);
       return {...node,title:logia?"능력의 극한":"악마의 열매 각성",body:"CP0의 개입으로 카이도의 일격을 맞고 쓰러진다. 동료들의 목소리를 듣고 다시 일어난 당신은 "+P.fruit+"의 "+(logia?"원소 제어를 극한까지 끌어올린다.":"잠재력을 깨워 새로운 힘을 이끌어 낸다."),ability:undefined,awaken:!logia,world:{events:{nikaAwakened:false,alternateFruitLimitBreak:true}}};
     }
     if(node.id==="eb_imu_descends")return {...node,title:"IF — 새벽이 오지 않는 바다",body:"이무가 엘바프에 모습을 드러낸다. 로키와 동료들이 함께 싸우지만 그 힘을 막아 내지 못한다. 당신은 동료들을 지키기 위해 마지막까지 맞서지만, 태양의 신으로 각성하지 못한 이 세계에서는 끝내 이무의 공격을 넘지 못한다.",choices:[{label:"동료들을 지키기 위해 맞선다",desc:"이 IF 스토리의 마지막 장면이다."}],effect:undefined,battle:undefined,world:undefined,altFruitDeath:true,gameOver:{type:"이무에게 패배",detail:"엘바프에서 동료들을 지키기 위해 이무와 맞섰으나 끝내 패배하여 목숨을 잃었다.",unavoidable:true}};
