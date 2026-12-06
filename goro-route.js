@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const FRUIT = "쿠릉쿠릉 열매", ID = "fairy_vearth", MOON = "페어리 바스";
-  const COST = 100000000;
+  const COST = 50000000;
   const owns = () => !!p && (p.fruit === FRUIT || (p.extraFruits || []).includes(FRUIT));
   const onMoon = () => p?.place?.name === MOON;
   const free = () => owns() && p.age >= 18 && p.health > 0 && !p.flags.pendingDeath &&
@@ -20,6 +20,7 @@
   const opt = (title, desc, run, valid) => ({ title, desc, run: () => { if (valid()) run(); } });
   const scene = (key, title, body, valid, choices) => ({
     key: "goro_" + key, title, body, minAge: 18, essential: true,
+    ...(key.startsWith("moon_") || key === "launch" ? {tags: ["Fairy Vearth"]} : {}),
     callbackValid: valid, choices: choices.map(c => opt(...c, valid))
   });
   // 일반 꿈 추첨과 어린 시절 꿈에는 절대 등장하지 않는다.
@@ -85,7 +86,7 @@
         p.flags.goroGold = true; advance(3); log("방주 맥심의 황금 동력 장치를 완성함");
       }], wait]);
     if (n === 3) return scene("construction", "방주 맥심의 건조", "설계와 황금 동력 장치가 준비됐습니다. 이제 방주를 건조할 차례입니다.", valid, [
-      ["건조를 의뢰한다", "1억 베리 소모 · 3년 후 완성", () => {
+      ["건조를 의뢰한다", "5,000만 베리 소모 · 3년 후 완성", () => {
         if (p.money < COST) { delay(); log("방주 맥심 건조 자금이 부족함"); return; }
         p.money -= COST; p.flags.goroArkPaid = true; advance(4, 3); log("방주 맥심 건조를 시작함");
       }], wait]);
