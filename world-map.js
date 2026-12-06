@@ -168,7 +168,33 @@ function sync(P,{settle=false,created=false}={}){
  if(here&&!P.visitedPlaces.includes(here))P.visitedPlaces.push(here);
  return w;
 }
+// Explicit settlement is independent from historical residence, so old saves never start locked.
+function isSettled(P){return !!P?.worldMap?.settlementLocked;}
+function canSettle(P,finished=false){return !!P?.place?.name&&!finished&&!P.story&&P.health>0&&!P.flags?.pendingDeath&&!inPrison(P)&&P.job!=="노예"&&!P.worldMap?.voyage;}
+function setSettlement(P,enabled,finished=false){
+ if(!P||enabled&&!canSettle(P,finished))return false;
+ const w=init(P);w.settlementLocked=!!enabled;
+ if(enabled){sync(P,{settle:true});w.preferred=null;}
+ return true;
+}
+function movementChoice(c){
+ const t=String(c?.title||""),src=String(c?.run||"");
+ // Emergency escape, evacuation, and compulsory story transitions retain their choices.
+ if(/도망|도주|피신|대피|철수|달아나|몸을 피|몸을 숨|탈출|좌천|빠져나/.test(t))return false;
+ return /\b(?:travelToRandom|voyage|arrive|storyHancockTravel)\s*\(/.test(src)||
+   /\bp\.place\s*=(?!=)/.test(src)||
+   /(?:다른|새로운|미지의|먼)\s*(?:섬|나라|바다).*(?:떠|방문|여행|이주|이동|찾아|항해)|(?:섬|나라).*이주한다|(?:섬|항구).*출항한다|유학을 떠난다|수련 여행을 떠난다|전출을 신청한다|푸른 별로 귀환한다|핸콕을 만나러 간다|해적단에 합류한다/.test(t);
+}
+function settlementScene(P,s){
+ if(!s||!isSettled(P)||P.story)return s;
+ const k=String(s.key||s.id||"");
+ if(/^(?:voyage|island_move_offer|pirate_king_route_ship|poststory_first_voyage|poststory_voyage|poststory_hancock_return|goro_sky_trip|goro_return_sky_\d+|goro_launch)$/.test(k)||/^special_.*_leave$/.test(k)||/^(?:arrive_|hz_|isle_)/.test(k))return null;
+ if(!Array.isArray(s.choices))return s;
+ const choices=s.choices.filter(c=>!movementChoice(c));
+ return choices.length===s.choices.length?s:choices.length?{...s,choices}:null;
+}
 function startVoyage(P,dest){
+ if(isSettled(P)&&!P.story)return;
  const w=sync(P);if(!w||!P.vessel||!dest||!nameOf(dest))return;
  w.drift=null;w.interruptedVoyage=null;w.voyage={from:nameOf(P.place),to:nameOf(dest),sea:P.sea||null,ship:P.vessel.name||P.ship||null,age:P.age};
 }
@@ -185,9 +211,9 @@ function state(P){
  if(w.residence===here)return {label:"정착 중",detail:`${here} · ${w.settledAt==null?"기간 미상":Math.max(0,P.age-w.settledAt)+"년"}`};
  return {label:"방문 중",detail:`${here||"현재 위치 미상"} · 거주지 ${w.residence||"기록 없음"}`};
 }
-function requested(P,candidates){const n=P?.worldMap?.preferred;return n&&Array.isArray(candidates)?candidates.find(x=>x.name===n)||null:null;}
+function requested(P,candidates){if(isSettled(P))return null;const n=P?.worldMap?.preferred;return n&&Array.isArray(candidates)?candidates.find(x=>x.name===n)||null:null;}
 function eligibleMapDestinations(P,all,{special=false,finished=false,birthAllowed=()=>true}={}){
- if(!P||P.story||finished||P.health<=0||P.flags?.pendingDeath||P.age<16||P.job==="노예"||P.status==="천룡인"||inPrison(P)||P.worldMap?.voyage)return [];
+ if(!P||isSettled(P)||P.story||finished||P.health<=0||P.flags?.pendingDeath||P.age<16||P.job==="노예"||P.status==="천룡인"||inPrison(P)||P.worldMap?.voyage)return [];
  const here=nameOf(P.place);
  const valid=all.filter(x=>x.name!==here&&!/임펠|마리조아/.test(x.name)&&(!special||birthAllowed(x)));
  const near=nearbyPlaces(P.place,valid.filter(x=>x.sea===P.sea),all);
@@ -254,12 +280,12 @@ function selfTest(){
  ok("해역·특수 장소 분리",regionOf({name:"어인섬",sea:A.sea})==="특수 장소"&&regionOf(A)===A.sea);
  return result;
 }
-const model={init,sync,initializeNpc,follows,location,present,canFollow,separatedHancock,hancockReunionHint,state,startVoyage,startDrift,requested,layout,regionalPoints,nearbyPlaces,eligibleMapDestinations,detailLayout,regionOf,selfTest,tracked};
+const model={isSettled,canSettle,setSettlement,movementChoice,settlementScene,init,sync,initializeNpc,follows,location,present,canFollow,separatedHancock,hancockReunionHint,state,startVoyage,startDrift,requested,layout,regionalPoints,nearbyPlaces,eligibleMapDestinations,detailLayout,regionOf,selfTest,tracked};
 if(typeof document==="undefined"){globalThis.WorldMapModel=model;return;}
 let labelEntries=[],resizeMap=null,lastLabelZoom=null;
 let initializing=false,overlay=null,clockBackup=null,selected=null,routeVisible=true,peopleVisible=true,observer=null,viewport=null,stage=null,pan={x:0,y:0,z:1},activePointers=new Map(),dragged=false,focusReturn=null;
 const current=()=>typeof p==="undefined"?null:p;
-const api={model,hancockReunionHint:n=>hancockReunionHint(current(),n),setFollowing:(n,follow)=>{const P=current();if(!P||!n)return;initializeNpc(P,n);n.mapEverCompanion=true;n.mapFollow=!!follow&&canFollow(P,n);if(n.mapFollow)n.home=nameOf(P.place);n.mapLink=signature(P,n);},restore:P=>{if(typeof syncVisitedPlaces==="function"&&!P.worldMap)syncVisitedPlaces();return sync(P);},recordTrip:dest=>{const P=current();if(!P||!dest?.name)return;const w=update(),here=nameOf(P.place);if(!w||!here||here===dest.name)return;w.route.push({from:here,to:dest.name,age:P.age,kind:"여행"},{from:dest.name,to:here,age:P.age,kind:"귀환"});if(!P.visitedPlaces.includes(dest.name))P.visitedPlaces.push(dest.name);},preferred:candidates=>requested(current(),eligibleDestinations().filter(x=>Array.isArray(candidates)&&candidates.some(c=>c.name===x.name))),present:n=>{const P=current();return !!P&&present(P,n);},follows:n=>{const P=current();return !!P&&follows(P,n);},location:n=>{const P=current();return P?location(P,n):null;},settle:()=>sync(current(),{settle:true}),open:openMap};
+const api={model,isSettled:()=>isSettled(current()),hancockReunionHint:n=>hancockReunionHint(current(),n),setFollowing:(n,follow)=>{const P=current();if(!P||!n)return;initializeNpc(P,n);n.mapEverCompanion=true;n.mapFollow=!!follow&&canFollow(P,n);if(n.mapFollow)n.home=nameOf(P.place);n.mapLink=signature(P,n);},restore:P=>{if(typeof syncVisitedPlaces==="function"&&!P.worldMap)syncVisitedPlaces();return sync(P);},recordTrip:dest=>{const P=current();if(!P||!dest?.name)return;const w=update(),here=nameOf(P.place);if(!w||!here||here===dest.name)return;w.route.push({from:here,to:dest.name,age:P.age,kind:"여행"},{from:dest.name,to:here,age:P.age,kind:"귀환"});if(!P.visitedPlaces.includes(dest.name))P.visitedPlaces.push(dest.name);},preferred:candidates=>requested(current(),eligibleDestinations().filter(x=>Array.isArray(candidates)&&candidates.some(c=>c.name===x.name))),present:n=>{const P=current();return !!P&&present(P,n);},follows:n=>{const P=current();return !!P&&follows(P,n);},location:n=>{const P=current();return P?location(P,n):null;},settle:()=>sync(current(),{settle:true}),open:openMap};
 window.WorldMap=api;
 function update(opts){if(initializing)return null;const P=current();if(P&&!P.worldMap&&typeof syncVisitedPlaces==="function")syncVisitedPlaces();return sync(P,opts);}
 function catalog(P){
@@ -353,7 +379,7 @@ log=function(line){
 const oldRender=render;
 render=function(){update();const v=oldRender.apply(this,arguments);update();return v;};
 const oldVoyage=voyage;
-voyage=function(dest){if(current()?.vessel)startVoyage(current(),dest);return oldVoyage.apply(this,arguments);};
+voyage=function(dest){if(isSettled(current())&&!current()?.story)return;if(current()?.vessel)startVoyage(current(),dest);return oldVoyage.apply(this,arguments);};
 const oldWreck=shipwreck;
 shipwreck=function(){startDrift(current());const r=oldWreck.apply(this,arguments);update();return r;};
 const oldArrive=arrive;
@@ -366,6 +392,10 @@ arrive=function(dest){
 };
 const oldYear=newYear;
 newYear=function(){if(overlay)return;const w=update();if(w){w.drift=null;if(w.voyage){w.interruptedVoyage=w.voyage;w.voyage=null;}}return oldYear.apply(this,arguments);};
+const oldFocus=focusOptions;
+focusOptions=function(){const options=oldFocus.apply(this,arguments);if(!isSettled(current())||current()?.story)return options;const result={...options};delete result["여행 떠나기"];delete result["새로운 섬·경험 탐색"];return result;};
+const oldFit=fitScene;
+fitScene=function(s){const v=oldFit.apply(this,arguments);return settlementScene(current(),v);};
 const oldBuild=buildYearScenes;
 buildYearScenes=function(){const v=oldBuild.apply(this,arguments);update();queueReunion();return v;};
 const oldShow=showScene;
@@ -493,6 +523,23 @@ function openMap(){
  const han=npcs.find(n=>separatedHancock(P,n));
  if(han)summary.append(el("div","small",hancockReunionHint(P,han)));
  const st=state(P);summary.append(el("strong",null,`${finished?"사망 · ":""}${st.label}`),el("div",null,st.detail),el("div","small",`출생지 ${birth||"미상"} · 거주지 ${w.residence||"기록 없음"} · 방문 ${visited}/${total}곳 (${total?Math.round(visited/total*100):0}%)`));
+ const settleInfo=el("div","small",isSettled(P)?"정착 설정 ON · 섬 이동 사건 차단":"정착 설정 OFF · 일반 섬 이동 가능");
+ const settleButton=button(isSettled(P)?"섬 정착 해제하기":"섬에 정착하기",()=>{
+  const enabled=!isSettled(P);
+  if(!setSettlement(P,enabled,finished))return;
+  saveGame(false);
+  closeMap();
+  if(typeof updateFocusUI==="function")updateFocusUI();
+  // Revalidate a choice already displayed before opening the map. Do not repeat its effects or archive.
+  if(enabled&&awaiting&&!P.story&&scenes?.[sceneIndex]&&document.getElementById("phase")?.textContent==="올해의 사건"){
+   const x=scenes[sceneIndex],next=settlementScene(P,x);
+   if(!next){awaiting=false;scenes.splice(sceneIndex,1);showScene();}
+   else if(next!==x){scenes[sceneIndex]=next;setEvent(document.getElementById("eventTitle").textContent,document.getElementById("scene").textContent,next.choices,"올해의 사건",false,null,next.fruitAvatar||null);showArtFor(next);}
+  }
+ });
+ settleButton.disabled=finished||(!isSettled(P)&&!canSettle(P,finished));
+ summary.append(settleInfo,settleButton);
+ if(settleButton.disabled&&!finished)summary.append(el("div","small","항해·수감·스토리 모드 중에는 정착할 수 없습니다."));
  if(w.voyage){summary.append(el("div","small",`동행: ${npcs.filter(n=>follows(P,n)).map(n=>n.name).join(", ")||"없음"}`));}
  const home=eligibleDestinations().find(x=>x.name===birth);
  if(home)summary.append(button("고향 "+birth+" 목적지 지정",()=>{
@@ -513,7 +560,7 @@ function openMap(){
   if(!region)detail.append(button("이 해역 자세히 보기",()=>switchRegion(regionOf(loc),loc.name)));
   if(eligibleDestinations().some(x=>x.name===loc.name)){
    detail.append(button(w.preferred===loc.name?"목적지 지정 취소":"다음 섬 이동 목적지로 지정",()=>{w.preferred=w.preferred===loc.name?null:loc.name;showDetail();drawMap();}));
-  }else if(loc.name!==here&&!finished)detail.append(el("div","small","가까운 이동 가능 장소 4곳과 방문 가능한 고향을 지정할 수 있습니다."));
+  }else if(loc.name!==here&&!finished)detail.append(el("div","small",isSettled(P)?"정착을 해제하면 목적지를 지정할 수 있습니다.":"가까운 이동 가능 장소 4곳과 방문 가능한 고향을 지정할 수 있습니다."));
  }
  function switchRegion(next,place=null){
   region=next;pan={x:0,y:0,z:1};dragged=false;
