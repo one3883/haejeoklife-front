@@ -1,4 +1,5 @@
 /* 루피 스토리 모드 — 공용 게임 엔진의 사건 데이터 및 진행 어댑터. */
+const StoryCompanionGrowth = typeof module!=="undefined"&&module.exports ? require("./companion-growth.js") : CompanionGrowth;
 const LuffyStory = (function storyEngine(){
 "use strict";
 const chapters=["후샤 마을","쉘즈타운","오렌지 마을","시롭 마을","바라티에","코코야시 마을","로그타운","리버스 마운틴","위스키 피크","리틀 가든","드럼섬","나노하나","유바","알바나","모크 타운","엔젤 아일랜드","롱 링 롱 랜드","워터 세븐","에니에스 로비","워터 세븐","스릴러 바크","샤본디 제도","아마존 릴리","임펠다운","마린포드","아마존 릴리","루스카이나","샤본디 제도"];
@@ -369,7 +370,7 @@ return {chapters,story,general,viviSail,aceEscape,aceWarEnd,aceAfter,trainingCom
 })();
 
 // Story-only enemy scaling. Both the forecast and the native battle use this configuration.
-function storyBattleRules(b,P){
+function storyBattleRules(b,P,nodeId){
   const rules={base:(P?.age>=19?.48:.59)-b.level/130,minChance:.18,storyChanceBonus:P?.story&&b.foe==="에넬"&&P.fruit==="고무고무 열매"?.25:0};
   if(P?.story&&Number.isFinite(b.target)){
     // New chapter encounters alone use adjustable difficulty; retain the shared power curve.
@@ -380,6 +381,12 @@ function storyBattleRules(b,P){
     if(b.darkness){const h=Object.values(P.hakiLv||{}).map(Number),avg=h.length?h.reduce((a,v)=>a+v,0)/h.length:0;
       rules.storyFruitFactor=.5;rules.storyPowerAdjustment+=(P.kid?.skills?.무투술||0)*.12+avg*.10;}
   }
+  // Only battles that explicitly depict allies fighting together receive crew support.
+  const teamwork={morgan:["zoro"],gl_oars:[],gl_px:[],nw_rooftop:["zoro"],if_vivi_pursuit:[],eb_lion:["zoro","sanji"],eb_coop:["loki"],fw_knights:[],fw_imu:[],early_ace_first_bounty:["ace"],early_ace_banaro:["ace"]};
+  if(P?.story&&Object.prototype.hasOwnProperty.call(teamwork,nodeId)){
+    const names=teamwork[nodeId];
+    rules.storyPowerAdjustment=(rules.storyPowerAdjustment||0)+110*StoryCompanionGrowth.groupBonus(P,{story:true,names:names.length?names:undefined});
+  }
   return rules;
 }
 function createAdapter(E,A){
@@ -387,6 +394,7 @@ function createAdapter(E,A){
   const locations=["후샤 마을","쉘즈 타운","오렌지 마을","시롭 마을","발라티에","코코야시 마을","로그타운","리버스 마운틴","위스키 피크","리틀 가든","드럼섬","나노하나","유바","알바나","모크 타운","엔젤 아일랜드","롱 링 롱 랜드","워터 세븐","에니에스 로비","워터 세븐","스릴러 바크","샤본디 제도","아마존 릴리","임펠다운","마린포드","아마존 릴리","루스카이나","샤본디 제도","어인섬","펑크 해저드","드레스로자 왕도","조우","홀케이크 아일랜드","쿠리","에그헤드"];
   if(E.extra)locations.push(...E.extra.locations);
   function state(P){return P.story;}
+  const growthNotice=(n,line)=>A.companionGrowthNotice?A.companionGrowthNotice(n,line):A.log(n.name+" · "+line);
 
   // A side cursor preserves all original story indices and version-2 saves.
   const childhoodChoice=(label,effect={},bond)=>({label,effect,bond});
@@ -681,6 +689,7 @@ function createAdapter(E,A){
     if(node.join)earlyRecruit(P,node.join);
     if(node.betrayal)worldPatch(P,{characters:{thatch:{alive:false,deathCause:"검은수염"},blackbeard:{fruit:"어둠어둠 열매",crew:"none"}},events:{thatchKilled:true}});
     syncCrew(P,{ship:node.ship,bounty:node.bounty,haki:node.haki,hakiLevel:node.hakiLevel});
+    StoryCompanionGrowth.storyStep(P,node,growthNotice);
     if(o?.independent){earlyIndependent(P);return true;}
     if(o?.whitebeard){earlyFaction(P,"흰수염 해적단");earlyRecruit(P,"흰수염");worldPatch(P,{characters:{deuce:{crew:"흰수염 해적단"}}});recordIF(P,EA,node.id,"흰수염 해적단 합류","completed",{ace:{crew:"흰수염 해적단",location:"모비 딕호"},whitebeard:{alive:true}},{earlyAceVoyage:"whitebeard"});}
     if(node.id==="early_ace_capture")A.earlyNews?.("세계의 소식 — 에이스 공개 처형 발표 (IF)");
@@ -1189,6 +1198,7 @@ function createAdapter(E,A){
     if(node.rest){
       const g=ready(P),o=options(P,g)[i];if(!o)return false;
       effects(P,{...o.effect,...(g.id==="training"||g.id==="zoro"&&i===0?{martial:i===0?3:1}:{})});markMentor(P,o);
+      StoryCompanionGrowth.storyTrain(P,node,o,growthNotice);
       s.seen.push(g.id);s.pending=null;A.log(g.title+" — "+o.label);
     }else if(node.battle){
       if(i!==0)return false;
@@ -1230,6 +1240,8 @@ function createAdapter(E,A){
       recordIF(P,change.route,node.id,selected.label,change.outcome||"success",{}, {},false,change.world||{});
     }
     syncCrew(P,selected?.join?{...node,join:selected.join}:node);
+    StoryCompanionGrowth.storyTrain(P,node,selected,growthNotice);
+    StoryCompanionGrowth.storyStep(P,node,growthNotice);
     for(const id of ["ace","sabo"]){const n=(P.npcs||[]).find(n=>n.storyRelative&&n.canonId===id),w=s.worldState.characters[id];if(n&&w?.alive===false&&n.alive){n.alive=false;n.deathAge=n.age;n.deathCause=w.deathCause||"사망";n.storyMissing=false;}}
     if(node.id==="nw_sabo"){const n=(P.npcs||[]).find(n=>n.storyRelative&&n.canonId==="sabo");if(n){n.storyMissing=false;n.home="혁명군";n.job="혁명군";n.rel=Math.min(100,n.rel+5);}s.worldState.events.saboPresumedDead=false;}
     if(selected?.world)worldPatch(P,selected.world);
@@ -1353,6 +1365,7 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   news:(P,id,title)=>{const ev=CANON_EVENTS.find(e=>e.id===id);if(!ev)throw Error("스토리 세계 소식 없음: "+id);applyCanonMilestone(ev);addNews(title||ev.title);},
   death:(P,n,cause)=>npcDie(n,cause),
   log:line=>log(line),
+  companionGrowthNotice:(n,line)=>companionGrowthNotice(n,line),
   king:P=>{achieve("원피스를 손에 넣음");achieve("해적왕 달성");achieve("꿈을 이룸: 해적왕이 되기");addNews(P.name+" — 해적왕 등극 (IF 최종장)");},
   freed:P=>{addNews("세계정부의 기존 체제가 무너지고 새로운 시대가 열림 (IF 최종장)");},
   bloodRelative:n=>isBloodRelative(n),
@@ -1367,8 +1380,8 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
     return true;
   },
   finish:(P,ending)=>{for(const ev of CANON_EVENTS)if(P.canonSeen[ev.id]===undefined)P.canonSeen[ev.id]=P.age;P.flags.canonNewsPending={};P.flags.gomuSagaStage=99;P.flags.storyFinale.completed=true;if(ending==="mentor"){const n=makeNpc({role:"제자",age:15,job:"해적 견습",rel:75,power:20});n.discArt="무예";}document.body.classList.remove("story-forced");},
-  odds:b=>{const {base,minChance,maxChance=1,storyChanceBonus,storyPowerAdjustment=0,storyFruitFactor=1}=storyBattleRules(b,p);const chance=Math.max(winChance(base,{storyPowerAdjustment,storyFruitFactor}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round(Math.min(maxChance,storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance)*100)+"%";},
-  battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P),nonFatal:true,loseHp:[5,12]})
+  odds:b=>{const {base,minChance,maxChance=1,storyChanceBonus,storyPowerAdjustment=0,storyFruitFactor=1}=storyBattleRules(b,p,NativeLuffyStory.current(p)?.id);const chance=Math.max(winChance(base,{storyPowerAdjustment,storyFruitFactor}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round(Math.min(maxChance,storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance)*100)+"%";},
+  battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P,NativeLuffyStory.current(P)?.id),nonFatal:true,loseHp:[5,12]})
 });
 /* 기존 setEvent, showArtFor, 선택 결과, 전투, 인생 정보, 지도, 저장을 사용한다. */
 function storyDraw(x,record=true){
