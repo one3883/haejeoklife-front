@@ -27,7 +27,7 @@ const CompanionGrowth = (function companionGrowthFactory(){
   const fruit={chopper:"사람사람 열매",robin:"꽃꽃 열매",brook:"부활부활 열매",bonney:"나이나이 열매",marco:"새새 열매 모델 불사조",whitebeard:"흔들흔들 열매"};
   const num=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
   const power=n=>Math.max(0,Math.min(100,num(n.power)));
-  const member=(P,n)=>!!n?.alive&&!n.dialogueCanonical&&!n.storyAway&&(n.storyCrew?n.isCrewCompanion!==false:!!n.isCrewCompanion||(P.flags?.crewCompanions||[]).includes(n.id));
+  const member=(P,n)=>!!n?.alive&&!n.dialogueCanonical&&!n.storyAway&&n.isCrewCompanion!==false&&(!!n.storyCrew||!!n.isCrewCompanion||(P.flags?.crewCompanions||[]).includes(n.id)||(n.role==="동료"&&n.mapFollow===true));
   function active(P,n,present){
     if(!member(P,n)||P.flags?.impelDown||P.flags?.retired||P.job==="노예"||P.job==="은퇴자")return false;
     if(P.story)return !!n.storyCrew;
@@ -39,8 +39,8 @@ const CompanionGrowth = (function companionGrowthFactory(){
   function init(P,n,rng=Math.random){
     if(n.companionGrowth?.version===1)return n.companionGrowth;
     const k=n.storyCrew?canonKey(n):null;
-    const roll=rng(),t=roll<.5?0:roll<.8?1:roll<.95?2:roll<.995?3:4;
-    const cap=canon[k]?100:Math.max(power(n),tiers[t][1]);
+    const roll=canon[k]?0:rng(),t=roll<.5?0:roll<.8?1:roll<.95?2:roll<.995?3:4;
+    const cap=canon[k]?100:Math.min(100,Math.max(power(n)+5,tiers[t][1]));
     const g=n.companionGrowth={version:1,talent:canon[k]?null:t,cap,base:power(n),martial:Math.round(power(n)*.55),haki:{},fruitMastery:n.fruit?5:0,years:0,stage:-1,lastAnnual:null,lastBattle:null,lastTraining:null,storyTraining:0};
     if(canon[k]&&fruit[k]&&!n.fruit)n.fruit=fruit[k];
     if(n.fruit)g.fruitMastery=Math.max(g.fruitMastery,5);
@@ -59,14 +59,14 @@ const CompanionGrowth = (function companionGrowthFactory(){
   }
   const band=v=>v>=90?"전설급":v>=80?"최상위 간부급":v>=65?"강자":v>=45?"숙련자":v>=25?"전투원":"신참";
   const policy=P=>P.flags?.crewPolicy?.crew===P.crew?P.flags.crewPolicy.id:null;
-  function annual(P,n,notify=()=>{},rng=Math.random){
+  function annual(P,n,notify=()=>{},rng=Math.random,together=true){
     const g=init(P,n,rng);
     if(g.lastAnnual===P.age)return 0;
     g.lastAnnual=P.age;g.years++;
     const age=num(n.age)/(n.scale||1),old=power(n);
-    if(age>=65&&!["brook","whitebeard"].includes(n.canonId)){n.power=Math.max(3,old-1);return -1;}
+    if(age>=65&&canonKey(n)!=="brook"){n.power=Math.max(3,old-1);return -1;}
     if(age<16||age>=55)return 0;
-    const talent=g.talent??2,rate=tiers[talent][2]+(policy(P)==="infamy"?.08:0);
+    const talent=g.talent??2,rate=(tiers[talent][2]+(together&&policy(P)==="infamy"?.08:0))*(together?1:.45);
     if(rng()>=rate)return 0;
     const amount=(talent>=2&&rng()<.45?2:1)+(talent===4&&rng()<.2?1:0);
     const delta=grow(n,g,old>=g.cap-8?1:amount);
