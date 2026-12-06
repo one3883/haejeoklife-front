@@ -5514,7 +5514,7 @@
         }
         return false;
       }
-      function pirateKingStyledOdds(base, stage, bonus = 0) {
+      function pirateKingStyledOdds(base, stage, bonus = 0, tough = 0, foe = "") {
         const raw = Math.min(
           0.97,
           winChance(base, { ignoreRaftelAutoWin: true }) + Math.max(0, bonus),
@@ -5526,11 +5526,11 @@
             pirateKingMinChance(stage) +
               bonus * 0.5 -
               0.04 -
-              (arguments[3] || 0) +
+              tough +
               diff().odds,
           ),
         );
-        return ` (예상 승률 ${Math.round(Math.max(raw, floor) * 100)}%)`;
+        return ` (예상 승률 ${Math.round(emperorWinChance(Math.max(raw, floor), foe) * 100)}%)`;
       }
       function pirateKingSagaCooldown() {
         const gap = ri(2, 6); // 해적왕 루트 사건 사이 간격은 최대 6년
@@ -5589,21 +5589,21 @@
             title: "정면으로 돌파한다",
             desc:
               "전력을 집중해 정공법으로 맞선다." +
-              pirateKingStyledOdds(base - 0.12, stage, 0, tough),
+              pirateKingStyledOdds(base - 0.12, stage, 0, tough, foe),
             run: engage("정면 돌파", 0, 1),
           },
           {
             title: "동료들과 협공한다",
             desc:
               `선원 ${crewCount}명과 이름 있는 동료들의 실력으로 협공한다 (최대 +6%p).` +
-              pirateKingStyledOdds(base - 0.12, stage, crewBonus, tough),
+              pirateKingStyledOdds(base - 0.12, stage, crewBonus, tough, foe),
             run: engage("동료 협공", crewBonus, 0.9),
           },
           {
             title: "상대의 약점을 분석해 전술적으로 싸운다",
             desc:
               `지식에 비례해 승률이 최대 8%p 오른다.` +
-              pirateKingStyledOdds(base - 0.12, stage, strategyBonus, tough),
+              pirateKingStyledOdds(base - 0.12, stage, strategyBonus, tough, foe),
             run: engage("전술전", strategyBonus, 0.92),
           },
           {
@@ -14571,8 +14571,21 @@
         c = Math.min(cap, c) + diff().odds - inj;
         return Math.max(0.03, Math.min(0.97 + yubashiriBonus(), c));
       }
+      // Difficulty only: leave title and achievement eligibility unchanged.
+      function isEmperorBattleFoe(foe, P = p) {
+        const name = String(foe || "").trim();
+        if (/^(카이도|카이도우|카이도와 백수 해적단|카이도와 빅 맘의 협공|빅맘|빅 맘|샬롯 링링|빅맘과 빅맘 해적단|흰수염|에드워드 뉴게이트|흰수염 해적단의 에드워드 뉴게이트|흰수염 해적단|샹크스|샹크스와 빨간 머리 해적단|빨간 머리 해적단|사황 '붉은 머리' 샹크스|루피와 밀짚모자 해적단|사황 루피|사황 버기|크로스 길드의 버기)$/.test(name)) return true;
+        if (/^(검은수염|검은수염 해적단|검은수염 해적단의 마샬 D\. 티치|마샬 D\. 티치)$/.test(name)) return P?.story?.earlyAceStep === undefined && (!!P?.story || P?.canonSeen?.marineford !== undefined || name === "검은수염 해적단");
+        if (/^(버기|몽키 D\. 루피|루피|밀짚모자 루피)$/.test(name)) return P?.canonSeen?.wano !== undefined;
+        return false;
+      }
+      function emperorWinChance(chance, foe, P = p) {
+        if (!isEmperorBattleFoe(foe,P)) return chance;
+        // At most five percentage points; low odds lose 10% relatively, preserving the existing 3% floor.
+        return Math.min(chance, Math.max(0.03, chance - Math.min(0.05, chance * 0.10)));
+      }
       function oddsText(base, opts = {}) {
-        return ` (예상 승률 ${Math.round(winChance(base, opts) * 100)}%)`;
+        return ` (예상 승률 ${Math.round(emperorWinChance(winChance(base, opts), opts.foe) * 100)}%)`;
       }
       function pirateKingReadiness() {
         const cap = Math.max(1, specialCap ? specialCap() : 100),
@@ -14635,7 +14648,8 @@
               ? 0
               : Math.max(0.05, Math.min(0.9, minChance + diff().odds));
         const enelBonus = p.story && foe === "에넬" && p.fruit === "고무고무 열매" ? storyChanceBonus : 0;
-        const ch = enelBonus ? Math.min(maxChance, 0.97 + yubashiriBonus(), Math.max(raw, floor) + enelBonus) : Math.min(maxChance, Math.max(raw, floor)),
+        const beforeEmperor = enelBonus ? Math.min(maxChance, 0.97 + yubashiriBonus(), Math.max(raw, floor) + enelBonus) : Math.min(maxChance, Math.max(raw, floor));
+        const ch = sparring ? beforeEmperor : emperorWinChance(beforeEmperor, foe),
           pct = Math.round(ch * 100),
           cb = Math.round(p.combat),
           sp = specialPower(),
@@ -14839,7 +14853,7 @@
             choices: [
               {
                 title: "맞서 싸운다",
-                desc: "이기면 전리품과 명성을 얻는다." + oddsText(F.base),
+                desc: "이기면 전리품과 명성을 얻는다." + oddsText(F.base,{foe:F.label}),
                 run: () => {
                   battle({
                     foe: F.label,
@@ -14881,7 +14895,7 @@
             choices: [
               {
                 title: "돌격대 선두에 선다",
-                desc: "공을 세우면 승진에 유리하다." + oddsText(F.base),
+                desc: "공을 세우면 승진에 유리하다." + oddsText(F.base,{foe:F.label}),
                 run: () => {
                   battle({
                     foe: F.label,
@@ -14924,7 +14938,7 @@
             choices: [
               {
                 title: "무기를 들고 맞서 싸운다",
-                desc: "이기면 마을을 지킨다." + oddsText(F.base),
+                desc: "이기면 마을을 지킨다." + oddsText(F.base,{foe:F.label}),
                 run: () => {
                   battle({
                     foe: F.label,
@@ -18604,7 +18618,7 @@
           choices: [
             {
               title: "전면전을 벌인다",
-              desc: "이기면 영역과 악명을 얻는다. 동료 협공 (최대 +4%p)." + oddsText(F.base,{crewCombat:true}),
+              desc: "이기면 영역과 악명을 얻는다. 동료 협공 (최대 +4%p)." + oddsText(F.base,{crewCombat:true,foe:F.label}),
               run: () => {
                 if (battle({ foe, base: F.base, crewCombat:true, loseHp: [10, 25] })) {
                   gainStanding(7);
@@ -19890,7 +19904,7 @@
             choices: [
               {
                 title: "맞서 싸운다",
-                desc: "이기면 전리품을 얻는다." + oddsText(FP.base),
+                desc: "이기면 전리품을 얻는다." + oddsText(FP.base,{foe:FP.label}),
                 run: () => {
                   if (battle({ foe: FP.label, base: FP.base, loseHp: [8, 20] }))
                     p.money += ri(108000, 540000);
@@ -19920,7 +19934,7 @@
             choices: [
               {
                 title: "맞서 싸운다",
-                desc: "이기면 이름이 알려진다." + oddsText(FN.base),
+                desc: "이기면 이름이 알려진다." + oddsText(FN.base,{foe:FN.label}),
                 run: () => {
                   if (
                     battle({ foe: FN.label, base: FN.base, loseHp: [10, 22] })
@@ -20778,7 +20792,7 @@
           choices: [
             {
               title: "정면으로 맞선다",
-              desc: "이기면 이름이 세상에 알려진다." + oddsText(base),
+              desc: "이기면 이름이 세상에 알려진다." + oddsText(base,{foe}),
               run: () => {
                 if (battle({ foe, base, loseHp: [15, 35] })) {
                   gainStanding(8);
@@ -22980,7 +22994,7 @@
               [
                 {
                   title: "맞서 싸운다",
-                  desc: "지면 목숨과 함께 힘을 빼앗긴다." + oddsText(-0.2),
+                  desc: "지면 목숨과 함께 힘을 빼앗긴다." + oddsText(-0.2,{foe:"검은수염 해적단의 마샬 D. 티치"}),
                   run: () => {
                     battle({
                       foe: "검은수염 해적단의 마샬 D. 티치",
@@ -33006,7 +33020,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           choices: [
             {
               title: "검을 맞댄다",
-              desc: "사황과의 대결. 지면 크게 다칠 수 있다." + oddsText(-0.42),
+              desc: "사황과의 대결. 지면 크게 다칠 수 있다." + oddsText(-0.42,{foe:"사황 '붉은 머리' 샹크스"}),
               run: () => {
                 if (
                   battle({
@@ -38469,9 +38483,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           };
           if (type === "blast")
             Object.assign(a, {
-              dmg: 1.9 * pw,
+              dmg: (awakenedMove && f === "고무고무 열매" ? 2.1 : 1.9) * pw,
               cd: 3,
-              desc: "열매의 힘을 모은 큰 피해 · 재사용 3턴",
+              desc: awakenedMove && f === "고무고무 열매" ? "거대한 주먹에 힘을 모은 초강타 · 재사용 3턴" : "열매의 힘을 모은 큰 피해 · 재사용 3턴",
             });
           else if (type === "pierce")
             Object.assign(a, {
@@ -48147,7 +48161,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map.js?v=6story" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=2endings" defer></script>
-    <script src="story-mode.js?v=20261206companions" defer></script>
+    <script src="story-mode.js?v=20261206rokushiki" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
