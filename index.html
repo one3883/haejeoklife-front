@@ -31975,6 +31975,9 @@
           showScene();
           return;
         }
+        // 후보 생성 또는 필터 탈락으로는 확정 조우를 소모하지 않는다.
+        if (x.key === "sword_murakumogiri_grave" && p.dream?.id === "blades" && p.dream.status === "진행")
+          p.flags.murakumogiriDreamShown = true;
         if (x._annualQueued && !x._annualRecorded) {
           recordAnnualSceneShown?.(x);
           x._annualRecorded = true;
@@ -35539,19 +35542,22 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       // 무라쿠모기리: 정상전쟁 소식이 완료된 뒤 신세계에서만 묘지를 찾는다.
       function murakumogiriScene() {
         const name = "무라쿠모기리", place = p.place?.name, turn = p.age;
+        const dreamHunt = () => p.dream?.id === "blades" && p.dream.status === "진행";
+        // 명검 수집의 첫 실제 조우는 확정하고, 이후에는 기존 확률과 간격을 유지한다.
+        const guaranteed = dreamHunt() && !p.flags.murakumogiriDreamShown;
         const eligible = () => p.age >= 18 && p.place?.name === place &&
           p.age === turn && (p.place?.sea || p.sea) === "신세계" &&
-          (p.status === "해적" || (p.dream?.id === "blades" && p.dream.status === "진행")) &&
+          (p.status === "해적" || dreamHunt()) &&
           p.status !== "천룡인" && p.job !== "노예" && !/수감/.test(p.job || "") &&
           !p.flags.impelDown && !p.flags.pendingDeath &&
           canonNewsApplied("marineford") && !p.abilities.includes(name) &&
           p.age - (p.flags.murakumogiriAttemptAge ?? -Infinity) >= 5;
-        if (!eligible() || Math.random() >= (p.dream?.id === "blades" && p.dream.status === "진행" ? 0.35 : 0.22))
+        if (!eligible() || (!guaranteed && Math.random() >= (dreamHunt() ? 0.35 : 0.22)))
           return null;
         return {
           key: "sword_murakumogiri_grave", title: "흰수염 무덤에서 뽑아 오기",
           body: "신세계의 항구에서 흰수염의 무덤이 있는 섬의 위치를 알게 되었습니다. 에드워드 뉴게이트가 쓰던 최상명검 무라쿠모기리가 여전히 묘비 곁에 꽂혀 있다는 이야기입니다. 무덤을 찾아가 명검을 가져올지 결정해야 합니다.",
-          minAge: 18, major: true, keep: true, cooldown: 5, maxPerLife: 3, specialPlace: place,
+          minAge: 18, major: true, essential: guaranteed, keep: true, cooldown: 5, maxPerLife: 3, specialPlace: place,
           callbackValid: eligible,
           choices: [
             { title: "무덤에서 무라쿠모기리를 뽑아 온다", desc: "명검을 사용중인 기술에 등록한다. 건강과 명성을 잃는다.",
