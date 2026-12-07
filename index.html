@@ -4377,6 +4377,7 @@
       }
       function newYear() {
         if (p?.story) return;
+        if(!finished&&typeof NativeLuffyStory!=="undefined"&&NativeLuffyStory.resumePostWar(p)){document.body.classList.add("story-forced");storyPresent();return;}
         if (finished) return;
         if (p.flags.pendingDeath || forcedDeathCause()) {
           die();
@@ -5971,6 +5972,30 @@
         ]};
         scenes=[x];sceneIndex=0;saveGame(false);showScene();return true;
       }
+      // Post-story activities deliberately use unnamed opponents and the current
+      // NPC roster, not the original-world canon generators.
+      function postStoryPirateActivities(){
+        if(p.status!=="해적"||p.job==="수감자"||p.flags.impelDown||p.flags.pendingDeath)return [];
+        const opt=(title,desc,run)=>({title,desc,run});
+        const scene=(key,title,body,choices)=>({key:"poststory_"+key,essential:true,title,body,choices});
+        const fight=(foe,base,reward,onWin)=>()=>{
+          const won=battle({foe,base,ignoreRaftelAutoWin:true,crewCombat:true,loseHp:[8,18],win:()=>{p.money+=reward;p.bounty+=Math.round(Math.max(1000000,p.bounty*.005));p.bountyIssued=true;onWin?.();}});
+          if(won)log(foe+"을(를) 물리치고 "+money(reward)+"을(를) 얻음");
+        };
+        const choices=[
+          ()=>scene("hunters","현상금 사냥꾼의 추격","당신의 현상금을 노리는 사냥꾼들이 항구에서 배를 기다리고 있습니다.",[opt("동료들과 맞서 싸운다","승리하면 재산과 실전 경험을 얻는다.",fight("현상금 사냥꾼 연합",-.15,2500000)),opt("다른 항로로 빠져나간다","안전하게 떠나지만 보급 비용이 든다.",()=>{p.money-=Math.min(p.money,200000);})]),
+          ()=>scene("navy","새로운 해군의 추격","해적들을 단속하는 해군 함대가 접근합니다. 동료를 지키면서 포위망을 벗어나야 합니다.",[opt("함대의 추격을 뚫는다","해군 함대와 전투한다.",fight("해군 추격 함대",-.32,3500000)),opt("보급품을 포기하고 항로를 바꾼다","전투를 피한다.",()=>{p.money-=Math.min(p.money,350000);p.knowledge+=2;})]),
+          ()=>scene("rival","신세계의 도전자","새롭게 이름을 떨치려는 해적단이 당신에게 결투를 신청했습니다.",[opt("해적단의 도전을 받아들인다","동료와 협공해 승리하면 전리품을 얻는다.",fight("신세계의 도전자 해적단",-.28,4500000)),opt("싸우지 않고 떠난다","동료의 안전을 우선한다.",()=>{p.happiness+=2;p.relationship+=2;})]),
+          ()=>scene("treasure","미지의 섬에 남은 보물","오래된 항해일지에서 사람들의 발길이 끊긴 섬의 흔적을 발견했습니다.",[opt("보물을 직접 찾으러 간다","지식에 따라 결과가 갈린다.",()=>{if(Math.random()<.3+p.knowledge/180){const g=ri(2000000,9000000);p.money+=g;log("미지의 섬에서 보물 "+money(g)+" 발견");}else{p.health-=5;log("보물 탐색에서 허탕을 침");}}),opt("기록만 조사해 다음 항해에 활용한다","지식 +3",()=>{p.knowledge+=3;})]),
+          ()=>{const x=crewRecruitmentScene("새로운 시대의 항해");return (p.flags.crewCompanions||[]).filter(id=>npcById(id)?.alive).length<12?{...x,key:"poststory_recruit"}:null;},
+          ()=>scene("territory","섬을 지키는 깃발",p.territory?"당신이 보호하는 "+p.territory+"에 약탈자들이 접근합니다.":"근처의 섬 주민들이 약탈자들의 위협으로부터 보호를 요청합니다.",[opt("주민을 지키기 위해 싸운다","승리하면 섬의 보호권과 전리품을 얻는다.",fight("영역을 습격한 해적단",-.22,3000000,()=>{if(!p.territory)p.territory=p.place.name;log(p.territory+"을(를) 보호함");})),opt("주민들에게 피난과 보급을 지원한다","전투 대신 비용을 들여 돕는다.",()=>{p.money-=Math.min(p.money,500000);p.relationship+=4;})]),
+          ()=>scene("training","끝나지 않는 수련","해적의 삶에는 아직 배울 것이 많습니다. 조용한 해역에서 자유롭게 수련합니다.",[opt("무투술과 체력을 단련한다","전투력과 무투술 상승",()=>{p.combat+=2;sk("무투술",3);p.health-=3;}),...(p.fruit?[opt("악마의 열매 능력을 연습한다","열매 숙련도 상승",()=>{p.fruitMastery=Math.min(40,(p.fruitMastery||0)+2);p.health-=2;})]:[]),...((p.haki||[]).length?[opt("패기를 단련한다","이미 익힌 패기 숙련도 상승",()=>{syncHaki();for(const h of p.haki)p.hakiLv[h]=Math.min(100,p.hakiLv[h]+3);p.health-=3;})]:[]),opt("동료와 쉬어 간다","건강 +10",()=>{p.health+=10;})])
+        ];
+        // Seven activity families, two per year; no identical consecutive-year pair.
+        const i=(p.flags.postStoryActivityCursor||0)%choices.length;
+        p.flags.postStoryActivityCursor=i+2;
+        return [choices[i](),choices[(i+1)%choices.length]()].filter(Boolean);
+      }
       function buildPostStoryYear(){
         scenes=[];sceneIndex=0;
         const ending=p.flags.storyFinale.ending;
@@ -5990,7 +6015,7 @@
           }
         }
         if(ending==="adventure"){
-          add("voyage","새로운 바다의 항로",p.flags.storyFinale.earlyAce?"흰수염 해적단의 동료들과 함께 새로운 항해를 이어갑니다.":"해적왕이 된 뒤에도 동료들과 함께 미지의 바다를 찾아 나섭니다.",[
+          add("voyage","새로운 바다의 항로",p.flags.storyFinale.earlyAce?(p.crew||"해적단")+"의 동료들과 함께 새로운 항해를 이어갑니다.":"해적왕이 된 뒤에도 동료들과 함께 미지의 바다를 찾아 나섭니다.",[
             opt("다음 섬으로 항해한다","항로 탐색 · 지식 +2",()=>{const dest=rand(places.filter(x=>x.sea===p.sea&&!/마리조아|임펠다운|라프텔|플레반스/.test(x.name)&&x.name!==p.place.name));if(dest)arrive(dest);p.knowledge+=2;}),
             opt("동료들과 연회를 연다","행복 +5 · 관계 +3",()=>{p.happiness+=5;p.relationship+=3;for(const n of p.npcs||[])if(n.alive&&n.isCrewCompanion)n.rel=Math.min(100,n.rel+3);})]);
         }else{
@@ -6000,7 +6025,7 @@
             opt("취미를 즐긴다","기존 취미 실력 +2",()=>{p.flags.hobbySkill=Math.min(100,(p.flags.hobbySkill||0)+2);p.happiness+=4;}),
             opt("다른 섬을 방문한다","새로운 생활권",()=>{const dest=rand(places.filter(x=>!x.storyOnly&&!/마리조아|임펠다운|라프텔|플레반스/.test(x.name)&&x.name!==p.place.name));if(dest)arrive(dest);})]);
         }
-        if(ending==="adventure"){const training=companionTrainingScene();if(training)scenes.push(training);}
+        if(ending==="adventure"){scenes.push(...postStoryPirateActivities());const training=companionTrainingScene();if(training)scenes.push({...training,key:"poststory_companion_training"});}
         const family=(!p.flags.storyHancockRomance||npcById(p.spouseId)?.alive)?familyScene():null;if(family)scenes.push(family);
         const birth=annualChildBirthScene();if(birth)scenes.push(birth);
         if(ending==="mentor"){
@@ -8859,8 +8884,8 @@
         return year;
       }
       function canonEraLabel() {
-        if(p.flags?.storyFinale?.earlyAce)return p.flags.storyFinale.earlyAceOutcome==="victory"?"IF — 정상전쟁 미발생":"IF — 정상전쟁 이후";
-        if(p.story?.earlyAceStep!==undefined)return p.story.worldState?.events?.marinefordOccurred?"IF — 정상전쟁":p.story.worldState?.events?.aceCaptured?"IF — 에이스 체포":"IF — 에이스와의 항해";
+        if(p.flags?.storyFinale?.earlyAce)return p.flags.storyFinale.postWarComplete?"IF — 해적왕 등극 이후":p.flags.storyFinale.earlyAceOutcome==="victory"?"IF — 정상전쟁 미발생":"IF — 정상전쟁 이후";
+        if(p.story?.earlyAceStep!==undefined)return p.story.postWarOutcome?"IF — 정상전쟁 이후":p.story.worldState?.events?.marinefordOccurred?"IF — 정상전쟁":p.story.worldState?.events?.aceCaptured?"IF — 에이스 체포":"IF — 에이스와의 항해";
         if(p.flags?.storyFinale?.completed)return "IF — 최종전쟁 이후";
         ensureCanonTimeline();
         const ev = CANON_EVENTS.slice().reverse().find(e => seenCanon(e.id));
@@ -22213,6 +22238,7 @@
           .join("");
         document.body.classList.toggle("story-forced",!!p.story);
         render();
+        if(!p.story&&typeof NativeLuffyStory!=="undefined"&&NativeLuffyStory.resumePostWar(p)){document.body.classList.add("story-forced");render();saveGame(false);}
         if (p.story) { storyPresent(false); return; }
         if(p.flags?.storyFinale?.completed)p.canonId="luffy";
         if(p.flags?.storyFinale?.earlyAce&&p.flags.storyFinale.earlyAceOutcome==="victory")p.flags.storyFinale.terminal=true;
@@ -48337,7 +48363,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map.js?v=7settlement" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
-    <script src="story-mode.js?v=20261207hancocklover" defer></script>
+    <script src="story-mode.js?v=20261207acepostwar" defer></script>
     <script src="goro-route.js?v=2" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */

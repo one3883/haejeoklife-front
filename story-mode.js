@@ -382,7 +382,7 @@ function storyBattleRules(b,P,nodeId){
       rules.storyFruitFactor=.5;rules.storyPowerAdjustment+=(P.kid?.skills?.무투술||0)*.12+avg*.10;}
   }
   // Only battles that explicitly depict allies fighting together receive crew support.
-  const teamwork={morgan:["zoro"],gl_oars:[],gl_px:[],nw_rooftop:["zoro"],if_vivi_pursuit:[],eb_lion:["zoro","sanji"],eb_coop:["loki"],fw_knights:[],fw_imu:[],early_ace_first_bounty:["ace"],early_ace_banaro:["ace"]};
+  const teamwork={morgan:["zoro"],gl_oars:[],gl_px:[],nw_rooftop:["zoro"],if_vivi_pursuit:[],eb_lion:["zoro","sanji"],eb_coop:["loki"],fw_knights:[],fw_imu:[],early_ace_first_bounty:["ace"],early_ace_banaro:["ace"],early_ace_pw_payback:[],early_ace_pw_rematch:[],early_ace_pw_king:[],early_ace_pw_kaido:[]};
   if(P?.story&&Object.prototype.hasOwnProperty.call(teamwork,nodeId)){
     const names=teamwork[nodeId];
     rules.storyPowerAdjustment=(rules.storyPowerAdjustment||0)+110*StoryCompanionGrowth.groupBonus(P,{story:true,names:names.length?names:undefined});
@@ -625,6 +625,45 @@ function createAdapter(E,A){
     eaNode("rescue",17,"마린포드","IF — 에이스를 지켜라","흰수염이 퇴로를 열기 위해 남는다. 아카이누의 공격을 막고 형과 함께 탈출해야 한다. 단 한 번의 승부다.",{tags:["summit-war","akainu"],battle:eaFight("아카이누",96,.52,"동료들의 엄호 속에 에이스와 함께 탈출했다.",{powerAdjustment:18}),decisive:"rescue"}),
     eaNode("rescued",17,"샤본디 제도","새로운 시대의 형제","흰수염은 전장에서 목숨을 잃었지만 에이스와 당신은 살아 돌아왔다. 마르코와 함께 남은 가족을 지키며 새로운 바다로 나아간다.",{sdId:"ace",end:"rescued",effect:{health:15,happiness:10},bounty:300000000}),
     eaNode("lost",17,"샤본디 제도","지켜내지 못한 약속","아카이누의 공격으로 에이스는 당신을 지키고 숨을 거두었다. 흰수염도 돌아오지 못했다. 마르코와 살아남은 가족은 두 사람의 뜻을 기억한다.",{sdId:"ace",end:"lost",effect:{health:12,happiness:-18},bounty:200000000})
+,
+    // Appended only: original early voyage cursor indices remain stable in old saves.
+    eaNode("pw_funeral",18,"신세계 근해","IF — 남겨진 가족","흰수염의 묘 앞에 그의 깃발과 술잔이 놓인다. 돌아온 가족들은 빈자리를 바라본다. 마르코가 남은 사람들을 지켜야 한다고 말한다.",{sdId:"marco",ship:"흰수염 해적단의 새 배",choices:[eaOpt("아버지의 뜻을 이어가겠다고 맹세한다",{bond:5,happiness:3}),eaOpt("다친 가족들을 돌본다",{health:12,bond:3})]}),
+    eaNode("pw_island",18,"스핑크스","빼앗기지 않을 고향","흰수염이 남몰래 지켜 온 섬에 약탈자들이 들이닥친다. 마르코와 주민들을 피난시키고 항구를 지킨다.",{battle:eaFight("영역을 습격한 해적단",76,.65,"침입자들을 몰아내고 섬을 지켰다.",{powerAdjustment:8}),effect:{bond:4,combat:2}}),
+    eaNode("pw_council",18,"스핑크스","가족들의 회의","대장들이 모였다. 마르코가 당분간 남은 함대를 이끌기로 한다. 당신에게는 새로운 부대를 맡아 달라는 요청이 온다.",{choices:[eaOpt("부대원들의 훈련을 맡는다",{combat:4,martial:3}),eaOpt("산하 해적단과 연락을 맡는다",{knowledge:5,bond:4})],rank:"대장"}),
+    eaNode("pw_sabo",18,"신세계 근해","잊고 있던 형제의 이름","혁명군의 사보에게 전쟁 소식이 닿았다. 어린 시절의 기억을 되찾은 사보가 편지를 보낸다. 세 형제의 약속은 여전히 남아 있다.",{sdId:"sabo",effect:{happiness:8,bond:3},world:{characters:{sabo:{alive:true,crew:"혁명군"}},events:{saboMemoryRecovered:true}}}),
+    eaNode("pw_training1",18,"신세계 근해","마르코의 특별 수련","마르코가 실전에서 약점을 보완할 시간을 마련한다. 다음에는 가족을 잃지 않겠다는 각오로 훈련한다.",{choices:[eaOpt("무장색으로 몸을 단련한다",{combat:5,martial:5,hakiAll:4,health:-4}),eaOpt("견문색으로 공격을 읽는다",{martial:4,hakiAll:6,health:-3}),eaOpt("충분히 회복하고 동료를 돕는다",{health:18,bond:4})],haki:["무장색","견문색"],hakiLevel:25}),
+    eaNode("pw_vista",19,"신세계 근해","비스타와의 대련","비스타가 칼을 거두고 상대의 빈틈을 읽는 법을 보여 준다. 부대의 대련장에 다시 선다.",{battle:eaFight("비스타",84,.70,"대련을 마치고 전투의 호흡을 배웠다.",{nonlethal:true,powerAdjustment:8}),effect:{combat:4,martial:6,health:8}}),
+    eaNode("pw_training2",19,"신세계 근해","강해지기 위한 시간","함대가 재정비하는 동안 스스로의 싸움 방식을 다듬는다.",{choices:[eaOpt("무투술과 체력을 집중 단련한다",{combat:6,martial:7,health:-4}),eaOpt("열매의 능력을 단련한다",{fruitMastery:6,combat:3,health:-4}),eaOpt("패기를 집중 단련한다",{hakiAll:7,combat:3,health:-4}),eaOpt("휴식하며 전력을 회복한다",{health:20,happiness:4})],haki:["패왕색"],hakiLevel:20}),
+    eaNode("pw_scout",19,"신세계 근해","검은수염의 세력 확장","흰수염의 옛 영역을 검은수염 해적단이 차지하고 있다. 마르코가 정찰선을 보낸다. 이번 전쟁은 영토뿐 아니라 가족의 생존이 걸린 싸움이다.",{sdId:"blackbeard",choices:[eaOpt("정찰로 적의 배치를 확인한다",{knowledge:5,bond:3}),eaOpt("전투를 앞두고 병력을 훈련한다",{combat:4,martial:4})]}),
+    eaNode("pw_burgess",19,"신세계 근해","뒤처리 전쟁 — 첫 교전","바제스가 검은수염의 선봉을 이끌고 다가온다. 남은 가족들과 함께 전열을 지킨다.",{battle:eaFight("지저스 바제스",91,.62,"선봉을 밀어내고 함대의 길을 열었다.",{powerAdjustment:14}),effect:{combat:3,hakiAll:3}}),
+    eaNode("pw_shiryu",19,"신세계 근해","뒤처리 전쟁 — 보이지 않는 검","시류가 혼란을 틈타 지휘선을 습격한다. 견문색을 집중해 동료들에게 다가오는 위협을 막는다.",{battle:eaFight("시류",99,.52,"시류의 습격을 막아 지휘선을 지켰다.",{powerAdjustment:14}),effect:{martial:4,hakiAll:4}}),
+    eaNode("pw_payback",19,"신세계 근해","IF — 뒤처리 전쟁","검은수염과 마주했다. 흰수염의 힘까지 손에 넣은 티치가 함대를 위협한다. 가족의 미래를 건 단 한 번의 승부가 시작된다.",{sdId:"blackbeard",battle:eaFight("검은수염",115,.48,"가족들과 힘을 합쳐 검은수염을 물리쳤다.",{darkness:true,powerAdjustment:24,maxChance:.72}),decisive:"payback"}),
+    eaNode("pw_won",19,"스핑크스","되찾은 깃발","검은수염을 물리친 함대가 귀환한다. 잃어버린 섬에서 다시 흰수염의 깃발이 올라간다. 마르코는 이제 새로운 세대가 가족을 이끌 때라고 말한다.",{effect:{health:18,happiness:12,bond:5},bounty:1000000000,next:"pw_direction"}),
+    eaNode("pw_defeat",19,"스핑크스","부서진 함대","뒤처리 전쟁에서 패배한 가족들은 흩어진다. 마르코가 생존자들을 모은다. 복수만으로는 가족을 지킬 수 없다는 사실을 깨닫는다.",{effect:{health:18,happiness:-10,combat:3},next:"pw_direction"}),
+    eaNode("pw_direction",19,"스핑크스","새로운 깃발을 정할 때","가족의 이름을 이어받아 남은 해적단을 재건할 수도, 뜻을 간직한 채 자신의 배로 독립할 수도 있다. 어느 쪽이든 가족을 잊지 않겠다는 마음은 같다.",{choices:[{label:"흰수염 해적단을 재건한다",desc:"가족의 깃발과 동료를 유지한다.",path:"family",effect:{bond:6},next:"pw_rebuild"},{label:"나만의 해적단을 창단한다",desc:"새로운 선장이 되어 항해한다.",path:"independent",effect:{happiness:6},next:"pw_independent"}]}),
+    eaNode("pw_rebuild",20,"스핑크스","가족을 다시 모으다","남은 산하 해적단에 연락한다. 돌아온 이들은 각자의 섬을 지키면서 새로운 함대에 협력하기로 한다.",{effect:{bond:5,knowledge:4},next:"pw_protect"}),
+    eaNode("pw_independent",20,"신세계 근해","나만의 깃발","마르코는 새 항해를 응원한다. 함께하기를 원하는 동료와 배를 정비하고 자신의 깃발을 세운다.",{ship:"새로운 해적선",effect:{happiness:5,knowledge:4},next:"pw_protect"}),
+    eaNode("pw_protect",20,"신세계 근해","사황의 빈자리","신세계의 힘의 균형이 흔들린다. 다른 해적단이 보호를 요청한 섬의 항구를 공격한다. 주민을 지키려면 먼저 바다를 확보해야 한다.",{battle:eaFight("신세계의 적대 해적단",95,.64,"섬을 지켜 내고 새로운 세력으로 인정받았다.",{powerAdjustment:18}),bounty:1500000000,effect:{combat:5,bond:4},world:{events:{postWarTerritory:true}}}),
+    eaNode("pw_emperor",20,"신세계 근해","새로운 사황 후보","수많은 섬과 해적들이 당신의 깃발을 주목한다. 신문은 신세계의 새로운 거대한 세력이라고 보도한다.",{effect:{happiness:6,knowledge:3},rank:"선장"}),
+    eaNode("pw_promise",20,"쿠리","와노쿠니의 오래된 약속","오타마와 야마토에게 남겼던 약속을 기억하며 와노쿠니로 향한다. 예전보다 더 황폐해진 마을에서 백수 해적단의 지배를 확인한다.",{sdId:"yamato",choices:[eaOpt("굶주린 주민들에게 식량을 나눈다",{bond:4,happiness:3}),eaOpt("백수 해적단의 거점을 조사한다",{knowledge:5,combat:2})]}),
+    eaNode("pw_yamato",20,"오니가시마","야마토와의 재회","오래전 만난 야마토가 카이도를 쓰러뜨리고 자유롭게 바다로 나가고 싶다고 말한다. 사무라이들과 함께 작전을 준비한다.",{sdId:"yamato",effect:{bond:5,knowledge:4},world:{alliances:{wano_samurai:"active"}}}),
+    eaNode("pw_ryuo",20,"쿠리","류오의 가르침","와노의 무사들이 몸 밖으로 흐르는 패기를 가르쳐 준다. 다가오는 결전을 위해 새로운 기술을 연습한다.",{advanced:{ryuo:45},effect:{martial:5,hakiAll:4,combat:4}}),
+    eaNode("pw_king",20,"오니가시마","백수 해적단의 최고 간부","킹이 사무라이들의 진격을 막는다. 야마토와 협력해 불꽃과 검격을 견뎌 낸다.",{battle:eaFight("킹",108,.53,"킹을 격파하고 옥상으로 향하는 길을 열었다.",{powerAdjustment:20}),effect:{combat:4,martial:4,health:7}}),
+    eaNode("pw_kaido_first",20,"오니가시마","옥상의 용","카이도와 첫 결전을 치른다. 그가 사용하는 압도적인 패기에서 새로운 힘의 실마리를 찾는다.",{sdId:"kaido",battle:eaFight("카이도",120,.38,"카이도의 공격을 견디고 반격의 실마리를 찾았다.",{powerAdjustment:22}),effect:{combat:4,hakiAll:5}}),
+    eaNode("pw_awakening",20,"오니가시마","한계를 넘어서는 의지","모든 동료의 목숨과 와노의 자유가 걸려 있다. 몸과 의지의 한계를 넘어 새로운 힘으로 다시 일어선다.",{advanced:{conqCoat:65},awaken:true,effect:{combat:5,fruitMastery:5,hakiAll:5,health:20}}),
+    eaNode("pw_kaido",20,"오니가시마","IF — 와노쿠니 최종 결전","카이도와 마지막으로 맞선다. 가족들과 사무라이가 지켜 낸 길을 끝까지 이어 간다.",{battle:eaFight("카이도",125,.46,"카이도를 쓰러뜨리고 와노쿠니를 해방했다.",{powerAdjustment:28}),effect:{health:15,happiness:12,combat:4},bounty:3000000000,emperor:true,world:{characters:{kaido:{defeated:true}},events:{postWarWanoFreed:true}}}),
+    eaNode("pw_wano_free",20,"쿠리","다시 웃는 오타마","마을에 음식이 돌아왔다. 야마토와 오타마는 오래전의 약속이 지켜졌다는 사실을 기뻐한다. 와노의 로드 포네글리프 사본을 얻는다.",{sdId:"yamato",effect:{bond:6,knowledge:7,happiness:6},world:{events:{postWarRoadWano:true}}}),
+    eaNode("pw_robin",21,"조우","역사를 읽는 동맹","혁명군의 연결로 고고학자 로빈과 접촉한다. 로빈은 세계의 진실을 찾기 위해 당신들과 협력하기로 한다. 밍크족에게 두 번째 비석의 기록을 받는다.",{sdId:"robin",effect:{knowledge:7,bond:4},world:{alliances:{robin_research:"active",minks:"active"},events:{postWarRoadZou:true}}}),
+    eaNode("pw_totland",21,"홀케이크 아일랜드","토트랜드의 붉은 비석","빅맘의 영역에 숨겨진 비석의 사본을 얻기 위해 조용히 섬에 접근한다. 동료들에게 탈출선을 준비시킨다.",{choices:[eaOpt("정보를 모아 침투할 길을 찾는다",{knowledge:5,bond:2}),eaOpt("탈출로를 직접 확보한다",{combat:3,martial:3})]}),
+    eaNode("pw_katakuri",21,"홀케이크 아일랜드","카타쿠리의 추격","사본을 들고 떠나려는 순간 카타쿠리가 길을 막는다. 동료들이 배에 오를 시간을 벌어야 한다.",{battle:eaFight("카타쿠리",111,.55,"카타쿠리를 넘어 동료들과 탈출했다.",{powerAdjustment:18}),advanced:{foresight:65},effect:{combat:3,hakiAll:5},world:{events:{postWarRoadTotland:true}}}),
+    eaNode("pw_last_road",21,"엘바프 항구","마지막 비석의 단서","거인족의 항해 기록을 통해 불의 상처를 지닌 남자와 마지막 비석의 소문을 확인한다. 로빈과 동료들은 지도 위에 마지막 항로를 그린다.",{choices:[eaOpt("오래된 항해 기록을 조사한다",{knowledge:6}),eaOpt("위험한 해역을 직접 정찰한다",{combat:3,health:-3})],world:{events:{postWarLastRoadClue:true}}}),
+    eaNode("pw_guardian",21,"신세계 근해","마지막 로드 포네글리프","오랜 탐색 끝에 숨겨진 비석을 찾았지만 이를 노리는 해적들이 앞을 가로막는다. 마지막 사본을 지켜 내야 한다.",{battle:eaFight("로드 포네글리프를 노린 해적단",108,.60,"비석의 사본을 확보하고 항로를 완성했다.",{powerAdjustment:18}),effect:{knowledge:8,combat:3},world:{events:{postWarRoadLast:true}}}),
+    eaNode("pw_rematch_offer",21,"신세계 근해","남은 위협","뒤처리 전쟁에서 이기지 못한 검은수염이 마지막 항로를 뒤쫓고 있다. 더는 가족을 위협하게 둘 수 없다.",{onlyPaybackLoss:true,effect:{health:15},sdId:"blackbeard"}),
+    eaNode("pw_rematch",21,"신세계 근해","IF — 검은수염과의 마지막 승부","티치가 마지막 비석을 빼앗으려 한다. 살아남은 가족과 새로운 동료들이 함께 항로를 지킨다.",{onlyPaybackLoss:true,battle:eaFight("검은수염",124,.48,"검은수염을 물리치고 마지막 항로를 지켰다.",{darkness:true,powerAdjustment:25}),effect:{combat:3,happiness:8},world:{characters:{blackbeard:{defeated:true}},events:{postWarRematchWon:true}}}),
+    eaNode("pw_shanks",21,"신세계 근해","밀짚모자의 약속","샹크스가 당신의 배를 찾아온다. 어린 시절의 약속을 기억하는 그는 이제 당신이 스스로 마지막 바다를 선택할 수 있다고 말한다.",{sdId:"shanks",choices:[eaOpt("언젠가 다시 만나자고 약속한다",{bond:5,happiness:5}),eaOpt("지금까지의 항해를 이야기한다",{knowledge:4,happiness:5})]}),
+    eaNode("pw_raftel",22,"라프텔","IF — 마지막 섬","네 개의 기록을 해독해 마지막 섬에 도달한다. 로빈은 남겨진 역사를 읽고 동료들은 오랜 항해의 끝에서 서로의 얼굴을 바라본다.",{effect:{knowledge:10,happiness:12,bond:6},world:{events:{postWarRaftel:true}}}),
+    eaNode("pw_pirateking",22,"라프텔","가족과 함께 이룬 꿈","원피스를 찾아낸 소식이 세상에 퍼진다. 누구보다 자유롭게 바다를 항해하겠다는 어린 시절의 꿈을 이룬다.",{pirateKing:true,effect:{happiness:15,bond:6},bounty:5600000000}),
+    eaNode("pw_final",22,"엘바프 항구","IF 엔딩 — 가족의 깃발 아래","길었던 항해를 마친 가족들은 다시 한곳에 모인다. 이제 누구의 명령도 아닌 자신의 뜻으로 바다를 항해한다.",{end:"postwar",effect:{health:20,happiness:8}})
   ];
   const earlyIndex=id=>earlyVoyage.findIndex(n=>n.id==="early_ace_"+id);
   const earlyMeta={
@@ -657,7 +696,8 @@ function createAdapter(E,A){
   function prepareEarlyAce(P,node){
     if(!node)return;
     const delta=Math.max(0,node.voyageAge-P.age);
-    if(delta){childAge(P,node.voyageAge);for(const n of P.npcs||[])if(n.storyCrew&&!n.storyRelative)n.age+=delta;}
+    if(delta){childAge(P,node.voyageAge);for(const n of P.npcs||[])if(n.alive&&n.storyCrew&&!n.storyRelative)n.age+=delta;}
+    if(P.age>=18)P.ageBand="성인기";
     A.place(P,node.voyagePlace);
     for(const n of active(P))n.home=P.place.name;
   }
@@ -674,24 +714,55 @@ function createAdapter(E,A){
     if(n?.alive){if(A.death)A.death(P,n,cause);else{n.alive=false;n.deathAge=n.age;n.deathCause=cause;}n.storyAway=true;n.mapFollow=false;n.isCrewCompanion=false;A.away(P,n,"early_ace_death",P.place.name);}
     worldPatch(P,{companions:{[id]:{present:false}}});
   }
+  function startPostWar(P,outcome){
+    const s=state(P);
+    s.postWarOutcome=outcome;s.earlyAceStep=earlyIndex("pw_funeral");delete s.earlyAceEnding;
+    s.attempts=0;s.pending=null;
+    P.flags.yonkoUnder=false;delete P.flags.yonkoLord;
+    const ace=(P.npcs||[]).find(n=>n.canonId==="ace");
+    if(ace?.alive===false)worldPatch(P,{characters:{ace:{alive:false}}});
+    worldPatch(P,{events:{postWarStarted:true}});
+  }
+  function resumePostWar(P){
+    const f=P.flags?.storyFinale,s=P.storyHistory;
+    if(P.story||!f?.earlyAce||!f.completed||f.postWarComplete||!["rescued","lost"].includes(f.earlyAceOutcome)||!s?.worldState||P.health<=0||P.flags.pendingDeath||P.flags.deathCause?.unavoidable)return false;
+    P.story=s;delete P.storyHistory;delete P.flags.storyFinale;delete P.flags.endingTitle;
+    P.flags.storyMode=true;startPostWar(P,f.earlyAceOutcome);return true;
+  }
+  function postWarNext(P,node,o){
+    const s=state(P),target=o?.next||node.next;
+    s.earlyAceStep=target?earlyIndex(target):s.earlyAceStep+1;
+    while(earlyVoyage[s.earlyAceStep]?.onlyPaybackLoss&&s.worldState.events.postWarPayback!=="lost")s.earlyAceStep++;
+  }
   function advanceEarlyAce(P,node,i){
     const s=state(P),o=node.choices?.[i];
     if(node.choices&&!o||!node.choices&&i!==0)return false;
     prepareEarlyAce(P,node);
     if(node.id==="early_ace_war"&&!s.worldState.events.marinefordOccurred){worldPatch(P,{events:{marinefordOccurred:true}});A.earlyNews?.("세계의 소식 — 정상전쟁 발발 (IF)");}
     if(node.battle){
-      const won=s.attempts>=2&&!node.decisive||A.battle(P,node.battle);
+      const postWar=node.id.startsWith("early_ace_pw_");
+      const won=!postWar&&s.attempts>=2&&!node.decisive||A.battle(P,node.battle);
       if(P.health<=0||P.flags.deathCause?.unavoidable){
         recordIF(P,EA,node.id,"전투에서 사망","game_over",{luffy:{alive:false,location:node.voyagePlace}},{earlyAceVoyage:"player_dead"});
         P.flags.endingTitle="이루지 못한 꿈";return true;
       }
-      if(!won&&!node.decisive){s.attempts++;P.health=Math.max(25,P.health);delete P.flags.injuredUntil;effects(P,{health:5});return true;}
+      if(!won&&!node.decisive){s.attempts=Math.min(2,s.attempts+1);P.health=Math.max(25,P.health);delete P.flags.injuredUntil;effects(P,{health:5});return true;}
       s.attempts=0;
       if(node.decisive){
         const banaro=node.decisive==="banaro";
         if(won){A.log(node.battle.win);effects(P,{happiness:3});}
         else{P.health=Math.max(25,P.health);delete P.flags.injuredUntil;}
-        if(banaro){
+        if(node.decisive==="payback"){
+          recordIF(P,EA,node.id,won?"뒤처리 전쟁 승리":"뒤처리 전쟁 패배","completed",{blackbeard:{defeated:won}},{postWarPayback:won?"won":"lost"});
+          if(!won){
+            const vulnerable=active(P).find(n=>n.canonId==="deuce");
+            if(vulnerable&&(A.deathRoll||Math.random)()<.12){
+              earlyDeath(P,"deuce",vulnerable.name,"뒤처리 전쟁");
+              recordIF(P,EA,node.id,"뒤처리 전쟁에서 마스크드 듀스를 잃음","completed",{deuce:{alive:false,deathCause:"뒤처리 전쟁",deathEvent:node.id}},{postWarCompanionLost:"deuce"});
+            }
+          }
+          s.earlyAceStep=earlyIndex(won?"pw_won":"pw_defeat");
+        }else if(banaro){
           recordIF(P,EA,node.id,won?"검은수염 격파":"검은수염에게 패배","completed",{ace:{alive:true,location:won?"모비 딕호":"해군 감옥",crew:"흰수염 해적단"},blackbeard:{defeated:won}},{earlyAceVoyage:won?"victory":"captured",marinefordOccurred:false,aceCaptured:!won,meraMeraOwner:"ace"});
           s.earlyAceStep=earlyIndex(won?"victory":"capture");
         }else{
@@ -708,21 +779,28 @@ function createAdapter(E,A){
     if(node.aceFruit){worldPatch(P,{characters:{ace:{fruit:"이글이글 열매"}},events:{meraMeraOwner:"ace"}});const ace=relative(P,"ace");ace.fruit="이글이글 열매";}
     if(node.join)earlyRecruit(P,node.join);
     if(node.betrayal)worldPatch(P,{characters:{thatch:{alive:false,deathCause:"검은수염"},blackbeard:{fruit:"어둠어둠 열매",crew:"none"}},events:{thatchKilled:true}});
-    syncCrew(P,{ship:node.ship,bounty:node.bounty,haki:node.haki,hakiLevel:node.hakiLevel});
+    syncCrew(P,{ship:node.ship,bounty:node.bounty?Math.max(P.bounty||0,node.bounty):undefined,haki:node.haki,hakiLevel:node.hakiLevel,advanced:node.advanced,awaken:node.awaken,emperor:node.emperor,world:node.world});
+    if(node.rank)P.rankTitle=node.rank;
+    if(o?.path){s.postWarPath=o.path;P.flags.ownCrew=true;P.flags.yonkoUnder=false;delete P.flags.yonkoLord;P.crew=o.path==="family"?"흰수염 해적단":"루피 해적단";P.rankTitle="선장";for(const n of active(P))n.partyName=P.crew;recordIF(P,EA,node.id,o.label,"completed",{}, {postWarPath:o.path});}
+    if(node.pirateKing){P.flags.pirateKingAchieved=true;P.flags.pirateKingEndingShown=true;P.flags.pirateKingEndingQueued=false;P.flags.pirateKingSagaStage=10;P.flags.raftel=true;P.flags.onePiece=true;P.rankTitle="해적왕";P._bountyRef=P.bounty;P.dream={id:"pirate_king",since:P.dream?.since??17,status:"달성",newDreamOffered:true};A.king?.(P);}
+    if(node.id==="early_ace_pw_protect"){P.territory=P.territory||"스핑크스";}
+    if(node.id==="early_ace_pw_kaido")A.earlyNews?.("세계의 소식 — 와노쿠니 해방과 새로운 사황 (IF)");
     StoryCompanionGrowth.storyStep(P,node,growthNotice);
     if(o?.independent){earlyIndependent(P);return true;}
     if(o?.whitebeard){earlyFaction(P,"흰수염 해적단");earlyRecruit(P,"흰수염");worldPatch(P,{characters:{deuce:{crew:"흰수염 해적단"}}});recordIF(P,EA,node.id,"흰수염 해적단 합류","completed",{ace:{crew:"흰수염 해적단",location:"모비 딕호"},whitebeard:{alive:true}},{earlyAceVoyage:"whitebeard"});}
     if(node.id==="early_ace_capture")A.earlyNews?.("세계의 소식 — 에이스 공개 처형 발표 (IF)");
     A.log(node.title+(o?" — "+o.label:""));clampGrowth(P);
-    if(node.end){s.earlyAceEnding=node.end;recordIF(P,EA,node.id,node.title,"completed",{}, {earlyAceVoyage:node.end});return true;}
-    s.earlyAceStep++;return true;
+    if(["rescued","lost"].includes(node.end)){recordIF(P,EA,node.id,node.title,"completed",{}, {earlyAceVoyage:node.end});startPostWar(P,node.end);return true;}
+    if(node.end){s.earlyAceEnding=node.end;recordIF(P,EA,node.id,node.title,"completed",{},node.end==="postwar"?{postWarComplete:true}:{earlyAceVoyage:node.end});return true;}
+    postWarNext(P,node,o);return true;
   }
   function finishEarlyAce(P){
     const s=state(P),end=s.earlyAceEnding;
     if(!end||P.health<=0||storyPendingResult(P))return false;
-    const titles={victory:"불과 고무의 형제",rescued:"새로운 시대의 형제",lost:"지켜내지 못한 약속"};
+    if(["rescued","lost"].includes(end)){startPostWar(P,end);return false;}
+    const titles={victory:"불과 고무의 형제",postwar:"가족의 깃발 아래"};
     s.ending="adventure";P.storyHistory=s;
-    P.flags.storyFinale={version:2,ending:"adventure",completed:true,terminal:end==="victory",title:titles[end],earlyAce:true,earlyAceOutcome:end};
+    P.flags.storyFinale={version:2,ending:"adventure",completed:true,terminal:end==="victory",title:titles[end],earlyAce:true,earlyAceOutcome:s.postWarOutcome||end,postWarComplete:end==="postwar"};
     P.flags.endingTitle=titles[end];P.flags.storyMode=false;P.canonId="luffy";
     if(end!=="victory"){P.flags.yonkoUnder=false;delete P.flags.yonkoLord;}
     if(P.place?.name==="모비 딕호 근해")A.place(P,"샤본디 제도");
@@ -761,7 +839,7 @@ function createAdapter(E,A){
     return s.growth;
   }
   function limits(P){
-    if(state(P).earlyAceStep!==undefined)return {combat:P.age<17?44:65,fruitMastery:P.age<17?17:25,martial:P.age<17?28:50,haki:P.age<17?0:25};
+    if(state(P).earlyAceStep!==undefined){if(state(P).postWarOutcome)return P.age<19?{combat:80,fruitMastery:34,martial:75,haki:45}:P.age<20?{combat:92,fruitMastery:38,martial:90,haki:65}:{combat:100,fruitMastery:40,martial:100,haki:100};return {combat:P.age<17?44:65,fruitMastery:P.age<17?17:25,martial:P.age<17?28:50,haki:P.age<17?0:25};}
     if(state(P).prologueStep!==undefined)return {combat:P.age<8?12:P.age<11?20:P.age<14?26:34,fruitMastery:P.age<11?5:11,martial:10,haki:0};
     const ch=E.story[state(P).index]?.chapter??34;
     const row=ch<7?[49,19,30,15]:ch<16?[62,26,45,20]:ch<26?[70,30,60,25]:ch<28?[80,34,72,50]:ch<32?[89,37,85,65]:[100,40,100,100];
@@ -1005,7 +1083,7 @@ function createAdapter(E,A){
   }
   function current(P){
     const s=state(P),base=E.story[s.index];
-    if(s.earlyAceStep!==undefined)return earlyVoyage[s.earlyAceStep];
+    if(s.earlyAceStep!==undefined){const node=earlyVoyage[s.earlyAceStep];if(!node)return node;if(node.id==="early_ace_pw_defeat"&&s.worldState?.events?.postWarCompanionLost==="deuce")return {...node,body:node.body+" 마스크드 듀스는 끝내 돌아오지 못했다."};if(node.id==="early_ace_pw_promise"&&s.worldState?.characters?.ace?.alive===false)return {...node,body:"에이스가 오타마와 야마토에게 남겼던 약속을 기억하며 와노쿠니로 향한다. 형 대신 약속을 지키기로 한다."};return node;}
     if(s.prologueStep!==undefined)return s.prologueStep===-1?prologueMenu:altNode(P,prologue[s.prologueStep]);
     if(s.viviStep!==undefined)return altNode(P,E.viviSail[s.viviStep]);
     if(s.aceStep!==undefined){
@@ -1040,6 +1118,10 @@ function createAdapter(E,A){
     if(w.characters.vivi.everJoined&&w.events.viviSignalSeen)entries.push("비비의 표식 — 후속 사건 확인");
     if(w.events.usoppAbandoned)entries.push("우솝을 버리고 가기: "+(w.events.playerDefeatedBySugar?"드레스로자에서 슈거에게 패배 · 장난감이 되어 모험 종료":"시롭 마을에서 미승선"));
     if(w.characters.ace.deathEvent==="revenge_battle")entries.push("이글이글 열매: 검은수염이 탈취"+(w.events.saboDiedAtReverie?" · 사보 세계회의에서 사망":w.events.saboMissedFruit?" · 사보 미획득":""));
+    if(w.events.postWarPayback)entries.push("뒤처리 전쟁: "+(w.events.postWarPayback==="won"?"승리":"패배")+(w.events.postWarRematchWon?" · 재결전 승리":""));
+    if(w.events.postWarCompanionLost==="deuce")entries.push("뒤처리 전쟁 — 마스크드 듀스 사망");
+    if(w.events.postWarPath)entries.push("새로운 깃발: "+(w.events.postWarPath==="family"?"흰수염 해적단 재건":"독립 해적단 창단"));
+    if(w.events.postWarComplete)entries.push("가족의 깃발 아래 — 해적왕 달성");
     if(w.events.swordPath)entries.push("검사의 길 — 조로에게 검술을 배움");
     for(const r of s.ifHistory)if(r.outcome==="success"&&!["vivi_boarding","ace_rescue","usopp_abandoned","alternate_fruit","sword_path",EA].includes(r.route))entries.push(r.choice+" — "+r.event);
     const summary=entries.length?"\n\nIF 선택 기록\n"+entries.join("\n"):"";
@@ -1048,7 +1130,7 @@ function createAdapter(E,A){
   function progress(P){
     ensureIF(P);
     const s=state(P),node=current(P),chapter=node?.chapter??E.chapters.length-1;
-    if(s.earlyAceStep!==undefined)return {episode:s.earlyAceStep<earlyIndex("moby")?"스페이드 해적단 IF":s.earlyAceStep<earlyIndex("capture")?"흰수염 해적단 IF":"정상전쟁 IF",region:P.place?.sea||"위대한 항로",percent:s.earlyAceEnding?100:Math.round(100*s.earlyAceStep/(earlyVoyage.length-1)),crew:active(P).length,changes:1};
+    if(s.earlyAceStep!==undefined)return {episode:s.earlyAceStep>=earlyIndex("pw_funeral")?"흰수염 해적단 IF — 새로운 시대":s.earlyAceStep<earlyIndex("moby")?"스페이드 해적단 IF":s.earlyAceStep<earlyIndex("capture")?"흰수염 해적단 IF":"정상전쟁 IF",region:P.place?.sea||"위대한 항로",percent:s.earlyAceEnding?100:Math.round(100*s.earlyAceStep/(earlyVoyage.length-1)),crew:active(P).length,changes:1};
     if(s.prologueStep!==undefined)return {episode:"유년기 프롤로그",region:"이스트 블루",percent:Math.round(100*Math.max(0,s.prologueStep)/prologue.length),crew:0,changes:altRoute(P)?1:0};
     const list=E.story.filter(n=>n.chapter===chapter&&(!n.requiresWorld||meets(P,n.requiresWorld)));
     const done=list.filter(n=>nodeIndex(n.id)<s.index).length;
@@ -1336,8 +1418,8 @@ function createAdapter(E,A){
     let list;
     if(node.rest)list=options(P,event).map((o,i)=>({title:o.label,desc:o.desc||"",impact:chips({...o.effect,...(event.id==="training"||event.id==="zoro"&&i===0?{martial:i===0?3:1}:{})})}));
     else if(node.battle?.forcedLoss)list=[{title:"맞서 싸운다",desc:"원작의 필수 패배 장면입니다.",impact:[["원작 패배","risk"],...chips(node.effect)]}];
-    else if(node.decisive)list=[{title:"형과 함께 싸운다",desc:(A.odds?.(node.battle)||"")+" · 단 한 번의 승부 · 패배 시 사망 확률 0.5%",impact:[["⚔ 전투","risk"],["IF 결말 분기","big"]]}];
-    else if(node.battle)list=[{title:s.attempts>=2?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2?"원작의 이야기를 이어갑니다.":(A.odds?.(node.battle)||"")+(node.battle.nonlethal?" · 목숨을 걸지 않는 승부":altRoute(P)?" · 패배 시 재도전":" · 패배 시 사망 확률 0.5%"),impact:s.attempts>=2?chips({combat:1,martial:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
+    else if(node.decisive)list=[{title:node.decisive==="payback"?"가족들과 함께 싸운다":"형과 함께 싸운다",desc:(A.odds?.(node.battle)||"")+" · 단 한 번의 승부 · 패배 시 사망 확률 0.5%",impact:[["⚔ 전투","risk"],["IF 결말 분기","big"]]}];
+    else if(node.battle)list=[{title:s.attempts>=2&&!node.id.startsWith("early_ace_pw_")?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2&&!node.id.startsWith("early_ace_pw_")?"원작의 이야기를 이어갑니다.":(A.odds?.(node.battle)||"")+(node.battle.nonlethal?" · 목숨을 걸지 않는 승부":altRoute(P)?" · 패배 시 재도전":" · 패배 시 사망 확률 0.5%"),impact:s.attempts>=2&&!node.id.startsWith("early_ace_pw_")?chips({combat:1,martial:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
     else list=node.choices?node.choices.map(o=>({title:o.label,desc:(o.desc||"")+(o.rescueBattle?" "+A.odds(o.rescueBattle):""),impact:[...chips({...node.effect,...o.effect,...o.postTraining}),...(o.join?[["♥ 동료 합류","rel"]]:[]),...(o.rescueBattle?[["⚔ 전투","risk"],["IF 분기 가능","big"]]:o.ifChange||o.earlyAce||o.refuseGomu||o.swordPath?[["IF 분기","big"]]:[])]})):null;
     const milestones=[...(node.bounty?[["▲ 현상금","up"]]:[]),...(node.age?[["2년 경과","big"]]:[]),...(node.haki?[["▲ 패기","up"]]:[]),...(node.ability?[["▲ "+node.ability,"up"]]:[]),...(node.advanced?[["▲ 고급 패기","up"]]:[]),...(node.awaken?[["▲ 열매 각성","up"]]:[])];
     if(milestones.length&&list)for(const o of list)o.impact=[...(o.impact||[]),...milestones];
@@ -1386,11 +1468,11 @@ function createAdapter(E,A){
     const world=s.worldState;for(const n of P.npcs||[])if(n.storyCrew&&world?.companions?.[n.canonId||n.name])world.companions[n.canonId||n.name].present=!!n.alive&&!n.storyAway&&!!n.isCrewCompanion;
     delete P.story;A.finish?.(P,ending);return true;
   }
-  return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets,battleGrowth,defeatInsight,fatalDefeat,limits,clampGrowth,finishStory,prepare:ensureIF};
+  return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets,battleGrowth,defeatInsight,fatalDefeat,limits,clampGrowth,finishStory,resumePostWar,prepare:ensureIF};
 
 }
 const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
-for(const name of ["펑크 해저드","에그헤드","엘바프","엘바프 항구","라프텔","성지 마리조아"])STORY_ONLY_PLACES[name]={name,country:name,sea:"신세계",canon:"본편",storyOnly:true};
+for(const name of ["스핑크스","펑크 해저드","에그헤드","엘바프","엘바프 항구","라프텔","성지 마리조아"])STORY_ONLY_PLACES[name]={name,country:name,sea:"신세계",canon:"본편",storyOnly:true};
 for(const [name,sea] of [["식시스","이스트 블루"],["바나로섬","그랜드 라인 전반부"],["모비 딕호 근해","신세계"],["신세계 근해","신세계"],["오니가시마","신세계"]])STORY_ONLY_PLACES[name]={name,country:name,sea,canon:"IF",storyOnly:true};
 function storyDestination(name){return places.find(x=>x.name===name)||STORY_ONLY_PLACES[name];}
 const NativeLuffyStory = createAdapter(LuffyStory,{
@@ -1516,7 +1598,7 @@ function storyPresent(record=true){
   if(NativeLuffyStory.finishStory?.(p)){
     if(showStoryEnding())return;
     const finale=p.flags.storyFinale;
-    const body=finale.earlyAce?({victory:"에이스와 함께 흰수염 해적단의 새로운 항해를 시작합니다.",rescued:"에이스와 남은 가족을 지키며 새로운 바다로 나아갑니다.",lost:"에이스와 흰수염의 뜻을 기억하며 살아남은 동료들과 항해합니다."}[finale.earlyAceOutcome]):finale.ending==="love"?(p.flags.storyHancockRomance?"아마존 릴리에서 보아 핸콕과 서로의 마음을 확인합니다. 두 사람은 새로운 삶을 함께 시작합니다.":finale.partnerName+"와 함께 "+finale.settlement+"에서 새로운 삶을 시작합니다. 이제 사랑하는 사람과 한 해씩 살아갑니다."):"동료들과 계속해서 새로운 바다를 항해합니다. 지금까지의 모험과 인연은 기록으로 남았습니다.";
+    const body=finale.postWarComplete?"가족들과 함께 마지막 섬에 도달해 해적왕의 꿈을 이뤘습니다. 이제 새로운 바다에서 자유롭게 살아갑니다.":finale.earlyAce?({victory:"에이스와 함께 흰수염 해적단의 새로운 항해를 시작합니다.",rescued:"에이스와 남은 가족을 지키며 새로운 바다로 나아갑니다.",lost:"에이스와 흰수염의 뜻을 기억하며 살아남은 동료들과 항해합니다."}[finale.earlyAceOutcome]):finale.ending==="love"?(p.flags.storyHancockRomance?"아마존 릴리에서 보아 핸콕과 서로의 마음을 확인합니다. 두 사람은 새로운 삶을 함께 시작합니다.":finale.partnerName+"와 함께 "+finale.settlement+"에서 새로운 삶을 시작합니다. 이제 사랑하는 사람과 한 해씩 살아갑니다."):"동료들과 계속해서 새로운 바다를 항해합니다. 지금까지의 모험과 인연은 기록으로 남았습니다.";
     scenes=[];sceneIndex=0;setEvent("엔딩 — "+(finale.title||"새로운 시대"),body,null,"자유 인생");showArtFor({tags:["luffy"]});saveGame(false);return;
   }
   NativeLuffyStory.fixIdentity(p);
