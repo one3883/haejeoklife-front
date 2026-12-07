@@ -283,6 +283,7 @@
     "라그니르 (철뢰)":"라그니르 (철뢰)", "라그니르(철뢰)":"라그니르 (철뢰)", "라그니르":"라그니르 (철뢰)", "철뢰":"라그니르 (철뢰)",
     "명도•슈스이":"슈스이", "명도 슈스이":"슈스이", "슈스이":"슈스이", "명도·슈스이":"슈스이",
     "요루":"요루", "흑도 요루":"요루", "흑도•요루":"요루", "흑도·요루":"요루",
+    "일반 검":"일반 검","강철 검":"강철 검","정밀 단조검":"정밀 단조검","명공의 검":"명공의 검",
     "무라쿠모기리":"무라쿠모기리", "총운":"무라쿠모기리", "총운(무라쿠모기리)":"무라쿠모기리"
   });
   const PREVIEW_WEAPONS = Object.freeze(["요루","엔마","명도•슈스이","화도 일문자","유바시리","키코쿠","라그니르 (철뢰)","시구레","무라쿠모기리"]);
@@ -291,7 +292,7 @@
   function resolveWeapon(P) {
     const abilities = Array.isArray(P?.abilities) ? P.abilities : [];
     // 본편 tacAbilities()와 동일하게 TAC_SWORDS의 첫 번째 등록 기술을 우선.
-    const order = typeof TAC_SWORDS !== "undefined" ? TAC_SWORDS : FALLBACK_ORDER;
+    const order = P?.story&&P.flags?.storySwordIF?["명공의 검","정밀 단조검","유바시리","강철 검","일반 검"]:typeof TAC_SWORDS !== "undefined" ? TAC_SWORDS : FALLBACK_ORDER;
     for (const name of order) if (abilities.includes(name)) {
       const key = weaponKey(name); if (key) return key;
     }
@@ -353,6 +354,11 @@
         grip("#eee9db","#b9b8bc","#ede5d1");
         q(-1,-5,3,1,gold);q(-2,-4,5,1,"#b89b58");q(-1,-3,3,1,lightGold);
         break;
+      case "일반 검":case "강철 검":case "정밀 단조검":case "명공의 검":{
+        const grade=["일반 검","강철 검","정밀 단조검","명공의 검"].indexOf(key);
+        blade(12+grade,2+(grade>=2?1:0),grade===3?"#65798d":"#b6c4cd","#f1f6f8",true);
+        grip(grade>=2?"#4e374d":"#63432d",grade>=2?gold:"#c3bba7",grade>=2?gold:outline);q(-1,-4,3+(grade>=2?1:0),1,grade>=2?gold:"#56545d");break;
+      }
       case "유바시리":
         blade(14,2,"#abbccf","#f0f5ff",true);
         grip("#242733",gold,gold);q(-1,-4,3,1,gold);q(-1,-5,1,1,lightGold);q(1,-3,1,1,gold);
@@ -685,7 +691,18 @@
 
   const cache = new Map();
   function sprite(a, blink, breath) {
-    if (a.canonId && window.CanonSD) { const canonical=window.CanonSD.render(a.canonId, blink, breath, a.canonVariant); if(canonical)return canonical; }
+    if (a.canonId && window.CanonSD) {
+      const canonical=window.CanonSD.render(a.canonId, blink, breath, a.canonVariant);
+      if(canonical){
+        if(!a.weapon)return canonical;
+        const k="armed|"+a.canonId+"|"+(a.canonVariant||"")+"|"+a.weapon+"|"+(+!!blink)+"|"+(+!!breath);
+        if(cache.has(k))return cache.get(k);
+        const c=document.createElement("canvas");c.width=canonical.c.width;c.height=canonical.c.height;
+        const g=c.getContext("2d");g.drawImage(canonical.c,0,0);
+        drawWeapon((x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h);},a.weapon,Math.min(c.width-5,25),29,"#edbc94");
+        const sp={...canonical,c};if(cache.size>96)cache.clear();cache.set(k,sp);return sp;
+      }
+    }
     const k = a.akey + "|" + (blink ? 1 : 0) + (breath ? 1 : 0);
     let s = cache.get(k);
     if (!s) {
@@ -755,7 +772,7 @@
       captain: P.status === "해적" && (P.rankTitle === "선장" || !!(P.flags && (P.flags.ownCrew || P.flags.pirateKingAchieved))),
       player: true, weapon: resolveWeapon(P),
     });
-    if(storyLuffy(P)) { actor.canonId=(P.story?scenePlayerId:null)||"luffy"; actor.stage="adult"; actor.weapon=null; if(P.story?.prologueStep!==undefined){actor.canonId="luffy";actor.canonVariant=(P.age<13?"child":"teen")+(P.flags?.storyStrawHat?"":"-nohat");} }
+    if(storyLuffy(P)) { actor.canonId=(P.story?scenePlayerId:null)||"luffy"; actor.stage="adult"; if(!(P.story&&P.flags?.storySwordIF))actor.weapon=null; if(P.story?.prologueStep!==undefined){actor.canonId="luffy";actor.canonVariant=(P.age<13?"child":"teen")+(P.flags?.storyStrawHat?"":"-nohat");} }
     return actor;
   }
   window.inheritChildLook = function(P,n,sp) {

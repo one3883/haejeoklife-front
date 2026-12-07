@@ -3541,6 +3541,7 @@
       }
       function render() {
         normalize();
+        document.body.classList.toggle("story-sword-if",!!(p.story&&p.flags.storySwordIF));
         conquerorCheck();
         nobleAfterImu();
         updateFocusUI();
@@ -14057,7 +14058,7 @@
                 "유바시리",
                 "화도 일문자",
                 "엔마",
-                "무라쿠모기리",
+                "무라쿠모기리", "일반 검", "강철 검", "정밀 단조검", "명공의 검",
               ].includes(a),
           ).length * 4;
         return Math.max(0, Math.min(specialCap(), v));
@@ -22618,7 +22619,7 @@
       function openShop(msg) {
         const old = document.getElementById("shopOverlay");
         if (old) old.remove();
-        if (!p) return;
+        if (!p || (p.story&&!p.flags.storySwordIF)) return;
         const ov = document.createElement("div");
         ov.id = "shopOverlay";
         ov.style.cssText =
@@ -22638,7 +22639,7 @@
                   ? "사망이 확정되어 지출할 수 없습니다."
                   : null;
         const a = p.assets || {};
-        box.innerHTML = `<h2>지출 — 재산 ${money(p.money)}</h2><div class="small">보유: ${a.house ? HOUSES[a.house].name : "셋방"} · ${a.ride || "탈것 없음"} · ${a.diet ? "고급 식단" : "평범한 식단"}${p.vessel ? ` · 배 '${p.vessel.name}'` : ""}</div>${msg ? `<div class="notice" style="margin-top:8px">${msg}</div>` : ""}`;
+        box.innerHTML = `<h2>지출 — 재산 ${money(p.money)}</h2><div class="small">${p.story ? "사용 중인 검: "+(STORY_SWORD_ORDER.find(w=>p.abilities.includes(w))||"없음")+" · 검술 "+skv("검술") : `보유: ${a.house ? HOUSES[a.house].name : "셋방"} · ${a.ride || "탈것 없음"} · ${a.diet ? "고급 식단" : "평범한 식단"}${p.vessel ? ` · 배 '${p.vessel.name}'` : ""}`}</div>${msg ? `<div class="notice" style="margin-top:8px">${msg}</div>` : ""}`;
         const list = document.createElement("div");
         list.className = "choices";
         if (blocked) {
@@ -22651,11 +22652,13 @@
             b.disabled = !x.ok || lack;
             b.innerHTML = `<b>${b.disabled ? "🔒 " : ""}${x.name}${x.price ? ` — ${money(x.price)}` : ""}</b><small>${x.desc}${!x.ok ? `<br><span style="color:var(--red)">${x.why}</span>` : lack ? `<br><span style="color:var(--red)">돈이 부족합니다.</span>` : ""}</small>`;
             b.onclick = () => {
-              if (b.disabled || finished || p.health <= 0 || p.flags.pendingDeath || forcedDeathCause()) return;
+              if (b.disabled || finished || p.health <= 0 || p.flags.pendingDeath || forcedDeathCause() || p.money < x.price || (p.story&&!p.flags.storySwordIF)) return;
+              b.disabled = true;
               p.money -= x.price;
               const r = x.buy();
               log(`${x.name}에 ${money(x.price)}${eul(money(x.price))} 씀`);
               render();
+              if(p.story)saveGame(false);
               openShop(r);
             };
             list.appendChild(b);
@@ -32672,7 +32675,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         $("ranking-home").style.display="none";
         const note=setup.querySelector(".notice");if(note)note.textContent="자유 인생의 저장과 별도로 진행됩니다. 이스트 블루부터 엘바프, 창작 IF 최종장과 자유 인생까지 진행합니다.";
         const random=setup.querySelector("button[onclick*=birthplace]");if(random)random.style.display="none";
-        document.body.classList.add("story-forced");const style=document.createElement("style");style.textContent='.story-forced #focusPanel,.story-forced #focusMiniPc,.story-forced .focusMini,.story-forced .action-shop,.story-forced button[onclick="endYearEarly()"],#ranking-death {display:none!important}';document.head.appendChild(style);
+        document.body.classList.add("story-forced");const style=document.createElement("style");style.textContent='.story-forced #focusPanel,.story-forced #focusMiniPc,.story-forced .focusMini,.story-forced:not(.story-sword-if) .action-shop,.story-forced button[onclick="endYearEarly()"],#ranking-death {display:none!important}';document.head.appendChild(style);
         const nav=document.createElement("a");nav.href="index.html";nav.className="btn secondary";nav.textContent="자유 인생으로 돌아가기";$("game").querySelector(".actions")?.appendChild(nav);
       }
       {
@@ -35549,9 +35552,23 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           buy: () => {},
         },
       ];
+      const STORY_SHOP_SWORDS = [
+        {name:"강철 검",price:30000,bonus:0.06,skill:3},
+        {name:"정밀 단조검",price:180000,bonus:0.18,skill:5},
+        {name:"명공의 검",price:650000,bonus:0.30,skill:8},
+      ];
+      const STORY_SWORD_ORDER=["명공의 검","정밀 단조검","유바시리","강철 검","일반 검"];
+      const STORY_SWORD_BONUS={"명공의 검":0.30,"정밀 단조검":0.18,"유바시리":0.10,"강철 검":0.06,"일반 검":0};
       {
         const _si65 = shopItems;
         shopItems = function () {
+          if(p.story){
+            if(!p.flags.storySwordIF)return [];
+            return STORY_SHOP_SWORDS.filter(w=>!p.abilities.includes(w.name)).map(w=>({
+              name:"검 — "+w.name,price:w.price,desc:"검술 +"+w.skill+" · 검 기술 피해 계수 +"+w.bonus.toFixed(2)+" · 가장 강한 검 자동 사용",ok:true,
+              buy:()=>{addAbility(w.name);sk("검술",w.skill);return w.name+"을 구입했습니다. 더 강한 검은 자동으로 사용됩니다.";}
+            }));
+          }
           const it = _si65.apply(this, arguments);
           for (const w of SHOP_SWORDS)
             if (!p.abilities.includes(w.name))
@@ -37802,6 +37819,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         "시구레",
         "유바시리",
         "라그니르 (철뢰)",
+        "명공의 검", "정밀 단조검", "강철 검", "일반 검",
       ];
       function tacAbilities() {
         const H = p.haki || [],
@@ -37809,14 +37827,17 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           ab = p.abilities || [];
         const has = (h) => H.includes(h) || ab.includes(h + " 패기");
         const lv = (h) => (has(h) ? Math.max(10, Number(L[h]) || 10) : 0);
-        const swords = TAC_SWORDS.filter((s) => ab.includes(s));
+        const storySword=!!(p.story&&p.flags.storySwordIF);
+        const swords = (storySword?STORY_SWORD_ORDER:TAC_SWORDS).filter((s) => ab.includes(s));
         const swordSkill =
           Number(p.kid && p.kid.skills && p.kid.skills.검술) || 0;
         const fruits = [p.fruit, ...(p.extraFruits || [])].filter(Boolean);
         const storySkills = p.story ? {
           boundman: ab.includes("기어 4 바운드맨"), snakeman: ab.includes("기어 4 스네이크맨"),
           foresight: !!p.flags.foresight, ryuo: !!p.flags.ryuo,
-          conqCoat: !!p.flags.conqCoat
+          conqCoat: !!p.flags.conqCoat,
+          swordPath: storySword, breath: ab.includes("만물의 호흡"), flyingSlash: ab.includes("비참격"), swordArm: ab.includes("무장색 검술"), fruitSword: ab.includes("열매 검술"), swordKing: ab.includes("패왕색 검격"),
+          swordBonus: STORY_SWORD_BONUS[swords[0]]||0
         } : null;
         return {
           ...(storySkills ? {storySkills} : {}),
@@ -37825,7 +37846,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           king: lv("패왕색"),
           rokushiki: knownRokushiki(ab).length > 0,
           rokushikiMoves: knownRokushiki(ab),
-          sword: swords.length
+          sword: storySword ? (swords.length ? Math.max(1,swordSkill) : 0) : swords.length
             ? Math.max(40, swordSkill)
             : swordSkill >= 15
               ? swordSkill
@@ -38543,16 +38564,17 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           });
         if (ab.sword) {
           const sf = Math.min(1.5, ab.sword / 100);
+          const ss=ab.storySkills?.swordPath?ab.storySkills:null, sb=ss?.swordBonus||0;
           out.push({
             id: "slash",
             group: "sword",
             icon: "🗡️",
-            name: ab.swordName ? `${ab.swordName} — 비참격` : "검술 — 비참격",
-            dmg: 1.25 + sf * 0.35,
-            pierce: true,
+            name: (ab.swordName||"검술")+" — "+(ss&&!ss.flyingSlash?"검격":"비참격"),
+            dmg: 1.25 + sf * 0.35 + sb,
+            pierce: !ss||ss.breath||ss.flyingSlash,
             slash: true,
             cd: 2,
-            desc: "방어를 무시하는 참격 · 재사용 2턴",
+            desc: ss&&!ss.breath&&!ss.flyingSlash?"검으로 적을 베는 공격 · 재사용 2턴":"방어를 무시하는 참격 · 재사용 2턴",
           });
           if (ab.sword >= 50)
             out.push({
@@ -38560,12 +38582,18 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               group: "sword",
               icon: "⚡",
               name: "검술 오의 — 연속 베기",
-              dmg: 1.9 + sf * 0.3,
+              dmg: 1.9 + sf * 0.3 + sb,
               hits: 3,
               slash: true,
               cd: 4,
               desc: "3연타 강력한 검술 · 재사용 4턴",
             });
+        }
+        if(ab.sword&&ab.storySkills?.swordPath){
+          const ss=ab.storySkills,sb=ss.swordBonus||0;
+          if(ss.swordArm&&ab.arm)out.push({id:"story_sword_arm",group:"sword",icon:"🗡️",name:"무장색 검술 — 경화참",dmg:1.65+armF*.35+sb,pierce:true,slash:true,cd:3,desc:"무장색을 두른 참격 · 방어 무시 · 재사용 3턴"});
+          if(ss.fruitSword&&ab.fruits.length)out.push({id:"story_sword_fruit",group:"sword",icon:"🗡️",name:"열매 검술 — 능력 검격",dmg:1.55+Math.min(40,ab.mastery)/100+sb,slash:true,cd:3,desc:"열매와 검을 결합한 공격 · 재사용 3턴"});
+          if(ss.swordKing&&ab.king)out.push({id:"story_sword_king",group:"sword",icon:"👑",name:"패왕색 검격",dmg:2.1+kingF*.4+sb,pierce:true,slash:true,cd:4,desc:"패왕색을 두른 검격 · 방어 무시 · 재사용 4턴"});
         }
         if (ab.rokushiki) {
           const moves = ab.rokushikiMoves || ROKUSHIKI_MOVES;
@@ -39271,7 +39299,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           ab.arm,
           ab.obs,
           ab.king,
-          ab.sword,
+          ab.sword, ab.swordName, JSON.stringify(ab.storySkills||null),
           ab.rokushiki, (ab.rokushikiMoves || []).join("/"),
           ab.fruits.join("/"),
           ab.mastery,
@@ -48287,7 +48315,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking.js?v=score1" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
     <script src="canon-sd.js?v=20261206normal-links" defer></script>
-    <script src="pixel-avatar.js?v=20261206normal-links" defer></script>
+    <script src="pixel-avatar.js?v=20261207storysword" defer></script>
     <script src="companion-battle.js?v=20261205foefilter" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
     <script src="canon-intervention.js?v=20261202newsEra" defer></script>
@@ -48309,7 +48337,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map.js?v=7settlement" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=2endings" defer></script>
-    <script src="story-mode.js?v=20261206enemywave4" defer></script>
+    <script src="story-mode.js?v=20261207storysword" defer></script>
     <script src="goro-route.js?v=2" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
