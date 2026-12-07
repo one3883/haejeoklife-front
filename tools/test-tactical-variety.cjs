@@ -8,12 +8,21 @@ const ab={arm:100,obs:70,king:30,rokushiki:true,rokushikiMoves:["철괴","월보
 const newState=(foe="해적단",base=-.1)=>t.tacNewState({foe,base,ch:.5},ab,.15,t.tacRng(42),true);
 const action=(st,id)=>t.tacActionList(st).find(x=>x.id===id);
 function step(st,id){st.intent={kind:"block",hits:0,dmg:0,block:0};assert(t.tacPlayerAct(st,id,()=>.99));if(!st.over)t.tacEnemyAct(st,()=>.99);}
-let st=newState();assert.equal(action(st,"focus").focus,2);assert.equal(action(st,"focus").cd,2);
+let st=newState();assert.equal(action(st,"focus").focus,1.6);assert.equal(action(st,"focus").cd,2);
 step(st,"focus");assert.equal(st.focusTurns,2);assert(!action(st,"focus").ok);
-step(st,"geppo");assert.equal(st.focusTurns,1);assert.equal(st.critTurns,2);assert.equal(t.tacCritChance(st,action(st,"arm")),.9);
+step(st,"geppo");assert.equal(st.focusTurns,1);assert.equal(st.critTurns,2);assert.equal(t.tacCritChance(st,action(st,"arm")),.3);
+assert(Math.abs(t.tacCritChance(st,{dmg:1,crit:.4})-.7)<1e-10);
+assert.equal(t.tacCritChance(st,{dmg:1,crit:.9}),1);
+assert.equal(t.tacCritChance(st,{dmg:.4,crit:.1}),.1);
+assert.equal(t.tacPreview(st,action(st,"arm")).c,.3);
 step(st,"arm");assert.equal(st.focus,0);assert.equal(st.critNext,false);
 st=newState();step(st,"focus");step(st,"guard");step(st,"guard");assert.equal(st.focus,0);assert(action(st,"focus").ok);
 st=newState();step(st,"geppo");step(st,"guard");step(st,"guard");assert.equal(st.critNext,false);
+st.critNext=true;assert.equal(t.tacCritChance(st,{dmg:1,crit:.4}),1);
+for(const [haki,expected] of [[0,1.3],[50,1.45],[100,1.6]]){
+ const s=t.tacNewState({foe:"해적단",base:-.1,ch:.5},{...ab,arm:haki,obs:0,king:0},.15,t.tacRng(42),true);
+ assert(Math.abs(action(s,"focus").focus-expected)<1e-10);
+}
 st=newState();st.intent={hits:3};assert.equal(t.tacModsIf(st,action(st,"geppo")).block,.45);st.intent={hits:1};assert.equal(t.tacModsIf(st,action(st,"geppo")).block,.3);
 st=newState("카타쿠리",-.35);st.lastAction="strong";st.actionStreak=2;assert.equal(t.tacRepeatFactor(st,action(st,"strong")),.8);assert.equal(t.tacRepeatFactor(st,action(st,"gap")),1);
 st=newState("해적단",-.1);st.lastAction="strong";st.actionStreak=9;assert.equal(t.tacRepeatFactor(st,action(st,"strong")),1);
