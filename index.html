@@ -5994,7 +5994,7 @@
             opt("다음 섬으로 항해한다","항로 탐색 · 지식 +2",()=>{const dest=rand(places.filter(x=>x.sea===p.sea&&!/마리조아|임펠다운|라프텔|플레반스/.test(x.name)&&x.name!==p.place.name));if(dest)arrive(dest);p.knowledge+=2;}),
             opt("동료들과 연회를 연다","행복 +5 · 관계 +3",()=>{p.happiness+=5;p.relationship+=3;for(const n of p.npcs||[])if(n.alive&&n.isCrewCompanion)n.rel=Math.min(100,n.rel+3);})]);
         }else{
-          const partner=npcById(p.spouseId);
+          const partner=npcById(p.spouseId)||npcById(p.saga?.loverId);
           add("life",ending==="love"&&partner?.alive?"사랑하는 사람과 맞는 하루":"평화로운 일상의 선택",ending==="love"&&partner?.alive?partner.name+"와 함께 새로운 하루를 맞이합니다. 무엇을 하며 보낼까?":"전쟁을 끝낸 뒤 찾아온 평범한 하루. 무엇을 하며 보낼까?",[
             opt("마을 사람들을 돕는다","관계 +3 · 행복 +3",()=>{p.relationship+=3;p.happiness+=3;}),
             opt("취미를 즐긴다","기존 취미 실력 +2",()=>{p.flags.hobbySkill=Math.min(100,(p.flags.hobbySkill||0)+2);p.happiness+=4;}),
@@ -48336,8 +48336,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=7settlement" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
-    <script src="story-final-data.js?v=2endings" defer></script>
-    <script src="story-mode.js?v=20261207storysword" defer></script>
+    <script src="story-final-data.js?v=3endings" defer></script>
+    <script src="story-mode.js?v=20261207hancocklover" defer></script>
     <script src="goro-route.js?v=2" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
