@@ -497,7 +497,7 @@ function createAdapter(E,A){
     if(node.id==="merry")return {...node,choices:node.choices.filter(o=>o.ifChange?.route!=="usopp_abandoned"),body:"카야가 고잉 메리호를 선물했다. 바다의 용감한 전사를 꿈꾸는 우솝이 짐을 들고 항구로 나온다. 이제 함께 바다로 향할 차례다."};
     if(node.id==="nw_nika"){
       const logia=["숲숲 열매","가스가스 열매","이글이글 열매","모래모래 열매","얼음얼음 열매","마그마그마 열매","번쩍번쩍 열매","쿠릉쿠릉 열매","뭉게뭉게 열매","눈눈 열매","늪늪 열매"].includes(P.fruit);
-      return {...node,title:logia?"능력의 극한":"악마의 열매 각성",body:"CP0의 개입으로 카이도의 일격을 맞고 쓰러진다. 동료들의 목소리를 듣고 다시 일어난 당신은 "+P.fruit+"의 "+(logia?"원소 제어를 극한까지 끌어올린다.":"잠재력을 깨워 새로운 힘을 이끌어 낸다."),ability:undefined,awaken:!logia,world:{events:{nikaAwakened:false,alternateFruitLimitBreak:true}}};
+      return {...node,title:"악마의 열매 각성",body:"CP0의 개입으로 카이도의 일격을 맞고 쓰러진다. 동료들의 목소리를 듣고 다시 일어난 당신은 "+P.fruit+"의 "+(logia?"원소 제어의 한계를 넘어 능력을 각성시킨다.":"잠재력을 깨워 새로운 힘을 이끌어 낸다."),ability:undefined,awaken:true,world:{events:{nikaAwakened:false,alternateFruitLimitBreak:true}}};
     }
     if(node.id==="eb_imu_descends")return {...node,title:"IF — 새벽이 오지 않는 바다",body:"이무가 엘바프에 모습을 드러낸다. 로키와 동료들이 함께 싸우지만 그 힘을 막아 내지 못한다. 당신은 동료들을 지키기 위해 마지막까지 맞서지만, 태양의 신으로 각성하지 못한 이 세계에서는 끝내 이무의 공격을 넘지 못한다.",choices:[{label:"동료들을 지키기 위해 맞선다",desc:"이 IF 스토리의 마지막 장면이다."}],effect:undefined,battle:undefined,world:undefined,altFruitDeath:true,gameOver:{type:"이무에게 패배",detail:"엘바프에서 동료들을 지키기 위해 이무와 맞섰으나 끝내 패배하여 목숨을 잃었다.",unavoidable:true}};
     const patch=altText[node.id]||{},out={...node,title:patch.title||altWords(node.title),body:patch.body||altWords(node.body)};
@@ -1281,6 +1281,11 @@ function createAdapter(E,A){
     // Version-2 IF saves already past Enies Lobby get only the missing ability, not replayed stat rewards.
     const learnedAt=nodeIndex("gl_gear3");
     if(altRoute(P)&&learnedAt>=0&&state(P).index>learnedAt){P.abilities ||= [];if(!["육식","철괴","월보","지건"].some(move=>P.abilities.includes(move)))P.abilities.push("육식");}
+    // 기존 IF 저장: 카이도전 각성 장면을 완료한 자연계만 각성 상태 복구. 보상·사건은 반복하지 않는다.
+    const awakenedAt=nodeIndex("nw_nika");
+    if(altRoute(P)&&P.fruit&&awakenedAt>=0&&state(P).index>awakenedAt&&state(P).worldState.events.alternateFruitLimitBreak&&["숲숲 열매","가스가스 열매","이글이글 열매","모래모래 열매","얼음얼음 열매","마그마그마 열매","번쩍번쩍 열매","쿠릉쿠릉 열매","뭉게뭉게 열매","눈눈 열매","늪늪 열매"].includes(P.fruit)){
+      P.flags.awakened=true;P.abilities ||= [];const skill=P.fruit+" 각성";if(!P.abilities.includes(skill))P.abilities.push(skill);
+    }
   }
   function needsArrival(P){const node=current(P),s=state(P);if(!node||s.prologueStep!==undefined||s.earlyAceStep!==undefined)return false; if(!Number.isInteger(s.arrivedChapter))s.arrivedChapter=Math.max(0,P.place?.name===locations[node.chapter]||node.chapter===4&&P.place?.name==="바라티에"?node.chapter:node.chapter-1); return s.arrivedChapter<node.chapter;}
   function chips(e={}){const labels={health:"건강",happiness:"행복",combat:"전투력",knowledge:"지식",fruitMastery:"열매 숙련도",bond:"관계",money:"돈",bounty:"현상금",martial:"무투술",arm:"무장색",obs:"견문색",king:"패왕색",hakiAll:"습득한 패기"};return Object.entries(e).filter(([k,v])=>labels[k]&&v).map(([k,v])=>[(v>0?"▲ ":"▼ ")+labels[k],v>0?"up":"down"]);}
