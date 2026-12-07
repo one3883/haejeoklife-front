@@ -1103,8 +1103,8 @@ function createAdapter(E,A){
     };
     for(const [k,v] of Object.entries(e)){
       if(k==="sword"){
-        P.kid ||= {};P.kid.skills ||= {};const old=P.kid.skills.검술||0;const delta=Math.max(0,gain(old,v,cap.martial)-old);
-        if(delta){if(A.swordTrain)A.swordTrain(P,delta);else P.kid.skills.검술=old+delta;changes.push("검술 +"+delta);}continue;
+        const old=P.kid?.skills?.검술||0;const delta=Math.max(0,gain(old,v,cap.martial)-old);
+        if(delta){if(A.swordTrain)A.swordTrain(P,delta);else{P.kid ||= {skills:{},memories:[],rep:0};P.kid.skills ||= {};P.kid.skills.검술=old+delta;}changes.push("검술 +"+delta);}continue;
       }
       if(k==="martial"){
         const old=P.kid?.skills?.무투술||0,delta=Math.max(0,gain(old,v,cap.martial)-old);
