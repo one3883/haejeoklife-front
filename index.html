@@ -35454,7 +35454,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           choices: [
             {
               title: "'어니스트 임팩트'를 배운다",
-              desc: "가프의 정직한 주먹을 전수받는다. (사용 기술 등록 · 무투술 +40)",
+              desc: "가프의 정직한 주먹을 전수받는다. (전투 기술 해금 · 무투술 +40)",
               run: () => {
                 p.flags.garpMet = true;
                 addAbility("어니스트 임팩트");
@@ -35517,7 +35517,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           choices: [
             {
               title: "'검은다리 유파'를 배운다",
-              desc: "손을 쓰지 않는 발차기 무술을 익힌다. (사용 기술 등록 · 무투술 +30)",
+              desc: "손을 쓰지 않는 발차기 무술을 익힌다. (전투 기술 해금 · 무투술 +30)",
               run: () => {
                 p.flags.sanjiMet = true;
                 addAbility("검은다리 유파");
@@ -37875,6 +37875,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           king: lv("패왕색"),
           rokushiki: knownRokushiki(ab).length > 0,
           rokushikiMoves: knownRokushiki(ab),
+          mentorMoves: ab.filter(x => ["어니스트 임팩트", "검은다리 유파"].includes(x)),
           sword: storySword ? (swords.length ? Math.max(1,swordSkill) : 0) : swords.length
             ? Math.max(40, swordSkill)
             : swordSkill >= 15
@@ -38676,6 +38677,30 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             desc: "공중 기동: 받는 피해 -30% (연타 -45%) · 다음 공격 치명타 확률 +30%p · 2턴 유지 · 재사용 4턴",
           });
         }
+        // 가프·상디의 직접 전수 기술: 해적 박람회 전투 스타일과 별개로 해금한다.
+        const mentorMoves = ab.mentorMoves || [];
+        if (mentorMoves.includes("어니스트 임팩트"))
+          out.push({
+            id: "mentor_honesty_impact",
+            group: "basic",
+            icon: "👊",
+            name: "어니스트 임팩트",
+            dmg: 2.1 + armF * 0.25,
+            pierce: true,
+            cd: 4,
+            desc: "가프에게 배운 강력한 주먹 · 방어 무시 · 재사용 4턴",
+          });
+        if (mentorMoves.includes("검은다리 유파"))
+          out.push({
+            id: "mentor_black_leg",
+            group: "basic",
+            icon: "🦵",
+            name: "검은다리 유파",
+            dmg: 1.85,
+            hits: 3,
+            cd: 3,
+            desc: "상디에게 배운 발차기 3연타 · 재사용 3턴",
+          });
         ab.fruits.forEach((f, i) => {
           const grade = fruitGrade(f);
           const awakened = ab.awakened && i === 0;
@@ -39377,7 +39402,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           ab.obs,
           ab.king,
           ab.sword, ab.swordName, JSON.stringify(ab.storySkills||null), (ab.expo||[]).join("/"),
-          ab.rokushiki, (ab.rokushikiMoves || []).join("/"),
+          ab.rokushiki, (ab.rokushikiMoves || []).join("/"), (ab.mentorMoves || []).join("/"),
           ab.fruits.join("/"),
           ab.mastery,
           ab.awakened,
@@ -39851,7 +39876,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               dst.appendChild(ch.cloneNode(true));
         }
         const ab = tacAbilities();
-        if (info.swordDuel) Object.assign(ab, { fruits: [], logia: false, rubber: false, awakened: false, mastery: 0, rokushiki: false, rokushikiMoves: [], king: 0, raceMoves: [], giantAlly: false });
+        if (info.swordDuel) Object.assign(ab, { fruits: [], logia: false, rubber: false, awakened: false, mastery: 0, rokushiki: false, rokushikiMoves: [], mentorMoves: [], king: 0, raceMoves: [], giantAlly: false });
         const k = tacCalibrate(info, ab);
         const st = tacNewState(info, ab, k, Math.random, false);
         st.done = (res) => {
