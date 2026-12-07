@@ -22470,6 +22470,123 @@
         마차: { price: 1500000, hap: 2, rel: 1, upkeep: 60000 },
         "버블 바이크": { price: 2000000, hap: 2, upkeep: 40000 },
       };
+      // 직업별 장비: 소유권은 저장하고, 현재 직업에서만 효과를 적용한다.
+      const CAREER_GEAR = {
+        "어부": ["민간인", [
+          ["net","튼튼한 어망",150000,{skill:"항해술",growth:2}],
+          ["rod","고급 낚싯대 세트",420000,{pay:0.08}],
+          ["finder","어군 탐색용 다이얼",1100000,{skill:"항해술",growth:1,merit:2}]]],
+        "농부": ["민간인", [
+          ["tools","개량 농기구",130000,{skill:"제작",growth:2}],
+          ["irrigation","관개 설비",380000,{pay:0.08}],
+          ["seed","우량 종자 재배 시설",950000,{knowledge:1,merit:2}]]],
+        "상점 점원": ["민간인", [
+          ["ledger","판매 장부",150000,{skill:"장사",growth:2}],
+          ["display","상품 진열 도구",450000,{pay:0.08}],
+          ["catalog","상품 관리용 전보벌레",1200000,{skill:"장사",growth:1,merit:2}]]],
+        "항구 노동자": ["민간인", [
+          ["gloves","하역용 안전 장갑",160000,{health:1,skill:"제작",growth:1}],
+          ["pulley","화물 운반용 도르래",480000,{pay:0.08}],
+          ["rig","전문 하역 장비",1250000,{skill:"제작",growth:1,merit:2}]]],
+        "조선공": ["민간인", [
+          ["tools","정밀 목공 도구",260000,{skill:"제작",growth:2}],
+          ["plans","고급 선박 설계도",750000,{pay:0.08}],
+          ["workbench","전문 조선 작업대",1800000,{skill:"제작",growth:1,merit:2}]]],
+        "요리사": ["민간인", [
+          ["knife","전문 요리칼 세트",220000,{skill:"요리",growth:2}],
+          ["oven","정밀 화력 조절 조리기",650000,{pay:0.08}],
+          ["book","세계 각지의 레시피북",1600000,{skill:"요리",growth:1,merit:2}]]],
+        "의사 견습": ["민간인", [
+          ["kit","전문 진료 가방",240000,{skill:"의술",growth:2}],
+          ["instruments","정밀 수술 기구",700000,{pay:0.08}],
+          ["lab","약품 조제 장비",1700000,{skill:"의술",growth:1,merit:2}]]],
+        "상인": ["민간인", [
+          ["scale","정밀 상품 감정 도구",280000,{skill:"장사",growth:2}],
+          ["snail","무역 연락용 전보벌레",800000,{pay:0.08}],
+          ["network","해상 무역 거래처 명부",2000000,{skill:"장사",growth:1,merit:2}]]],
+        "선원": ["민간인", [
+          ["sextant","항해용 육분의",180000,{skill:"항해술",growth:2}],
+          ["chart","정밀 항해도",520000,{pay:0.08}],
+          ["logpose","고급 로그 포스",1350000,{skill:"항해술",growth:1,merit:2}]]],
+        "모험가": ["민간인", [
+          ["kit","야외 생존 장비",170000,{skill:"항해술",growth:1,health:1}],
+          ["map","미탐사 지역 지도",510000,{pay:0.08}],
+          ["survey","탐험용 관측 장비",1300000,{knowledge:1,merit:2}]]],
+        "견습생": ["민간인", [
+          ["tools","도제용 공구 세트",150000,{skill:"제작",growth:2}],
+          ["bench","개인 작업대",440000,{pay:0.08}],
+          ["manual","장인 기술 교본",1150000,{skill:"제작",growth:1,merit:2}]]],
+        "학자": ["민간인", [
+          ["books","고대사 전문 서적",200000,{knowledge:2}],
+          ["archive","문헌 보관 및 복사 도구",600000,{pay:0.08}],
+          ["collection","희귀 사료 연구 자료집",1500000,{knowledge:1,merit:2}]]],
+        "과학자": ["민간인", [
+          ["microscope","정밀 현미경",260000,{knowledge:2}],
+          ["experiment","실험 장치 세트",750000,{pay:0.08}],
+          ["lab","고급 분석 장비",1850000,{skill:"제작",growth:1,merit:2}]]],
+        "해군": ["해군", [["training","해군 개인 훈련 장비",600000,{combat:1,merit:1}]]],
+        "해군 후보생": ["해군", [["training","후보생 훈련 장비",240000,{combat:1,merit:1}]]],
+        "해적": ["해적", [["raid","해적 항해 전술 장비",650000,{skill:"항해술",growth:1,pay:0.05,merit:1}]]],
+        "해적 견습": ["해적", [["kit","견습 해적 훈련 장비",250000,{combat:1,merit:1}]]],
+        "혁명군": ["혁명군", [["comms","암호 통신용 전보벌레",500000,{knowledge:1,merit:2}]]],
+        "현상금 사냥꾼": ["민간인", [["tracking","수배범 추적 장비",650000,{skill:"검술",growth:2,merit:1}]]],
+        "천룡인": ["천룡인", [["archive","가문 문서 및 외교 자료",1800000,{knowledge:1,merit:2}]]],
+        "왕": ["민간인", [["admin","왕국 행정용 전보벌레망",2000000,{pay:0.05,merit:2}]]],
+      };
+      function currentCareerGear(player = p) {
+        if (!player || player.story || player.age < 16 || player.flags?.retired ||
+            player.flags?.impelDown || player.job === "노예" || /수감/.test(player.job || "")) return [];
+        const job = player.job;
+        if (!Object.hasOwn(CAREER_GEAR,job)) return [];
+        const [status,items] = CAREER_GEAR[job];
+        if (status !== player.status) return [];
+        return items.map(([id,name,price,effect])=>({key:job+":"+id,job,name,price,effect}));
+      }
+      function ownedCareerGear(player = p) {
+        return currentCareerGear(player).filter(item=>player.assets?.careerGear?.[item.key]===true);
+      }
+      function careerGearSalaryFactor(job) {
+        if (!p || p.job !== job) return 1;
+        return 1 + ownedCareerGear().reduce((sum,item)=>sum+(item.effect.pay||0),0);
+      }
+      function careerGearYearly() {
+        for (const {effect:e} of ownedCareerGear()) {
+          if (e.skill && e.growth) sk(e.skill,e.growth);
+          if (e.knowledge) p.knowledge = clamp(p.knowledge + e.knowledge);
+          if (e.combat) p.combat = clamp(p.combat + e.combat);
+          if (e.health) p.health = clamp(p.health + e.health);
+          if (e.merit) gainStanding(e.merit);
+        }
+      }
+      function careerGearDescription(e) {
+        return [
+          e.pay ? "연봉 +" + Math.round(e.pay*100) + "%" : "",
+          e.skill ? "매년 " + e.skill + " +" + e.growth : "",
+          e.knowledge ? "매년 지식 +" + e.knowledge : "",
+          e.combat ? "매년 전투력 +" + e.combat : "",
+          e.health ? "매년 건강 +" + e.health : "",
+          e.merit ? "매년 직업 평판/공적 +" + e.merit : "",
+        ].filter(Boolean).join(" · ") + " · 현재 직업에 종사할 때만 적용";
+      }
+      function careerShopItems() {
+        const owner = p;
+        return currentCareerGear(owner).map(item=>{
+          const owned = owner.assets?.careerGear?.[item.key]===true;
+          const valid = ()=>p===owner && currentCareerGear(owner).some(x=>x.key===item.key) &&
+            owner.assets?.careerGear?.[item.key]!==true;
+          return {
+            name:"직업 장비 — "+item.name, price:item.price,
+            desc:"["+item.job+" 전용] "+careerGearDescription(item.effect),
+            ok:!owned, why:"이미 보유 중입니다.", valid,
+            buy:()=>{
+              if (!valid()) return "현재 직업에서는 구매할 수 없습니다.";
+              const assets = owner.assets ||= {};
+              (assets.careerGear ||= {})[item.key]=true;
+              return item.name+" 구입 완료. 해당 직업에 종사하는 동안 효과가 적용됩니다.";
+            },
+          };
+        });
+      }
       const DIET_COST = 300000;
       function assetYearly() {
         if (p.age < 16) return; // 어린 시절의 집과 살림은 부모의 몫
@@ -22498,6 +22615,7 @@
           cost += R.upkeep;
         }
         if (cost) p.money -= cost;
+        careerGearYearly();
       }
       function shopItems() {
         const a = (p.assets = p.assets || {}),
@@ -22639,6 +22757,7 @@
               return "가족들이 선물을 받고 기뻐했습니다.";
             },
           });
+        it.push(...careerShopItems());
         return it;
       }
       function openShop(msg) {
@@ -22677,7 +22796,7 @@
             b.disabled = !x.ok || lack;
             b.innerHTML = `<b>${b.disabled ? "🔒 " : ""}${x.name}${x.price ? ` — ${money(x.price)}` : ""}</b><small>${x.desc}${!x.ok ? `<br><span style="color:var(--red)">${x.why}</span>` : lack ? `<br><span style="color:var(--red)">돈이 부족합니다.</span>` : ""}</small>`;
             b.onclick = () => {
-              if (b.disabled || finished || p.health <= 0 || p.flags.pendingDeath || forcedDeathCause() || p.money < x.price || (p.story&&!p.flags.storySwordIF)) return;
+              if (b.disabled || finished || p.health <= 0 || p.flags.pendingDeath || forcedDeathCause() || p.money < x.price || (p.story&&!p.flags.storySwordIF) || (x.valid && !x.valid())) return;
               b.disabled = true;
               p.money -= x.price;
               const r = x.buy();
@@ -29948,7 +30067,7 @@
           ) +
           sec(
             "항해·지출",
-            `• 배: 소형 범선 40만 · 캐러벨 150만 · 브리간틴 400만 · 갤리온 1,200만 베리. 배를 사면 직업을 바꿀지 묻습니다.<br>• 항해 중 폭풍, 해적, 해군, 해왕류, 무인도를 만나며, 식량과 선체 관리가 중요합니다.<br>• <b>지출</b> 버튼(16세 이상): 건강검진, 전문 치료, 집 3단계, 고급 식단, 탈것, 배, 자녀 교육, 가족 선물.`,
+            `• 배: 소형 범선 40만 · 캐러벨 150만 · 브리간틴 400만 · 갤리온 1,200만 베리. 배를 사면 직업을 바꿀지 묻습니다.<br>• 항해 중 폭풍, 해적, 해군, 해왕류, 무인도를 만나며, 식량과 선체 관리가 중요합니다.<br>• <b>지출</b> 버튼(16세 이상): 건강검진, 전문 치료, 집 3단계, 고급 식단, 탈것, 배, 자녀 교육, 가족 선물, 현재 직업 전용 장비(해당 직업에서만 연봉·숙련도·공적 등 향상).`,
           ) +
           sec(
             "종족·천룡인·노예",
@@ -34005,10 +34124,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           rank = p.rankTitle,
         ) {
           const v = _as56.apply(this, arguments);
+          const factor = careerGearSalaryFactor(job);
           if (["해적", "현상금 사냥꾼", "혁명군"].includes(job))
-            return Math.round(v * 0.75);
-          if (job === "과학자") return Math.round(v * 0.85);
-          return v;
+            return Math.round(v * 0.75 * factor);
+          if (job === "과학자") return Math.round(v * 0.85 * factor);
+          return Math.round(v * factor);
         };
       }
       // 2) 사황·루피·미호크 같은 특별한 강적에게 진 사인에는 무장색·해루석 문구를 붙이지 않는다
