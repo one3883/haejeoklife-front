@@ -12545,6 +12545,10 @@
           if (sj) scenes.push(sj);
         } catch (e) {}
         try {
+          const s = kamusariScene();
+          if (s) scenes.push(s);
+        } catch (e) {}
+        try {
           const s = chosenFruitScene();
           if (s) scenes.unshift(s);
         } catch (e) {}
@@ -35560,6 +35564,46 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         };
       }
 
+      // ── 비능력자 최상위 검술: 샹크스의 카무사리 ──
+      function kamusariEligible() {
+        return !!p && p.age >= 30 && p.job !== "노예" &&
+          !p.flags.impelDown && !/수감/.test(p.job) &&
+          !p.fruit && !(p.fruitCount > 0) &&
+          !(p.extraFruits || []).some(Boolean) && !p.flags.smile &&
+          !p.abilities.includes("카무사리") &&
+          skv("검술") >= 80 && p.combat >= 90 && specialPower() >= 65 &&
+          (p.haki || []).includes("패왕색") && !!p.flags.conqCoat;
+      }
+      function kamusariScene() {
+        if (!kamusariEligible() ||
+            p.age - (p.flags.kamusariOfferAge ?? -99) < 3 ||
+            Math.random() >= 0.30) return null;
+        return {
+          essential: true, major: true, key: "kamusari_mastery",
+          minAge: 30, tags: ["Shanks"], callbackValid: kamusariEligible,
+          title: "신을 피하게 하는 검 — 카무사리",
+          body: "오랜 시간 검과 패기만을 갈고닦아 온 당신 앞에 붉은 머리의 샹크스가 나타났습니다. 그는 당신의 검을 받아 내고 웃더니, 패왕색을 칼날에 집중시키는 법을 보여 줍니다. 한 번의 검격으로 바다의 공기마저 갈라집니다. 로저에게서 이어진 검격, 카무사리입니다.",
+          choices: [
+            {
+              title: "카무사리를 전수받는다",
+              desc: "패왕색을 두른 최상위 검격 습득 · 전투 기술 해금",
+              run: () => {
+                if (!kamusariEligible()) return;
+                p.flags.kamusariOfferAge = p.age;
+                addAbility("카무사리");
+                achieve("샹크스에게 카무사리를 전수받음");
+                log("최상위 검술 카무사리를 익힘");
+              },
+            },
+            {
+              title: "아직 내 검을 더 단련한다",
+              desc: "전수를 미룬다. 3년 후부터 다시 기회가 찾아올 수 있다.",
+              run: () => { p.flags.kamusariOfferAge = p.age; },
+            },
+          ],
+        };
+      }
+
       // ── 지출: 검 구입 ──
       const SHOP_SWORDS = [
         {
@@ -37876,6 +37920,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           rokushiki: knownRokushiki(ab).length > 0,
           rokushikiMoves: knownRokushiki(ab),
           mentorMoves: ab.filter(x => ["어니스트 임팩트", "검은다리 유파"].includes(x)),
+          kamusari: ab.includes("카무사리"),
           sword: storySword ? (swords.length ? Math.max(1,swordSkill) : 0) : swords.length
             ? Math.max(40, swordSkill)
             : swordSkill >= 15
@@ -38643,6 +38688,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if(ss.fruitSword&&ab.fruits.length)out.push({id:"story_sword_fruit",group:"sword",icon:"🗡️",name:"열매 검술 — 능력 검격",dmg:1.55+Math.min(40,ab.mastery)/100+sb,slash:true,cd:3,desc:"열매와 검을 결합한 공격 · 재사용 3턴"});
           if(ss.swordKing&&ab.king)out.push({id:"story_sword_king",group:"sword",icon:"👑",name:"패왕색 검격",dmg:2.1+kingF*.4+sb,pierce:true,slash:true,cd:4,desc:"패왕색을 두른 검격 · 방어 무시 · 재사용 4턴"});
         }
+        if (ab.kamusari && ab.sword && ab.king)
+          out.push({
+            id: "kamusari", group: "sword", icon: "⚔️",
+            name: "카무사리", dmg: 2.8, pierce: true, slash: true, cd: 4,
+            desc: "패왕색을 두른 최상위 검격 · 방어 무시 · 재사용 4턴",
+          });
         if (ab.rokushiki) {
           const moves = ab.rokushikiMoves || ROKUSHIKI_MOVES;
           if (moves.includes("지건")) out.push({
@@ -39402,7 +39453,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           ab.obs,
           ab.king,
           ab.sword, ab.swordName, JSON.stringify(ab.storySkills||null), (ab.expo||[]).join("/"),
-          ab.rokushiki, (ab.rokushikiMoves || []).join("/"), (ab.mentorMoves || []).join("/"),
+          ab.rokushiki, (ab.rokushikiMoves || []).join("/"), (ab.mentorMoves || []).join("/"), ab.kamusari,
           ab.fruits.join("/"),
           ab.mastery,
           ab.awakened,
