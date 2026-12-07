@@ -69,7 +69,7 @@ n("ff_shanks_choice",37,"뒤쫓는 그림자","세계정부의 추격선이 샹�
 n("ff_shanks_rescue",37,"IF — 은인을 구하다","일당은 추격선을 막으며 샹크스의 배와 합류한다. 샹크스는 언젠가 당신에게 진 빚을 갚겠다고 약속한다.",{requiresWorld:ev("shanks_rescue"),tags:["shanks"],battle:b("세계정부 추격대",98,"샹크스의 배를 안전한 곳으로 호위했다.",.61),world:{alliances:{red_hair:"friendly"},characters:{shanks:{alive:true}},events:{shanksSaved:true}}}),
 n("ff_route",38,"마지막 항해","네 개의 좌표를 따라 나미가 방향을 잡는다. 거친 파도를 넘자 로그 포스가 가리키지 않는 바다가 펼쳐진다.",{effect:{knowledge:3}}),
 n("ff_raftel",38,"라프텔 상륙","아무도 쉽게 찾지 못했던 마지막 섬에 발을 디딘다. 써니호의 선원들이 서로를 바라보며 이곳까지 온 시간을 되새긴다.",{effect:{happiness:8,bond:3}}),
-n("ff_void",38,"공백의 100년","로빈은 남겨진 기록을 읽는다. 세상이 지워 온 시대의 진실을 발견했지만, 그 구체적인 내용은 이 게임에서도 공개하지 않는다.",{tags:["robin"],effect:{knowledge:8}}),
+n("ff_void",38,"공백의 100년","로빈은 남겨진 기록을 읽는다. 세상이 지워 온 시대의 진실을 발견한다.",{tags:["robin"],effect:{knowledge:8}}),
 n("ff_joyboy",38,"조이보이의 기록","오래전의 약속과 아직 이루어지지 않은 뜻을 읽는다. 당신은 기록을 어떻게 세상에 전할지 동료들과 의논한다.",{choices:[c("모두에게 알릴 방법을 찾는다",{knowledge:4,bond:3}),c("먼저 동료들과 뜻을 나눈다",{happiness:4,bond:3})]}),
 n("ff_onepiece",38,"원피스","마침내 일당은 원피스에 도달한다. 보물의 정체는 아직 공개되지 않은 원작의 영역으로 남겨 둔다. 루피와 동료들은 크게 웃는다.",{effect:{happiness:12},world:{events:{onePieceFound:true}}}),
 n("ff_celebrate",38,"꿈을 향해 함께 온 사람들","상디가 잔치를 준비하고 브룩이 노래한다. 모두가 서로의 꿈을 축하한다. 아직 바다에는 함께 해야 할 일이 남아 있다.",{choices:[c("동료들과 크게 건배한다",{health:15,happiness:5}),c("동료 한 사람씩 고맙다고 말한다",{bond:7})]}),
