@@ -484,6 +484,23 @@ function createAdapter(E,A){
   };
   const altWords=value=>typeof value==="string"?value.replaceAll("고무고무 열매","악마의 열매").replaceAll("고무 몸의 반동","능력의 특성").replaceAll("고무의 탄성","열매의 능력").replaceAll("고무 몸","능력자의 몸").replaceAll("고무 팔","열매 능력").replaceAll("고무 주먹","능력을 활용한 공격").replaceAll("늘어나는 팔의 조준","능력의 정확한 사용"):value;
   const altOption=o=>({...o,label:altWords(o.label),desc:altWords(o.desc)});
+  const swordRoute=P=>!!P.flags?.storySwordIF;
+  const swordOffer={id:"if_sword_path",chapter:1,title:"검사의 길",body:"조로가 배 위에서 검을 단련합니다. 그의 자세를 지켜보던 당신은 검을 쓰는 법도 배워 볼 만하다고 생각합니다. 조로는 여분의 검을 내밀며 기본 자세부터 알려 주겠다고 합니다.",tags:["zoro"],sdId:"zoro",choices:[{label:"[IF] 조로에게 검술을 배운다",desc:"일반 검 획득 · 검술 +15 · 무기 구입용 준비금 5만 베리 · 지출 상점 개방",swordPath:true,effect:{sword:15,money:50000}},{label:"기존 전투 방식을 유지한다",desc:"원래의 전투 방식을 이어 간다."}]};
+  const swordStages={
+    mihawk:{bodyAppend:"\n\n미호크의 압도적인 검격과 조로의 맹세를 마음에 새깁니다.",effect:{sword:5}},
+    loguetown:{bodyAppend:"\n\n무기점의 잇폰마츠가 당신의 검술을 눈여겨봅니다. 조로와 상의한 뒤 이번에는 당신이 유바시리를 건네받습니다.",effect:{sword:5},grants:["유바시리"]},
+    gl_alabasta_feast:{bodyAppend:"\n\n다즈 보네스와 맞선 조로에게서 사물의 호흡에 대한 깨달음을 듣습니다. 자신의 검과 사물의 숨결을 느끼며 만물의 호흡을 익힙니다.",effect:{sword:8},grants:["만물의 호흡"]},
+    gl_gear3:{bodyAppend:"\n\n조로의 가르침을 떠올리며 검을 휘둘러 멀리까지 참격을 날리는 법도 익힙니다.",effect:{sword:8},grants:["비참격"]},
+    gl_training_focus:{bodyAppend:"\n\n레일리에게 검에 무장색을 두르는 법을 배우고, 맹수와의 실전에서 검격을 단련합니다.",effect:{sword:12},grants:["무장색 검술"]},
+    nw_boundman:{bodyAppend:"\n\n열매의 힘과 검술을 조합하는 방법도 완성합니다.",effect:{sword:8},grants:["열매 검술"]},
+    nw_ryuo:{bodyAppend:"\n\n효고로의 가르침을 검 끝에 담아 흘려보내는 법을 익힙니다.",effect:{sword:8}},
+    nw_conqcoat:{bodyAppend:"\n\n카이도의 공격에서 배운 패왕색의 힘을 검에도 두릅니다.",effect:{sword:8},grants:["패왕색 검격"]}
+  };
+  function swordNode(P,node){
+    if(!node||!swordRoute(P))return node;
+    const d=swordStages[node.id];if(!d)return node;
+    return {...node,body:node.body+(d.bodyAppend||""),effect:{...node.effect,...d.effect},swordGrants:d.grants||[]};
+  }
   function altNode(P,node){
     if(!node||!altRoute(P))return node;
     if(node.id==="child_sea")return {...node,body:"히그마에게 붙잡혀 바다로 내던져졌다. 수영은 할 수 있지만 손이 묶인 채 거센 물살에 휩쓸린다. 바다의 주인이 눈앞에 나타난다."};
@@ -757,6 +774,7 @@ function createAdapter(E,A){
     P.combat=limit(P.combat,cap.combat);
     if(P.fruitMastery!=null)P.fruitMastery=limit(P.fruitMastery,cap.fruitMastery);
     if(P.kid?.skills?.무투술!=null)P.kid.skills.무투술=limit(P.kid.skills.무투술,cap.martial);
+    if(swordRoute(P)&&P.kid?.skills?.검술!=null)P.kid.skills.검술=limit(P.kid.skills.검술,cap.martial);
     for(const h of Object.keys(P.hakiLv||{}))P.hakiLv[h]=limit(P.hakiLv[h],cap.haki);
   }
   const hakiKeys={arm:"무장색",obs:"견문색",king:"패왕색"};
@@ -765,6 +783,7 @@ function createAdapter(E,A){
     const list=[
       {label:"체력 단련",desc:"갑판에서 지구력과 근력을 기른다.",effect:{combat:2,health:-3}},
       ...(crew.length?[{label:"동료와 대련",desc:"자세를 교정하며 무투술을 연습한다.",effect:{martial:3,health:-3,bond:1}}]:[]),
+      ...(swordRoute(P)?[{label:crew.some(n=>n.name==="조로")?"조로와 검술 대련":"검술 수련",desc:"검격과 자세를 단련한다.",effect:{sword:4,health:-3,...(crew.some(n=>n.name==="조로")?{bond:1}:{})}}]:[]),
       ...(P.fruit?[{label:"악마의 열매 수련",desc:"열매를 정확하게 사용하는 연습을 한다.",effect:{fruitMastery:2,health:-2}}]:[]),
       ...(known.length?[{label:"패기 수련",desc:"이미 익힌 패기만 차분히 단련한다.",effect:{hakiAll:2,health:-3}}]:[]),
       {label:"휴식 및 식사",desc:"식사를 하고 몸을 회복한다.",effect:{health:12,happiness:1}},
@@ -999,11 +1018,12 @@ function createAdapter(E,A){
       if(base?.id==="gl_war_end")return E.aceWarEnd;
     }
     if(!base)return base;
+    if(base.id==="coby_farewell"&&!s.swordPathChosen&&active(P).some(n=>n.name==="조로"))return swordOffer;
     if(base.id==="ep_ending")return endingNode(P,base);
     if(base.id==="gl_timeskip"&&!s.trainingComboDone)return altNode(P,E.trainingCombo);
     if(["nw_yonko","nw_elbaf_depart"].includes(base.id))return {...base,body:base.body+" 출항을 준비하며 짧은 자유시간이 생겼다.",choices:freeOptions(P,"징베")};
     const variant=base.ifVariants?.find(v=>meets(P,v.when));
-    const node=altNode(P,changedStory(P,variant?{...base,...variant.patch,ifCallback:variant.when}:base));
+    const node=swordNode(P,altNode(P,changedStory(P,variant?{...base,...variant.patch,ifCallback:variant.when}:base)));
     if(node.choices?.some(o=>o.requiresWorld))return {...node,choices:node.choices.filter(o=>meets(P,o.requiresWorld))};
     return node;
   }
@@ -1020,7 +1040,8 @@ function createAdapter(E,A){
     if(w.characters.vivi.everJoined&&w.events.viviSignalSeen)entries.push("비비의 표식 — 후속 사건 확인");
     if(w.events.usoppAbandoned)entries.push("우솝을 버리고 가기: "+(w.events.playerDefeatedBySugar?"드레스로자에서 슈거에게 패배 · 장난감이 되어 모험 종료":"시롭 마을에서 미승선"));
     if(w.characters.ace.deathEvent==="revenge_battle")entries.push("이글이글 열매: 검은수염이 탈취"+(w.events.saboDiedAtReverie?" · 사보 세계회의에서 사망":w.events.saboMissedFruit?" · 사보 미획득":""));
-    for(const r of s.ifHistory)if(r.outcome==="success"&&!["vivi_boarding","ace_rescue","usopp_abandoned","alternate_fruit",EA].includes(r.route))entries.push(r.choice+" — "+r.event);
+    if(w.events.swordPath)entries.push("검사의 길 — 조로에게 검술을 배움");
+    for(const r of s.ifHistory)if(r.outcome==="success"&&!["vivi_boarding","ace_rescue","usopp_abandoned","alternate_fruit","sword_path",EA].includes(r.route))entries.push(r.choice+" — "+r.event);
     const summary=entries.length?"\n\nIF 선택 기록\n"+entries.join("\n"):"";
     return summary+(w.fleet?"\n\n밀짚모자 대선단: "+w.fleet.ships+"개 선단 · "+w.fleet.members.toLocaleString()+"명 (별도 동맹)":"");
   }
@@ -1036,7 +1057,7 @@ function createAdapter(E,A){
   }
   function active(P){return (P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&!n.storyAway);}
   function eligible(P){return E.general.filter(g=>(g.id!=="free_time"||freeRest.has(current(P)?.id)||state(P).pending==="free_time")&&(!g.requires||active(P).some(n=>n.name===g.requires))&&(!g.crew||active(P).length>=g.crew));}
-  function options(P,g){const opts=g.id==="free_time"?freeOptions(P):g.options.filter(o=>!o.crew||active(P).length>=o.crew);return altRoute(P)?opts.map(o=>({...altOption(o),...(g.id==="treasure"&&o.effect?.fruitMastery?{label:"밧줄을 던져 건져 올린다",effect:{...o.effect,fruitMastery:0}}:{})})):opts;}
+  function options(P,g){const opts=g.id==="free_time"?freeOptions(P):[...g.options.filter(o=>!o.crew||active(P).length>=o.crew),...(swordRoute(P)&&g.id==="zoro"?[{label:"조로와 검술 대련",desc:"검을 맞대어 자세를 다듬는다.",effect:{sword:4,health:-3,bond:1}}]:[])];return altRoute(P)?opts.map(o=>({...altOption(o),...(g.id==="treasure"&&o.effect?.fruitMastery?{label:"밧줄을 던져 건져 올린다",effect:{...o.effect,fruitMastery:0}}:{})})):opts;}
   function ready(P){
     const s=state(P),node=current(P);
     if(!node)return null;
@@ -1081,6 +1102,10 @@ function createAdapter(E,A){
       if(P.hakiLv[h]>old)changes.push(h+" +"+(P.hakiLv[h]-old));
     };
     for(const [k,v] of Object.entries(e)){
+      if(k==="sword"){
+        P.kid ||= {};P.kid.skills ||= {};const old=P.kid.skills.검술||0;const delta=Math.max(0,gain(old,v,cap.martial)-old);
+        if(delta){if(A.swordTrain)A.swordTrain(P,delta);else P.kid.skills.검술=old+delta;changes.push("검술 +"+delta);}continue;
+      }
       if(k==="martial"){
         const old=P.kid?.skills?.무투술||0,delta=Math.max(0,gain(old,v,cap.martial)-old);
         if(delta){A.train(P,delta);changes.push("무투술 +"+delta);}
@@ -1173,6 +1198,12 @@ function createAdapter(E,A){
       A.log(node.title+" — 장난감이 되어 모험 종료");
       return true; // do not advance the cursor or grant the canonical victory rewards
     }
+    if(node.id==="if_sword_path"){
+      const o=node.choices?.[i];if(!o||s.swordPathChosen)return false;
+      s.swordPathChosen=true;
+      if(o.swordPath){P.flags.storySwordIF=true;P.abilities ||= [];if(!P.abilities.includes("일반 검"))P.abilities.push("일반 검");effects(P,o.effect);recordIF(P,"sword_path","검사의 길","조로에게 검술을 배움","success",{}, {swordPath:true});A.log("조로에게 검술을 배우고 검을 획득함");}
+      clampGrowth(P);return true;
+    }
     if(node.id==="ep_ending"){
       const o=node.choices?.[i];if(!o)return false;
       if(o.endingMenu){
@@ -1247,6 +1278,7 @@ function createAdapter(E,A){
       P.flags.rokushikiOfferAge=P.age;
     }
     syncCrew(P,selected?.join?{...node,join:selected.join}:node);
+    if(swordRoute(P))for(const skill of node.swordGrants||[]){P.abilities ||= [];if(!P.abilities.includes(skill)){P.abilities.push(skill);A.log(skill+" 습득");}}
     StoryCompanionGrowth.storyTrain(P,node,selected,growthNotice);
     StoryCompanionGrowth.storyStep(P,node,growthNotice);
     for(const id of ["ace","sabo"]){const n=(P.npcs||[]).find(n=>n.storyRelative&&n.canonId===id),w=s.worldState.characters[id];if(n&&w?.alive===false&&n.alive){n.alive=false;n.deathAge=n.age;n.deathCause=w.deathCause||"사망";n.storyMissing=false;}}
@@ -1288,7 +1320,7 @@ function createAdapter(E,A){
     }
   }
   function needsArrival(P){const node=current(P),s=state(P);if(!node||s.prologueStep!==undefined||s.earlyAceStep!==undefined)return false; if(!Number.isInteger(s.arrivedChapter))s.arrivedChapter=Math.max(0,P.place?.name===locations[node.chapter]||node.chapter===4&&P.place?.name==="바라티에"?node.chapter:node.chapter-1); return s.arrivedChapter<node.chapter;}
-  function chips(e={}){const labels={health:"건강",happiness:"행복",combat:"전투력",knowledge:"지식",fruitMastery:"열매 숙련도",bond:"관계",money:"돈",bounty:"현상금",martial:"무투술",arm:"무장색",obs:"견문색",king:"패왕색",hakiAll:"습득한 패기"};return Object.entries(e).filter(([k,v])=>labels[k]&&v).map(([k,v])=>[(v>0?"▲ ":"▼ ")+labels[k],v>0?"up":"down"]);}
+  function chips(e={}){const labels={health:"건강",happiness:"행복",combat:"전투력",knowledge:"지식",fruitMastery:"열매 숙련도",bond:"관계",money:"돈",bounty:"현상금",martial:"무투술",sword:"검술",arm:"무장색",obs:"견문색",king:"패왕색",hakiAll:"습득한 패기"};return Object.entries(e).filter(([k,v])=>labels[k]&&v).map(([k,v])=>[(v>0?"▲ ":"▼ ")+labels[k],v>0?"up":"down"]);}
   function scene(P){
     ensureIF(P);growthState(P);skipLocked(P);
     const s=state(P),node=current(P);
@@ -1306,7 +1338,7 @@ function createAdapter(E,A){
     else if(node.battle?.forcedLoss)list=[{title:"맞서 싸운다",desc:"원작의 필수 패배 장면입니다.",impact:[["원작 패배","risk"],...chips(node.effect)]}];
     else if(node.decisive)list=[{title:"형과 함께 싸운다",desc:(A.odds?.(node.battle)||"")+" · 단 한 번의 승부 · 패배 시 사망 확률 0.5%",impact:[["⚔ 전투","risk"],["IF 결말 분기","big"]]}];
     else if(node.battle)list=[{title:s.attempts>=2?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2?"원작의 이야기를 이어갑니다.":(A.odds?.(node.battle)||"")+(node.battle.nonlethal?" · 목숨을 걸지 않는 승부":altRoute(P)?" · 패배 시 재도전":" · 패배 시 사망 확률 0.5%"),impact:s.attempts>=2?chips({combat:1,martial:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
-    else list=node.choices?node.choices.map(o=>({title:o.label,desc:(o.desc||"")+(o.rescueBattle?" "+A.odds(o.rescueBattle):""),impact:[...chips({...node.effect,...o.effect,...o.postTraining}),...(o.join?[["♥ 동료 합류","rel"]]:[]),...(o.rescueBattle?[["⚔ 전투","risk"],["IF 분기 가능","big"]]:o.ifChange||o.earlyAce||o.refuseGomu?[["IF 분기","big"]]:[])]})):null;
+    else list=node.choices?node.choices.map(o=>({title:o.label,desc:(o.desc||"")+(o.rescueBattle?" "+A.odds(o.rescueBattle):""),impact:[...chips({...node.effect,...o.effect,...o.postTraining}),...(o.join?[["♥ 동료 합류","rel"]]:[]),...(o.rescueBattle?[["⚔ 전투","risk"],["IF 분기 가능","big"]]:o.ifChange||o.earlyAce||o.refuseGomu||o.swordPath?[["IF 분기","big"]]:[])]})):null;
     const milestones=[...(node.bounty?[["▲ 현상금","up"]]:[]),...(node.age?[["2년 경과","big"]]:[]),...(node.haki?[["▲ 패기","up"]]:[]),...(node.ability?[["▲ "+node.ability,"up"]]:[]),...(node.advanced?[["▲ 고급 패기","up"]]:[]),...(node.awaken?[["▲ 열매 각성","up"]]:[])];
     if(milestones.length&&list)for(const o of list)o.impact=[...(o.impact||[]),...milestones];
     const lesson=scriptedLoss[node.id]&&!state(P).growth.insights[scriptedLoss[node.id]]?"\n\n패배 후 깨달음: "+insightData[scriptedLoss[node.id]].text:"";
@@ -1376,6 +1408,7 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   away:(P,n,id,home)=>{const scattered={조로:"쿠라이가나 섬",나미:"웨더리아",우솝:"보잉 열도",상디:"카마바카 왕국",쵸파:"토리노 왕국",로빈:"테킬라 울프",프랑키:"발지모아",브룩:"나마쿠라 섬"};n.mapFollow=false;n.home=id==="gl_scatter"?scattered[n.name]:id==="nami_leaves"?"코코야시 마을":id==="if_vivi_return"?"알바나":home==="와노쿠니"?"쿠리":home||P.place.name;n.isCrewCompanion=false;P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==n.id);},
   returning:(P,n)=>{n.mapFollow=true;n.home=P.place.name;n.isCrewCompanion=true;registerCompanionNpc(n,"동료와 재회",false);},
   train:(P,n)=>sk("무투술",n),
+  swordTrain:(P,n)=>sk("검술",n),
   awaken:P=>awakenFruit(P.fruit==="고무고무 열매"?"니카의 힘이 깨어나 기어 5에 도달함":P.fruit+"의 능력이 각성함"),
   emperor:P=>{window.Warlord?.sync();achieve("사황");},
   news:(P,id,title)=>{const ev=CANON_EVENTS.find(e=>e.id===id);if(!ev)throw Error("스토리 세계 소식 없음: "+id);applyCanonMilestone(ev);addNews(title||ev.title);},
