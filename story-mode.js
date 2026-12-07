@@ -725,7 +725,7 @@ function createAdapter(E,A){
   }
   function resumePostWar(P){
     const f=P.flags?.storyFinale,s=P.storyHistory;
-    if(P.story||!f?.earlyAce||!f.completed||f.postWarComplete||!["rescued","lost"].includes(f.earlyAceOutcome)||!s?.worldState||P.health<=0||P.flags.pendingDeath)return false;
+    if(P.story||!f?.earlyAce||!f.completed||f.postWarComplete||!["rescued","lost"].includes(f.earlyAceOutcome)||!s?.worldState||P.health<=0||P.flags.pendingDeath||P.flags.deathCause?.unavoidable)return false;
     P.story=s;delete P.storyHistory;delete P.flags.storyFinale;delete P.flags.endingTitle;
     P.flags.storyMode=true;startPostWar(P,f.earlyAceOutcome);return true;
   }
@@ -754,6 +754,13 @@ function createAdapter(E,A){
         else{P.health=Math.max(25,P.health);delete P.flags.injuredUntil;}
         if(node.decisive==="payback"){
           recordIF(P,EA,node.id,won?"뒤처리 전쟁 승리":"뒤처리 전쟁 패배","completed",{blackbeard:{defeated:won}},{postWarPayback:won?"won":"lost"});
+          if(!won){
+            const vulnerable=active(P).find(n=>n.canonId==="deuce");
+            if(vulnerable&&(A.deathRoll||Math.random)()<.12){
+              earlyDeath(P,"deuce",vulnerable.name,"뒤처리 전쟁");
+              recordIF(P,EA,node.id,"뒤처리 전쟁에서 마스크드 듀스를 잃음","completed",{deuce:{alive:false,deathCause:"뒤처리 전쟁",deathEvent:node.id}},{postWarCompanionLost:"deuce"});
+            }
+          }
           s.earlyAceStep=earlyIndex(won?"pw_won":"pw_defeat");
         }else if(banaro){
           recordIF(P,EA,node.id,won?"검은수염 격파":"검은수염에게 패배","completed",{ace:{alive:true,location:won?"모비 딕호":"해군 감옥",crew:"흰수염 해적단"},blackbeard:{defeated:won}},{earlyAceVoyage:won?"victory":"captured",marinefordOccurred:false,aceCaptured:!won,meraMeraOwner:"ace"});
@@ -1076,7 +1083,7 @@ function createAdapter(E,A){
   }
   function current(P){
     const s=state(P),base=E.story[s.index];
-    if(s.earlyAceStep!==undefined){const node=earlyVoyage[s.earlyAceStep];if(!node)return node;if(node.id==="early_ace_pw_promise"&&s.worldState?.characters?.ace?.alive===false)return {...node,body:"에이스가 오타마와 야마토에게 남겼던 약속을 기억하며 와노쿠니로 향한다. 형 대신 약속을 지키기로 한다."};return node;}
+    if(s.earlyAceStep!==undefined){const node=earlyVoyage[s.earlyAceStep];if(!node)return node;if(node.id==="early_ace_pw_defeat"&&s.worldState?.events?.postWarCompanionLost==="deuce")return {...node,body:node.body+" 마스크드 듀스는 끝내 돌아오지 못했다."};if(node.id==="early_ace_pw_promise"&&s.worldState?.characters?.ace?.alive===false)return {...node,body:"에이스가 오타마와 야마토에게 남겼던 약속을 기억하며 와노쿠니로 향한다. 형 대신 약속을 지키기로 한다."};return node;}
     if(s.prologueStep!==undefined)return s.prologueStep===-1?prologueMenu:altNode(P,prologue[s.prologueStep]);
     if(s.viviStep!==undefined)return altNode(P,E.viviSail[s.viviStep]);
     if(s.aceStep!==undefined){
@@ -1112,6 +1119,7 @@ function createAdapter(E,A){
     if(w.events.usoppAbandoned)entries.push("우솝을 버리고 가기: "+(w.events.playerDefeatedBySugar?"드레스로자에서 슈거에게 패배 · 장난감이 되어 모험 종료":"시롭 마을에서 미승선"));
     if(w.characters.ace.deathEvent==="revenge_battle")entries.push("이글이글 열매: 검은수염이 탈취"+(w.events.saboDiedAtReverie?" · 사보 세계회의에서 사망":w.events.saboMissedFruit?" · 사보 미획득":""));
     if(w.events.postWarPayback)entries.push("뒤처리 전쟁: "+(w.events.postWarPayback==="won"?"승리":"패배")+(w.events.postWarRematchWon?" · 재결전 승리":""));
+    if(w.events.postWarCompanionLost==="deuce")entries.push("뒤처리 전쟁 — 마스크드 듀스 사망");
     if(w.events.postWarPath)entries.push("새로운 깃발: "+(w.events.postWarPath==="family"?"흰수염 해적단 재건":"독립 해적단 창단"));
     if(w.events.postWarComplete)entries.push("가족의 깃발 아래 — 해적왕 달성");
     if(w.events.swordPath)entries.push("검사의 길 — 조로에게 검술을 배움");
