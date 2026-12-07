@@ -14058,7 +14058,7 @@
                 "유바시리",
                 "화도 일문자",
                 "엔마",
-                "무라쿠모기리",
+                "무라쿠모기리", "일반 검", "강철 검", "정밀 단조검", "명공의 검",
               ].includes(a),
           ).length * 4;
         return Math.max(0, Math.min(specialCap(), v));
@@ -22639,7 +22639,7 @@
                   ? "사망이 확정되어 지출할 수 없습니다."
                   : null;
         const a = p.assets || {};
-        box.innerHTML = `<h2>지출 — 재산 ${money(p.money)}</h2><div class="small">보유: ${a.house ? HOUSES[a.house].name : "셋방"} · ${a.ride || "탈것 없음"} · ${a.diet ? "고급 식단" : "평범한 식단"}${p.vessel ? ` · 배 '${p.vessel.name}'` : ""}</div>${msg ? `<div class="notice" style="margin-top:8px">${msg}</div>` : ""}`;
+        box.innerHTML = `<h2>지출 — 재산 ${money(p.money)}</h2><div class="small">${p.story ? "사용 중인 검: "+(STORY_SWORD_ORDER.find(w=>p.abilities.includes(w))||"없음")+" · 검술 "+skv("검술") : `보유: ${a.house ? HOUSES[a.house].name : "셋방"} · ${a.ride || "탈것 없음"} · ${a.diet ? "고급 식단" : "평범한 식단"}${p.vessel ? ` · 배 '${p.vessel.name}'` : ""}`}</div>${msg ? `<div class="notice" style="margin-top:8px">${msg}</div>` : ""}`;
         const list = document.createElement("div");
         list.className = "choices";
         if (blocked) {
@@ -39299,7 +39299,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           ab.arm,
           ab.obs,
           ab.king,
-          ab.sword,
+          ab.sword, ab.swordName, JSON.stringify(ab.storySkills||null),
           ab.rokushiki, (ab.rokushikiMoves || []).join("/"),
           ab.fruits.join("/"),
           ab.mastery,
