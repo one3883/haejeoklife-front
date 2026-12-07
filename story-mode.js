@@ -991,7 +991,7 @@ function createAdapter(E,A){
     const menu=state(P).endingMenu;
     if(menu==="love"){
       const candidates=loveCandidates(P);
-      return {...base,title:"사랑하는 사람과 함께",body:"긴 모험을 마친 뒤, 나미와 핸콕 중 누구와 새로운 삶을 시작할까?",choices:[...candidates.map(n=>({label:"나미와 함께한다",desc:"나미와 사랑을 이루고 새로운 삶을 시작한다.",ending:"love",partnerId:n.id,effect:{happiness:8}})),...(hancockEndingAllowed(P)?[{label:"핸콕과 함께한다",desc:"아마존 릴리로 향해 기존 핸콕 연애 이야기를 시작한다.",ending:"love",partnerRoute:"hancock"}]:[]),finaleBack]};
+      return {...base,title:"사랑하는 사람과 함께",body:"긴 모험을 마친 뒤, 나미와 핸콕 중 누구와 새로운 삶을 시작할까?",choices:[...candidates.map(n=>({label:"나미와 함께한다",desc:"나미와 사랑을 이루고 새로운 삶을 시작한다.",ending:"love",partnerId:n.id,effect:{happiness:8}})),...(hancockEndingAllowed(P)?[{label:"핸콕과 함께한다",desc:"핸콕과 연인이 되어 아마존 릴리에서 새로운 삶을 시작한다.",ending:"love",partnerRoute:"hancock"}]:[]),finaleBack]};
     }
     if(menu==="settle"){
       const seas=[...new Set(settlementPlaces(P).map(x=>x.sea))];
@@ -1363,7 +1363,13 @@ function createAdapter(E,A){
     const s=state(P);if(s?.earlyAceEnding)return finishEarlyAce(P);
     if(!s||!["adventure","love","home","mentor","disband"].includes(s.ending)||s.index!==E.story.length||!P.flags.imuDefeated||P.health<=0||storyPendingResult(P))return false;
     const ending=s.ending,crew=active(P),terminal=ending==="mentor"||ending==="home";
-    const partner=(P.npcs||[]).find(n=>n.id===s.endingPartnerId&&n.alive);
+    let partner=(P.npcs||[]).find(n=>n.id===s.endingPartnerId&&n.alive);
+    if(ending==="love"&&s.endingPartnerRoute==="hancock"){
+      if(!hancockEndingAllowed(P))return false;
+      partner=A.hancockLove(P);
+      if(!partner)return false;
+      s.endingPartnerId=partner.id;s.endingPartnerName=partner.name;
+    }
     const settlement=ending==="home"?(s.endingSettlement||"후샤 마을"):ending==="mentor"?"후샤 마을":ending==="love"?(s.endingPartnerRoute==="hancock"?"아마존 릴리":settlementPlaces(P).find(x=>x.name===partner?.home)?.name||"엘바프 항구"):null;
     const titles={adventure:"끝나지 않는 모험",love:"사랑하는 사람과 함께",mentor:"다음 시대를 위하여",home:"평온한 일상",disband:"각자의 꿈을 향해"};
     P.storyHistory=s;P.flags.storyFinale={version:2,ending,completed:true,terminal,title:titles[ending],settlement,partnerId:partner?.id||null,partnerName:partner?.name||s.endingPartnerName||null};P.flags.storyMode=false;P.canonId="luffy";
@@ -1419,6 +1425,27 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   freed:P=>{addNews("세계정부의 기존 체제가 무너지고 새로운 시대가 열림 (IF 최종장)");},
   bloodRelative:n=>isBloodRelative(n),
   settlements:()=>places.filter(x=>!x.storyOnly&&!x.special&&x.w>0&&!/플레반스|오하라|마리조아|임펠다운|라프텔|근해|그레이 터미널|콜보산|G-8|바르티고/.test(x.name)),
+  hancockLove:P=>{
+    let n=(P.npcs||[]).find(n=>n.dialogueProfile==="hancock"||n.canonId==="hancock"||n.name==="보아 핸콕");
+    if(n?.alive===false)return null;
+    if(!n)n=makeNpc({name:"보아 핸콕",gender:"여성",role:"지인",personality:"자존심이 강한",age:Math.max(18,canonYear()-1493),aff:"해적",job:"아마존 릴리의 황제",power:93,rel:85});
+    n.canonId="hancock";n.dialogueProfile="hancock";n.dialogueCanonical=true;
+    n.home="아마존 릴리";n.lastSeen=P.age;
+    if(n.role==="배우자"&&P.spouseId===n.id)return n;
+    const already=n.role==="연인"&&P.saga?.loverId===n.id;
+    const d=n.dialogue||={};
+    n.rel=Math.max(85,n.rel||0);d.trust=Math.max(80,d.trust||0);
+    d.visits=Math.max(1,d.visits||0);d.firstVisitAge??=Math.max(0,P.age-2);
+    d.lastVisitAge=P.age;d.stages=Array.isArray(d.stages)?d.stages:[];d.usedAt||={};d.history=Array.isArray(d.history)?d.history:[];
+    d.conflicts=0;d.separated=false;delete d.separatedAge;d.hancockBoundariesUnderstood=true;
+    if(!already){
+      if(n.role!=="연인")(n.bondHist||=[]).push({a:realAge(),from:n.role,to:"연인"});
+      n.role="연인";n.title=null;(P.saga||={}).loverId=n.id;P.saga.loverSince=realAge();
+      d.datingAge=P.age;d.history.push({age:P.age,kind:"연애",detail:"최종전쟁 이후 핸콕과 서로의 마음을 확인함"});
+      d.history=d.history.slice(-24);npcStory(n,"최종전쟁 이후 연인이 됨");log("보아 핸콕과 연인이 됨");
+    }
+    return n;
+  },
   love:(P,n)=>{
     if(P.spouseId===n.id&&n.role==="배우자")return true;
     const role=n.role;
@@ -1489,7 +1516,7 @@ function storyPresent(record=true){
   if(NativeLuffyStory.finishStory?.(p)){
     if(showStoryEnding())return;
     const finale=p.flags.storyFinale;
-    const body=finale.earlyAce?({victory:"에이스와 함께 흰수염 해적단의 새로운 항해를 시작합니다.",rescued:"에이스와 남은 가족을 지키며 새로운 바다로 나아갑니다.",lost:"에이스와 흰수염의 뜻을 기억하며 살아남은 동료들과 항해합니다."}[finale.earlyAceOutcome]):finale.ending==="love"?(p.flags.storyHancockRomance?"아마존 릴리에서 보아 핸콕과 다시 마주합니다. 기존 연애 이야기를 통해 서로의 마음을 확인하고 새로운 삶을 시작합니다.":finale.partnerName+"와 함께 "+finale.settlement+"에서 새로운 삶을 시작합니다. 이제 사랑하는 사람과 한 해씩 살아갑니다."):"동료들과 계속해서 새로운 바다를 항해합니다. 지금까지의 모험과 인연은 기록으로 남았습니다.";
+    const body=finale.earlyAce?({victory:"에이스와 함께 흰수염 해적단의 새로운 항해를 시작합니다.",rescued:"에이스와 남은 가족을 지키며 새로운 바다로 나아갑니다.",lost:"에이스와 흰수염의 뜻을 기억하며 살아남은 동료들과 항해합니다."}[finale.earlyAceOutcome]):finale.ending==="love"?(p.flags.storyHancockRomance?"아마존 릴리에서 보아 핸콕과 서로의 마음을 확인합니다. 두 사람은 새로운 삶을 함께 시작합니다.":finale.partnerName+"와 함께 "+finale.settlement+"에서 새로운 삶을 시작합니다. 이제 사랑하는 사람과 한 해씩 살아갑니다."):"동료들과 계속해서 새로운 바다를 항해합니다. 지금까지의 모험과 인연은 기록으로 남았습니다.";
     scenes=[];sceneIndex=0;setEvent("엔딩 — "+(finale.title||"새로운 시대"),body,null,"자유 인생");showArtFor({tags:["luffy"]});saveGame(false);return;
   }
   NativeLuffyStory.fixIdentity(p);
