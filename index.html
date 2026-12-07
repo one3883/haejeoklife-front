@@ -17714,7 +17714,7 @@
           sp.alive &&
           sp.id === p.spouseId &&
           sp.role === "배우자" &&
-          spouseNearby(sp) &&
+          // 배우자와의 거리는 출산을 제한하지 않는다.
           p.age >= 18 &&
           p.age < 46 &&
           sp.age / (sp.scale || 1) >= 18 &&
@@ -17729,7 +17729,7 @@
         const marriedYears = p.age - (p.flags.marriedAge ?? sp.metAge ?? p.age);
         if (marriedYears < 1 || p.age - (p.flags.lastChildBirthAge ?? -99) < 3)
           return null;
-        if (children.some((n) => n.age / (n.scale || 1) < 3)) return null;
+        if (children.some((n) => n.alive !== false && n.age / (n.scale || 1) < 3)) return null;
         const chance =
           children.length === 0 ? (marriedYears >= 5 ? 1 : 0.4) : 0.22;
         return Math.random() < chance ? childBornScene(sp) : null;
@@ -17801,6 +17801,8 @@
             "fam_child_" +
             ((p.npcs || []).filter((n) => n.role === "자녀").length + 1),
           title: "아이가 태어나다",
+          // 이동과 무관하게 예약을 유지하되, 이혼·사망으로 배우자가 바뀌면 취소한다.
+          callbackValid: () => canHaveChild(sp),
           body: `${sp.name}${wa(sp.name)} 당신 사이에 아이가 태어났습니다. 작은 손이 당신의 손가락을 꼭 쥐었습니다.`,
           choices: null,
           effect: () => {
