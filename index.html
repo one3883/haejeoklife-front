@@ -4096,7 +4096,7 @@
         if (!choices) return null;
         const recent = new Set((p.recentChoices || []).slice(0, 8));
         const fresh = choices.filter(
-          (c) => c._romancePriority || !recent.has(c.title) || KEEP_CHOICE.test(c.title),
+          (c) => c._hometownProject || c._romancePriority || !recent.has(c.title) || KEEP_CHOICE.test(c.title),
         );
         const pool = fresh.length >= 2 ? fresh : choices;
         const seen = new Set();
@@ -8672,6 +8672,7 @@
         if (/^crew_policy_(protect|infamy|family|crisis)$/.test(k)) return 1; // 미결 선택 복원용: 완료 여부는 별도 플래그로 검사
         if (s.promotion) return 0;
         if (k === "voyage") return s.minCooldown ?? 2;
+        if (k === "dream_hometown_project") return 2;
         // 지휘 실적은 원수까지 최소 4회 필요하므로 일반 사건의 평생 2회 제한을 적용하지 않는다.
         if (k === "job_bigop") return 4;
         // 민간인 직업 전용 사건은 각자의 명시적인 재등장 간격을 사용한다.
@@ -12450,6 +12451,10 @@
         }
         {
           const s = dreamScene();
+          if (s) scenes.push(s);
+        }
+        {
+          const s = hometownProjectScene();
           if (s) scenes.push(s);
         }
         {
@@ -19394,6 +19399,63 @@
           });
         else removeMod("business");
       }
+      // 고향 발전 꿈: 일회성 시설 사업을 선택하여 직접 발전 점수를 쌓는다.
+      const HOMETOWN_PROJECTS = [
+        {id:"repair",name:"마을 시설 보수",cost:300000,points:1,desc:"낡은 방파제와 공동 시설을 수리한다."},
+        {id:"roads",name:"도로 정비",cost:800000,points:2,desc:"마을 안의 길을 정비하여 주민과 물자의 이동을 돕는다."},
+        {id:"school",name:"학교 건설",cost:2000000,points:3,desc:"아이들이 안전하게 공부할 수 있는 학교를 마련한다."},
+        {id:"hospital",name:"병원 건설",cost:3000000,points:3,desc:"의료진과 함께 주민을 치료할 병원을 세운다."},
+        {id:"harbor",name:"항구 확장",cost:5000000,points:4,desc:"선박이 정박할 부두와 물류 시설을 늘린다."},
+        {id:"industry",name:"지역 산업 지원",cost:8000000,points:5,desc:"지역 일자리와 생산 시설에 투자하여 마을의 경제를 키운다."},
+      ];
+      function hometownProjectEligible() {
+        return !!p && !p.story && p.age >= 16 && p.health > 0 &&
+          !p.flags.pendingDeath && !p.flags.impelDown && p.job !== "노예" &&
+          !/수감/.test(p.job || "") && !p.worldMap?.voyage &&
+          p.dream?.id === "hometown" && p.dream.status === "진행" &&
+          !!p.birthPlace?.name && p.place?.name === p.birthPlace.name &&
+          (p.flags.hometownDev || 0) < 12;
+      }
+      function hometownProjectScene() {
+        if (!hometownProjectEligible() ||
+            p.age < (p.flags.hometownProjectNextAge ?? -Infinity) ||
+            p.age - (p.seenScenes?.dream_hometown_project ?? -Infinity) < 2)
+          return null;
+        const owner = p, home = p.birthPlace.name;
+        const remaining = HOMETOWN_PROJECTS.filter(x => !p.flags.hometownProjects?.[x.id]);
+        if (!remaining.length) return null;
+        const valid = () => p === owner && hometownProjectEligible() && p.birthPlace.name === home;
+        return {
+          key:"dream_hometown_project", essential:true, major:true, minAge:16,
+          title:"고향 발전 — 새로운 사업",
+          body:home + "의 주민들이 마을의 미래를 의논하기 위해 모였습니다. 당신의 도움으로 새로운 시설을 마련할 수 있습니다. 어느 사업에 투자하겠습니까?\n\n고향 발전 점수: " + (p.flags.hometownDev || 0) + "/12",
+          callbackValid:valid,
+          effect:()=>{if(valid())p.flags.hometownProjectNextAge=p.age+ri(2,3);},
+          choices:[
+            ...remaining.map(x=>({
+              title:x.name+"에 투자한다",
+              desc:x.desc+" · "+money(x.cost)+" 지출 · 발전 점수 +"+x.points+" · 직업 평판 +2 · 관계 +2",
+              req:{money:x.cost}, _hometownProject:true,
+              _lock:()=>!valid() || p.flags.hometownProjects?.[x.id] ? "현재 이 사업을 진행할 수 없습니다." : null,
+              run:()=>{
+                if(!valid() || p.flags.hometownProjects?.[x.id] || p.money<x.cost)return;
+                p.money-=x.cost;
+                (p.flags.hometownProjects ||= {})[x.id]=true;
+                p.flags.hometownDev=(p.flags.hometownDev||0)+x.points;
+                gainStanding(2); p.relationship+=2;
+                log(home+" — "+x.name+" 완료 (고향 발전 +"+x.points+", "+p.flags.hometownDev+"/12)");
+                achieve("고향 발전: "+x.name);
+                if(p.flags.hometownDev>=12 && !scenes.some(sc=>sc.key==="dream_done")){
+                  const done=dreamScene();
+                  if(done?.key==="dream_done")scenes.splice(sceneIndex+1,0,done);
+                }
+              },
+            })),
+            {title:"다음 기회에 투자한다",desc:"이번에는 재산을 아낀다. 2~3년 후 다시 사업을 논의할 수 있다.",_hometownProject:true,run:()=>{}},
+          ],
+        };
+      }
+
       function communityScene() {
         const site = rand(["무너진 방파제", "낡은 학교", "끊긴 다리", "텅 빈 진료소"]);
         const home = p.birthPlace && p.place.name === p.birthPlace.name;
