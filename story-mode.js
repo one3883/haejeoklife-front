@@ -662,7 +662,7 @@ function createAdapter(E,A){
     eaNode("pw_rematch",21,"신세계 근해","IF — 검은수염과의 마지막 승부","티치가 마지막 비석을 빼앗으려 한다. 살아남은 가족과 새로운 동료들이 함께 항로를 지킨다.",{onlyPaybackLoss:true,battle:eaFight("검은수염",124,.48,"검은수염을 물리치고 마지막 항로를 지켰다.",{darkness:true,powerAdjustment:25}),effect:{combat:3,happiness:8},world:{characters:{blackbeard:{defeated:true}},events:{postWarRematchWon:true}}}),
     eaNode("pw_shanks",21,"신세계 근해","밀짚모자의 약속","샹크스가 당신의 배를 찾아온다. 어린 시절의 약속을 기억하는 그는 이제 당신이 스스로 마지막 바다를 선택할 수 있다고 말한다.",{sdId:"shanks",choices:[eaOpt("언젠가 다시 만나자고 약속한다",{bond:5,happiness:5}),eaOpt("지금까지의 항해를 이야기한다",{knowledge:4,happiness:5})]}),
     eaNode("pw_raftel",22,"라프텔","IF — 마지막 섬","네 개의 기록을 해독해 마지막 섬에 도달한다. 로빈은 남겨진 역사를 읽고 동료들은 오랜 항해의 끝에서 서로의 얼굴을 바라본다.",{effect:{knowledge:10,happiness:12,bond:6},world:{events:{postWarRaftel:true}}}),
-    eaNode("pw_king",22,"라프텔","가족과 함께 이룬 꿈","원피스를 찾아낸 소식이 세상에 퍼진다. 누구보다 자유롭게 바다를 항해하겠다는 어린 시절의 꿈을 이룬다.",{pirateKing:true,effect:{happiness:15,bond:6},bounty:5600000000}),
+    eaNode("pw_pirateking",22,"라프텔","가족과 함께 이룬 꿈","원피스를 찾아낸 소식이 세상에 퍼진다. 누구보다 자유롭게 바다를 항해하겠다는 어린 시절의 꿈을 이룬다.",{pirateKing:true,effect:{happiness:15,bond:6},bounty:5600000000}),
     eaNode("pw_final",22,"엘바프 항구","IF 엔딩 — 가족의 깃발 아래","길었던 항해를 마친 가족들은 다시 한곳에 모인다. 이제 누구의 명령도 아닌 자신의 뜻으로 바다를 항해한다.",{end:"postwar",effect:{health:20,happiness:8}})
   ];
   const earlyIndex=id=>earlyVoyage.findIndex(n=>n.id==="early_ace_"+id);
@@ -776,7 +776,7 @@ function createAdapter(E,A){
     if(node.rank)P.rankTitle=node.rank;
     if(o?.path){s.postWarPath=o.path;P.flags.ownCrew=true;P.flags.yonkoUnder=false;delete P.flags.yonkoLord;P.crew=o.path==="family"?"흰수염 해적단":"루피 해적단";P.rankTitle="선장";for(const n of active(P))n.partyName=P.crew;recordIF(P,EA,node.id,o.label,"completed",{}, {postWarPath:o.path});}
     if(node.pirateKing){P.flags.pirateKingAchieved=true;P.flags.pirateKingEndingShown=true;P.flags.pirateKingEndingQueued=false;P.flags.pirateKingSagaStage=10;P.flags.raftel=true;P.flags.onePiece=true;P.rankTitle="해적왕";P._bountyRef=P.bounty;P.dream={id:"pirate_king",since:P.dream?.since??17,status:"달성",newDreamOffered:true};A.king?.(P);}
-    if(node.id==="early_ace_pw_protect"){P.flags.territory=Math.max(1,Number(P.flags.territory)||0);}
+    if(node.id==="early_ace_pw_protect"){P.territory=P.territory||"스핑크스";}
     if(node.id==="early_ace_pw_kaido")A.earlyNews?.("세계의 소식 — 와노쿠니 해방과 새로운 사황 (IF)");
     StoryCompanionGrowth.storyStep(P,node,growthNotice);
     if(o?.independent){earlyIndependent(P);return true;}
