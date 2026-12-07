@@ -3385,13 +3385,14 @@
           abilities: [],
           haki: [],
           recentChoices: [],
-          parents: rand([
-            "부모와 함께",
-            "어머니와 함께",
-            "아버지와 함께",
-            "조부모와 함께",
-            "보호자와 함께",
-          ]),
+          parents: (() => {
+            const r = Math.random();
+            if (r < 0.70) return "부모와 함께";
+            if (r < 0.80) return "어머니와 함께";
+            if (r < 0.90) return "아버지와 함께";
+            if (r < 0.95) return "조부모와 함께";
+            return "보호자와 함께";
+          })(),
           school: false,
           partner: null,
           children: 0,
