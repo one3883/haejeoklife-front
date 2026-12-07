@@ -201,6 +201,18 @@
       !p.flags.impelDown && !p.flags.pendingDeath && !finished;
   }
 
+  // 비공략 중인 미연시 인물은 한 해에 인물별 10% 기회만 갖는다.
+  // 후보 생성·재회·병렬 사건이 같은 해에 중복으로 추첨하지 않도록 기록한다.
+  function romanceEncounterAllowed(profile,n) {
+    if (!profile?.relationship) return true;
+    if (n?.alive && ((n.role === "연인" && p.saga?.loverId === n.id) || (n.role === "배우자" && p.spouseId === n.id))) return true;
+    if (p.dream?.id === "romance" && p.dream.status !== "포기") return true;
+    if (profile.id === "hancock" && p.flags?.storyFinale?.completed && !p.flags.storyFinale.terminal && p.flags.storyHancockRomance) return true;
+    const rolls = p.flags.romanceEncounterRolls ||= {};
+    if (rolls[profile.id]?.age !== p.age) rolls[profile.id] = {age:p.age,ok:Math.random()<0.10};
+    return rolls[profile.id].ok;
+  }
+
   function available(profile, n) {
     if (!free()) return false;
     // Annual invitations are profile-local: unrelated conversations must not block them.
@@ -222,7 +234,7 @@
     const profile = [...profiles.values()].find(profile => profile.scenes.includes(key));
     if (profile) {
       const n = findNpc(profile);
-      if (n?.alive === false || !available(profile, n) || !profile.present({ p, n, key })) return null;
+      if (n?.alive === false || !romanceEncounterAllowed(profile,n) || !available(profile, n) || !profile.present({ p, n, key })) return null;
       return { profile, n };
     }
     if (!available()) return null;
@@ -457,7 +469,7 @@
     if (!available()) return null;
     for (const profile of profiles.values()) {
       const n = findNpc(profile);
-      if (!n?.alive || !n.dialogue?.visits || !profile.reunion ||
+      if (!n?.alive || !n.dialogue?.visits || !profile.reunion || !romanceEncounterAllowed(profile,n) ||
           p.age - n.lastSeen < 6) continue;
       const sc = profile.reunion({ p, n });
       if (sc) return sc;
@@ -473,7 +485,7 @@
     if (!free()) return null;
     for (const profile of orderedProfiles()) {
       const n = findNpc(profile);
-      if (n?.alive === false) continue;
+      if (n?.alive === false || !romanceEncounterAllowed(profile,n)) continue;
       const scene = profile.pendingScene?.({ p, n }) ||
         profile.extraEncounter?.({ p, n }) ||
         (available(profile, n) && profile.encounter?.({ p, n }));
@@ -488,7 +500,7 @@
     const out=[];
     for (const profile of orderedProfiles()) {
       const n=findNpc(profile);
-      if (!n?.alive || !profile.parallelEncounter) continue;
+      if (!n?.alive || !profile.parallelEncounter || !romanceEncounterAllowed(profile,n)) continue;
       const scene=profile.parallelEncounter({p,n});
       if(scene)out.push(scene);
     }
@@ -522,7 +534,7 @@
     register, offer, reunion, encounter, parallelEncounters, canonLover, exclusiveLover, relationship, romanceEnabled,
     encounterFor(id){
       const profile=profiles.get(id);if(!profile||!free())return null;
-      const n=findNpc(profile);if(n?.alive===false)return null;
+      const n=findNpc(profile);if(n?.alive===false||!romanceEncounterAllowed(profile,n))return null;
       return profile.pendingScene?.({p,n})||profile.extraEncounter?.({p,n})||(available(profile,n)&&profile.encounter?.({p,n}))||null;
     },
     relationshipInfo: n => profiles.get(n?.dialogueProfile)?.relationship && n.dialogue
