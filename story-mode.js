@@ -991,7 +991,7 @@ function createAdapter(E,A){
     if(s.viviStep!==undefined)return altNode(P,E.viviSail[s.viviStep]);
     if(s.aceStep!==undefined){
       const a=E.aceAfter[s.aceStep];
-      if(E.finalSaga&&a?.id==="if_ace_blackbeard_death")return {...a,title:"IF — 돌아오지 못한 형",body:"검은수염과 맞붙은 에이스의 소식이 끊겼다. 구조선을 보내 마지막으로 그의 퇴로를 확보할 수 있다. 원래 선택대로라면 에이스는 돌아오지 못한다.",choices:[{label:"구조선을 보내 에이스의 퇴로를 연다",effect:{bond:4},aceSurvives:true},{label:"전해진 소식을 받아들인다",effect:{happiness:-20}}]};
+      if(E.finalSaga&&a?.id==="if_ace_blackbeard_death")return {...a,title:"IF — 돌아오지 못한 형",body:"검은수염과 맞붙은 에이스의 소식이 끊겼다. 구조선을 보내 마지막으로 그의 퇴로를 확보할 수 있다. 원래 선택대로라면 에이스는 돌아오지 못한다.",choices:[{label:"구조선을 보내 에이스의 퇴로를 연다",desc:"직접 구조선의 호위를 맡아 부상을 입지만 에이스를 구한다. 건강 -20",effect:{bond:4,health:-20},aceSurvives:true},{label:"전해진 소식을 받아들인다",effect:{happiness:-20}}]};
       return a;
     }
     if(s.worldState?.events?.aceRescue==="success"){
