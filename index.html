@@ -38132,7 +38132,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         st.step++;
         // Responses are selected before the player acts and fully telegraphed.
         // They do not read the player's next choice, nor affect normal enemies.
-        if (!noHeavy && last !== "special" && (st.focus || st.critNext) && rng() < 0.25) {
+        if (["kaido","teach","shanks","katakuri"].includes(k) && !noHeavy && last !== "special" && (st.focus || st.critNext) && rng() < 0.25) {
           if (k === "kaido") return tacI(st,"heavy","뇌명팔괘 — 집중 견제",{m:1.8,eff:{disrupt:true},note:"방어하지 않으면 모은 집중력이 약해질 수 있다"});
           if (k === "teach") return tacI(st,"special","흡인 — 블랙 홀",{m:0.65,eff:{seal:1,strip:true},note:"강화 효과를 빨아들인다 · 지금 공격하거나 회피"});
           if (k === "shanks") return tacI(st,"special","패왕색 — 기세 견제",{m:0.8,eff:{disrupt:true},note:"공격으로 힘을 쓰거나 방어하여 집중을 지킨다"});
@@ -38993,7 +38993,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const kind = tacBossKind(info.foe);
         const tier = tacTier(kind, fp);
         const pmax = Math.round(80 + Math.min(100, ab.health) * 0.6);
-        // 일반 전투는 3~4턴, 강적은 6턴, 보스는 7턴 안팎 (공격력은 보정으로 정해진다)
+        // 일반 전투의 기본 길이는 유지하고 강적·보스의 목표 길이는 소폭 늘린다 (실제 턴 수는 보정과 선택에 따라 다름).
         const len =
           tier === "normal"
             ? TAC_TUNE.lenN
@@ -39185,7 +39185,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           st.fx.push("haki");
         }
         if (a.buffNext) st.buff = { m: a.buffNext[0], n: a.buffNext[1] };
-        if (a.critNext){st.critNext=Math.max(st.critNext||0,a.critNext===true?1:a.critNext)===1?true:Math.max(st.critNext||0,a.critNext);st.critTurns=st.critNext===true?0:3;}
+        if(a.critNext){if(st.critNext===true||a.critNext===true){st.critNext=true;st.critTurns=0;}else{st.critNext=Math.max(st.critNext||0,a.critNext);st.critTurns=3;}}
         if (a.block) st.fx.push("guard");
         if (a.cd) st.cd[a.id] = a.cd + 1; // 라운드 끝에 1 줄어 a.cd 턴 동안 잠긴다
         tacCheckFoe(st);
@@ -39301,7 +39301,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         st.lastIntentKind = st.intent.kind;
         if (st.turn > 40) {
           st.over = true;
-          st.won = st.php / st.pmax >= st.ehp / st.emax;
+          const remaining=st.ehp+st.phases.slice(st.phase+1).reduce((sum,phase)=>sum+phase.hp,0);
+          const total=st.phases.reduce((sum,phase)=>sum+phase.hp,0);
+          st.won = st.php / st.pmax >= remaining / total;
         }
       }
 
@@ -39561,7 +39563,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           `<div class="tac-name"><span>${title}${st.foe}</span><span>${Math.max(0, st.ehp)} / ${st.emax}</span></div>${st.phases.length > 1 ? `<div class="tac-sub">${st.phases[st.phase].name} (${st.phase + 1}/${st.phases.length})</div>` : ""}${TAC_TRAIT[st.kind] && st.tier !== "normal" ? `<div class="tac-sub">특성 — ${TAC_TRAIT[st.kind]}</div>` : ""}${tacBar(st.ehp, st.emax, "var(--red)")}<div class="tac-badges">${fb.map((x) => `<span>${x}</span>`).join("")}</div>${tacIntentHTML(st)}`;
         const mb = [];
         if (st.focus) mb.push(`🌀 다음 공격 ×${st.focus.toFixed(2)} (${st.focusTurns}턴)`);
-        if (st.critNext) mb.push(`🌙 다음 공격 치명타 ${st.critNext===true?"확정":Math.round(st.critNext*100)+"% 이상"} (${st.critTurns}턴)`);
+        if (st.critNext) mb.push(`🌙 다음 공격 치명타 ${st.critNext===true?"확정":Math.round(st.critNext*100)+"% 이상"}${st.critTurns?` (${st.critTurns}턴)`:""}`);
         if (st.charge)
           mb.push(
             `⏳ 차지 ${st.charge.d} (${st.charge.t > 1 ? "다음 턴 끝" : "이번 턴 끝"})`,
