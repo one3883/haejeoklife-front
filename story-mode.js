@@ -1088,7 +1088,7 @@ function createAdapter(E,A){
     if(s.viviStep!==undefined)return altNode(P,E.viviSail[s.viviStep]);
     if(s.aceStep!==undefined){
       const a=E.aceAfter[s.aceStep];
-      if(E.finalSaga&&a?.id==="if_ace_blackbeard_death")return {...a,title:"IF — 돌아오지 못한 형",body:"검은수염과 맞붙은 에이스의 소식이 끊겼다. 구조선을 보내 마지막으로 그의 퇴로를 확보할 수 있다. 원래 선택대로라면 에이스는 돌아오지 못한다.",choices:[{label:"구조선을 보내 에이스의 퇴로를 연다",desc:"직접 구조선의 호위를 맡아 부상을 입지만 에이스를 구한다. 건강 -20",effect:{bond:4,health:-20},aceSurvives:true},{label:"전해진 소식을 받아들인다",effect:{happiness:-20}}]};
+      if(E.finalSaga&&a?.id==="if_ace_blackbeard_death")return {...a,title:"IF — 돌아오지 못한 형",body:"검은수염과 맞붙은 에이스의 소식이 끊겼다. 구조선을 보내 마지막으로 그의 퇴로를 확보할 수 있다. 원래 선택대로라면 에이스는 돌아오지 못한다.",choices:[{label:"구조선을 보내 에이스의 퇴로를 연다",desc:"구조 성공 확률 60% · 성공 여부와 관계없이 건강 -20",effect:{health:-20},aceRescueAttempt:true},{label:"전해진 소식을 받아들인다",effect:{happiness:-20}}]};
       return a;
     }
     if(s.worldState?.events?.aceRescue==="success"){
@@ -1347,8 +1347,11 @@ function createAdapter(E,A){
     if(node.id==="gl_ace_death")recordIF(P,"ace_rescue",node.id,"정상전쟁에서 사망","canon",{ace:{alive:false,location:"마린포드",deathCause:"아카이누",deathEvent:"marineford"}});
     if(node.id==="if_ace_revenge")recordIF(P,"ace_rescue",node.id,"검은수염에게 복수하러 출항","progress",{ace:{location:"검은수염 추적 중"}},{aceRescue:"revenge"});
     if(node.id==="if_ace_blackbeard_death"){
-      if(selected?.aceSurvives){recordIF(P,"ace_survival",node.id,selected.label,"success",{ace:{alive:true,location:"구조선",deathCause:null,deathEvent:null}},{aceRescue:"survived"});effects(P,{happiness:18});}
-      else recordIF(P,"ace_rescue",node.id,"검은수염과의 전투에서 사망","completed",{ace:{alive:false,location:"미상",deathCause:"검은수염",deathEvent:"revenge_battle"},blackbeard:{possessedFruit:"이글이글 열매"}},{aceRescue:"completed",meraMeraOwner:"blackbeard"});
+      const attempted=!!selected?.aceRescueAttempt;
+      const saved=attempted&&(A.rescueRoll||Math.random)()<0.60;
+      if(saved){recordIF(P,"ace_survival",node.id,selected.label,"success",{ace:{alive:true,location:"구조선",deathCause:null,deathEvent:null}},{aceRescue:"survived",meraMeraOwner:"ace"});effects(P,{bond:4,happiness:18});A.log("구조에 성공하여 에이스가 살아 돌아옴");}
+      else {if(attempted){recordIF(P,"ace_survival",node.id,selected.label,"failed");A.log("구조선이 퇴로를 확보하지 못해 에이스를 구하지 못함");}
+        recordIF(P,"ace_rescue",node.id,"검은수염과의 전투에서 사망","completed",{ace:{alive:false,location:"미상",deathCause:"검은수염",deathEvent:"revenge_battle"},blackbeard:{possessedFruit:"이글이글 열매"}},{aceRescue:"completed",meraMeraOwner:"blackbeard"});}
     }
     // Data-driven future IF choices can persist any supported world domain and unlock later nodes.
     if(selected?.ifChange){
@@ -1420,7 +1423,7 @@ function createAdapter(E,A){
     else if(node.battle?.forcedLoss)list=[{title:"맞서 싸운다",desc:"원작의 필수 패배 장면입니다.",impact:[["원작 패배","risk"],...chips(node.effect)]}];
     else if(node.decisive)list=[{title:node.decisive==="payback"?"가족들과 함께 싸운다":"형과 함께 싸운다",desc:(A.odds?.(node.battle)||"")+" · 단 한 번의 승부 · 패배 시 사망 확률 0.5%",impact:[["⚔ 전투","risk"],["IF 결말 분기","big"]]}];
     else if(node.battle)list=[{title:s.attempts>=2&&!node.id.startsWith("early_ace_pw_")?"마지막 기회를 놓치지 않는다":"맞서 싸운다",desc:s.attempts>=2&&!node.id.startsWith("early_ace_pw_")?"원작의 이야기를 이어갑니다.":(A.odds?.(node.battle)||"")+(node.battle.nonlethal?" · 목숨을 걸지 않는 승부":altRoute(P)?" · 패배 시 재도전":" · 패배 시 사망 확률 0.5%"),impact:s.attempts>=2&&!node.id.startsWith("early_ace_pw_")?chips({combat:1,martial:1,happiness:2}):[["⚔ 전투","risk"],["🎲 결과가 갈림","risk"]]}];
-    else list=node.choices?node.choices.map(o=>({title:o.label,desc:(o.desc||"")+(o.rescueBattle?" "+A.odds(o.rescueBattle):""),impact:[...chips({...node.effect,...o.effect,...o.postTraining}),...(o.join?[["♥ 동료 합류","rel"]]:[]),...(o.rescueBattle?[["⚔ 전투","risk"],["IF 분기 가능","big"]]:o.ifChange||o.earlyAce||o.refuseGomu||o.swordPath?[["IF 분기","big"]]:[])]})):null;
+    else list=node.choices?node.choices.map(o=>({title:o.label,desc:(o.desc||"")+(o.rescueBattle?" "+A.odds(o.rescueBattle):""),impact:[...chips({...node.effect,...o.effect,...o.postTraining}),...(o.join?[["♥ 동료 합류","rel"]]:[]),...(o.rescueBattle?[["⚔ 전투","risk"],["IF 분기 가능","big"]]:o.aceRescueAttempt?[[ "🎲 구조 성공 60%","risk"],["IF 분기","big"]]:o.ifChange||o.earlyAce||o.refuseGomu||o.swordPath?[["IF 분기","big"]]:[])]})):null;
     const milestones=[...(node.bounty?[["▲ 현상금","up"]]:[]),...(node.age?[["2년 경과","big"]]:[]),...(node.haki?[["▲ 패기","up"]]:[]),...(node.ability?[["▲ "+node.ability,"up"]]:[]),...(node.advanced?[["▲ 고급 패기","up"]]:[]),...(node.awaken?[["▲ 열매 각성","up"]]:[])];
     if(milestones.length&&list)for(const o of list)o.impact=[...(o.impact||[]),...milestones];
     const lesson=scriptedLoss[node.id]&&!state(P).growth.insights[scriptedLoss[node.id]]?"\n\n패배 후 깨달음: "+insightData[scriptedLoss[node.id]].text:"";
