@@ -17748,7 +17748,7 @@
         return rokushikiValid() && p.age - last >= 8;
       }
       function rokushikiChance() {
-        return knownRokushiki().length ? (p.status === "해군" ? .12 : .06) : (p.status === "해군" ? .50 : .30);
+        return knownRokushiki().length ? (p.status === "해군" ? .06 : .03) : (p.status === "해군" ? .25 : .15);
       }
       function learnRokushiki(move) {
         if (!rokushikiValid() || !ROKUSHIKI_MOVES.includes(move) || knownRokushiki().includes(move) ||
@@ -17791,7 +17791,7 @@
         scenes.splice(sceneIndex + 1, 0, sc);
       }
       function rokushikiTrainingOption() {
-        if (!rokushikiCooldownReady() || Math.random() >= (knownRokushiki().length ? .04 : .16)) return null;
+        if (!rokushikiCooldownReady() || Math.random() >= (knownRokushiki().length ? .02 : .08)) return null;
         return {title:"육식의 기초를 익힌다",desc:"철괴·월보·지건 중 하나를 골라 수련한다.",run:queueRokushikiTraining};
       }
       function childBornScene(sp) {
@@ -18840,7 +18840,7 @@
               },
             },
             ...(p.combat >= 40 && rokushikiCooldownReady() &&
-              (!knownRokushiki().length || Math.random() < .12)
+              Math.random() < (knownRokushiki().length ? .06 : .50)
               ? [{title:"교관에게 육식을 배운다",desc:"철괴·월보·지건 중 하나를 골라 수련한다.",run:queueRokushikiTraining}]
               : []),
             {
@@ -27683,14 +27683,14 @@
           );
         if (d === "해적" && p.status !== "해적")
           follow(
-            p.flags.pirateContact
+            isJoinablePirateCrew(p.flags.pirateContact)
               ? `${p.flags.pirateContact}에 합류한다`
               : "바다로 나가 해적이 된다",
             "자유로운 바다로.",
             {},
             () => {
               joinPirates();
-              if (p.flags.pirateContact) {
+              if (isJoinablePirateCrew(p.flags.pirateContact)) {
                 p.crew = p.flags.pirateContact;
                 p.rankLevel = 1;
                 p.rankTitle = careerLadder()[1];
@@ -27834,8 +27834,11 @@
                   Math.random() < 0.5
                 ) {
                   joinPirates();
-                  p.crew = n.job.replace(/^해적 \(|\)$/g, "");
-                  log(`${n.name}의 해적단에 합류함`);
+                  const crew = n.job.replace(/^해적 \(|\)$/g, "");
+                  if (isJoinablePirateCrew(crew)) {
+                    p.crew = crew;
+                    log(`${n.name}의 해적단에 합류함`);
+                  }
                 } else log(`${n.name}${wa(n.name)}의 약속을 지킴`);
               },
             },
@@ -33875,8 +33878,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
 
       // ── 해적의 스카우트: 원작 해적단 ──
       // 지금 바다·시대에 실제로 활동하는 원작 해적단 중에서 고른다
+      // 적/원작 사건 목록은 유지하고 플레이어의 가입 후보에서만 제외한다.
+      function isJoinablePirateCrew(crew) {
+        return !!crew && !["아론 일당", "하트 해적단", "호킨스 해적단", "키드 해적단", "보니 해적단", "돈키호테 패밀리"].includes(crew);
+      }
       function canonCrewName() {
-        const act = (x) => x.k === "pirate" && canonFoeActive(x);
+        const act = (x) => x.k === "pirate" && isJoinablePirateCrew(x.g) && canonFoeActive(x);
         let c = CANON_FOES.filter(
           (x) =>
             act(x) &&
@@ -33893,8 +33900,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       // 어린 시절 사건에서 접촉한 해적단이 무작위 가상 해적단이면 원작 해적단으로 바꾼다
       function canonizeContact(crew) {
         const now = p.flags.pirateContact;
-        if (!now || !NPC_CREWS.includes(now)) return;
-        const c = crew || canonCrewName();
+        if (!now || (!NPC_CREWS.includes(now) && isJoinablePirateCrew(now))) return;
+        const c = isJoinablePirateCrew(crew) ? crew : canonCrewName();
         p.flags.pirateContact = c;
         if (p.history && p.history[0])
           p.history[0] = String(p.history[0]).split(now).join(c);
@@ -33909,7 +33916,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           let crew = null;
           if (s.key === "kid_t_pirate") {
             const cur = p.flags.pirateContact;
-            crew = cur && !NPC_CREWS.includes(cur) ? cur : canonCrewName();
+            crew = isJoinablePirateCrew(cur) && !NPC_CREWS.includes(cur) ? cur : canonCrewName();
             const pick = s.choices.find(
               (c) => c.title === "이름을 기억해 둔다",
             );
@@ -33918,7 +33925,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               const w0 = function () {
                 const now = p.flags.pirateContact;
                 if (!now) p.flags.pirateContact = crew;
-                else if (NPC_CREWS.includes(now)) canonizeContact(crew);
+                else if (NPC_CREWS.includes(now) || !isJoinablePirateCrew(now)) canonizeContact(crew);
                 return r0.apply(this, arguments);
               };
               w0.toString = () => r0.toString();
@@ -33967,7 +33974,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           const o = _kfo.apply(this, arguments);
           const c = p.flags.pirateContact;
           if (
-            c &&
+            isJoinablePirateCrew(c) &&
             p.status !== "해적" &&
             !o.some((x) => String(x.title).includes(c))
           )
@@ -33976,6 +33983,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               desc: "어릴 적 말을 걸어 왔던 그 해적단을 찾아간다. 견습보다 한 단계 높게 시작한다.",
               run: () => {
                 joinPirates();
+                if (!isJoinablePirateCrew(c)) return;
                 p.crew = c;
                 const L = careerLadder();
                 p.rankLevel = Math.max(p.rankLevel || 0, 1);
@@ -38646,7 +38654,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             group: "rokushiki",
             icon: "👉",
             name: "지건",
-            dmg: 1.35,
+            dmg: 1.5,
             pierce: true,
             cd: 2,
             desc: "방어를 꿰뚫는 손가락 총 · 재사용 2턴",
@@ -38657,9 +38665,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             icon: "🪨",
             name: "철괴",
             dmg: 0,
-            block: 0.75,
+            block: 0.8,
             cd: 3,
-            desc: "몸을 강철처럼 굳혀 받는 피해 -75% · 재사용 3턴",
+            desc: "몸을 강철처럼 굳혀 받는 피해 -80% · 재사용 3턴",
           });
           if (moves.includes("월보")) out.push({
             id: "geppo",
@@ -48406,7 +48414,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=20261204ending" defer></script>
     <script src="npc-dialogue-law.js?v=20261203eventcd" defer></script>
-    <script src="npc-dialogue-zoro.js?v=2" defer></script>
+    <script src="npc-dialogue-zoro.js?v=20261207family" defer></script>
     <script src="romance-route.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=7settlement" defer></script>
