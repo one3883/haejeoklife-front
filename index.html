@@ -20239,10 +20239,28 @@
         return (
           !!p.fruit &&
           !p.flags.awakened &&
-          (p.fruit === "힘힘 열매"
-            ? (p.fruitMastery || 0) >= 20
-            : (p.fruitMastery || 0) >= 28 && p.combat >= 45)
+          (p.fruitMastery || 0) >= 35 && p.combat >= 55
         );
+      }
+      // 일반 각성 시험만 조정한다. 스토리·열매별 전용 루트는 기존 판정을 유지한다.
+      function fruitAwakeningTrial() {
+        const zoan = fruitType(p.fruit) === "동물계";
+        const grade = p.fruitGrade || fruitGrade(p.fruit);
+        const base = 0.07 + ({ S: 0.15, A: 0.1, B: 0.05, C: 0 }[grade] || 0) - (zoan ? 0.15 : 0);
+        const maxChance = zoan ? 0.80 : 0.92;
+        return { zoan, base, maxChance, chance: Math.min(maxChance, winChance(base)) };
+      }
+      function resolveZoanAwakeningFailure(f) {
+        if (fruitType(f) !== "동물계" || Math.random() >= 0.20) return false;
+        p.health = 0;
+        p.flags.deathCause = {
+          type: "동물계 열매의 의지에 잠식됨",
+          detail: f + "의 각성에 실패하여 열매의 의지에 자아를 빼앗기고, 더 이상 자신의 인생을 살아갈 수 없게 되었습니다.",
+          unavoidable: true,
+          awakeningLostWill: true,
+        };
+        log("동물계 열매의 의지에 자아를 빼앗김");
+        return true;
       }
       function fruitScene() {
         const f = p.fruit,
@@ -20334,7 +20352,7 @@
             },
             summary: "야수의 본능으로 몸이 강해짐",
           });
-        if (f === "힘힘 열매" && !p.flags.powerPowerAwakened && m >= 20)
+        if (f === "힘힘 열매" && !p.flags.powerPowerAwakened && fruitAwakeningReady())
           pool.push({
             essential: true,
             key: "powerpower_awaken",
@@ -20469,28 +20487,28 @@
             summary:
               "힘힘 열매 능력자인데도 바다에서 헤엄칠 수 있다는 걸 알게 됨",
           });
-        if (fruitAwakeningReady() && f !== "힘힘 열매")
+        if (fruitAwakeningReady() && f !== "힘힘 열매") {
+          const trial = fruitAwakeningTrial();
           pool.push({
             essential: true,
             key: "fr_awaken",
             title: "각성의 문턱",
-            body: `${f}의 힘이 한계에 다다랐습니다. 이 벽을 넘으면 능력이 '각성'해 주변 세계에까지 영향을 미치게 됩니다.`,
+            body: `${f}의 힘이 한계에 다다랐습니다. 이 벽을 넘으면 능력이 '각성'해 주변 세계에까지 영향을 미치게 됩니다.` + (trial.zoan ? "\n\n몸 안에서 당신과는 다른 의지가 깨어납니다. 그 의지를 이기지 못하면 자신의 자아마저 빼앗길 수 있습니다." : ""),
             choices: [
               {
                 title: "한계를 넘는다",
                 desc:
                   "성공하면 능력이 각성한다." +
-                  oddsText(
-                    0.15 +
-                      ({ S: 0.15, A: 0.1, B: 0.05, C: 0 }[p.fruitGrade] || 0),
-                  ),
+                  (trial.zoan ? " 실패하면 20% 확률로 자아를 빼앗긴다(사망)." : "") +
+                  ` (예상 승률 ${Math.round(trial.chance * 100)}%)`,
                 run: () => {
+                  if (p.fruit !== f || !fruitAwakeningReady()) return;
+                  const current = fruitAwakeningTrial();
                   if (
                     battle({
                       foe: "자신의 한계",
-                      base:
-                        0.15 +
-                        ({ S: 0.15, A: 0.1, B: 0.05, C: 0 }[p.fruitGrade] || 0),
+                      base: current.base,
+                      maxChance: current.maxChance,
                       loseHp: [10, 25],
                     })
                   ) {
@@ -20499,7 +20517,7 @@
                     gainStanding(6);
                     achieve("악마의 열매 각성");
                     log(`${f}의 능력이 각성함`);
-                  }
+                  } else if (current.zoan) resolveZoanAwakeningFailure(f);
                 },
               },
               {
@@ -20512,6 +20530,7 @@
               },
             ],
           });
+        }
         return (
           pool.find((x) =>
             ["fr_awaken", "powerpower_awaken"].includes(x.key),
@@ -29882,7 +29901,7 @@
           ) +
           sec(
             "악마의 열매",
-            `• <b>발견 확률</b>(8세 이상, 열매가 없을 때 매년): 이스트 블루 2.5%, 웨스트·노스·사우스 블루 3.5%, 그랜드 라인 전반부 7%, 신세계 12%, 레드라인 5%. 해적·모험가는 1.5배. 섬 탐험 중 약 7%, 어린 시절 숲 탐험 중 6%.<br>• <b>등급 확률</b>: S 10% · A 20% · B 30% · C 40%.<br>• 두 번째 열매를 먹으면 즉사합니다.<br>• <b>와노쿠니</b>에서 먹으면 50% 확률로 인조 열매 <b>스마일</b>을 먹습니다(전투력 -50, 건강 -10, 행복 -50, 명성 -30).<br>• 열매를 먹으면 한 번 '자신의 해적단을 세울까?' 선택지가 나옵니다.<br>• 숙련도는 매년 +1, '열매 능력 수련' 초점으로 +2. 숙련도 35 이상·전투력 55 이상이면 각성 시험이 찾아옵니다.<br>• <b>S등급 6종</b>(고무고무, 흔들흔들, 물고기물고기 모델 청룡, 마그마그마, 번쩍번쩍, 얼음얼음)은 나이·숙련도에 따라 4단계 전용 루트가 진행됩니다. 천룡인인 동안에는 진행되지 않습니다.`,
+            `• <b>발견 확률</b>(8세 이상, 열매가 없을 때 매년): 이스트 블루 2.5%, 웨스트·노스·사우스 블루 3.5%, 그랜드 라인 전반부 7%, 신세계 12%, 레드라인 5%. 해적·모험가는 1.5배. 섬 탐험 중 약 7%, 어린 시절 숲 탐험 중 6%.<br>• <b>등급 확률</b>: S 10% · A 20% · B 30% · C 40%.<br>• 두 번째 열매를 먹으면 즉사합니다.<br>• <b>와노쿠니</b>에서 먹으면 50% 확률로 인조 열매 <b>스마일</b>을 먹습니다(전투력 -50, 건강 -10, 행복 -50, 명성 -30).<br>• 열매를 먹으면 한 번 '자신의 해적단을 세울까?' 선택지가 나옵니다.<br>• 숙련도는 매년 +1, '열매 능력 수련' 초점으로 +2. 숙련도 35 이상·전투력 55 이상이면 각성 시험이 찾아옵니다. 일반 각성 시험 성공률 상한은 92%, 동물계는 80%이며 더 어려운 판정을 받습니다. 동물계 각성 실패 시 20% 확률로 열매의 의지에 자아를 빼앗겨 인생이 종료됩니다. 힘힘 열매는 같은 조건에서 전용 각성 선택지를 받습니다.<br>• <b>S등급 6종</b>(고무고무, 흔들흔들, 물고기물고기 모델 청룡, 마그마그마, 번쩍번쩍, 얼음얼음)은 나이·숙련도에 따라 4단계 전용 루트가 진행됩니다. 천룡인인 동안에는 진행되지 않습니다.`,
           ) +
           sec(
             "직업·직급·은퇴",
@@ -32560,6 +32579,18 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (fatal) p.health = 0;
         const pending = p.flags.pendingDeath;
         const cause = fatal || pending || finishCause(deathDetails());
+        // 자아를 잃은 동물계 능력자는 전용 마지막 장면을 본 뒤 인생을 마친다.
+        if (cause?.awakeningLostWill && !pending) {
+          p.flags.pendingDeath = cause;
+          stopClock();
+          setEvent(
+            ageLabel() + " — 열매의 의지에 삼켜지다",
+            "몸 안의 낯선 의지가 당신의 정신을 밀어냅니다. 이름도, 함께했던 사람들도 하나씩 희미해집니다. 몸은 여전히 움직이지만, 그 안에서 당신의 목소리는 더 이상 들리지 않습니다. 열매의 의지에 자아를 완전히 빼앗겼습니다.",
+            null,
+            "마지막 순간",
+          );
+          return;
+        }
         if (
           !pending &&
           !fatal &&
