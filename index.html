@@ -2007,6 +2007,23 @@
         </p>
         <div class="setupgrid">
           <div class="field">
+            <label for="race">종족</label
+            ><select id="race" aria-describedby="raceBirthHint">
+              <option value="random">무작위</option>
+              <option>인간</option>
+              <option>어인</option>
+              <option>인어</option>
+              <option>밍크족</option>
+              <option>거인족</option>
+              <option>소인족</option>
+              <option>족장족</option>
+              <option>장수족</option>
+              <option>버커니어족</option>
+              <option>스카이피안</option>
+            </select>
+            <div id="raceBirthHint" class="small muted" style="margin-top:6px" aria-live="polite" hidden>기본적으로 그 종족과 관련된 섬에서 태어납니다. 출생 지역에서 태어날 곳을 바꿀 수 있습니다.</div>
+          </div>
+          <div class="field">
             <label for="sea">출생 바다</label
             ><select id="sea">
               <option value="random">무작위 바다</option>
@@ -2022,22 +2039,6 @@
             <label for="birthplace">출생 지역</label
             ><select id="birthplace">
               <option value="random">무작위 — 선택한 바다에서 추첨</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="race">종족</label
-            ><select id="race">
-              <option value="random">무작위</option>
-              <option>인간</option>
-              <option>어인</option>
-              <option>인어</option>
-              <option>밍크족</option>
-              <option>거인족</option>
-              <option>소인족</option>
-              <option>족장족</option>
-              <option>장수족</option>
-              <option>버커니어족</option>
-              <option>스카이피안</option>
             </select>
           </div>
           <div class="field">
@@ -2144,8 +2145,8 @@
           ><button
             class="btn secondary"
             onclick="
-              document.getElementById('birthplace').value = 'random';
               document.getElementById('sea').value = 'random';
+              updatePlaceOptions();
             "
           >
             무작위 설정
@@ -3176,21 +3177,43 @@
         }
         return list[list.length - 1];
       }
+      function raceBirthHome(race) {
+        return {스카이피안: "스카이피아", 어인: "어인섬", 인어: "어인섬", 밍크족: "조우"}[race];
+      }
+      function fixedBirthSetup(race, family) {
+        return race === "버커니어족" ||
+          (family === "천룡인 가문" && ["인간", "random"].includes(race));
+      }
+      function resolveBirthPlace(sea, chosen, race) {
+        const selected = chosen === "random" || chosen === "" ? null : places[+chosen];
+        if (birthAllowed(selected) && (sea === "random" || selected.sea === sea))
+          return selected;
+        const home = raceBirthHome(race);
+        return (home && places.find(x => birthAllowed(x) && (x.country === home || x.name === home))) ||
+          weightedPlace(sea === "random" ? null : sea);
+      }
       function updatePlaceOptions() {
-        let sea = $("sea").value;
-        let list = places.filter(
-          (x) => birthAllowed(x) && (sea === "random" || x.sea === sea),
-        );
+        const sea = $("sea").value, race = $("race").value;
+        const fixed = fixedBirthSetup(race, $("family").value);
+        const home = raceBirthHome(race);
+        $("raceBirthHint").hidden = race === "random";
+        $("sea").disabled = fixed;
+        $("birthplace").disabled = fixed;
+        const list = fixed ? [] : places.filter(x => birthAllowed(x) && (sea === "random" || x.sea === sea));
+        const label = fixed ? "성지 마리조아 — 출생 고정" :
+          home ? "기본 출생 — " + home : "무작위 — 선택한 바다에서 추첨";
         $("birthplace").innerHTML =
-          '<option value="random">무작위 — 선택한 바다에서 추첨</option>' +
-          list
-            .map(
-              (x, i) =>
-                `<option value="${places.indexOf(x)}">${x.name} · ${x.country} (${x.canon})</option>`,
-            )
-            .join("");
+          '<option value="random">' + label + '</option>' +
+          list.map(x => `<option value="${places.indexOf(x)}">${x.name} · ${x.country} (${x.canon})</option>`).join("");
       }
       $("sea").addEventListener("change", updatePlaceOptions);
+      $("race").addEventListener("change", updatePlaceOptions);
+      $("family").addEventListener("change", () => {
+        const previous = $("birthplace").value;
+        updatePlaceOptions();
+        if (!$("birthplace").disabled && [...$("birthplace").options].some(o => o.value === previous))
+          $("birthplace").value = previous;
+      });
       updatePlaceOptions();
       // 랭킹 도전은 이름만 직접 지정하고 나머지 출생 조건은 모두 무작위.
       function beginRankingChallenge() {
@@ -3213,10 +3236,10 @@
         const oldPending = !!window.__rankingChallengePending;
         try {
           $("sea").value = "random";
-          updatePlaceOptions();
-          $("birthplace").value = "random";
           $("race").value = "random";
           $("family").value = "random";
+          updatePlaceOptions();
+          $("birthplace").value = "random";
           $("gender").value = "무작위";
           $("charFruit").value = "";const preview=$("setupFruitAvatar");if(preview){preview.replaceChildren();preview.hidden=true;}
           // 랭킹 도전은 모두 같은 조건에서 겨루도록 난이도를 '보통'으로 고정한다
@@ -3227,6 +3250,8 @@
           window.__rankingChallengePending = oldPending;
           if (!$("setup").classList.contains("hidden")) {
             $("sea").value = previous.sea;
+            $("race").value = previous.race;
+            $("family").value = previous.family;
             updatePlaceOptions();
             for (const id of ids.slice(1)) $(id).value = previous[id];
           }
@@ -3260,68 +3285,32 @@
         $("continueBtn").disabled = false;
         let sea = $("sea").value,
           chosen = $("birthplace").value;
-        let place =
-          chosen === "random"
-            ? weightedPlace(sea === "random" ? null : sea)
-            : places[+chosen];
-        if (!birthAllowed(place))
-          place = weightedPlace(sea === "random" ? null : sea);
-        let fam =
-          $("family").value === "random"
-            ? Math.random() < 0.03
-              ? "천룡인 가문"
-              : rand(familyTypes)
-            : $("family").value;
-        if (
-          fam === "해군 가족" &&
-          (["와노쿠니", "엘바프", "토트랜드"].includes(place.country) ||
-            [
-              "엔젤 아일랜드",
-              "조우",
-              "뉴하프만 왕국",
-              "바르티고",
-              "쿠라이가나 섬",
-              "메르베유",
-            ].includes(place.name))
-        )
-          fam = rand(familyTypes.filter((f) => f !== "해군 가족"));
-        let race =
-          $("race").value === "random"
-            ? rand([
-                ...Array(7).fill("인간"),
-                "어인",
-                "인어",
-                "밍크족",
-                "거인족",
-                "소인족",
-                "버커니어족",
-                "스카이피안",
-              ])
-            : $("race").value;
-        const home = {
-          스카이피안: "스카이피아",
-          어인: "어인섬",
-          인어: "어인섬",
-          밍크족: "조우",
-        }[race];
-        if (home) {
-          if (place.country !== home && place.name !== home) {
-            place =
-              places.find(
-                (x) =>
-                  birthAllowed(x) && (x.country === home || x.name === home),
-              ) || place;
-          }
-          if (
-            fam === "천룡인 가문" ||
-            (["스카이피안", "밍크족"].includes(race) && fam === "해군 가족")
-          )
-            fam = rand(
-              familyTypes.filter(
-                (f) => !["해군 가족", "천룡인 가문"].includes(f),
-              ),
-            );
-        }
+        const selectedRace = $("race").value, selectedFamily = $("family").value;
+        const explicitPlace = !fixedBirthSetup(selectedRace, selectedFamily) &&
+          chosen !== "random" && chosen !== "" && birthAllowed(places[+chosen]) &&
+          (sea === "random" || places[+chosen].sea === sea);
+        let race = selectedRace === "random"
+          ? (selectedFamily === "천룡인 가문" ? "인간" : rand([
+              ...Array(7).fill("인간"), "어인", "인어", "밍크족", "거인족",
+              "소인족", ...(explicitPlace ? [] : ["버커니어족"]), "스카이피안",
+            ]))
+          : selectedRace;
+        let place = resolveBirthPlace(sea, explicitPlace ? chosen : "random", race);
+        let fam = selectedFamily === "random"
+          ? (!explicitPlace && Math.random() < 0.03 ? "천룡인 가문" : rand(familyTypes))
+          : selectedFamily;
+        // 직접 고른 종족이나 출생 지역을 천룡인 가문 추첨으로 덮어쓰지 않는다.
+        if (fam === "천룡인 가문" &&
+            (explicitPlace || (selectedRace !== "random" && race !== "인간")))
+          fam = rand(familyTypes);
+        const home = raceBirthHome(race);
+        if (home && (fam === "천룡인 가문" ||
+            (["스카이피안", "밍크족"].includes(race) && fam === "해군 가족")))
+          fam = rand(familyTypes.filter(f => !["해군 가족", "천룡인 가문"].includes(f)));
+        if (fam === "해군 가족" &&
+            (["와노쿠니", "엘바프", "토트랜드"].includes(place.country) ||
+              ["엔젤 아일랜드", "조우", "뉴하프만 왕국", "바르티고", "쿠라이가나 섬", "메르베유"].includes(place.name)))
+          fam = rand(familyTypes.filter(f => f !== "해군 가족"));
         // 그레이 터미널의 출생 가정은 빈민 또는 고아로 제한한다.
         if (place.name === "그레이 터미널" && !["가난한 가정", "고아원"].includes(fam))
           fam = rand(["가난한 가정", "고아원"]);
