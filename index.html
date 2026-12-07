@@ -38660,6 +38660,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               cd: 5,
               desc: "변신: 다음 2번의 공격 피해 ×1.4 · 재사용 5턴",
             });
+          // 독독 열매는 독의 지속 피해에 특화한다. 일반/각성 기술만 별도 상향한다.
+          if (f === "독독 열매") Object.assign(a, {
+            dmg: (awakenedMove ? 1.2 : 1.15) * pw,
+            burn: [(awakenedMove ? 0.48 : 0.42) * pw, 3],
+            desc: "강화된 독격 + 3턴 동안 " + (awakenedMove ? "강력한 맹독" : "중독 피해") + " · 재사용 3턴",
+          });
           // New fruit-specific balance: no invulnerability, unlimited healing or damage escalation.
           if (f === "베리어베리어 열매" && awakenedMove) Object.assign(a,{block:0.8,cd:4,desc:"받는 피해 -80% + 반격 · 재사용 4턴"});
           if (f === "소울소울 열매" && awakenedMove) Object.assign(a,{drain:0.35,cd:4,desc:"준 피해의 35%만큼 체력 회복 · 재사용 4턴"});
