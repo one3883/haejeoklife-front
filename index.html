@@ -39366,8 +39366,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const baseHp = Math.round(80 + Math.min(100, ab.health) * 0.6);
         const share = calibrating ? TAC_TUNE.calGrowthShare : 1;
         // 강적·보스 피해 성장분은 승률 보정 이후에 적용한다. 일반전에는 영향 없음.
-        const attackCap = tier === "boss" ? (calibrating ? 0.85 : 1.05) : tier === "strong" ? (calibrating ? 1.05 : 1.25) : 25;
-        const attackGrowth = calibrating ? 1 : 1 + tacCombatGrowth(ab) * (tier === "strong" ? 0.20 : tier === "boss" ? 0.15 : 0);
+        const attackCap = tier === "boss" ? (calibrating ? 0.85 : 1.0) : tier === "strong" ? (calibrating ? 1.05 : 1.15) : 25;
+        const attackGrowth = calibrating ? 1 : 1 + tacCombatGrowth(ab) * (tier === "strong" ? 0.15 : tier === "boss" ? 0.10 : 0);
         const pmax = baseHp + Math.round(40 * tacCombatGrowth(ab) * share);
         // 일반 전투의 기본 길이는 유지하고 강적·보스의 목표 길이는 소폭 늘린다 (실제 턴 수는 보정과 선택에 따라 다름).
         const len =

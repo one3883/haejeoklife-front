@@ -30,7 +30,7 @@ st=newState("카이도",-.55);st.focus=2;st.focusTurns=2;st.lastIntentKind="atk"
 st=newState("검은수염",-.45);st.focus=2;st.focusTurns=2;st.lastIntentKind="atk";st.intent=t.tacNextIntent(st,()=>0);assert(st.intent.eff.strip);assert(t.tacPlayerAct(st,"obs",()=>.99));t.tacEnemyAct(st,()=>.99);assert.equal(st.focus,2);
 st=newState("검은수염",-.45);st.focus=2;st.focusTurns=2;st.lastIntentKind="atk";st.intent=t.tacNextIntent(st,()=>0);assert(t.tacPlayerAct(st,"guard",()=>.99));t.tacEnemyAct(st,()=>.99);assert.equal(st.focus,0);assert(action(st,"focus").sealed);
 // 강적/보스 피해 성장과 상한: 자동 보정에는 기존 수치만 적용한다.
-for(const [foe,base,oldCap,newCap,bonus] of [["해적단",0,25,25,0],["강적",-.15,1.05,1.25,.2],["카이도",-.55,.85,1.05,.15]]){
+for(const [foe,base,oldCap,newCap,bonus] of [["해적단",0,25,25,0],["강적",-.15,1.05,1.15,.15],["카이도",-.55,.85,1.0,.10]]){
  for(const combat of [0,25,50,75,100]){
   const info={foe,base,ch:.5},p={...ab,combat};
   for(const k of [.4,2]){
