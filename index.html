@@ -22230,14 +22230,15 @@
         const start = lifeSaveClone(p), rolls = [], random = Math.random;
         lifeYearReplay = {owner:p,age:p.age,start,rolls};
         Math.random = () => {const v=random();rolls.push(v);return v;};
+        lifeResumeRestoring=true;
         try {buildYearScenes();}
-        finally {Math.random=random;}
+        finally {Math.random=random;lifeResumeRestoring=false;}
       }
       function lifeSceneDescriptor(x) {
         return {
-          key:String(sceneKey(x)), title:x.title, body:x.body, tags:x.tags,
+          key:String(sceneKey(x)), title:x.title, body:x._mapOriginalBody??x.body, tags:x.tags,
           summary:x.summary, id:x.id, essential:x.essential,
-          choices:Array.isArray(x.choices)?x.choices.map(c=>c.title):null,
+          choices:Array.isArray(x.choices)?x.choices.filter(c=>!c._mapInjected).map(c=>c.title):null,
           applied:!!x.applied, chips:x._chips, counted:!!x._canonGapCounted,
           offerTried:!!x._canonOfferTried, annualRecorded:!!x._annualRecorded,
           progressShown:!!x._progressShown, historyLogged:!!x._historyLogged,
@@ -22254,7 +22255,7 @@
       // 이미 사라진 NPC나 교체된 배를 이전 객체로 되살리지 않는다.
       function mergeResumeState(target, source, key="", seen=new WeakMap()) {
         if (!source || typeof source!=="object") return source;
-        if (source===target || source===MARIJOA || places.includes(source)) return source;
+        if (source===target || key==="place" || key==="birthPlace" || source===MARIJOA || target===MARIJOA || places.includes(source) || places.includes(target)) return source;
         if (seen.has(source)) return seen.get(source);
         if (!target || typeof target!=="object" || Array.isArray(target)!==Array.isArray(source)
             || (source.id!=null && source.id!==target.id)
@@ -22294,17 +22295,22 @@
           _canonMilestone:d.milestone,_canonLocal:d.local,_canonReserved:d.reserved,_canonExpanded:d.expanded});
         return x;
       }
-      function restoreYearQueue(data) {
+      function restoreYearQueue(data, allowPartial=false) {
         if (!data || data.v!==1 || data.age!==p.age || !data.start || !Array.isArray(data.rolls) || !Array.isArray(data.pending) || !data.pending.length) return false;
         const latest=p, random=Math.random, originalScenes=scenes, originalIndex=sceneIndex;
-        let pos=0, success=false;
+        let pos=0, success=false, overrun=false;
         lifeResumeRestoring=true;
         try {
-          restoreResumePlayer(lifeSaveClone(data.start));
-          Math.random=()=>{if(pos>=data.rolls.length)throw Error("scene recipe changed");return data.rolls[pos++];};
-          buildYearScenes();
+          // 시작 스냅샷에는 이미 연간 수입·성장 및 지도 상태가 반영되어 있다.
+          p=lifeSaveClone(data.start);
+          (p.mods||[]).forEach(restoreModYearly);
+          relinkPlaces();
+          Math.random=()=>{if(pos>=data.rolls.length){overrun=true;return 0.5;}return data.rolls[pos++];};
+          const build=()=>buildYearScenes();
+          if(window.WorldMap?.rebuildYear)window.WorldMap.rebuildYear(build);
+          else build();
           Math.random=random;
-          if(pos!==data.rolls.length)throw Error("scene recipe changed");
+          if(overrun||pos!==data.rolls.length)throw Error("scene recipe changed");
           const pool=scenes.slice();
           p=mergeResumeState(p,latest);
           relinkPlaces();
@@ -22332,13 +22338,29 @@
                 }
               }
             }
-            if(!x || !resumeSceneFromDescriptor(x,d))throw Error("unresolved scene "+d.key);
+            if(!x) {
+              // 자주 발생하는 동적 후속 사건은 현재 상태에서 실행 가능한 팩토리를 재연결한다.
+              const factory = {
+                ship_job:()=>shipJobScene(),
+                fruit_crew:()=>fruitCrewScene(),
+                crew_policy_found:()=>CrewPolicy.selection(),
+                pirate_king_ending:()=>pirateKingEndingScene(),
+                rokushiki_special_training:()=>rokushikiTrainingScene(true),
+                kid_dream:()=>kidDreamScene(),
+              }[d.key];
+              if(factory)x=factory();
+            }
+            if(!x || String(sceneKey(x))!==d.key || x.title!==d.title || !resumeSceneFromDescriptor(x,d)){
+              if(allowPartial)continue;
+              throw Error("unresolved scene "+d.key);
+            }
             // 현재 장면은 이미 출력된 상태이므로 효과·기록을 반복하지 않는다.
             if(i===0&&d.counted)x._resumeDisplayed=true;
             // 미표시 뉴스는 원래대로 개입 장면을 생성한다. 저장된 지역 장면이 앞에 있는 경우는 확장 유지.
             if(x._canonReserved&&!d.counted&&!queue.some(v=>v._canonLocal===x._canonMilestone))x._canonExpanded=false;
             queue.push(x);
           }
+          if(!queue.length)throw Error("no recoverable scenes");
           scenes=queue;sceneIndex=0;
           lifeYearReplay={owner:p,age:p.age,start:data.start,rolls:data.rolls};
           success=true;
@@ -22356,7 +22378,7 @@
       function showYearResumeFallback(data) {
         lifeResumeUnresolved=data;
         setEvent("저장된 올해의 사건 복구",
-          "일부 특수 사건의 실행 조건을 복원할 수 없습니다. 올해 초부터 다시 진행하면 남은 사건을 잃지 않지만 올해의 선택·구매 결과가 되돌아갑니다. 현재 상태를 유지하면 복구하지 못한 사건은 건너뜁니다.",
+          "일부 특수 사건의 실행 조건을 복원할 수 없습니다. 올해 초부터 다시 진행하면 올해 사건을 새로 구성하므로 올해의 선택·구매 결과가 되돌아갑니다. 현재 상태를 유지하면 복구 가능한 남은 사건은 이어가고, 복구하지 못한 사건만 건너뜁니다.",
           [
             {title:"올해 초부터 다시 진행한다",desc:"올해 초 상태로 돌아가 사건을 다시 진행합니다.",run:()=>{},after:()=>{
               lifeResumeUnresolved=null;
@@ -22364,9 +22386,11 @@
               p.flags.yearEventShown=false;
               render();buildResumableYear();showScene();
             }},
-            {title:"현재 상태를 유지한다",desc:"지금까지의 재산과 결과를 유지하고 다음 해부터 진행합니다.",run:()=>{},after:()=>{
-              lifeResumeUnresolved=null;lifeYearReplay=null;scenes=[];sceneIndex=0;
-              setEvent("저장된 인생을 이어갑니다","현재 상태를 유지했습니다. 다음 해부터 이어집니다.",null,"불러오기",false);
+            {title:"현재 상태를 유지하고 이어간다",desc:"지금까지의 재산과 결과를 유지하고 복구 가능한 사건을 이어갑니다.",run:()=>{},after:()=>{
+              lifeResumeUnresolved=null;
+              if(restoreYearQueue(data,true)){showScene();return;}
+              lifeYearReplay=null;scenes=[];sceneIndex=0;
+              setEvent("저장된 인생을 이어갑니다","현재 상태를 유지했습니다. 복구 가능한 남은 사건이 없어 다음 해부터 이어집니다.",null,"불러오기",false);
               saveGame(false);
             }}
           ],"불러오기",false);
@@ -23021,7 +23045,7 @@
       function openShop(msg, selectedCategory) {
         const old = document.getElementById("shopOverlay");
         if (old) old.remove();
-        if (!p || (typeof TAC !== "undefined" && TAC.active)) return;
+        if (!p || lifeResumeUnresolved || (typeof TAC !== "undefined" && TAC.active)) return;
         const ov = document.createElement("div");
         ov.id = "shopOverlay";
         ov.style.cssText =
