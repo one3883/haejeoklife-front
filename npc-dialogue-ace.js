@@ -1,7 +1,7 @@
 /* 에이스 미연시: 기존 NPC 대화/고백/결혼 엔진과 세계 뉴스의 분기를 공유한다. */
 (()=>{
 "use strict";
-const name="포트거스 D. 에이스", meeting="dialogue_ace_meeting";
+const name="포트거스 D. 에이스", meeting="dialogue_ace_meeting", secondMeeting="dialogue_ace_meeting_again";
 const news=id=>canonNewsApplied(id);
 const npc=()=>(p.npcs||[]).find(n=>n.dialogueProfile==="ace"||n.name===name||n.name==="포트거스·D·에이스");
 const saved=()=>p.flags.aceRescueOutcome==="saved";
@@ -9,16 +9,22 @@ const alive=()=>!p.flags.aceDead&&p.fruit!=="이글이글 열매"&&!p.extraFruit
 const free=P=>P&&!P.story&&P.age>=18&&P.health>0&&P.status!=="천룡인"&&!/노예|수감/.test(P.job||"")&&!P.flags.impelDown&&!P.flags.pendingDeath&&!P.flags.storyFinale?.completed;
 const age=()=>saved()?20+Math.max(0,p.age-(p.flags.aceRescueAge??p.age)):Math.min(20,canonYear()-1502);
 const bonded=n=>!!n?.alive&&((n.role==="연인"&&p.saga?.loverId===n.id)||(n.role==="배우자"&&p.spouseId===n.id));
+const pursuing=()=>p.dream?.id==="romance"&&p.dream.status!=="포기"&&p.flags.romanceInterest==="ace";
+const priority=()=>pursuing()||bonded(npc());
+const visitsThisAge=n=>n?.dialogue?.lastVisitAge===p.age?(n.dialogue.visitsThisAge??1):0;
+const visitLimit=()=>priority()?2:1;
+const early=()=>!news("luffy_departure")&&canonYear()>=1519;
 function routePlaces(){
  if(!alive())return [];
- if(news("marineford"))return saved()?["후샤 마을","콜보산","나노하나","알바나","모크 타운"]:[]; // 생존 IF: 고향과 항해 중 재회
- if(news("ace_exec")||news("sabaody")||!news("luffy_departure"))return [];
- if(news("enies"))return ["모크 타운","나노하나","알바나"]; // 검은수염을 추적하는 동안의 기항지
- if(news("crocodile"))return ["나노하나","알바나","유바","모크 타운"];
- return ["드럼섬","나노하나","알바나","유바"];
+ if(news("marineford"))return saved()?["후샤 마을","콜보산","로그타운","드럼섬","나노하나","알바나","유바","모크 타운","워터 세븐","롱 링 롱 랜드"]:[];
+ if(news("ace_exec")||news("sabaody"))return [];
+ if(!news("luffy_departure"))return early()?["후샤 마을","콜보산","쉘즈 타운","오렌지 마을","시롭 마을","로그타운"]:[];
+ if(news("enies"))return ["모크 타운","나노하나","알바나","유바","워터 세븐","롱 링 롱 랜드"];
+ if(news("crocodile"))return ["나노하나","알바나","유바","모크 타운","워터 세븐","롱 링 롱 랜드"];
+ return ["드럼섬","나노하나","알바나","유바","로그타운","모크 타운"];
 }
-const present=({p:P,n})=>free(P)&&age()>=18&&alive()&&n?.alive!==false&&routePlaces().includes(P.place?.name);
-const eligible=({p:P,n})=>present({p:P,n})&&(!n||(!isBloodRelative(n)&&(!n.spouse||n.spouse===P.name)));
+const present=({p:P,n})=>free(P)&&(age()>=18||early()&&age()>=17)&&alive()&&n?.alive!==false&&routePlaces().includes(P.place?.name);
+const eligible=({p:P,n})=>age()>=18&&present({p:P,n})&&(!n||(!isBloodRelative(n)&&(!n.spouse||n.spouse===P.name)));
 const tags=({n}={})=>bonded(n)?[n.role==="배우자"?"Ace husband":"Ace relationship","Ace"]:["Ace"];
 const line=(a,b,c)=>({n})=>n.role==="배우자"?c:n.role==="연인"?b:a;
 const record=(n,t)=>{npcStory(n,t);log(t);};
@@ -31,7 +37,7 @@ function event(ctx,id,title,body,options,cd=8,condition=()=>true){
  return {key:"dialogue_ace_"+id,title,body,tags:tags(ctx),essential:true,minAge:18,callbackValid:ready,choices:options.map(c=>({...c,run:()=>{if(!ready())return;(d.aceEvents||={})[id]=P.age;d.aceLastEvent=P.age;c.run();}}))};
 }
 function parallel(ctx){
- const {p:P,n}=ctx;if(!n?.dialogue?.visits||!present(ctx))return null;
+ const {p:P,n}=ctx;if(!n?.dialogue?.visits||age()<18||!present(ctx))return null;
  const warm=(title,desc,mem,r=4,t=5)=>choice(title,desc,()=>{gain(n,r,t);P.happiness+=2;record(n,mem);});
  const pool=[
  event(ctx,"meal","에이스와의 식사","에이스가 식사 도중 꾸벅꾸벅 졸다가 다시 숟가락을 듭니다. 당신의 몫까지 주문해 두었다고 웃습니다.",[warm("함께 밥을 먹는다","호감도 · 신뢰도 상승","에이스와 식사를 함께함"),warm("잠든 에이스를 깨워 준다","신뢰도 상승","에이스가 식사를 마칠 수 있도록 도와줌",2,5)]),
@@ -64,13 +70,18 @@ function onMilestone(id){
   if(p.flags.romanceInterest==="ace")p.flags.romanceTravelPending=false;
  }
  if(id==="marineford"&&saved()&&n?.alive){record(n,"정상전쟁에서 살아 돌아온 에이스");if(p.flags.romanceInterest==="ace")p.flags.romanceTravelPending=true;}
- if(["luffy_departure","crocodile","enies"].includes(id)&&p.flags.romanceInterest==="ace"&&alive())p.flags.romanceTravelPending=true;
+ if(["alabasta_drought","luffy_departure","crocodile","enies"].includes(id)&&priority()&&alive()){p.flags.romanceTravelPending=true;queueMeeting();}
 }
-window.AceRoute={routePlaces,alive,saved,rescue,onMilestone};
+function queueMeeting(){
+ if(!priority()||!present({p,n:npc()})||visitsThisAge(npc())>=visitLimit()||typeof scenes==="undefined"||typeof sceneIndex==="undefined")return;
+ const s=window.NpcDialogue?.encounterFor("ace");
+ if(s&&!scenes.slice(sceneIndex+1).some(x=>x?.key===s.key&&(!x.callbackValid||x.callbackValid())))scenes.splice(sceneIndex+1,0,s);
+}
+window.AceRoute={routePlaces,alive,saved,rescue,onMilestone,queueMeeting,priority};
 NpcDialogue.register({
- id:"ace",name,scenes:[meeting],storyScenes:["dialogue_ace_meal","dialogue_ace_team","dialogue_ace_reunion"],exclusiveRomance:true,age,present,annualInvitation:ctx=>present(ctx),initialTrust:40,rewardCooldown:1,
+ id:"ace",name,scenes:[meeting,secondMeeting],storyScenes:["dialogue_ace_meal","dialogue_ace_team","dialogue_ace_reunion"],exclusiveRomance:true,age,present,annualInvitation:ctx=>present(ctx),encounterChance:0.25,visitLimit,afterDialogue:queueMeeting,initialTrust:40,rewardCooldown:1,
  relationship:{eligible,allowExistingWithoutDream:true,directMilestones:true,allowEarlyConfession:true,confessLabel:"에이스에게 고백한다",proposeLabel:"에이스에게 청혼한다",thresholds:()=>({rel:72,trust:75,marryRel:90,marryTrust:88,minYears:2}),lines:{reject:"마음은 고맙지만, 아직 그런 약속을 할 준비는 안 됐어.",accept:"나 같은 녀석을 좋아해 주는구나. …나도 네가 정말 좋아.",wait:"조금 더 시간을 줘. 꼭 지킬 수 있는 약속을 하고 싶어.",marry:"좋아. 우리 가족이 되자. 앞으로도 꼭 돌아올게.",repair:"미안해. 네 이야기를 제대로 들어 볼게.",jealous:"내 가족과 동료도 소중해. 너를 아끼는 마음도 거짓이 아니야.",separate:"네가 정한 길이라면 존중할게."}},
- npc:()=>({name,gender:"남성",role:"지인",personality:"활발한",age:age(),aff:"해적",job:"흰수염 해적단 2번대 대장",power:85,rel:38}),
+ npc:()=>({name,gender:"남성",role:"지인",personality:"활발한",age:age(),aff:"해적",job:early()?"스페이드 해적단 선장":"흰수염 해적단 2번대 대장",power:85,rel:38}),
  artTags:tags,opening:line("여기 맛있는 식당 알아? 난 에이스라고 해.","왔구나! 너랑 밥 먹으려고 기다렸어.","돌아왔어. 오늘은 같이 쉬자."),
  recall:({n})=>n.role==="배우자"?"무사히 돌아왔어. 보고 싶었어.":n.role==="연인"?"보고 싶었어! 오늘은 뭐 할까?":"또 만났네! 잘 지냈어?",
  actions:{
@@ -80,9 +91,9 @@ NpcDialogue.register({
  train:{when:({p})=>p.health>=25,rel:3,trust:5,reply:"불꽃을 조심해! 네 실력도 보여 줘."},
  gift:{when:({p})=>p.money>=15000,rel:4,trust:3,reply:"내 생각을 하면서 골랐어? 고마워."},
  dream:{rel:3,trust:5,reply:"네 꿈도 끝까지 지켜. 나도 응원할게."},
- date:{label:"에이스와 항구를 산책한다",when:({n,data,p})=>n.rel>=65&&data.trust>=65&&p.money>=5000,cost:5000,rel:5,trust:4,reply:"오늘은 천천히 걷자. 너랑 더 이야기하고 싶어."}},
+ date:{label:"에이스와 항구를 산책한다",when:({n,data,p})=>age()>=18&&n.rel>=65&&data.trust>=65&&p.money>=5000,cost:5000,rel:5,trust:4,reply:"오늘은 천천히 걷자. 너랑 더 이야기하고 싶어."}},
  stages:[{id:"food",label:"에이스와 선원들의 식사 준비를 돕는다",when:()=>true,rel:6,trust:7,memory:{id:"ace_food",text:"에이스와 흰수염 해적단 선원들의 식사를 도움"},reply:"동료들까지 챙겨 주다니 고마워!"},{id:"family",label:"에이스가 선택한 가족을 존중한다",when:({data})=>data.trust>=52,rel:5,trust:7,memory:{id:"ace_family",text:"에이스가 선택한 가족을 존중함"},reply:"그렇게 말해 주는 사람이 있다는 건 정말 좋네."},{id:"life",label:"태어나 줘서 고맙다고 말한다",when:({data})=>data.trust>=65,rel:6,trust:8,memory:{id:"ace_life",text:"에이스에게 살아갈 이유를 응원함"},reply:"…정말 고마워. 잊지 않을게."}],
  parallelEncounter:parallel,
- encounter:ctx=>{if(!present(ctx))return null;const P=ctx.p,loc=P.place.name,turn=P.age;return {key:meeting,essential:true,minAge:18,tags:tags(ctx),title:!ctx.n?"포트거스 D. 에이스와의 만남":bonded(ctx.n)?"에이스와의 재회":"화권 에이스와의 만남",body:saved()?"정상전쟁에서 살아남은 에이스가 항구에서 당신을 발견하고 손을 흔듭니다.":"항구에서 주근깨가 있는 모자를 쓴 해적이 당신에게 말을 겁니다. 흰수염 해적단의 화권 에이스입니다.",callbackValid:()=>p===P&&P.age===turn&&P.place.name===loc&&present(ctx),choices:[choice("인사하고 각자의 항해를 이어간다","가벼운 만남",()=>log("에이스와 인사를 나눔"))]};}
+ encounter:ctx=>{if(!present(ctx))return null;const P=ctx.p,loc=P.place.name,turn=P.age,visits=visitsThisAge(ctx.n),again=visits>0;if(visits>=visitLimit())return null;let consumed=false;return {key:again?secondMeeting:meeting,essential:true,minAge:18,tags:tags(ctx),title:again?"에이스와 다시 만난 항구":!ctx.n?"포트거스 D. 에이스와의 만남":bonded(ctx.n)?"에이스와의 재회":"화권 에이스와의 만남",body:again?"출항 준비를 마친 에이스가 당신을 발견하고 잠시 더 이야기를 나누자고 합니다.":saved()?"정상전쟁에서 살아남은 에이스가 항구에서 당신을 발견하고 손을 흔듭니다.":early()?"스페이드 해적단의 젊은 선장 에이스가 항구에서 당신에게 인사를 건넵니다.":"항구에서 주근깨가 있는 모자를 쓴 해적이 당신에게 말을 겁니다. 흰수염 해적단의 화권 에이스입니다.",callbackValid:()=>!consumed&&p===P&&P.age===turn&&P.place.name===loc&&present({p:P,n:npc()})&&visitsThisAge(npc())===visits,choices:[choice("인사하고 각자의 항해를 이어간다","가벼운 만남",()=>{consumed=true;log("에이스와 인사를 나눔");})]};}
 });
 })();
