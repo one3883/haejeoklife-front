@@ -36,7 +36,7 @@ function recommended(id) {
 function planned(){
  if(!free()||!dream())return null;
  const spouse=(p.npcs||[]).find(n=>n.id===p.spouseId&&n.alive&&n.role==="배우자");
- if(spouse&&spouse.dialogueProfile!=="ace")return null;
+ if(spouse&&(spouse.dialogueProfile!=="ace"||interest()!=="ace"))return null;
  if(interest()==="ace"&&alive("ace"))return recommended("ace");
  if(training()&&chasingZoro())return recommended("zoro");
  return p.flags.romanceTravelPending?recommended(interest()):null;
