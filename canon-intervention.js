@@ -23,13 +23,16 @@ const arcs=[
 ["cake","totland","토트랜드","엉망이 된 다과회","결혼식이 무너지고 빅맘 해적단이 추격을 시작합니다.","샬롯 오븐","샬롯 카타쿠리","상디","다과회 주변의 주민들을 피신시킨다","홀케이크 성의 물자","상디"],
 ["wano","wano","와노쿠니","와노쿠니의 새벽","오니가시마 결전이 시작되고 백수 해적단이 움직입니다.","페이지원","킹","야마토","꽃의 도읍 주민들을 지킨다","백수 해적단의 무기","로로노아 조로"],
 ["egg","egghead","에그헤드","에그헤드의 포위","버스터 콜이 발동되고 연구섬이 포위됩니다.","CP0 카쿠","해군 키자루","프랑키","연구원들을 탈출선으로 안내한다","버려진 연구 물자","프랑키"],
-["elbaf","egghead","엘바프","거인들의 술렁임","밀짚모자 일당이 엘바프로 향한다는 소식에 거인들이 움직입니다.",null,null,"도리","항구의 방문객들을 돕는다",null,null]
+["elbaf","egghead","엘바프","거인들의 술렁임","미래섬 에그헤드에서 큰 소동이 일어나고 있다는 소문에 거인 전사들이 움직입니다.",null,null,"도리","항구의 방문객들을 돕는다",null,null]
 ];
 const state=()=>p.flags.canonIntervention||(p.flags.canonIntervention={done:{},ties:{}});
 const blocked=()=>!p||!p.flags||p.job==="노예"||p.job==="수감자"||p.flags.impelDown||p.fruit==="고무고무 열매"||p.status==="천룡인";
 const here=a=>p.place&&(p.place.name===a[2]||p.place.country===a[2]||(a[0]==="dress"&&p.place.name==="그린 비트"));
-// 어인섬·펑크 해저드의 개입은 귀환 뉴스가 실제로 적용된 뒤에만 가능하다.
-const eligible=a=>canonMilestoneInProgress(a[1])&&(!["fish","punk"].includes(a[0])||seenCanon("return"));
+// 시작 뉴스가 실제 적용된 이후부터 결과 뉴스가 적용되기 전까지 열린다.
+const openingNews=Object.freeze({crocodile:"luffy_departure",enies:"crocodile",sabaody:"enies",ace_exec:"sabaody",dressrosa:"return",totland:"dressrosa",wano:"reverie",egghead:"wano"});
+const eligible=a=>seenCanon(openingNews[a[1]])&&!seenCanon(a[1]);
+const canOffer=()=>!blocked()&&!p.story&&p.health>0&&p.age>=13&&!p.flags.storyFinale?.completed;
+const available=a=>eligible(a)&&here(a)&&!state().done[a[0]];
 const alive=name=>!!name&&!(p.npcs||[]).some(n=>n.name===name&&!n.alive)&&!(name==="몽키 D. 루피"&&p.flags.luffyDead);
 const wanted=()=>["해적","혁명군"].includes(p.status);
 const choice=(title,desc,run)=>({title,desc,run});
@@ -80,9 +83,23 @@ function scene(a){
 }
 window.CanonIntervention={
  hasMilestone:id=>arcs.some(a=>a[1]===id),
+ // 일반 사건을 마친 직후 실제 현재 위치에서 확인한다. 예약/난수에 의존하지 않는다.
+ betweenNews(){
+  if(!canOffer())return [];
+  return arcs.filter(available).slice(0,1).map(scene);
+ },
+ // 기존 뉴스 예약과 저장 복원용 마지막 기회.
  forMilestone(id){
-  if(blocked()||p.health<=0||p.age<13)return [];
-  return arcs.filter(a=>a[1]===id&&eligible(a)&&here(a)&&!state().done[a[0]]).slice(0,1).map(scene);
+  if(!canOffer()||!canonMilestoneInProgress(id))return [];
+  return arcs.filter(a=>a[1]===id&&available(a)).slice(0,1).map(scene);
+ },
+ completedTitles(id){
+  return arcs.filter(a=>a[1]===id&&p.flags.canonIntervention?.done?.[a[0]]).map(a=>a[3]);
+ },
+ restoreScene(key){
+  if(!canOffer())return null;
+  const a=arcs.find(a=>"intervention_"+a[0]===key&&available(a));
+  return a?scene(a):null;
  }
 };
 const oldBuild=buildYearScenes;
