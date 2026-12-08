@@ -10656,7 +10656,7 @@
         const newsText=canonNewsText(ev);
         return {
           essential:true, key:"canon_"+ev.id, _canonMilestone:ev.id, _canonReserved:true,
-          tags:ev.id==="marineford"||ev.id==="ace_exec"?["Ace Summit War","Summit War","Ace"]:undefined,
+          tags:ev.id==="marineford"||ev.id==="ace_exec"?(!p.story&&((p.dream?.id==="romance"&&p.dream.status!=="포기"&&p.flags?.romanceInterest==="ace")||window.NpcDialogue?.relationship("ace"))?["Ace Summit War","Summit War"]:["Summit War"]):undefined,
           title:"세계의 소식 — "+newsText.title, body:newsText.body,
           choices:null, effect:()=>applyCanonMilestone(ev), summary:newsText.title,
         };
