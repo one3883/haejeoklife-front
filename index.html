@@ -10656,7 +10656,7 @@
         const newsText=canonNewsText(ev);
         return {
           essential:true, key:"canon_"+ev.id, _canonMilestone:ev.id, _canonReserved:true,
-          tags:ev.id==="marineford"?["Summit War"]:undefined,
+          tags:ev.id==="marineford"||ev.id==="ace_exec"?["Ace Summit War","Summit War","Ace"]:undefined,
           title:"세계의 소식 — "+newsText.title, body:newsText.body,
           choices:null, effect:()=>applyCanonMilestone(ev), summary:newsText.title,
         };
@@ -32356,6 +32356,10 @@
         mihawk: "세계 최강의 검사",
         "summit war": "정상전쟁",
         "summit-war": "정상전쟁",
+        ace: "에이스",
+        "ace summit war": "에이스 정상전쟁",
+        "ace relationship": "에이스 연인",
+        "ace husband": "에이스 결혼",
         shanks: "샹크스",
         "shanks arm": "샹크스가 지켜 준 목숨",
         "straw hat": "밀짚모자의 약속",
@@ -32376,6 +32380,10 @@
         Law: "assets/scene-law.webp",
         "Law relationship": "assets/scene-law-relationship.png",
         "Law husband": "assets/scene-law-husband.png",
+        Ace: "assets/scene-ace.webp",
+        "Ace Summit War": "assets/scene-ace-summit-war.webp",
+        "Ace relationship": "assets/scene-ace-relationship.webp",
+        "Ace husband": "assets/scene-ace-husband.webp",
         "Impel Down": "assets/Impel%20Down.jpg",
         prison: "assets/prison.jpg",
         island_임펠다운: "assets/Impel%20Down.jpg",
@@ -49381,7 +49389,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-hancock.js?v=20261204ending" defer></script>
     <script src="npc-dialogue-law.js?v=20261203eventcd" defer></script>
     <script src="npc-dialogue-zoro.js?v=20261207family" defer></script>
-    <script src="npc-dialogue-ace.js?v=20261209" defer></script>
+    <script src="npc-dialogue-ace.js?v=20261209art" defer></script>
     <script src="romance-route.js?v=20261209ace" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=20261208yearFlow" defer></script>
