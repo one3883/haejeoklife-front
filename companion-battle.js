@@ -65,13 +65,19 @@ function supportUI(st){
 }
 tacRender=function(st){oldRender(st);init(st);const acts=document.getElementById("tacActs");if(!st.over){
  const children=[...acts.children],actions=tacActionList(st);const map=new Map(actions.map((a,i)=>[a.id,children[i]]));acts.replaceChildren();
- if(st.menu==="skills"){for(const a of actions)if(!["strong","guard"].includes(a.id)&&map.get(a.id))acts.append(map.get(a.id));const back=button("뒤로",()=>{st.menu=null;tacRender(st);});back.classList.add("ts-back");acts.append(back);}
+ const items=actions.filter(a=>a.item);
+ if(st.menu==="skills"||st.menu==="items"){
+  const shown=st.menu==="items"?items:actions.filter(a=>!a.item&&!["strong","guard"].includes(a.id));
+  for(const a of shown)if(map.get(a.id))acts.append(map.get(a.id));
+  if(st.menu==="items"&&!shown.length){const empty=document.createElement("div");empty.className="small ts-back";empty.textContent=st.usedItem?"이번 전투에서 이미 아이템을 사용했습니다.":st.sparring||st.swordDuel?"이 전투에서는 아이템을 사용할 수 없습니다.":"보유한 전투용 아이템이 없습니다.";acts.append(empty);}
+  const back=button("뒤로",()=>{st.menu=null;tacRender(st);});back.classList.add("ts-back");acts.append(back);
+ }
  else {
  const describe=(b,title,desc,preview)=>{b.replaceChildren();const h=document.createElement("b");h.textContent=title;b.append(h);for(const [t,c] of [[desc,""],[preview,"tac-pv"]]){const x=document.createElement("small");x.className=c;x.textContent=t;b.append(x);}return b;};
  const original=(id,title)=>{const b=map.get(id);if(b){const h=b.querySelector("b")||b.querySelector(".tac-act-name")||b.firstElementChild;if(h)h.textContent=title;return b;}return button(title,()=>tacClick(st,id),true);};
- acts.append(original("strong","⚔️ 일반 공격"),describe(button("",()=>{st.menu="skills";tacRender(st);},st.busy||st.acted),"🔥 기술 사용","패기 · 열매 · 전투 기술","기술별 예상 피해 확인"),original("guard","🛡️ 방어"),describe(button("",()=>{st.support.open=!st.support.open;tacRender(st);},st.busy||st.acted||!list(st).length),"🤝 동료 지원",list(st).length?"참여 동료 및 지원 기술":"참여 가능한 동료 없음",list(st).length?"지원 "+(2-st.support.total)+"회 남음":"사용 불가"));
+ acts.append(original("strong","⚔️ 일반 공격"),describe(button("",()=>{st.menu="skills";tacRender(st);},st.busy||st.acted),"🔥 기술 사용","패기 · 열매 · 전투 기술","기술별 예상 피해 확인"),original("guard","🛡️ 방어"),describe(button("",()=>{st.menu="items";tacRender(st);},st.busy||st.acted),"🎒 아이템 사용",st.usedItem?"이번 전투 사용 완료":st.sparring||st.swordDuel?"이 전투에서는 사용 불가":items.length?"보유한 전투용 아이템 선택":"보유한 아이템 없음",st.usedItem?"남은 사용 0회":items.length?"전투당 1회 · "+items.length+"종 보유":""));
  }
  }supportUI(st);};
 tacClick=function(st,id){if(st===tacCur&&!st.busy&&!st.over&&!st.acted){init(st);st.menu=null;}return oldClick(st,id);};
-tacFinishUI=function(st){oldFinish(st);const b=document.getElementById("tacDone");if(b)b.onclick=()=>{if(st.resolved)return;st.resolved=true;st.done({won:!!st.won,foe:st.foe,base:st.base,note:"[전략 전투] "+st.turn+"턴 · "+(st.won?"승리":"패배")+(st.support?.logs.length?"\n"+st.support.logs.join("\n"):"")});};};
+tacFinishUI=function(st){oldFinish(st);const b=document.getElementById("tacDone");if(b)b.onclick=()=>{if(st.resolved)return;st.resolved=true;st.done({won:!!st.won,foe:st.foe,base:st.base,usedItem:st.usedItem||null,awakening:st.awakening||null,note:"[전략 전투] "+st.turn+"턴 · "+(st.won?"승리":"패배")+(st.support?.logs.length?"\n"+st.support.logs.join("\n"):"")});};};
 })();
