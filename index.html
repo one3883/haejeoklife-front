@@ -22825,7 +22825,7 @@
       function openShop(msg) {
         const old = document.getElementById("shopOverlay");
         if (old) old.remove();
-        if (!p || (p.story&&!p.flags.storySwordIF)) return;
+        if (!p || (typeof TAC !== "undefined" && TAC.active)) return;
         const ov = document.createElement("div");
         ov.id = "shopOverlay";
         ov.style.cssText =
@@ -22858,7 +22858,7 @@
             b.disabled = !x.ok || lack;
             b.innerHTML = `<b>${b.disabled ? "🔒 " : ""}${x.name}${x.price ? ` — ${money(x.price)}` : ""}</b><small>${x.desc}${!x.ok ? `<br><span style="color:var(--red)">${x.why}</span>` : lack ? `<br><span style="color:var(--red)">돈이 부족합니다.</span>` : ""}</small>`;
             b.onclick = () => {
-              if (b.disabled || finished || p.health <= 0 || p.flags.pendingDeath || forcedDeathCause() || p.money < x.price || (p.story&&!p.flags.storySwordIF) || (x.valid && !x.valid())) return;
+              if (b.disabled || finished || p.health <= 0 || p.flags.pendingDeath || forcedDeathCause() || p.money < x.price || (typeof TAC !== "undefined" && TAC.active) || (x.valid && !x.valid())) return;
               b.disabled = true;
               p.money -= x.price;
               const r = x.buy();
@@ -32884,7 +32884,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         $("ranking-home").style.display="none";
         const note=setup.querySelector(".notice");if(note)note.textContent="자유 인생의 저장과 별도로 진행됩니다. 이스트 블루부터 엘바프, 창작 IF 최종장과 자유 인생까지 진행합니다.";
         const random=setup.querySelector("button[onclick*=birthplace]");if(random)random.style.display="none";
-        document.body.classList.add("story-forced");const style=document.createElement("style");style.textContent='.story-forced #focusPanel,.story-forced #focusMiniPc,.story-forced .focusMini,.story-forced:not(.story-sword-if) .action-shop,.story-forced button[onclick="endYearEarly()"],#ranking-death {display:none!important}';document.head.appendChild(style);
+        document.body.classList.add("story-forced");const style=document.createElement("style");style.textContent='.story-forced #focusPanel,.story-forced #focusMiniPc,.story-forced .focusMini,.story-forced button[onclick="endYearEarly()"],#ranking-death {display:none!important}';document.head.appendChild(style);
         const nav=document.createElement("a");nav.href="index.html";nav.className="btn secondary";nav.textContent="자유 인생으로 돌아가기";$("game").querySelector(".actions")?.appendChild(nav);
       }
       {
@@ -35818,13 +35818,13 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const _si65 = shopItems;
         shopItems = function () {
           if(p.story){
-            if(!p.flags.storySwordIF)return [];
-            return STORY_SHOP_SWORDS.filter(w=>!p.abilities.includes(w.name)).map(w=>({
+            if(!p.flags.storySwordIF)return tacItemShop();
+            return tacItemShop().concat(STORY_SHOP_SWORDS.filter(w=>!p.abilities.includes(w.name)).map(w=>({
               name:"검 — "+w.name,price:w.price,desc:"검술 +"+w.skill+" · 검 기술 피해 계수 +"+w.bonus.toFixed(2)+" · 가장 강한 검 자동 사용",ok:true,
               buy:()=>{addAbility(w.name);sk("검술",w.skill);return w.name+"을 구입했습니다. 더 강한 검은 자동으로 사용됩니다.";}
-            }));
+            })));
           }
-          const it = _si65.apply(this, arguments);
+          const it = _si65.apply(this, arguments).concat(tacItemShop());
           for (const w of SHOP_SWORDS)
             if (!p.abilities.includes(w.name))
               it.push({
@@ -37949,7 +37949,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (!TAC.probe || !TAC.inRun) return null;
         if (!tacOn || TAC_SKIP.test(String(info.foe)) || !(info.ch < 0.999))
           return null;
-        if (TAC.idx < TAC.results.length) return TAC.results[TAC.idx++];
+        if (TAC.idx < TAC.results.length) { const res=TAC.results[TAC.idx++]; tacApplySupport(res); return res; }
         const e = new Error("tactical battle intercept");
         e.__tac = true;
         e.info = info;
@@ -39077,6 +39077,86 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
         return out;
       }
+
+      // 전략 전투의 추가 지원은 보정용 모의 전투에서 사용하지 않는다.
+      const TAC_ITEMS = {
+        meat:{name:"비상용 고기",icon:"🍖",price:30000,heal:.20,desc:"전투 체력 20% 회복"},
+        medicine:{name:"응급 치료제",icon:"🩹",price:90000,heal:.30,desc:"전투 체력 30% 회복"},
+        smoke:{name:"연막탄",icon:"💨",price:50000,evade:true,desc:"이번 턴 일반 공격 피해 회피 (간파 반격·지속 피해 제외)"},
+        seastone:{name:"해루석 수갑",icon:"⛓️",price:180000,desc:"확인된 능력자의 기술을 이번 턴 약화 (강적도 효과 적용)"},
+      };
+      function tacItemCount(id) {
+        return Math.max(0,Math.min(3,Math.floor(Number(p.flags?.combatItems?.[id])||0)));
+      }
+      function tacItemShop() {
+        return Object.entries(TAC_ITEMS).map(([id,x])=>({
+          name:x.name+" (보유 "+tacItemCount(id)+"/3)",price:x.price,
+          desc:x.desc+" · 전략 전투당 소모품 하나 · 사용 시 한 턴 소모",
+          ok:tacItemCount(id)<3,why:"최대 3개까지 보유할 수 있습니다.",
+          valid:()=>tacItemCount(id)<3,
+          buy:()=>{const n=tacItemCount(id);(p.flags.combatItems ||= {})[id]=n+1;return x.name+"을 구입했습니다.";}
+        }));
+      }
+      function tacFruitIntent(st) {
+        // 실제 능력자 이름과 능력 기술 예고가 모두 확인되는 경우에만 사용한다.
+        const foe=String(st.foe);
+        if(!/카이도|카타쿠리|빅맘|샬롯 링링|검은수염|티치|흰 ?수염|뉴게이트|루피|아카이누|아오키지|키자루|후지토라|료쿠규|센고쿠|크로커다일|도플라밍고|쿠마|핸콕|모리아|트라팔가|버기|에넬|에이스|마르코|시저|로브 루치|마젤란|스모커|S[-–]와니/.test(foe))return false;
+        return /떡|도넛|열식|보로 브레스|불꽃|화염|마그마|용암|얼음|빙결|냉기|빛|레이저|중력|운석|수목|진동|지진|블랙 홀|흡인|어둠|고무|기어|바즈랑|니카|모래|실|충격파|룸|독룡|독격|번개|뇌전|화권|그림자|석화|호미즈|프로메테우스|제우스|헤라|소울|불사조|가스|연기|표범/.test(st.intent?.name||"");
+      }
+      function tacSupportActions(st) {
+        if(st.sim||st.sparring||st.swordDuel||st.usedItem)return [];
+        return Object.entries(TAC_ITEMS).filter(([id])=>st.itemStock?.[id]>0).map(([id,x])=>({
+          id:"item_"+id,item:id,group:"item",name:x.name+" (보유 "+st.itemStock[id]+")",icon:x.icon,
+          dmg:0,hits:1,cd:0,heal:x.heal||0,evade:!!x.evade,desc:x.desc+" · 전투당 1개"
+        }));
+      }
+      function tacAwakeningOptions(st) {
+        const a=st.ab, out=["will"];
+        if(a.arm || (!st.story && a.combat>=45 && st.age>=16))out.push("arm");
+        if(a.obs || (!st.story && a.combat>=35 && st.age>=16))out.push("obs");
+        if(a.king || (!st.story && a.combat>=65 && st.age>=20 && st.reputation>=20))out.push("king");
+        if(a.fruits.length)out.push("fruit");
+        return out;
+      }
+      function tacTryAwakening(st,rng) {
+        if(st.sim||st.sparring||st.swordDuel||st.awakeningChecked||st.php<=0||st.php>st.pmax*.20||st.over)return;
+        st.awakeningChecked=true;
+        if(rng()>=.12)return;
+        const options=tacAwakeningOptions(st);
+        let kind=options[Math.floor(rng()*options.length)];
+        // 신규 패왕색 발현은 특별히 희귀하게 유지한다.
+        if(kind==="king"&&!st.ab.king&&rng()>=.10)kind="will";
+        st.awakening=kind;st.awakeningTurns=3;
+        st.php=Math.min(st.pmax,st.php+Math.round(st.pmax*.15));
+        const names={arm:"무장색 패기 각성",obs:"견문색 패기 각성",king:"패왕색 패기 발현",fruit:"열매 능력의 한계 돌파",will:"한계를 넘어선 의지"};
+        tacLog(st,"⚡ "+names[kind]+"! 전투 체력 15% 회복 · 3턴 강화");
+        st.fx.push("haki");
+      }
+      // 실제 결과의 재실행 지점에서만 소모 및 성장 적용. 중간 시뮬레이션은 상태를 복원한다.
+      function tacApplySupport(res) {
+        if(res.usedItem && TAC_ITEMS[res.usedItem]) {
+          const id=res.usedItem,n=tacItemCount(id);
+          if(n>0){p.flags.combatItems[id]=n-1;log(TAC_ITEMS[id].name+"을 전투에서 사용함");}
+        }
+        if(!res.awakening||!res.won||p.story)return;
+        const last=p.flags.combatAwakeningAge;
+        if(last!=null&&p.age-last<5)return;
+        const h={arm:"무장색",obs:"견문색",king:"패왕색"}[res.awakening];
+        if(h){
+          p.haki ||= [];p.abilities ||= [];
+          if(!p.haki.includes(h))p.haki.push(h);
+          if(!p.abilities.includes(h+" 패기"))p.abilities.push(h+" 패기");
+          syncHaki();p.hakiLv[h]=Math.min(100,p.hakiLv[h]+5);
+          log("극한의 전투에서 "+h+" 패기가 성장함");
+        }else if(res.awakening==="fruit"&&p.fruit){
+          p.fruitMastery=Math.min(40,(p.fruitMastery||0)+3);
+          log("극한의 전투에서 열매 숙련도가 성장함");
+        }else{
+          p.combat=clamp(p.combat+3);log("극한의 전투에서 전투력이 성장함");
+        }
+        p.flags.combatAwakeningAge=p.age;
+      }
+
       function tacActionList(st) {
         const out =
           st.acts ||
@@ -39085,13 +39165,14 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               !/^(flee|escape|retreat|run|runaway)$/i.test(a.id) &&
               !/^(도주|도망|후퇴|전투 이탈)/.test(a.name || ""),
           ));
-        for (const a of out) {
+        const actions = out.concat(tacSupportActions(st));
+        for (const a of actions) {
           a.left = st.cd[a.id] || 0;
           a.sealed =
             st.sealed > 0 && (a.group === "fruit" || a.group === "haki" || a.id==="focus");
-          a.ok = !st.over && a.left <= 0 && !a.sealed;
+          a.ok = !st.over && a.left <= 0 && !a.sealed && (a.item!=="seastone"||tacFruitIntent(st)) && (!a.heal||!a.item||st.php<st.pmax);
         }
-        return out;
+        return actions;
       }
 
       // ── 피해 계산 (예고 표시와 실제 실행이 같은 함수를 쓴다) ──
@@ -39108,6 +39189,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (st.focus) m *= st.focus;
           if (st.buff && st.buff.n > 0) m *= st.buff.m;
         }
+        if(st.awakeningTurns>0 && a.dmg>=.6){if(st.awakening==="arm"||st.awakening==="will")m*=1.35;else if(st.awakening==="fruit"&&a.group==="fruit")m*=1.50;}
         if (st.pWeak > 0) m *= 0.7;
         if (a.chainMult && st.chain) m *= a.chainMult;
         m *= tacRepeatFactor(st,a);
@@ -39150,8 +39232,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       }
       function tacCritChance(st, a) {
         // true는 확정 치명타, 숫자는 기본 확률에 더하는 보너스.
-        if (st.critNext && a.dmg >= 0.6) return st.critNext === true ? 1 : Math.min(1, (a.crit || 0) + st.critNext);
-        return a.crit || 0;
+        const extra=st.awakeningTurns>0&&st.awakening==="obs"&&a.dmg>=.6?.35:0;
+        if (st.critNext && a.dmg >= 0.6) return st.critNext === true ? 1 : Math.min(1, (a.crit || 0) + st.critNext + extra);
+        return Math.min(1,(a.crit || 0)+extra);
       }
       // 이번 턴 적 행동의 실제 피해. mods는 플레이어 행동이 정하는 방어 상태
       function tacIncoming(st, mods) {
@@ -39203,6 +39286,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (it && it.eff && it.eff.parry && !m.stun && a.dmg >= 1.4)
             m.parry = Math.round(st.E * it.eff.parry * st.eStr * (1 - m.eWeak));
         }
+        if(st.awakeningTurns>0){if(st.awakening==="arm")m.block=Math.max(m.block,.25);if(st.awakening==="obs")m.block=Math.max(m.block,.20);if(st.awakening==="king")m.eWeak=Math.max(m.eWeak,.35);}
+        if(a?.item==="seastone"&&tacFruitIntent(st)){m.eWeak=Math.max(m.eWeak,.60);m.seastone=true;m.parry=0;}
         return m;
       }
       // 반격 피해: 적이 실제로 공격할 때만 (적이 이번 행동으로 얻는 방어에 먼저 막힌다)
@@ -39279,7 +39364,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }));
         const st = {
           sim: !!sim,
-          sparring: !!info.sparring, allyCanon: info.allyCanon || null,
+          sparring: !!info.sparring, swordDuel:!!info.swordDuel, allyCanon: info.allyCanon || null,
           sulong: !!info.sulong,
           foe: info.foe,
           base: info.base,
@@ -39381,6 +39466,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           return false;
         const a = tacActionList(st).find((x) => x.id === id);
         if (!a || !a.ok) return false;
+        if(a.item){st.usedItem=a.item;st.itemStock[a.item]--;}
         st.acted = true; // 한 턴에 한 번만 행동한다
         const repeat=tacRepeatFactor(st,a);
         if(repeat<1)tacLog(st,"👁️ 반복 공격을 간파당함 — 피해 -"+Math.round((1-repeat)*100)+"%");
@@ -39479,7 +39565,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             st.fx.push(mods.evade && !mods.parry ? "evade" : "hurt");
           } else tacLog(st, `${it.icon} 적의 ${it.name}`);
           if (it.block) st.eblock += it.block;
-          const e = it.eff || {};
+          const e = mods.seastone ? {} : (it.eff || {});
           if (e.str){const interrupted=st.lastActionDamage>=st.A0*1.35;st.eStr=Math.min(1.9,st.eStr*(interrupted?1+(e.str-1)*0.5:e.str));if(interrupted)tacLog(st,"⚔️ 강한 공격으로 적의 기세 상승을 약화시켰습니다");}
           if (e.weak && !mods.evade) st.pWeak = Math.max(st.pWeak, e.weak);
           if (e.seal) st.sealed = Math.max(st.sealed, e.seal);
@@ -39556,6 +39642,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           return;
         }
         if (tacCheckFoe(st)) return;
+        if(st.awakeningTurns>0)st.awakeningTurns--;
+        tacTryAwakening(st,rng);
         st.phaseShift = false;
         st.turn++;
         st.acted = false;
@@ -39824,6 +39912,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         $$("tacFoe").innerHTML =
           `<div class="tac-name"><span>${title}${st.foe}</span><span>${Math.max(0, st.ehp)} / ${st.emax}</span></div>${st.phases.length > 1 ? `<div class="tac-sub">${st.phases[st.phase].name} (${st.phase + 1}/${st.phases.length})</div>` : ""}${TAC_TRAIT[st.kind] && st.tier !== "normal" ? `<div class="tac-sub">특성 — ${TAC_TRAIT[st.kind]}</div>` : ""}${tacBar(st.ehp, st.emax, "var(--red)")}<div class="tac-badges">${fb.map((x) => `<span>${x}</span>`).join("")}</div>${tacIntentHTML(st)}`;
         const mb = [];
+        if(st.awakeningTurns>0)mb.push("⚡ 각성 강화 "+st.awakeningTurns+"턴");
+        if(st.usedItem)mb.push("소모품 사용 완료");
         if (st.focus) mb.push(`🌀 다음 공격 ×${st.focus.toFixed(2)} (${st.focusTurns}턴)`);
         if (st.critNext) mb.push(`🌙 다음 공격 치명타 ${st.critNext===true?"확정":"+"+Math.round(st.critNext*100)+"%p"}${st.critTurns?` (${st.critTurns}턴)`:""}`);
         if (st.charge)
@@ -39878,7 +39968,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                   : a.chargeUp
                     ? `차지 ${pv.charge}`
                     : "";
-            const lockTxt = a.sealed
+            const lockTxt = a.item==="seastone"&&!tacFruitIntent(st)?"적의 열매 기술 예고 필요":a.item&&a.heal&&st.php>=st.pmax?"이미 체력이 가득 참":a.sealed
               ? "봉인됨"
               : a.left > 0
                 ? `재사용까지 ${a.left}턴`
@@ -40086,6 +40176,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             st.resolved = true;
             st.done({
               won: !!st.won,
+              usedItem:st.usedItem||null,awakening:st.awakening||null,
               foe: st.foe,
               base: st.base,
               note: `[전략 전투] ${st.turn}턴 만에 ${st.won ? "승리" : "패배"} · 남은 전투 체력 ${Math.max(0, st.php)}/${st.pmax}`,
@@ -40112,6 +40203,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (info.swordDuel) Object.assign(ab, { fruits: [], logia: false, rubber: false, awakened: false, mastery: 0, rokushiki: false, rokushikiMoves: [], mentorMoves: [], king: 0, raceMoves: [], giantAlly: false });
         const k = tacCalibrate(info, ab);
         const st = tacNewState(info, ab, k, Math.random, false);
+        st.itemStock=Object.fromEntries(Object.keys(TAC_ITEMS).map(id=>[id,tacItemCount(id)]));
+        st.age=p.age;st.reputation=p.reputation;st.story=!!p.story;
         st.done = (res) => {
           tacCur = null;
           document.getElementById("tacOverlay").classList.add("hidden");
