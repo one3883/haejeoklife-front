@@ -55,7 +55,7 @@ function introScene(){
   {title:"핸콕을 연모하기",desc:"다음 섬 이동에서 아마존 릴리로 향할 배편을 찾는다.",run:()=>select("hancock")},
   {title:"조로를 연모하기",desc:"원작 시대에 맞는 조로의 활동 지역으로 향한다.",run:()=>select("zoro")},
   {title:"트라팔가 로를 연모하기",desc:"원작 시대에 맞는 하트 해적단의 정박지로 향한다.",run:()=>select("law")},
-  {title:"에이스를 연모하기",desc:"원작 시대에 맞는 에이스의 활동 지역으로 향한다.",run:()=>select("ace")},
+  ...(alive("ace")?[{title:"에이스를 연모하기",desc:"원작 시대에 맞는 에이스의 활동 지역으로 향한다.",run:()=>select("ace")}]:[]),
   {title:"아직 마음에 정해 둔 사람은 없다",desc:"기존처럼 자유롭게 사랑을 찾는다.",run:()=>select(null)}
  ]};
 }
