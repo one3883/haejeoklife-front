@@ -10686,7 +10686,7 @@
         const interventions=imprisoned
           ? (window.ImpelDownCanon?.forMilestone(ev.id)||[])
           : (window.CanonIntervention?.forMilestone(ev.id)||[]);
-        const titles=new Set(interventions.map(sc=>sc.title));
+        const titles=new Set([...interventions.map(sc=>sc.title),...(window.CanonIntervention?.completedTitles(ev.id)||[])]);
         const locals=(imprisoned?[]:(ev.local?ev.local():[])).filter(sc=>sc&&!titles.has(sc.title));
         x._canonExpanded=true;
         x.body=ev.body+personalCanonTail(ev.id);
@@ -22402,6 +22402,7 @@
                 }
               }
             }
+            if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x) {
               // 자주 발생하는 동적 후속 사건은 현재 상태에서 실행 가능한 팩토리를 재연결한다.
               const factories = {
@@ -32772,6 +32773,13 @@
         const previous = scenes[sceneIndex];
         if(!previous&&showPostStoryFirstVoyage())return;
         completeCanonLocal(previous);
+        // 실제로 표시된 사건 직후, 현재 위치가 열린 원작 구간과 맞으면 바로 개입한다.
+        // 뉴스 결과 예약과 무관하며, 이미 확장된 지역 장면은 기존 순서대로 처리한다.
+        if (!finished && p.health > 0 && previous?._canonGapCounted && !previous._canonLocal) {
+          const next=window.CanonIntervention?.betweenNews()||[];
+          const fresh=next.filter(sc=>!scenes.slice(sceneIndex+1).some(q=>q&&sceneKey(q)===sceneKey(sc)));
+          if(fresh.length) scenes.splice(sceneIndex+1,0,...fresh);
+        }
         // 실제 표시된 다른 사건마다 25% 기회를 얻되, 기존 후보가 있는 연도의 끝에 배치한다.
         // 연간 사건이 옛 시대 조건으로 미리 생성되므로 뉴스 이후에 오래된 후보를 노출하지 않는다.
         if (previous?._canonGapCounted && !isCanonNewsScene(previous) && !previous._canonLocal &&
@@ -49346,7 +49354,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="pixel-avatar.js?v=20261207storysword" defer></script>
     <script src="companion-battle.js?v=20261208duelitems" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
-    <script src="canon-intervention.js?v=20261202newsEra" defer></script>
+    <script src="canon-intervention.js?v=20261209newsWindow" defer></script>
     <script src="impel-down.js?v=20261206wanted" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
     <script src="companion-events.js?v=20261201map" defer></script>
