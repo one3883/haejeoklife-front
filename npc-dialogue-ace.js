@@ -5,12 +5,12 @@ const name="포트거스 D. 에이스", meeting="dialogue_ace_meeting";
 const news=id=>canonNewsApplied(id);
 const npc=()=>(p.npcs||[]).find(n=>n.dialogueProfile==="ace"||n.name===name||n.name==="포트거스·D·에이스");
 const saved=()=>p.flags.aceRescueOutcome==="saved";
-const alive=()=>!p.flags.aceDead&&npc()?.alive!==false&&(!news("marineford")||saved());
+const alive=()=>!p.flags.aceDead&&p.fruit!=="이글이글 열매"&&!p.extraFruits?.includes("이글이글 열매")&&npc()?.alive!==false&&(!news("marineford")||saved());
 const free=P=>P&&!P.story&&P.age>=18&&P.health>0&&P.status!=="천룡인"&&!/노예|수감/.test(P.job||"")&&!P.flags.impelDown&&!P.flags.pendingDeath&&!P.flags.storyFinale?.completed;
 const age=()=>saved()?20+Math.max(0,p.age-(p.flags.aceRescueAge??p.age)):Math.min(20,canonYear()-1502);
 const bonded=n=>!!n?.alive&&((n.role==="연인"&&p.saga?.loverId===n.id)||(n.role==="배우자"&&p.spouseId===n.id));
 function routePlaces(){
- if(!alive()||p.fruit==="이글이글 열매")return [];
+ if(!alive())return [];
  if(news("marineford"))return saved()?["후샤 마을","콜보산","나노하나","알바나","모크 타운"]:[]; // 생존 IF: 고향과 항해 중 재회
  if(news("ace_exec")||news("sabaody")||!news("luffy_departure"))return [];
  if(news("enies"))return ["모크 타운","나노하나","알바나"]; // 검은수염을 추적하는 동안의 기항지
