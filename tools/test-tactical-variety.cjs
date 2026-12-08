@@ -29,6 +29,23 @@ st=newState("해적단",-.1);st.lastAction="strong";st.actionStreak=9;assert.equ
 st=newState("카이도",-.55);st.focus=2;st.focusTurns=2;st.lastIntentKind="atk";assert.equal(t.tacNextIntent(st,()=>0).eff.disrupt,true);
 st=newState("검은수염",-.45);st.focus=2;st.focusTurns=2;st.lastIntentKind="atk";st.intent=t.tacNextIntent(st,()=>0);assert(st.intent.eff.strip);assert(t.tacPlayerAct(st,"obs",()=>.99));t.tacEnemyAct(st,()=>.99);assert.equal(st.focus,2);
 st=newState("검은수염",-.45);st.focus=2;st.focusTurns=2;st.lastIntentKind="atk";st.intent=t.tacNextIntent(st,()=>0);assert(t.tacPlayerAct(st,"guard",()=>.99));t.tacEnemyAct(st,()=>.99);assert.equal(st.focus,0);assert(action(st,"focus").sealed);
+// 강적/보스 피해 성장과 상한: 자동 보정에는 기존 수치만 적용한다.
+for(const [foe,base,oldCap,newCap,bonus] of [["해적단",0,25,25,0],["강적",-.15,1.05,1.25,.2],["카이도",-.55,.85,1.05,.15]]){
+ for(const combat of [0,25,50,75,100]){
+  const info={foe,base,ch:.5},p={...ab,combat};
+  for(const k of [.4,2]){
+   const c=t.tacNewState(info,p,k,t.tacRng(42),true,true),s=t.tacNewState(info,p,k,t.tacRng(42),true);
+   const expected=c.A0*Math.min(k,newCap)/Math.min(k,oldCap)*(1+bonus*combat/100);
+   assert(Math.abs(s.A0-expected)<1e-9,foe+" attack growth");
+   assert.equal(s.baseAttack,c.A0);
+   assert.deepEqual(s.phases,c.phases);
+  }
+ }
+}
+for(const [foe,base,factor] of [["해적단",0,1],["강적",-.15,.90],["카타쿠리",-.35,.80],["카이도",-.55,.85]]){
+ const s=newState(foe,base);s.lastAction="strong";s.actionStreak=2;
+ assert.equal(t.tacRepeatFactor(s,action(s,"strong")),factor);
+}
 const profile={...ab,arm:70};
 for(const [foe,base,ch] of [["해적단",-.1,.7],["카타쿠리",-.35,.5],["카이도",-.55,.35],["검은수염",-.45,.45],["샹크스",-.5,.35]]){
  const info={foe,base,ch},k=t.tacCalibrate(info,profile),results={};
