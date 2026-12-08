@@ -82,6 +82,7 @@ NpcDialogue.register({
  id:"ace",name,scenes:[meeting,secondMeeting],storyScenes:["dialogue_ace_meal","dialogue_ace_team","dialogue_ace_reunion"],exclusiveRomance:true,age,present,annualInvitation:ctx=>present(ctx),encounterChance:0.25,visitLimit,afterDialogue:queueMeeting,initialTrust:40,rewardCooldown:1,
  relationship:{eligible,allowExistingWithoutDream:true,directMilestones:true,allowEarlyConfession:true,confessLabel:"에이스에게 고백한다",proposeLabel:"에이스에게 청혼한다",thresholds:()=>({rel:72,trust:75,marryRel:90,marryTrust:88,minYears:2}),lines:{reject:"마음은 고맙지만, 아직 그런 약속을 할 준비는 안 됐어.",accept:"나 같은 녀석을 좋아해 주는구나. …나도 네가 정말 좋아.",wait:"조금 더 시간을 줘. 꼭 지킬 수 있는 약속을 하고 싶어.",marry:"좋아. 우리 가족이 되자. 앞으로도 꼭 돌아올게.",repair:"미안해. 네 이야기를 제대로 들어 볼게.",jealous:"내 가족과 동료도 소중해. 너를 아끼는 마음도 거짓이 아니야.",separate:"네가 정한 길이라면 존중할게."}},
  npc:()=>({name,gender:"남성",role:"지인",personality:"활발한",age:age(),aff:"해적",job:early()?"스페이드 해적단 선장":"흰수염 해적단 2번대 대장",power:85,rel:38}),
+ onDialogueUpdate:({n})=>{if(n.dialogueCanonical)n.job=early()?"스페이드 해적단 선장":saved()&&news("marineford")?"해적":"흰수염 해적단 2번대 대장";},
  artTags:tags,opening:line("여기 맛있는 식당 알아? 난 에이스라고 해.","왔구나! 너랑 밥 먹으려고 기다렸어.","돌아왔어. 오늘은 같이 쉬자."),
  recall:({n})=>n.role==="배우자"?"무사히 돌아왔어. 보고 싶었어.":n.role==="연인"?"보고 싶었어! 오늘은 뭐 할까?":"또 만났네! 잘 지냈어?",
  actions:{
