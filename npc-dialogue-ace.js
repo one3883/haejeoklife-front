@@ -19,7 +19,7 @@ function routePlaces(){
 }
 const present=({p:P,n})=>free(P)&&age()>=18&&alive()&&n?.alive!==false&&routePlaces().includes(P.place?.name);
 const eligible=({p:P,n})=>present({p:P,n})&&(!n||(!isBloodRelative(n)&&(!n.spouse||n.spouse===P.name)));
-const tags=()=>["Ace"];
+const tags=({n}={})=>bonded(n)?[n.role==="배우자"?"Ace husband":"Ace relationship","Ace"]:["Ace"];
 const line=(a,b,c)=>({n})=>n.role==="배우자"?c:n.role==="연인"?b:a;
 const record=(n,t)=>{npcStory(n,t);log(t);};
 const gain=(n,r,t)=>{n.rel=Math.min(100,n.rel+r);n.dialogue.trust=Math.min(100,n.dialogue.trust+t);};
@@ -28,7 +28,7 @@ function event(ctx,id,title,body,options,cd=8,condition=()=>true){
  const {p:P,n}=ctx,d=n?.dialogue,turn=P.age,place=P.place?.name;
  const ready=()=>p===P&&P.age===turn&&P.place?.name===place&&!!d&&present(ctx)&&condition()&&P.age-(d.aceEvents?.[id]??-Infinity)>=cd&&P.age-(d.aceLastEvent??-Infinity)>=2;
  if(!ready())return null;
- return {key:"dialogue_ace_"+id,title,body,tags:tags(),essential:true,minAge:18,callbackValid:ready,choices:options.map(c=>({...c,run:()=>{if(!ready())return;(d.aceEvents||={})[id]=P.age;d.aceLastEvent=P.age;c.run();}}))};
+ return {key:"dialogue_ace_"+id,title,body,tags:tags(ctx),essential:true,minAge:18,callbackValid:ready,choices:options.map(c=>({...c,run:()=>{if(!ready())return;(d.aceEvents||={})[id]=P.age;d.aceLastEvent=P.age;c.run();}}))};
 }
 function parallel(ctx){
  const {p:P,n}=ctx;if(!n?.dialogue?.visits||!present(ctx))return null;
@@ -54,7 +54,7 @@ function rescue(){
   if(won&&p.health>0&&!p.flags.pendingDeath){p.flags.aceRescueOutcome="saved";p.flags.aceRescueAge=p.age;gain(n,10,10);record(n,"정상전쟁에서 에이스를 구출함");achieve("에이스를 구하다");}
   else {p.flags.aceRescueOutcome="failed";log("정상전쟁에서 에이스 구출에 실패함");}
  };
- return {key:"ace_marineford_rescue",essential:true,minAge:18,tags:["Summit War","Ace"],title:"정상전쟁 — 에이스를 살리기 위해",body:"에이스의 공개 처형을 막기 위해 흰수염 해적단의 구출 작전에 합류했습니다. 처형대에서 풀려난 에이스와 루피가 퇴각하려는 순간, 해군 대장 아카이누가 앞을 가로막습니다. 당신은 두 형제의 퇴로를 지킬 것인지 결정해야 합니다.",callbackValid:valid,choices:[choice("아카이누와 맞서 에이스를 구한다","고난도 전투 · 승리 시 에이스 생존 IF · 패배 시 부상 또는 사망",resolve),choice("무리하지 않고 퇴각한다","에이스의 원작 결말 유지",()=>{if(valid()){p.flags.aceRescueOutcome="abandoned";log("에이스 구출 작전에서 퇴각함");}})]};
+ return {key:"ace_marineford_rescue",essential:true,minAge:18,tags:["Ace Summit War","Summit War","Ace"],title:"정상전쟁 — 에이스를 살리기 위해",body:"에이스의 공개 처형을 막기 위해 흰수염 해적단의 구출 작전에 합류했습니다. 처형대에서 풀려난 에이스와 루피가 퇴각하려는 순간, 해군 대장 아카이누가 앞을 가로막습니다. 당신은 두 형제의 퇴로를 지킬 것인지 결정해야 합니다.",callbackValid:valid,choices:[choice("아카이누와 맞서 에이스를 구한다","고난도 전투 · 승리 시 에이스 생존 IF · 패배 시 부상 또는 사망",resolve),choice("무리하지 않고 퇴각한다","에이스의 원작 결말 유지",()=>{if(valid()){p.flags.aceRescueOutcome="abandoned";log("에이스 구출 작전에서 퇴각함");}})]};
 }
 function onMilestone(id){
  const n=npc();if(id==="ace_exec"&&n?.alive&&bonded(n)){p.happiness-=8;record(n,"에이스의 공개 처형 소식을 들음");}
@@ -83,6 +83,6 @@ NpcDialogue.register({
  date:{label:"에이스와 항구를 산책한다",when:({n,data,p})=>n.rel>=65&&data.trust>=65&&p.money>=5000,cost:5000,rel:5,trust:4,reply:"오늘은 천천히 걷자. 너랑 더 이야기하고 싶어."}},
  stages:[{id:"food",label:"에이스와 선원들의 식사 준비를 돕는다",when:()=>true,rel:6,trust:7,memory:{id:"ace_food",text:"에이스와 흰수염 해적단 선원들의 식사를 도움"},reply:"동료들까지 챙겨 주다니 고마워!"},{id:"family",label:"에이스가 선택한 가족을 존중한다",when:({data})=>data.trust>=52,rel:5,trust:7,memory:{id:"ace_family",text:"에이스가 선택한 가족을 존중함"},reply:"그렇게 말해 주는 사람이 있다는 건 정말 좋네."},{id:"life",label:"태어나 줘서 고맙다고 말한다",when:({data})=>data.trust>=65,rel:6,trust:8,memory:{id:"ace_life",text:"에이스에게 살아갈 이유를 응원함"},reply:"…정말 고마워. 잊지 않을게."}],
  parallelEncounter:parallel,
- encounter:ctx=>{if(!present(ctx))return null;const P=ctx.p,loc=P.place.name,turn=P.age;return {key:meeting,essential:true,minAge:18,tags:tags(),title:!ctx.n?"포트거스 D. 에이스와의 만남":bonded(ctx.n)?"에이스와의 재회":"화권 에이스와의 만남",body:saved()?"정상전쟁에서 살아남은 에이스가 항구에서 당신을 발견하고 손을 흔듭니다.":"항구에서 주근깨가 있는 모자를 쓴 해적이 당신에게 말을 겁니다. 흰수염 해적단의 화권 에이스입니다.",callbackValid:()=>p===P&&P.age===turn&&P.place.name===loc&&present(ctx),choices:[choice("인사하고 각자의 항해를 이어간다","가벼운 만남",()=>log("에이스와 인사를 나눔"))]};}
+ encounter:ctx=>{if(!present(ctx))return null;const P=ctx.p,loc=P.place.name,turn=P.age;return {key:meeting,essential:true,minAge:18,tags:tags(ctx),title:!ctx.n?"포트거스 D. 에이스와의 만남":bonded(ctx.n)?"에이스와의 재회":"화권 에이스와의 만남",body:saved()?"정상전쟁에서 살아남은 에이스가 항구에서 당신을 발견하고 손을 흔듭니다.":"항구에서 주근깨가 있는 모자를 쓴 해적이 당신에게 말을 겁니다. 흰수염 해적단의 화권 에이스입니다.",callbackValid:()=>p===P&&P.age===turn&&P.place.name===loc&&present(ctx),choices:[choice("인사하고 각자의 항해를 이어간다","가벼운 만남",()=>log("에이스와 인사를 나눔"))]};}
 });
 })();
