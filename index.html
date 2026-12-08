@@ -38732,14 +38732,15 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const armF = ab.arm / 100,
           obsF = ab.obs / 100,
           kingF = ab.king / 100;
+        const growth = tacCombatGrowth(ab) * (st.calibrating ? TAC_TUNE.calGrowthShare : 1);
         out.push({
           id: "strong",
           group: "basic",
           icon: "⚔️",
           name: "강력한 공격",
           dmg: 1.45 + (ab.arm ? 0.15 + armF * 0.1 : 0),
-          exposed: 0.25,
-          desc: `큰 피해${ab.arm ? " (무장색 강화)" : ""} · 이번 턴 받는 피해 +25%`,
+          exposed: 0.25 - growth * 0.10,
+          desc: `큰 피해${ab.arm ? " (무장색 강화)" : ""} · 이번 턴 받는 피해 +${Math.round((0.25-growth*0.10)*100)}%`,
         });
         const gp = Math.min(
           TAC_TUNE.guardCap,
@@ -38752,11 +38753,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           group: "basic",
           icon: "🛡️",
           name: "방어 태세",
-          dmg: 0.25 + (ab.arm ? 0.25 : 0),
+          dmg: (0.25 + (ab.arm ? 0.25 : 0)) * (1 + growth * 0.5),
           block: gp,
           desc: `이번 턴 받는 피해 -${Math.round(gp * 100)}% · 가벼운 반격${ab.arm ? " (무장색 강화)" : ""}`,
         });
-        const cc = Math.min(0.7, 0.3 + (ab.obs ? 0.15 + obsF * 0.1 : 0));
+        const cc = Math.min(0.7, 0.3 + growth * 0.1 + (ab.obs ? 0.15 + obsF * 0.1 : 0));
         out.push({
           id: "gap",
           group: "basic",
@@ -38786,10 +38787,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             icon: "↩️",
             name: "반격",
             dmg: 0,
-            block: 0.3,
+            block: 0.3 + growth * 0.15,
             counter: 1.3,
             cd: 2,
-            desc: "받는 피해 -30% · 적이 공격하면 맞받아친다(공격하지 않으면 헛손질) · 재사용 2턴",
+            desc: `받는 피해 -${Math.round((0.3+growth*0.15)*100)}% · 적이 공격하면 맞받아친다(공격하지 않으면 헛손질) · 재사용 2턴`,
           });
           out.push({
             id: "charge",
@@ -38808,8 +38809,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             name: "연계 공격",
             dmg: 0.9,
             hits: 2,
-            chainMult: 1.7,
-            desc: "2연타 · 직전 턴에 공격으로 피해를 줬다면 피해 ×1.7",
+            chainMult: 1.7 + growth * 0.2,
+            desc: `2연타 · 직전 턴에 공격으로 피해를 줬다면 피해 ×${(1.7+growth*0.2).toFixed(2)}`,
           });
         }
         if (ab.arm)
@@ -39346,11 +39347,21 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       }
 
       // ── 전투 상태 ──
-      function tacNewState(info, ab, k, rng, sim) {
+      function tacCombatGrowth(ab) {
+        return Math.max(0, Math.min(100, Number(ab.combat) || 0)) / 100;
+      }
+      function tacEnemyDamageScale(kind, tier, foe) {
+        // 사황·해군 최고 전력·이무·세계 최강 검사의 기존 공격력은 유지한다.
+        if (["kaido","bigmom","teach","shanks","whitebeard","luffy","imu","admiral"].includes(kind) || /미호크|세계 최강의 검사/.test(String(foe))) return 1;
+        return tier === "normal" ? 0.85 : tier === "strong" ? 0.90 : 0.95;
+      }
+      function tacNewState(info, ab, k, rng, sim, calibrating = false) {
         const fp = foePower(info.base);
         const kind = tacBossKind(info.foe);
         const tier = tacTier(kind, fp);
-        const pmax = Math.round(80 + Math.min(100, ab.health) * 0.6);
+        const baseHp = Math.round(80 + Math.min(100, ab.health) * 0.6);
+        const share = calibrating ? TAC_TUNE.calGrowthShare : 1;
+        const pmax = baseHp + Math.round(40 * tacCombatGrowth(ab) * share);
         // 일반 전투의 기본 길이는 유지하고 강적·보스의 목표 길이는 소폭 늘린다 (실제 턴 수는 보정과 선택에 따라 다름).
         const len =
           tier === "normal"
@@ -39375,6 +39386,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }));
         const st = {
           sim: !!sim,
+          calibrating: !!calibrating,
           sparring: !!info.sparring, swordDuel:!!info.swordDuel, allyCanon: info.allyCanon || null,
           sulong: !!info.sulong,
           foe: info.foe,
@@ -39395,7 +39407,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               total) /
               len,
           ),
-          E: pmax / (tier === "normal" ? TAC_TUNE.eNormal : tier==="boss"?TAC_TUNE.eBoss:TAC_TUNE.eStrong),
+          // 전투력 추가 체력에 맞춰 적 공격력이 증가하지 않도록 분리한다.
+          E: baseHp / (tier === "normal" ? TAC_TUNE.eNormal : tier==="boss"?TAC_TUNE.eBoss:TAC_TUNE.eStrong) * (1 - (1-tacEnemyDamageScale(kind, tier, info.foe))*share),
           pmax,
           php: pmax,
           phases,
@@ -39721,6 +39734,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         lenS: 4.9,
         lenB: 6.2,
         guardCap: 0.7,
+        // 신규 완화·성장의 일부만 보정에 반영해 실제 플레이에 이득을 남긴다.
+        calGrowthShare: 0.65,
         pols: [0.05, 0.3],
         N: 60,
         iters: 10,
@@ -39753,7 +39768,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             const kk = k * (0.85 + 0.3 * ((i * 0.618034) % 1));
             for (const sloppy of pols) {
               const r = tacRng(9973 + i * 7919 + Math.round(sloppy * 10));
-              if (tacSimulate(tacNewState(info, ab, kk, r, true), r, sloppy))
+              if (tacSimulate(tacNewState(info, ab, kk, r, true, true), r, sloppy))
                 w++;
             }
           }
