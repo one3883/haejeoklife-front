@@ -10586,12 +10586,26 @@
           choices:null, effect:()=>applyCanonMilestone(ev), summary:ev.title,
         };
       }
-      function canonScenes() {
+      // 유년기에는 앞선 세계사를 나이별로 확정하고, 나머지는 기존 사건 간격으로 진행한다.
+      const CHILDHOOD_CANON_AGE = Object.freeze({
+        roger:1, ohara:3, oden:5, flevance:7, tiger:9,
+        shanks_foosha:10, gray:11, arlong:13, dressrosa_rule:15,
+      });
+      function childhoodCanonDue(P, ev) {
+        if (!ev || P.age < 1 || P.age > 15 || !Object.hasOwn(CHILDHOOD_CANON_AGE,ev.id)) return false;
+        if (P.age < CHILDHOOD_CANON_AGE[ev.id]) return false;
+        // 구 저장에서 놓친 뉴스는 한 해에 하나씩 따라잡되, 15세가 마지막 기한이다.
+        return P.age === 15 || !Object.keys(CHILDHOOD_CANON_AGE).some(id=>P.canonSeen?.[id]===P.age);
+      }
+      function canonScenes(forceChildhood = false) {
         const ev=nextCanonMilestone();
         if (!ev) return [];
+        if (forceChildhood && !childhoodCanonDue(p,ev)) return [];
         const pending=p.flags.canonNewsPending ||= {};
         if (!pending[ev.id]) {
-          if (!shouldShowCanonNews(p)) return [];
+          if (p.age < 16 && Object.hasOwn(CHILDHOOD_CANON_AGE,ev.id)) {
+            if (!forceChildhood) return [];
+          } else if (!shouldShowCanonNews(p)) return [];
           pending[ev.id]={age:p.age, completed:[]};
         }
         // 예약 시점의 위치가 아닌 실제 표시 시점에 개입·지역 사건을 구성한다.
@@ -29305,6 +29319,8 @@
       function fitScene(s) {
         if (!s) return s;
         if(p.flags?.storyFinale?.completed){const k=String(sceneKey(s));if(!/^(poststory_|dialogue_hancock_(?:meeting|travel|affection|team_up)$|fam_|marriage|wedding|birth_|npc_death_|year_minimum_event)/.test(k))return null;}
+        // 유년기 확정 뉴스 자체는 지역·신분 필터로 탈락하지 않는다. 개입 장면의 필터는 유지한다.
+        if (p.age < 16 && s._canonReserved && isCanonNewsScene(s) && Object.hasOwn(CHILDHOOD_CANON_AGE,s._canonMilestone)) return s;
         const k = String(sceneKey(s));
         if (/^fam_(court_|meet$)/.test(k) && window.NpcDialogue?.exclusiveLover()) return null;
         if (!statusFits(s)) return null;
@@ -32420,6 +32436,17 @@
           // 최종 필터가 특수 신분의 일반 사건을 거부하더라도 이 전용 안전망은 허용한다.
           showScene();
           return;
+        }
+        // 일반 사건을 모두 보여 준 뒤 확정 유년기 뉴스를 실제로 표시한다.
+        // 15세에는 구 저장의 미완료 초기 뉴스도 순서대로 마저 보여 준다.
+        if (p.age < 16 && !finished && p.health > 0) {
+          const earlyNews = canonScenes(true);
+          if (earlyNews.length) {
+            sceneIndex = scenes.length;
+            scenes.push(...earlyNews);
+            showScene();
+            return;
+          }
         }
         scenes = [];
         sceneIndex = 0;
