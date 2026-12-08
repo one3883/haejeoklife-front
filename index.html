@@ -23403,22 +23403,32 @@
           () =>
             rs(
               1,
-              "백수 해적단의 관심",
-              "용의 모습을 한 능력자가 있다는 소문을 들은 사황의 해적단이 사람을 보냈습니다. 간부 자리를 주겠다는 제안입니다.",
+              seenCanon("wano") || !seenCanon("oden") ? "용의 힘을 노리는 자들" : "카이도의 산하 제안",
+              seenCanon("wano") || !seenCanon("oden") ? "용의 모습을 한 능력자가 있다는 소문을 들은 해적들이 찾아왔습니다. 당신의 힘을 시험해 보려 합니다." : "용의 모습을 한 능력자가 있다는 소문을 들은 카이도의 사자가 찾아왔습니다. 백수 해적단에 직접 입단하는 대신 그 산하에 들어오라고 제안합니다.",
               [
                 {
-                  title: "사황의 해적단에 들어간다",
-                  desc: "강한 해적단의 간부가 된다.",
+                  title: seenCanon("wano") || !seenCanon("oden") ? "자신의 힘을 갈고닦는다" : "카이도의 산하로 들어간다",
+                  desc: seenCanon("wano") || !seenCanon("oden") ? "전투력 증가" : "자신의 해적단 소속을 유지하며 사황의 후원을 받는다.",
                   run: () => {
-                    setCareer("해적", "해적");
-                    p.crew = "백수 해적단";
-                    const L = careerLadder();
-                    p.rankLevel = 3;
-                    p.rankTitle = L[3];
+                    if (seenCanon("wano") || !seenCanon("oden")) {
+                      p.combat = clamp(p.combat + 4);
+                      log("용의 힘을 갈고닦음");
+                      return;
+                    }
+                    if (p.flags.yonkoUnder || p.flags.emperor || p.flags.pirateKingAchieved) {
+                      log("현재의 해적단 방침을 유지함");
+                      return;
+                    }
+                    if (p.status !== "해적") joinPirates();
+                    p.flags.yonkoOffer = true;
                     p.flags.yonkoUnder = true;
                     p.flags.yonkoLord = "카이도";
+                    addMod({
+                      id: "yonko", label: "카이도 산하 — 상납과 보호",
+                      until: lifeCalendarYear() + 60, mult: 1.2, statuses: ["해적"],
+                    });
                     gainStanding(6);
-                    log("사황의 해적단 간부가 됨");
+                    log("카이도의 산하로 들어감");
                   },
                 },
                 {
@@ -34060,7 +34070,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       // 지금 바다·시대에 실제로 활동하는 원작 해적단 중에서 고른다
       // 적/원작 사건 목록은 유지하고 플레이어의 가입 후보에서만 제외한다.
       function isJoinablePirateCrew(crew) {
-        return !!crew && !["아론 일당", "하트 해적단", "호킨스 해적단", "키드 해적단", "보니 해적단", "돈키호테 패밀리"].includes(crew);
+        // 전·현직 사황 해적단은 일반 가입/스카우트에서 제외하고 산하 관계로만 제안한다.
+        return !!crew && !["아론 일당", "하트 해적단", "호킨스 해적단", "키드 해적단", "보니 해적단", "돈키호테 패밀리", "백수 해적단", "빅맘 해적단", "흰수염 해적단", "검은수염 해적단", "빨간 머리 해적단", "붉은 머리 해적단", "밀짚모자 해적단", "버기 해적단", "크로스 길드"].includes(crew);
       }
       function canonCrewName() {
         const act = (x) => x.k === "pirate" && isJoinablePirateCrew(x.g) && canonFoeActive(x);
@@ -34075,7 +34086,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           c = CANON_FOES.filter(
             (x) => act(x) && x.t <= 3 && x.g !== "바로크 워크스",
           );
-        return c.length ? rand(c).g : rand(NPC_CREWS);
+        return c.length ? rand(c).g : rand(NPC_CREWS.filter(isJoinablePirateCrew));
       }
       // 어린 시절 사건에서 접촉한 해적단이 무작위 가상 해적단이면 원작 해적단으로 바꾼다
       function canonizeContact(crew) {
@@ -34098,7 +34109,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             const cur = p.flags.pirateContact;
             crew = isJoinablePirateCrew(cur) && !NPC_CREWS.includes(cur) ? cur : canonCrewName();
             const pick = s.choices.find(
-              (c) => c.title === "이름을 기억해 둔다",
+              (c) => c.title === "이름을 기억해 둔다" || c.title === "해적단 이름을 기억해 둔다",
             );
             if (pick) {
               const r0 = pick.run;
