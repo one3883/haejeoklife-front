@@ -4391,6 +4391,8 @@
           else setCareer("천룡인", "천룡인");
         }
         const annualOpeningMoney = Number(p.money) || 0;
+        // 임펠다운의 별도 연간 진행은 기본 정산 함수를 호출하지 않는다.
+        p.annualFinances = {age:p.age,salary:0,pension:0,living:0,maintenance:0,otherNet:0,net:0};
         annualDrift();
         if (p.annualFinances?.age === p.age) {
           const f = p.annualFinances;
@@ -4532,6 +4534,7 @@
       }
       // 표시만을 위한 계산: 돈이나 난수를 변경하지 않는다.
       function annualFinanceEstimate() {
+        if(p.flags?.impelDown)return {salary:0,pension:0,living:0,maintenance:0,net:0};
         const employed = p.age >= 16 && !["영아","유아","어린이","학생","가족 일을 돕는 아이","신생아","구직 준비생","노예","은퇴자"].includes(p.job);
         const retired = p.age >= 16 && p.job === "은퇴자";
         const salary = employed ? annualSalary() : 0;
@@ -22619,8 +22622,8 @@
             condition(p.status==="해적","해적 신분");condition(p.rankTitle==="선장","선장 직급");
             if(stage===0){
               if(f.pirateKingSagaStartAge!=null)need("인간 기준 나이",p.age,f.pirateKingSagaStartAge);
-              else condition(p.age>=36,"인간 기준 32~36세부터 도전 기회");
-              need("전투력",p.combat,85);need("악명",standing(),65);need("무장색 패기",p.hakiLv?.무장색||0,30);need("방문한 바다",(p.visitedSeas||[]).length,4);
+              else condition(p.age>=32,"인간 기준 32~36세부터 도전 기회");
+              need("전투력",p.combat,85);need("악명",p.standing?.해적||0,65);need("무장색 패기",p.hakiLv?.무장색||0,30);need("방문한 바다",(p.visitedSeas||[]).length,4);
               next=missing.length?"해적단 선장이 되어 전투력·악명·패기를 높이고 다른 바다를 방문하세요.":"조우 탐사 제안을 기다리고 받아들이세요.";
             } else {
               const actions=["조우로 향하기","잭과의 전투에서 승리","빅맘 해적단과의 전투에서 승리","카이도와 백수 해적단과의 전투에서 승리","검은수염 해적단과의 전투에서 승리","샹크스와 빨간 머리 해적단과의 전투에서 승리","라프텔로 출항","루피와 밀짚모자 해적단과의 전투에서 승리","이무와의 첫 결전","이무와의 최종 결전"];
@@ -22683,6 +22686,26 @@
           case "happy":
             need("인간 기준 나이",p.age,60);need("행복",p.happiness,65);need("건강",p.health,30);
             next="건강과 행복을 관리하며 60세까지 살아가세요.";break;
+          case "fairy_vearth": {
+            const stage=f.goroMoonStage||0;
+            condition(p.fruit==="쿠릉쿠릉 열매"||(p.extraFruits||[]).includes("쿠릉쿠릉 열매"),"쿠릉쿠릉 열매 보유");
+            need("인간 기준 나이",p.age,18);
+            condition(p.job!=="노예"&&p.status!=="천룡인 소유 노예"&&!f.impelDown&&!/수감/.test(p.job||""),"자유로운 신분");
+            wait(f.goroNextAge||0);
+            if(p.place?.country!=="스카이피아"&&stage<6){
+              missing.push("하늘섬 방문");need("하늘섬 이동 자금 (만 베리)",p.money/10000,300);
+              next="하늘섬 탐사 또는 귀환 사건으로 엔젤 아일랜드에 이동하세요.";
+            }else if(stage===0)next="하늘섬 장인의 전승을 조사하세요.";
+            else if(stage===1){need("지식",p.knowledge,30);next="방주 맥심의 설계도를 복원하세요.";}
+            else if(stage===2){need("열매 숙련도",p.fruitMastery||0,24);next="번개 출력을 수련하고 황금 동력 장치를 완성하세요.";}
+            else if(stage===3){need("건조 자금 (만 베리)",p.money/10000,5000);next="5,000만 베리를 모아 방주 맥심 건조를 의뢰하세요.";}
+            else if(stage===4||stage===5){
+              need("열매 숙련도",p.fruitMastery||0,34);need("건강",p.health,35);
+              if(stage===5)condition(f.goroArkReady,"방주 맥심 시험 비행 성공");
+              next=stage===4?"방주 맥심의 시험 비행을 성공시키세요.":"방주 맥심을 타고 페어리 바스로 출발하세요.";
+            }else next="달 탐험의 다음 사건을 진행하세요.";
+            break;
+          }
           case "blades": {
             const rem=MEIKEN.filter(x=>!ab.includes(x));if(rem.length)missing.push("미보유 명검: "+rem.join(", "));
             next="명검 획득 사건과 지출 항목을 확인하세요. 슈스이는 류마, 화도 일문자와 엔마는 조로 결투, 무라쿠모기리는 흰수염 무덤 사건을 노리세요.";break;
