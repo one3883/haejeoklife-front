@@ -5143,7 +5143,7 @@
                   oddsText(-0.12),
                 run: () => {
                   const won = battle({
-                    foe: "이글이글 열매 능력자 포트거스 D. 에이스",
+                    foe: seenCanon("marineford")&&!window.AceRoute?.saved()?"이글이글 열매 능력자":"이글이글 열매 능력자 포트거스 D. 에이스",
                     base: -0.12,
                     loseHp: [20, 42],
                     death: {
@@ -10381,7 +10381,7 @@
             });
           },
           // 처형 발표 이후, 정상전쟁 결과 뉴스 이전의 직접 개입이다.
-          local: () => [marinefordScene()].filter(Boolean),
+          local: () => [window.AceRoute?.rescue() || marinefordScene()].filter(Boolean),
         },
         {
           year: 1523,
@@ -10638,19 +10638,27 @@
         (CANON_PERSONAL[ev.id] || (()=>{}))();
         if (ev.id === "dressrosa") p.flags.doffyArrestNews=true;
         if (ev.id === "marineford") {
+          const aceSaved=window.AceRoute?.saved();
+          // 관계 상실 효과는 NPC 사망 처리 전에 적용한다.
+          window.AceRoute?.onMilestone(ev.id);
           for (const n of p.npcs || []) if (n.alive &&
-            ["포트거스 D. 에이스","포트거스·D·에이스","에드워드 뉴게이트","흰수염"].includes(n.name))
+            (["에드워드 뉴게이트","흰수염"].includes(n.name)||(!aceSaved&&(n.dialogueProfile==="ace"||["포트거스 D. 에이스","포트거스·D·에이스"].includes(n.name)))))
             npcDie(n,"정상전쟁");
         }
         delete p.flags.canonNewsPending[ev.id];
         window.RomanceRoute?.onCanonMilestone(ev.id);
       }
+      function canonNewsText(ev) {
+        if(ev.id==="marineford"&&window.AceRoute?.saved())return {title:"정상전쟁 발발 — 포트거스 D. 에이스 생존",body:"흰수염 해적단과 해군 본부가 마린포드에서 충돌했습니다. 당신의 구출 작전으로 에이스와 루피는 전장을 벗어났습니다. 흰수염 에드워드 뉴게이트는 전장에서 최후를 맞았고, 에이스는 부상을 치료하며 살아남은 가족과 동료들을 돌보기로 했습니다. 원작과 다른 미래가 시작되었습니다."};
+        return {title:ev.title,body:ev.body+personalCanonTail(ev.id)};
+      }
       function canonNewsScene(ev) {
+        const newsText=canonNewsText(ev);
         return {
           essential:true, key:"canon_"+ev.id, _canonMilestone:ev.id, _canonReserved:true,
           tags:ev.id==="marineford"?["Summit War"]:undefined,
-          title:"세계의 소식 — "+ev.title, body:ev.body+personalCanonTail(ev.id),
-          choices:null, effect:()=>applyCanonMilestone(ev), summary:ev.title,
+          title:"세계의 소식 — "+newsText.title, body:newsText.body,
+          choices:null, effect:()=>applyCanonMilestone(ev), summary:newsText.title,
         };
       }
       // 유년기에는 앞선 세계사를 나이별로 확정하고, 나머지는 기존 사건 간격으로 진행한다.
@@ -32697,6 +32705,11 @@
           showScene();
           return;
         }
+        // 구출 선택 이후에 결과 뉴스의 제목·본문·기록을 확정한다.
+        if(x._canonMilestone==="marineford"&&!x.applied){
+          const ev=CANON_EVENTS.find(e=>e.id==="marineford"), t=canonNewsText(ev);
+          x.title="세계의 소식 — "+t.title;x.body=t.body;x.summary=t.title;
+        }
         let body = x.body;
         if (x.effect && !x.applied) {
           if (!x.choices) applyAutoEffect(x);
@@ -49368,7 +49381,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-hancock.js?v=20261204ending" defer></script>
     <script src="npc-dialogue-law.js?v=20261203eventcd" defer></script>
     <script src="npc-dialogue-zoro.js?v=20261207family" defer></script>
-    <script src="romance-route.js?v=1" defer></script>
+    <script src="npc-dialogue-ace.js?v=20261209" defer></script>
+    <script src="romance-route.js?v=20261209ace" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=20261208yearFlow" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
