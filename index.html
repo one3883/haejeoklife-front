@@ -2951,6 +2951,8 @@
         awaiting = false,
         finished = false,
         autoEvent = false;
+      let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null;
+      const shopTimePaused = () => !!document.getElementById("shopOverlay");
       const surnames = [
         "몽키",
         "롤로노아",
@@ -3273,6 +3275,8 @@
           clearSave();
         }
         loadLegends();
+        lifeYearReplay = null;
+        lifeResumeUnresolved = null;
         scenes = [];
         sceneIndex = 0;
         awaiting = false;
@@ -4293,7 +4297,7 @@
           armAutoAdvance();
       }
       function continueLife() {
-        if (finished || awaiting) return;
+        if (finished || awaiting || shopTimePaused()) return;
         if (p?.story) { if (p.story.index < LuffyStory.story.length || scenes.length) storyFinish(); return; }
         if (p.flags.pendingDeath || forcedDeathCause()) {
           die();
@@ -4343,6 +4347,7 @@
             stopClock();
             return;
           }
+          if (shopTimePaused()) return;
           yearElapsed += 200;
           let pct = Math.min(100, (yearElapsed / (yearMs / rate)) * 100);
           $("yearProgress").style.width = pct + "%";
@@ -4360,13 +4365,13 @@
         }
       }
       function endYearEarly() {
-        if (p?.story) return;
+        if (p?.story || shopTimePaused()) return;
         if (finished || awaiting) return;
         stopClock();
         newYear();
       }
       function newYear() {
-        if (p?.story) return;
+        if (p?.story || shopTimePaused()) return;
         if(!finished&&typeof NativeLuffyStory!=="undefined"&&NativeLuffyStory.resumePostWar(p)){document.body.classList.add("story-forced");storyPresent();return;}
         if (finished) return;
         if (p.flags.pendingDeath || forcedDeathCause()) {
@@ -4394,7 +4399,7 @@
           if (finished || p.flags.pendingDeath) return;
         }
         p.flags.yearEventShown = false;
-        buildYearScenes();
+        buildResumableYear();
         showScene();
       }
       function annualDrift() {
@@ -22215,9 +22220,184 @@
         if (effect) mod.yearly = effect;
         else delete mod.yearly;
       }
+
+      // 저장된 문자열을 실행하지 않는다. 연간 사건 생성 전 상태와 난수 기록으로
+      // 현재 코드의 사건 팩토리를 재호출하고, 저장 당시의 미완료 목록만 연결한다.
+      function lifeSaveClone(value) {
+        return JSON.parse(JSON.stringify(value,(k,v)=>typeof v==="function"?undefined:v));
+      }
+      function buildResumableYear() {
+        const start = lifeSaveClone(p), rolls = [], random = Math.random;
+        lifeYearReplay = {owner:p,age:p.age,start,rolls};
+        Math.random = () => {const v=random();rolls.push(v);return v;};
+        lifeResumeRestoring=true;
+        try {buildYearScenes();}
+        finally {Math.random=random;lifeResumeRestoring=false;}
+      }
+      function lifeSceneDescriptor(x) {
+        return {
+          key:String(sceneKey(x)), title:x.title, body:x._mapOriginalBody??x.body, tags:x.tags,
+          summary:x.summary, id:x.id, essential:x.essential,
+          choices:Array.isArray(x.choices)?x.choices.filter(c=>!c._mapInjected).map(c=>c.title):null,
+          applied:!!x.applied, chips:x._chips, counted:!!x._canonGapCounted,
+          offerTried:!!x._canonOfferTried, annualRecorded:!!x._annualRecorded,
+          progressShown:!!x._progressShown, historyLogged:!!x._historyLogged,
+          milestone:x._canonMilestone, local:x._canonLocal, reserved:!!x._canonReserved,
+          expanded:!!x._canonExpanded,
+        };
+      }
+      function lifeYearSave() {
+        if (p.story || !scenesPending() || !lifeYearReplay || lifeYearReplay.owner!==p || lifeYearReplay.age!==p.age) return null;
+        return {v:1,age:p.age,start:lifeYearReplay.start,rolls:lifeYearReplay.rolls,
+          pending:scenes.slice(sceneIndex).filter(Boolean).map(lifeSceneDescriptor)};
+      }
+      // 생성한 선택지의 NPC/자산 참조를 유지하면서 최신 저장 상태를 복원한다.
+      // 이미 사라진 NPC나 교체된 배를 이전 객체로 되살리지 않는다.
+      function mergeResumeState(target, source, key="", seen=new WeakMap()) {
+        if (!source || typeof source!=="object") return source;
+        if (source===target || key==="place" || key==="birthPlace" || source===MARIJOA || target===MARIJOA || places.includes(source) || places.includes(target)) return source;
+        if (seen.has(source)) return seen.get(source);
+        if (!target || typeof target!=="object" || Array.isArray(target)!==Array.isArray(source)
+            || (source.id!=null && source.id!==target.id)
+            || (key==="vessel" && (source.name!==target.name || source.type!==target.type))) return source;
+        seen.set(source,target);
+        if (Array.isArray(source)) {
+          const old=target.slice();
+          const values=source.map((v,i)=>{
+            const candidate=v&&typeof v==="object"&&v.id!=null?old.find(o=>o?.id===v.id):old[i];
+            return mergeResumeState(candidate,v,"",seen);
+          });
+          target.splice(0,target.length,...values);
+        } else {
+          for (const k of Object.keys(target)) if (!Object.hasOwn(source,k)) delete target[k];
+          for (const k of Object.keys(source)) target[k]=mergeResumeState(target[k],source[k],k,seen);
+        }
+        return target;
+      }
+      function restoreResumePlayer(data) {
+        p=LifeScore.attach(data);
+        (p.mods||[]).forEach(restoreModYearly);
+        relinkPlaces();
+        window.WorldMap?.restore(p);
+      }
+      function resumeSceneFromDescriptor(x,d) {
+        const choices=d.choices;
+        if (choices===null) x.choices=null;
+        else {
+          if (!Array.isArray(x.choices)) return null;
+          const options=choices.map(title=>x.choices.find(c=>c.title===title));
+          if (options.some(c=>!c)) return null;
+          x.choices=options;
+        }
+        Object.assign(x,{title:d.title,body:d.body,applied:d.applied,
+          _chips:d.chips,_canonGapCounted:d.counted,_canonOfferTried:d.offerTried,
+          _annualRecorded:d.annualRecorded,_progressShown:d.progressShown,_historyLogged:d.historyLogged,
+          _canonMilestone:d.milestone,_canonLocal:d.local,_canonReserved:d.reserved,_canonExpanded:d.expanded});
+        return x;
+      }
+      function restoreYearQueue(data, allowPartial=false) {
+        if (!data || data.v!==1 || data.age!==p.age || !data.start || !Array.isArray(data.rolls) || !Array.isArray(data.pending) || !data.pending.length) return false;
+        const latest=p, random=Math.random, originalScenes=scenes, originalIndex=sceneIndex;
+        let pos=0, success=false, overrun=false;
+        lifeResumeRestoring=true;
+        try {
+          // 시작 스냅샷에는 이미 연간 수입·성장 및 지도 상태가 반영되어 있다.
+          p=lifeSaveClone(data.start);
+          (p.mods||[]).forEach(restoreModYearly);
+          relinkPlaces();
+          Math.random=()=>{if(pos>=data.rolls.length){overrun=true;return 0.5;}return data.rolls[pos++];};
+          const build=()=>buildYearScenes();
+          if(window.WorldMap?.rebuildYear)window.WorldMap.rebuildYear(build);
+          else build();
+          Math.random=random;
+          if(overrun||pos!==data.rolls.length)throw Error("scene recipe changed");
+          const pool=scenes.filter(Boolean);
+          p=mergeResumeState(p,latest);
+          relinkPlaces();
+          const queue=[];
+          // 이미 표시된 자동 사건은 설명만 복원한다. 효과/보상은 최신 p에 들어 있다.
+          for(let i=0;i<data.pending.length;i++){
+            const d=data.pending[i];
+            let x=null;
+            if(i===0 && d.counted && d.choices===null){
+              x={key:d.key,title:d.title,body:d.body,tags:d.tags,summary:d.summary,id:d.id,essential:d.essential,choices:null};
+            } else {
+              const j=pool.findIndex(v=>String(sceneKey(v))===d.key && v.title===d.title
+                && (d.choices===null? !v.choices : Array.isArray(v.choices)&&d.choices.every(t=>v.choices.some(c=>c.title===t))));
+              if(j>=0)x=pool.splice(j,1)[0];
+              // 뉴스는 ID가 안정적이며 기존 미완료 예약/지역 사건을 다시 구성할 수 있다.
+              if(!x && d.reserved && d.milestone && !seenCanon(d.milestone)){
+                const ev=CANON_EVENTS.find(e=>e.id===d.milestone);
+                if(ev)x=canonNewsScene(ev);
+              }
+              if(!x && d.local && canonMilestoneInProgress(d.local)){
+                const ev=CANON_EVENTS.find(e=>e.id===d.local);
+                if(ev){
+                  const locals=expandCanonNews(canonNewsScene(ev));
+                  x=locals.find(v=>String(sceneKey(v))===d.key&&v.title===d.title)||null;
+                }
+              }
+            }
+            if(!x) {
+              // 자주 발생하는 동적 후속 사건은 현재 상태에서 실행 가능한 팩토리를 재연결한다.
+              const factories = {
+                ship_job:()=>shipJobScene(),
+                fruit_crew:()=>fruitCrewScene(),
+                crew_policy_found:()=>CrewPolicy.selection(),
+                pirate_king_ending:()=>pirateKingEndingScene(),
+                rokushiki_special_training:()=>rokushikiTrainingScene(true),
+                kid_dream:()=>kidDreamScene(),
+              };
+              if(Object.hasOwn(factories,d.key))x=factories[d.key]();
+            }
+            if(!x || String(sceneKey(x))!==d.key || x.title!==d.title || !resumeSceneFromDescriptor(x,d)){
+              if(allowPartial)continue;
+              throw Error("unresolved scene "+d.key);
+            }
+            // 현재 장면은 이미 출력된 상태이므로 효과·기록을 반복하지 않는다.
+            if(i===0&&d.counted)x._resumeDisplayed=true;
+            // 미표시 뉴스는 원래대로 개입 장면을 생성한다. 저장된 지역 장면이 앞에 있는 경우는 확장 유지.
+            if(x._canonReserved&&!d.counted&&!queue.some(v=>v._canonLocal===x._canonMilestone))x._canonExpanded=false;
+            queue.push(x);
+          }
+          if(!queue.length)throw Error("no recoverable scenes");
+          scenes=queue;sceneIndex=0;
+          lifeYearReplay={owner:p,age:p.age,start:data.start,rolls:data.rolls};
+          success=true;
+        } catch(e) {
+          console.warn("Saved scene reconstruction incomplete",e);
+        } finally {
+          Math.random=random;
+          lifeResumeRestoring=false;
+          if(!success){p=latest;scenes=originalScenes;sceneIndex=originalIndex;lifeYearReplay=null;}
+          $("log").innerHTML=p.history.slice(0,30).map(x=>"<div>"+x+"</div>").join("");
+        }
+        return success;
+      }
+      // 특수 연쇄 사건 또는 업데이트로 팩토리가 달라졌을 때에는 원본 저장을 보존하고 선택권을 준다.
+      function showYearResumeFallback(data) {
+        lifeResumeUnresolved=data;
+        setEvent("저장된 올해의 사건 복구",
+          "일부 특수 사건의 실행 조건을 복원할 수 없습니다. 올해 초부터 다시 진행하면 올해 사건을 새로 구성하므로 올해의 선택·구매 결과가 되돌아갑니다. 현재 상태를 유지하면 복구 가능한 남은 사건은 이어가고, 복구하지 못한 사건만 건너뜁니다.",
+          [
+            {title:"올해 초부터 다시 진행한다",desc:"올해 초 상태로 돌아가 사건을 다시 진행합니다.",run:()=>{},after:()=>{
+              lifeResumeUnresolved=null;
+              restoreResumePlayer(lifeSaveClone(data.start));
+              p.flags.yearEventShown=false;
+              render();buildResumableYear();showScene();
+            }},
+            {title:"현재 상태를 유지하고 이어간다",desc:"지금까지의 재산과 결과를 유지하고 복구 가능한 사건을 이어갑니다.",run:()=>{},after:()=>{
+              lifeResumeUnresolved=null;
+              if(restoreYearQueue(data,true)){showScene();return;}
+              lifeYearReplay=null;scenes=[];sceneIndex=0;
+              setEvent("저장된 인생을 이어갑니다","현재 상태를 유지했습니다. 복구 가능한 남은 사건이 없어 다음 해부터 이어집니다.",null,"불러오기",false);
+              saveGame(false);
+            }}
+          ],"불러오기",false);
+      }
       function serializeGame() {
         return JSON.stringify(
-          { v: 2, savedAt: Date.now(), yearMs, rate, p },
+          { v: 2, savedAt: Date.now(), yearMs, rate, p, yearResume:lifeYearSave() },
           (k, v) => (typeof v === "function" ? undefined : v),
         );
       }
@@ -22246,7 +22426,7 @@
           p.flags.slaveFrom.place = f(p.flags.slaveFrom.place);
       }
       function saveGame(manual) {
-        if (!p || finished) return false;
+        if (!p || finished || lifeResumeRestoring || lifeResumeUnresolved || (typeof TAC!=="undefined"&&TAC.active&&!p.story)) return false;
         try {
           localStorage.setItem(SAVE_KEY, serializeGame());
           if (manual)
@@ -22287,6 +22467,10 @@
         }
         if (STORY_PAGE && (typeof NativeLuffyStory === "undefined" || !(NativeLuffyStory.valid(d.p) || (!d.p.story && d.p.flags?.storyFinale?.completed === true && d.p.storyHistory?.version === 2 && d.p.storyHistory.ending)))) { $("saveInfo").textContent = "스토리 저장 형식을 확인할 수 없습니다. 새 모험으로 시작해 주세요."; return; }
         if (!STORY_PAGE && (d.p.story || d.p.flags?.storyFinale?.completed)) return;
+        lifeYearReplay=null;
+        lifeResumeUnresolved=null;
+        stopClock();
+        if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
         p = LifeScore.attach(d.p);
         ensureCanonTimeline();
         relinkPlaces();
@@ -22318,6 +22502,10 @@
         if(p.flags?.storyFinale?.completed)p.canonId="luffy";
         if(p.flags?.storyFinale?.earlyAce&&p.flags.storyFinale.earlyAceOutcome==="victory")p.flags.storyFinale.terminal=true;
         if (p.flags?.storyFinale?.terminal && typeof showStoryEnding==="function") { showStoryEnding(); return; }
+        if(d.yearResume){
+          if(restoreYearQueue(d.yearResume)){showScene();return;}
+          if(d.yearResume.start&&d.yearResume.age===p.age){showYearResumeFallback(d.yearResume);return;}
+        }
         if(showPostStoryFirstVoyage())return;
         setEvent(
           "저장된 인생을 이어갑니다",
@@ -22857,7 +23045,7 @@
       function openShop(msg, selectedCategory) {
         const old = document.getElementById("shopOverlay");
         if (old) old.remove();
-        if (!p || (typeof TAC !== "undefined" && TAC.active)) return;
+        if (!p || lifeResumeUnresolved || (typeof TAC !== "undefined" && TAC.active)) return;
         const ov = document.createElement("div");
         ov.id = "shopOverlay";
         ov.style.cssText =
@@ -22956,7 +23144,7 @@
                 const r = x.buy();
                 log(x.name+"에 "+money(x.price)+eul(money(x.price))+" 씀");
                 render();
-                if(p.story)saveGame(false);
+                saveGame(false);
                 openShop(r,active);
               };
               list.appendChild(b);
@@ -29561,7 +29749,7 @@
           const now = Date.now(),
             el = Math.min(250, now - autoAdvanceLastTick);
           autoAdvanceLastTick = now;
-          if (userPaused || !autoPlay || finished || awaiting) return;
+          if (userPaused || !autoPlay || finished || awaiting || shopTimePaused()) return;
           autoAdvanceRemaining -= el * rate;
           if (autoAdvanceRemaining <= 0) {
             clearInterval(autoAdvanceTimer);
@@ -32286,13 +32474,15 @@
           return;
         }
         let x = scenes[sceneIndex];
-        window.RomanceRoute?.prepareMove(x);
-        if (x && x.key !== "year_minimum_event" && !fitScene(x)) {
+        const resumed=!!x?._resumeDisplayed;
+        if(x)delete x._resumeDisplayed;
+        if(!resumed)window.RomanceRoute?.prepareMove(x);
+        if (!resumed && x && x.key !== "year_minimum_event" && !fitScene(x)) {
           scenes.splice(sceneIndex, 1);
           showScene();
           return;
         }
-        if (x && x.choices && fitScene(x) !== x)
+        if (!resumed && x && x.choices && fitScene(x) !== x)
           x = scenes[sceneIndex] = fitScene(x);
         if (!x) {
           if (sceneIndex < scenes.length) {
@@ -32306,7 +32496,7 @@
         }
         // 앞선 선택으로 직업이 바뀌었다면, 이전 직업을 전제로 한 승진 장면은 건너뛴다.
         if (
-          x.promotion &&
+          !resumed && x.promotion &&
           (p.careerStartAge === null ||
             p.careerStartAge === undefined ||
             p.age - p.careerStartAge < 4 ||
@@ -32361,7 +32551,7 @@
         const choices = ((!p.flags?.storyFinale?.completed || p.flags.storyHancockRomance&&x.key==="dialogue_hancock_meeting") && window.NpcDialogue?.offer(x, () => {
           setEvent(title, body, x.choices, "올해의 사건", false,null,x.fruitAvatar||null);
         })) || x.choices;
-        setEvent(title, body, choices, "올해의 사건",true,null,x.fruitAvatar||null);
+        setEvent(title, body, choices, "올해의 사건",!resumed,null,x.fruitAvatar||null);
         recordCanonNewsSpacing(p, x);
         if (!x.choices) completeCanonLocal(x);
         showArtFor(x);
@@ -32377,6 +32567,8 @@
             ac.style.display = "none";
           }
         }
+        // 전투 중 이탈하면 직전 안정 장면을 유지하며, 선택/자동 효과가 확정된 뒤 저장한다.
+        if(!p.story && lifeYearReplay?.owner===p)saveGame(false);
       }
       function finishScene() {
         if (p?.story) { storyFinish(); return; }
