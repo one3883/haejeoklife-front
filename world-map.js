@@ -287,6 +287,8 @@ let initializing=false,overlay=null,clockBackup=null,selected=null,routeVisible=
 const current=()=>typeof p==="undefined"?null:p;
 const api={model,isSettled:()=>isSettled(current()),hancockReunionHint:n=>hancockReunionHint(current(),n),setFollowing:(n,follow)=>{const P=current();if(!P||!n)return;initializeNpc(P,n);n.mapEverCompanion=true;n.mapFollow=!!follow&&canFollow(P,n);if(n.mapFollow)n.home=nameOf(P.place);n.mapLink=signature(P,n);},restore:P=>{if(typeof syncVisitedPlaces==="function"&&!P.worldMap)syncVisitedPlaces();return sync(P);},recordTrip:dest=>{const P=current();if(!P||!dest?.name)return;const w=update(),here=nameOf(P.place);if(!w||!here||here===dest.name)return;w.route.push({from:here,to:dest.name,age:P.age,kind:"여행"},{from:dest.name,to:here,age:P.age,kind:"귀환"});if(!P.visitedPlaces.includes(dest.name))P.visitedPlaces.push(dest.name);},preferred:candidates=>requested(current(),eligibleDestinations().filter(x=>Array.isArray(candidates)&&candidates.some(c=>c.name===x.name))),present:n=>{const P=current();return !!P&&present(P,n);},follows:n=>{const P=current();return !!P&&follows(P,n);},location:n=>{const P=current();return P?location(P,n):null;},settle:()=>sync(current(),{settle:true}),open:openMap};
 window.WorldMap=api;
+// Reconstructing a saved annual queue must use the same map hooks as live generation.
+api.rebuildYear=build=>{const before=initializing;initializing=false;try{return build();}finally{initializing=before;}};
 function update(opts){if(initializing)return null;const P=current();if(P&&!P.worldMap&&typeof syncVisitedPlaces==="function")syncVisitedPlaces();return sync(P,opts);}
 function catalog(P){
  const list=[...places];
@@ -362,7 +364,7 @@ function decorateMove(sc){
 const oldBegin=begin;
 begin=function(){initializing=true;try{return oldBegin.apply(this,arguments);}finally{initializing=false;update();}};
 const oldLoad=loadGame;
-loadGame=function(){initializing=true;try{return oldLoad.apply(this,arguments);}finally{initializing=false;const w=update();if(w?.voyage){w.interruptedVoyage=w.voyage;w.voyage=null;}if(w)w.reunionAt=null;}};
+loadGame=function(){initializing=true;try{return oldLoad.apply(this,arguments);}finally{initializing=false;const w=update();const resumed=typeof lifeYearReplay!=="undefined"&&lifeYearReplay?.owner===current()&&scenesPending();if(!resumed&&w?.voyage){w.interruptedVoyage=w.voyage;w.voyage=null;}if(w&&!resumed)w.reunionAt=null;}};
 const oldNpc=makeNpc;
 makeNpc=function(o){const n=oldNpc.apply(this,arguments);if(current()&&n)initializeNpc(current(),n,true);return n;};
 const oldRecruit=registerCompanionNpc;
