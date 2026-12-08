@@ -46994,10 +46994,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             id === "tournament" ? p.combat >= 35 && p.health >= 30 : true;
           const start = !state.active;
           const id = start ? ids.find(x => !state.completed.includes(x) && available(x)) : state.active.id;
-          if (!id || !available(id)) return;
+          if (!id) return;
           const stage = start ? 0 : state.active.stage;
           const route = state.active?.route;
-          const valid = () => eligible() && available(id) && p.age >= state.nextAge &&
+          const valid = () => eligible() && (stage !== 0 || available(id)) && p.age >= state.nextAge &&
             (stage === 0 ? !state.active && !state.completed.includes(id) :
               state.active?.id === id && state.active.stage === stage);
           const advance = (r = route) => {
@@ -47034,11 +47034,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             ]);
             else if(stage===1) event("조각난 지도의 마지막 단서",
               "지도에 표시된 위치와 일지의 별자리 기록이 일치하지 않습니다. 오래된 기록을 대조하면 안전한 길을 찾을 수도 있지만, 지금 나서면 다른 탐색자보다 먼저 도착할지도 모릅니다.",[
-              option("기록을 다시 대조한다","지식↑ · 안전한 탐색",()=>{p.knowledge+=3;advance("safe");}),
-              option("다른 탐색자보다 먼저 나선다","건강↓ · 큰 보물의 기회",()=>{p.health-=5;advance("risk");}), decline()
+              option("기록을 다시 대조한다","지식↑ · 안전한 탐색",()=>{p.knowledge+=3;advance(route+"_safe");}),
+              option("다른 탐색자보다 먼저 나선다","건강↓ · 큰 보물의 기회",()=>{p.health-=5;advance(route+"_risk");}), decline()
             ]);
             else event("잊힌 보물의 주인", "마침내 오래된 상자와 항해 기록을 발견했습니다. 일부는 값비싼 수집품으로 보이지만, 기록에는 오래전 이곳을 지나간 사람들의 삶도 담겨 있습니다.",[
-              option("보물을 감정해 판매한다","수입 · 감정 결과에 따라 달라진다",()=>{const rich=chance(Math.min(.85,.35+p.knowledge/200+(route==="risk"?.15:0)));const pay=rich?2400000:300000;p.money+=pay;p.happiness+=4;finish("숨겨진 보물을 감정해 "+money(pay)+"의 수입을 얻음",rich?"잊힌 보물의 발견자":null);}),
+              option("보물을 감정해 판매한다","수입 · 감정 결과에 따라 달라진다",()=>{const rich=chance(Math.min(.85,.35+p.knowledge/200+(route.endsWith("risk")?.15:0)+(route.startsWith("paid")?.12:0)));const pay=rich?2400000:300000;p.money+=pay;p.happiness+=4;finish("숨겨진 보물을 감정해 "+money(pay)+"의 수입을 얻음",rich?"잊힌 보물의 발견자":null);}),
               option("항해 기록을 세상에 공개한다","지식↑ · 명성↑ · 업적",()=>{p.knowledge+=5;p.reputation+=6;finish("잊힌 항해 기록을 공개함","잊힌 항로의 기록자");})
             ]);
           } else if (id === "tournament") {
@@ -47060,12 +47060,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               option("이웃과 작은 축제를 준비한다","관계↑ · 소박한 축제",()=>{p.relationship+=4;advance("small");}),decline()
             ]);
             else if(stage===1) event("축제 전날의 빈 광장","축제를 하루 앞두고 준비한 장식이 망가지고 공연 참가자들도 줄었습니다. 주민들이 당신의 다음 결정을 기다리고 있습니다.",[
-              option("장인들을 불러 복구한다","돈↓ · 축제 규모 유지",()=>advance("grand"),150000),
-              option("주민과 함께 새 장식을 만든다","건강↓ · 관계↑",()=>{p.health-=3;p.relationship+=4;advance("small");}),decline()
+              option("장인들을 불러 복구한다","돈↓ · 축제 규모 유지",()=>advance(route+"_repair"),150000),
+              option("주민과 함께 새 장식을 만든다","건강↓ · 관계↑",()=>{p.health-=3;p.relationship+=4;advance(route+"_community");}),decline()
             ]);
             else event("섬을 물들인 등불","광장에 등불이 켜지고 주민들이 하나둘 모입니다. 축제가 끝난 뒤에도 사람들이 계속 이 자리를 기억하도록 무엇을 남길지 고민합니다.",[
-              option("축제 수익을 다음 행사에 남긴다","명성↑ · 관계↑ · 업적",()=>{p.reputation+=route==="grand"?8:5;p.relationship+=5;finish("마을 축제를 되살리고 다음 행사를 지원함","마을 축제의 부활");}),
-              option("장터 운영 수익을 정산한다","수입 · 행복↑",()=>{p.money+=route==="grand"?650000:200000;p.happiness+=6;finish("마을 축제의 장터 수익을 정산함");})
+              option("축제 수익을 다음 행사에 남긴다","명성↑ · 관계↑ · 업적",()=>{p.reputation+=(route.startsWith("grand")||route.endsWith("repair"))?8:5;p.relationship+=5;finish("마을 축제를 되살리고 다음 행사를 지원함","마을 축제의 부활");}),
+              option("장터 운영 수익을 정산한다","수입 · 행복↑",()=>{p.money+=(route.startsWith("grand")||route.endsWith("repair"))?650000:200000;p.happiness+=6;finish("마을 축제의 장터 수익을 정산함");})
             ]);
           } else if(id==="shop") {
             if(stage===0) event("인생의 두 번째 가게","빈 점포를 지나던 중 작은 간판을 걸고 새로운 일을 시작해 보면 어떨까 하는 생각이 듭니다. 지금까지 쌓은 솜씨로 소규모 가게를 운영하거나 젊은 상인을 도울 수 있습니다.",[
