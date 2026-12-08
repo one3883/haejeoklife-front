@@ -39083,7 +39083,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         meat:{name:"비상용 고기",icon:"🍖",price:30000,heal:.20,desc:"전투 체력 20% 회복"},
         medicine:{name:"응급 치료제",icon:"🩹",price:90000,heal:.30,desc:"전투 체력 30% 회복"},
         smoke:{name:"연막탄",icon:"💨",price:50000,evade:true,desc:"이번 턴 일반 공격 피해 회피 (간파 반격·지속 피해 제외)"},
-        seastone:{name:"해루석 수갑",icon:"⛓️",price:180000,desc:"확인된 능력자의 기술을 이번 턴 약화 (강적도 효과 적용)"},
+        seastone:{name:"해루석 수갑",icon:"⛓️",price:180000,desc:"확인된 능력자의 기술 피해 -60% · 기술 부가효과 차단"},
       };
       function tacItemCount(id) {
         return Math.max(0,Math.min(3,Math.floor(Number(p.flags?.combatItems?.[id])||0)));
@@ -39564,7 +39564,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             );
             st.fx.push(mods.evade && !mods.parry ? "evade" : "hurt");
           } else tacLog(st, `${it.icon} 적의 ${it.name}`);
-          if (it.block) st.eblock += it.block;
+          if (it.block && !mods.seastone) st.eblock += it.block;
           const e = mods.seastone ? {} : (it.eff || {});
           if (e.str){const interrupted=st.lastActionDamage>=st.A0*1.35;st.eStr=Math.min(1.9,st.eStr*(interrupted?1+(e.str-1)*0.5:e.str));if(interrupted)tacLog(st,"⚔️ 강한 공격으로 적의 기세 상승을 약화시켰습니다");}
           if (e.weak && !mods.evade) st.pWeak = Math.max(st.pWeak, e.weak);
@@ -40203,7 +40203,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (info.swordDuel) Object.assign(ab, { fruits: [], logia: false, rubber: false, awakened: false, mastery: 0, rokushiki: false, rokushikiMoves: [], mentorMoves: [], king: 0, raceMoves: [], giantAlly: false });
         const k = tacCalibrate(info, ab);
         const st = tacNewState(info, ab, k, Math.random, false);
-        st.itemStock=Object.fromEntries(Object.keys(TAC_ITEMS).map(id=>[id,tacItemCount(id)]));
+        st.itemStock=Object.fromEntries(Object.keys(TAC_ITEMS).map(id=>[id,Math.max(0,tacItemCount(id)-(TAC.results||[]).filter(r=>r.usedItem===id).length)]));
         st.age=p.age;st.reputation=p.reputation;st.story=!!p.story;
         st.done = (res) => {
           tacCur = null;
