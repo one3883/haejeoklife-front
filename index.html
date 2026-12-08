@@ -5157,7 +5157,7 @@
                     scenes.splice(
                       sceneIndex + 1,
                       0,
-                      darkDarkStealOffer("이글이글 열매", "에이스"),
+                      darkDarkStealOffer("이글이글 열매", seenCanon("marineford")&&!window.AceRoute?.saved()?"이글이글 열매 능력자":"에이스"),
                     );
                 },
               },
@@ -22423,7 +22423,7 @@
               };
               if(Object.hasOwn(factories,d.key))x=factories[d.key]();
             }
-            if(!x || String(sceneKey(x))!==d.key || x.title!==d.title || !resumeSceneFromDescriptor(x,d)){
+            if(!x || String(sceneKey(x))!==d.key || (x.title!==d.title && !(d.reserved&&d.milestone==="marineford")) || !resumeSceneFromDescriptor(x,d)){
               if(allowPartial)continue;
               throw Error("unresolved scene "+d.key);
             }
