@@ -209,12 +209,17 @@
     if (p.dream?.id === "romance" && p.dream.status !== "포기") return true;
     if (profile.id === "hancock" && p.flags?.storyFinale?.completed && !p.flags.storyFinale.terminal && p.flags.storyHancockRomance) return true;
     const rolls = p.flags.romanceEncounterRolls ||= {};
-    if (rolls[profile.id]?.age !== p.age) rolls[profile.id] = {age:p.age,ok:Math.random()<0.10};
+    if (rolls[profile.id]?.age !== p.age) rolls[profile.id] = {age:p.age,ok:Math.random()<(profile.encounterChance ?? 0.10)};
     return rolls[profile.id].ok;
   }
 
   function available(profile, n) {
     if (!free()) return false;
+    if (profile?.visitLimit) {
+      const max=profile.visitLimit({p,n});
+      const visits=n?.dialogue?.lastVisitAge===p.age?(n.dialogue.visitsThisAge??1):0;
+      return visits<max;
+    }
     // Annual invitations are profile-local: unrelated conversations must not block them.
     if (profile?.annualInvitation?.({ p, n }) || (profile && window.RomanceRoute?.priorityProfile() === profile.id))
       return p.age - (n?.dialogue?.lastVisitAge ?? -Infinity) >= 1;
@@ -229,7 +234,7 @@
   }
 
   function target(scene) {
-    if (!scene?.choices || !free()) return null;
+    if (!scene?.choices || !free() || scene._dialogueConsumed) return null;
     const key = String(sceneKey(scene));
     const profile = [...profiles.values()].find(profile => profile.scenes.includes(key));
     if (profile) {
@@ -324,6 +329,10 @@
     profile?.onDialogueUpdate?.({ p, n, data });
     const prior = earlierMemory(n);
     data.visits++;
+    if(profile?.visitLimit){
+      data.visitsThisAge=data.lastVisitAge===p.age?(data.visitsThisAge??1)+1:1;
+      scene._dialogueConsumed=true;
+    }
     data.firstVisitAge ??= p.age;
     data.lastVisitAge = p.age;
     n.lastSeen = p.age;
@@ -356,6 +365,7 @@
       closed = true;
       if (p !== player || finished) return;
       log(n.name + wa(n.name) + " 이야기를 나눔");
+      profile?.afterDialogue?.({p,n,data});
       resume();
     };
 
