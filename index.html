@@ -38726,6 +38726,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       };
 
       // ── 플레이어 행동 정의 (전투 시작 때 한 번만 만든다) ──
+      function tacDuelAbilities(ab) {
+        // 검술 결투에서도 패왕색·육식·가프/상디 전수 기술은 허용한다.
+        return Object.assign(ab, { fruits: [], logia: false, rubber: false, awakened: false, mastery: 0, raceMoves: [], giantAlly: false });
+      }
       function tacBuildActions(st) {
         const ab = st.ab,
           out = [];
@@ -39116,7 +39120,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         return /떡|도넛|열식|보로 브레스|불꽃|화염|마그마|용암|얼음|빙결|냉기|빛|레이저|중력|운석|수목|진동|지진|블랙 홀|흡인|어둠|고무|기어|바즈랑|니카|모래|실|충격파|룸|독룡|독격|번개|뇌전|화권|그림자|석화|호미즈|프로메테우스|제우스|헤라|소울|불사조|가스|연기|표범/.test(st.intent?.name||"");
       }
       function tacSupportActions(st) {
-        if(st.sim||st.sparring||st.swordDuel||st.usedItem)return [];
+        if(st.sim||st.sparring||st.usedItem)return [];
         return Object.entries(TAC_ITEMS).filter(([id])=>st.itemStock?.[id]>0).map(([id,x])=>({
           id:"item_"+id,item:id,group:"item",name:x.name+" (보유 "+st.itemStock[id]+")",icon:x.icon,
           dmg:0,hits:1,cd:0,heal:x.heal||0,evade:!!x.evade,desc:x.desc+" · 전투당 1개"
@@ -40226,7 +40230,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               dst.appendChild(ch.cloneNode(true));
         }
         const ab = tacAbilities();
-        if (info.swordDuel) Object.assign(ab, { fruits: [], logia: false, rubber: false, awakened: false, mastery: 0, rokushiki: false, rokushikiMoves: [], mentorMoves: [], king: 0, raceMoves: [], giantAlly: false });
+        if (info.swordDuel) tacDuelAbilities(ab);
         const k = tacCalibrate(info, ab);
         const st = tacNewState(info, ab, k, Math.random, false);
         st.itemStock=Object.fromEntries(Object.keys(TAC_ITEMS).map(id=>[id,Math.max(0,tacItemCount(id)-(TAC.results||[]).filter(r=>r.usedItem===id).length)]));
@@ -48877,7 +48881,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="collection.js?v=20261125a" defer></script>
     <script src="canon-sd.js?v=20261206normal-links" defer></script>
     <script src="pixel-avatar.js?v=20261207storysword" defer></script>
-    <script src="companion-battle.js?v=20261208items" defer></script>
+    <script src="companion-battle.js?v=20261208duelitems" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
     <script src="canon-intervention.js?v=20261202newsEra" defer></script>
     <script src="impel-down.js?v=20261206wanted" defer></script>
