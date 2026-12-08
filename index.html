@@ -2434,6 +2434,10 @@
                 <span class="meterlabel">현재 위치</span><b id="place">—</b>
               </div>
             </div>
+            <details class="travel" id="wealthDetails" style="margin-top:8px">
+              <summary style="cursor:pointer;font-weight:700">재산 상세 정보</summary>
+              <div id="wealthBreakdown" class="small" style="margin-top:6px"></div>
+            </details>
             <div class="small" id="familyline"></div>
             <div class="stats" id="stats" style="margin-top: 12px"></div>
             <div class="focusMini" id="focusMiniPc"></div>
@@ -3570,6 +3574,7 @@
             : "none";
         $("salary").textContent =
           `${annualSalary().toLocaleString()} 베리 / 년`;
+        renderWealthBreakdown();
         $("place").textContent = p.ship
           ? `${p.ship} · ${p.place.name}`
           : p.place.name;
@@ -4385,7 +4390,13 @@
           if (p.age < 16) p.job = "천룡인 자제";
           else setCareer("천룡인", "천룡인");
         }
+        const annualOpeningMoney = Number(p.money) || 0;
         annualDrift();
+        if (p.annualFinances?.age === p.age) {
+          const f = p.annualFinances;
+          f.net = (Number(p.money) || 0) - annualOpeningMoney;
+          f.otherNet = f.net - f.salary - f.pension + f.living + f.maintenance;
+        }
         if (p.health <= 0 || Math.random() < deathRisk()) {
           die();
           if (finished || p.flags.pendingDeath) return;
@@ -4398,7 +4409,7 @@
       }
       function annualDrift() {
         let workIncome = 0,
-          upkeep = 0;
+          upkeep = 0, pensionIncome = 0;
         if (
           p.age >= 16 &&
           ![
@@ -4430,6 +4441,7 @@
             Math.max(90000, Math.min(360000, pensionBase * 0.13)),
           );
           p.money += pension;
+          pensionIncome = pension;
         }
         p.health = clamp(
           p.health +
@@ -4464,7 +4476,8 @@
         npcTick();
         markSea();
         syncHaki();
-        assetYearly();
+        const maintenance = assetYearly() || 0;
+        p.annualFinances = {age:p.age, salary:workIncome, pension:pensionIncome, living:upkeep, maintenance, otherNet:0, net:workIncome+pensionIncome-upkeep-maintenance};
         conquerorCheck();
         if (p.status === "해군" && p.bountyIssued)
           dismissNavy("현상금이 걸린 수배범이 되어");
@@ -4516,6 +4529,32 @@
             gainStanding(1);
         }
         normalize();
+      }
+      // 표시만을 위한 계산: 돈이나 난수를 변경하지 않는다.
+      function annualFinanceEstimate() {
+        const employed = p.age >= 16 && !["영아","유아","어린이","학생","가족 일을 돕는 아이","신생아","구직 준비생","노예","은퇴자"].includes(p.job);
+        const retired = p.age >= 16 && p.job === "은퇴자";
+        const salary = employed ? annualSalary() : 0;
+        const pension = retired ? Math.round(Math.max(90000,Math.min(360000,(Number(p.lastAnnualSalary)||0)*0.13))) : 0;
+        const living = employed ? Math.round(salary*0.475)+55000 : retired ? 110000 : 0;
+        const a = p.assets || {};
+        const maintenance = p.age >= 16 ? (HOUSES[a.house]?.upkeep || 0) + (RIDES[a.ride]?.upkeep || 0) + (a.diet ? DIET_COST : 0) : 0;
+        return {salary,pension,living,maintenance,net:salary+pension-living-maintenance};
+      }
+      function renderWealthBreakdown() {
+        const el = $("wealthBreakdown");
+        if (!el) return;
+        if (p.story) {el.textContent = "스토리 본편은 일반 연간 수입·생활비 정산을 사용하지 않습니다.";return;}
+        const actual = p.annualFinances?.age === p.age ? p.annualFinances : null;
+        const f = actual || annualFinanceEstimate();
+        const signed = n => (n > 0 ? "+" : n < 0 ? "−" : "") + money(Math.abs(n));
+        const row = (label,value) => '<div style="display:flex;justify-content:space-between;gap:8px;margin:3px 0"><span>'+label+'</span><b>'+value+'</b></div>';
+        el.innerHTML = '<div style="opacity:.75;margin-bottom:5px">'+(actual?"올해 실제 자동 정산":"현재 조건 기준 예상 정산")+'</div>'+
+          row("연봉",money(f.salary))+(f.pension?row("연금",money(f.pension)):"")+
+          row("생활비",signed(-f.living))+row("유지비",signed(-f.maintenance))+
+          (actual&&f.otherNet?row("기타 연간 변동",signed(f.otherNet)):"")+
+          '<div style="border-top:1px solid var(--line);margin-top:5px;padding-top:3px">'+row("연간 순수익",'<span style="color:'+(f.net<0?"var(--red)":"var(--green)")+'">'+signed(f.net)+'</span>')+'</div>'+
+          '<div style="opacity:.7;margin-top:4px">'+(actual?"연초 자동 정산 기준 · 이후 사건 보상 및 구매 제외":"생활비 평균 기준 · 식단 유지 여부 및 기타 사건에 따라 변동")+'</div>';
       }
       function annualSalary(
         job = p.job,
@@ -22562,6 +22601,108 @@
       });
 
       // ── 화면 표시 ──
+      // DREAMS.done과 실제 사건 진입 조건을 기준으로 표시한다. 후보 생성기는 호출하지 않는다.
+      function dreamGuidance() {
+        const d = p.dream, D = d && DREAMS[d.id];
+        if (!D || d.status !== "진행") return null;
+        if (D.done()) return {missing:[], next:"달성 조건을 충족했습니다. 꿈 달성 사건을 진행하세요."};
+        const f=p.flags||{}, ab=p.abilities||[], missing=[];
+        let next="";
+        const need=(label,actual,target)=>{if(actual<target)missing.push(label+" "+Math.floor(actual)+"/"+target)};
+        const condition=(ok,label)=>{if(!ok)missing.push(label)};
+        const wait=(age)=>{if(age>p.age)missing.push("다음 도전까지 "+(age-p.age)+"년")};
+        const seas=["이스트 블루","웨스트 블루","노스 블루","사우스 블루","그랜드 라인 전반부","신세계"];
+        const remainingSeas=()=>seas.filter(x=>!(p.visitedSeas||[]).includes(x));
+        switch(d.id){
+          case "pirate_king": {
+            const stage=f.pirateKingSagaStage||0;
+            condition(p.status==="해적","해적 신분");condition(p.rankTitle==="선장","선장 직급");
+            if(stage===0){
+              if(f.pirateKingSagaStartAge!=null)need("인간 기준 나이",p.age,f.pirateKingSagaStartAge);
+              else condition(p.age>=36,"인간 기준 32~36세부터 도전 기회");
+              need("전투력",p.combat,85);need("악명",standing(),65);need("무장색 패기",p.hakiLv?.무장색||0,30);need("방문한 바다",(p.visitedSeas||[]).length,4);
+              next=missing.length?"해적단 선장이 되어 전투력·악명·패기를 높이고 다른 바다를 방문하세요.":"조우 탐사 제안을 기다리고 받아들이세요.";
+            } else {
+              const actions=["조우로 향하기","잭과의 전투에서 승리","빅맘 해적단과의 전투에서 승리","카이도와 백수 해적단과의 전투에서 승리","검은수염 해적단과의 전투에서 승리","샹크스와 빨간 머리 해적단과의 전투에서 승리","라프텔로 출항","루피와 밀짚모자 해적단과의 전투에서 승리","이무와의 첫 결전","이무와의 최종 결전"];
+              if(stage===6){need("로드 포네그리프",(f.pirateKingRoadPoneglyphs||[]).length,4);const rem=remainingSeas();if(rem.length)missing.push("미방문 바다: "+rem.join(", "));}
+              next=stage===6&&remainingSeas().length?"미방문 바다를 항해한 뒤 라프텔 출항 사건을 진행하세요.":(actions[stage]||"해적왕 루트의 다음 사건 진행")+" 사건을 진행하세요.";
+            }
+            wait(f.pirateKingSagaNextAge||0);break;
+          }
+          case "swordsman": {
+            need("인간 기준 나이",p.age,28);need("전투력",p.combat,95);need("검술",skv("검술"),85);need("무장색 패기",p.hakiLv?.무장색||0,55);
+            condition(ab.includes("만물의 호흡"),"만물의 호흡 습득");condition(ab.includes("명도•슈스이"),"명도 슈스이 획득");need("검호 격파",Object.keys(f.swordRivalWins||{}).length,3);
+            wait(Math.max(f.swordPathNext||0,f.swordDuelNext||0));
+            if(!ab.includes("만물의 호흡"))next="18세 이후 전투력 60·검술 25를 달성하고 다즈 보네스에게 도전하세요.";
+            else if(!ab.includes("명도•슈스이"))next="전투력 75·검술 45를 달성하고 좀비 류마에게 도전하세요.";
+            else {const rival=SWORD_RIVALS.find(x=>!f.swordRivalWins?.[x.id]);next=rival?rival.name+"에게 도전하세요 (검술 "+rival.skill+"·전투력 "+rival.combat+"·무장색 "+rival.arm+").":swordReadiness(p,skv("검술")).ready?"미호크와의 최종 결투에서 승리하세요.":"최종 결투 조건을 충족하도록 수련하세요.";}
+            break;
+          }
+          case "doctor":
+            condition(p.job==="의사 견습","의사 직업");need("직급 단계",p.job==="의사 견습"?p.rankLevel||0:0,4);need("지식",p.knowledge,85);
+            next=p.job!=="의사 견습"?"진로 선택에서 의사 직업을 선택하세요.":"의료 관련 사건을 수행하고 지식을 쌓아 승진하세요.";break;
+          case "world_tour": {
+            const rem=remainingSeas();if(rem.length)missing.push("미방문 바다: "+rem.join(", "));
+            next="지도와 항해 사건을 이용해 아직 방문하지 않은 바다로 이동하세요.";break;
+          }
+          case "rich":
+            missing.push("재산 "+money(p.money)+" / 8,000만 베리","부족한 금액 "+money(Math.max(0,80000000-p.money)));
+            next="승진·사업·보물 탐색 등으로 재산을 늘리고 불필요한 지출을 줄이세요.";break;
+          case "family": {
+            const spouse=npcById(p.spouseId);
+            need("인간 기준 나이",p.age,55);condition(spouse?.alive,"살아 있는 배우자");need("살아 있는 자녀",npcsBy(n=>n.role==="자녀").length,1);
+            next=!spouse?.alive?"인연을 만나 결혼하고 가족을 꾸리세요.": "배우자와 자녀의 관계 및 건강을 돌보며 55세까지 살아가세요.";break;
+          }
+          case "revenge": {
+            const stage=revengeStage(p);
+            missing.push(...revengeRequirements(p,stage));
+            condition(!!(f.capturedByNobles||f.slaveMark),"천룡인에게 피해를 입은 과거");
+            condition(p.job!=="노예"&&p.status!=="천룡인 소유 노예"&&p.status!=="천룡인"&&!f.impelDown&&!/수감/.test(p.job||""),"자유로운 신분");
+            wait(f.revengeNext||0);
+            next=["가문의 행방을 조사하세요. 직접 조사 또는 정보원에게 50만 베리 지급이 가능합니다.","가문의 경비대를 격파하세요.","CP0의 방해를 뚫으세요.","천룡인과 마주해 복수하세요.","마지막 추격에서 살아남으세요. 항해술 60 이상이면 대체 선택도 가능합니다."][stage]||"다음 복수 사건을 진행하세요.";break;
+          }
+          case "overthrow":
+            condition(imuEligible(),"이무 결전 진입 자격 (혁명군, 공백의 100년 연구 학자, 각성 고무고무, 세계정부 배신 또는 루피와의 인연 중 하나)");
+            if(!f.imuDone){need("일반 결전 나이",p.age,55);condition(seenCanon("egghead"),"에그헤드 세계 소식 발생");}
+            next=f.imuDone?"진행 중인 이무 결전의 후속 사건에서 승리하세요.":"일반 결전 자격을 갖추고 이무의 결전 사건에서 승리하세요. 일부 전용 루트는 별도 진입 가능합니다.";break;
+          case "navy_hero":
+            condition(p.status==="해군","해군 신분");condition(["중장","대장","원수"].includes(p.rankTitle),"중장 이상 (현재 "+(p.rankTitle||p.job)+")");
+            need("해군 공적",p.standing?.해군||0,90);need("주요 전공",Object.keys(f.navyDistinguishedWins||{}).length+(f.navyCommandVictories||0),6);need("지휘 성공",f.navyCommandVictories||0,2);
+            next=p.status!=="해군"?"해군에 입대하세요.":"해군 임무와 지휘 작전을 성공시키고 승진하세요.";break;
+          case "hometown": {
+            need("고향 발전 점수",f.hometownDev||0,12);need("인간 기준 나이",p.age,16);condition(p.place?.name===p.birthPlace?.name&&!p.worldMap?.voyage,"고향에 머물기");
+            condition(p.job!=="노예"&&!f.impelDown&&!/수감/.test(p.job||""),"자유로운 신분");
+            const projects=HOMETOWN_PROJECTS.filter(x=>!f.hometownProjects?.[x.id]);
+            if(projects.length&&p.money<Math.min(...projects.map(x=>x.cost)))missing.push("투자 자금 최소 "+money(Math.min(...projects.map(x=>x.cost))));
+            wait(Math.max(f.hometownProjectNextAge||0,(p.seenScenes?.dream_hometown_project??-2)+2));
+            next=p.place?.name!==p.birthPlace?.name?"고향으로 돌아가세요.":"고향 발전 사업 사건에서 아직 진행하지 않은 시설에 투자하세요.";break;
+          }
+          case "romance":
+            condition(!!window.NpcDialogue?.canonLover(),"원작 인물과 연인 관계");missing.push("원작 인물과 결혼");
+            next=window.NpcDialogue?.canonLover()?"연인과의 대화·관계 사건을 통해 결혼을 진행하세요.":"공략 인물의 등장 지역을 방문하고 대화와 관계 사건을 진행하세요.";break;
+          case "happy":
+            need("인간 기준 나이",p.age,60);need("행복",p.happiness,65);need("건강",p.health,30);
+            next="건강과 행복을 관리하며 60세까지 살아가세요.";break;
+          case "blades": {
+            const rem=MEIKEN.filter(x=>!ab.includes(x));if(rem.length)missing.push("미보유 명검: "+rem.join(", "));
+            next="명검 획득 사건과 지출 항목을 확인하세요. 슈스이는 류마, 화도 일문자와 엔마는 조로 결투, 무라쿠모기리는 흰수염 무덤 사건을 노리세요.";break;
+          }
+          default: return null;
+        }
+        return {missing,next};
+      }
+      function renderDreamGuidance(db) {
+        const g=dreamGuidance();
+        if(!g)return;
+        const box=document.createElement("details");box.className="small";box.style.cssText="margin:5px 0;padding:6px 0;border-bottom:1px solid var(--line)";
+        box.open=p.flags.dreamGuideOpen!==false;
+        box.addEventListener("toggle",()=>{if(box.isConnected)p.flags.dreamGuideOpen=box.open;});
+        const title=document.createElement("summary");title.style.cssText="font-weight:700;cursor:pointer";title.textContent="꿈 달성 안내";box.appendChild(title);
+        const status=document.createElement("div");status.style.marginTop="5px";status.textContent=g.missing.length?"부족한 조건":"준비 조건 충족";box.appendChild(status);
+        if(g.missing.length){const list=document.createElement("ul");list.style.cssText="margin:3px 0 6px;padding-left:18px";for(const m of g.missing){const li=document.createElement("li");li.textContent=m;list.appendChild(li);}box.appendChild(list);}
+        const next=document.createElement("div");next.style.marginTop="4px";const label=document.createElement("b");label.textContent="다음 행동: ";next.append(label,document.createTextNode(g.next));box.appendChild(next);
+        const progress=db.querySelector(".bar");if(progress)progress.after(box);else db.appendChild(box);
+      }
       function renderV18() {
         if (!p) return;
         p.children = npcsBy((n) => n.role === "자녀").length;
@@ -22572,21 +22713,18 @@
           const pr = D ? Math.round(D.progress() * 100) : 0;
           const rankHint = promotionHint();
           const civilianHint = civilianCareerEvents()?.hint() || "";
-          const swordHint = p.dream?.status !== "진행" ? "" : p.dream.id === "swordsman"
-            ? "최강의 검사: 28세 이상 · 전투력 " + Math.floor(p.combat) + "/95 · 검술 " + skv("검술") + "/85 · 무장색 " + (p.hakiLv?.무장색 || 0) + "/55 · 검호 격파 " + Object.keys(p.flags.swordRivalWins || {}).length + "/3 · 만물의 호흡 " + (p.abilities.includes("만물의 호흡") ? "완료" : "미습득") + " · 슈스이 " + (p.abilities.includes("명도•슈스이") ? "보유" : "미보유")
-            : p.dream.id === "navy_hero" ? "해군 영웅: 중장 이상 · 공적 " + ((p.standing || {}).해군 || 0) + "/90 · 주요 전공 " + (Object.keys(p.flags.navyDistinguishedWins || {}).length + (p.flags.navyCommandVictories || 0)) + "/6 · 지휘 성공 " + (p.flags.navyCommandVictories || 0) + "/2"
-            : p.dream.id === "pirate_king" && !(p.flags.pirateKingSagaStage > 0) ? "해적왕 도전 준비: 선장 · 32~36세 이후 · 전투력 85 · 악명 65 · 무장색 30 · 방문한 바다 4곳" : p.dream.id === "rich" ? "목표 재산: 8천만 베리" : p.dream.id === "revenge" ? revengeHint() : "";
           const st = Object.entries(p.standing || {})
             .filter(([k, v]) => v > 0)
             .map(([k, v]) => `${STANDING_NAME[k]} ${v}`)
             .join(" · ");
-          db.innerHTML = `<b>꿈과 평판</b><br>${civilianHint ? `<span class="small">${civilianHint}</span><br>` : ""}${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${swordHint ? `<span class="small">${swordHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? `진행 ${pr}%` : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
+          db.innerHTML = `<b>꿈과 평판</b><br>${civilianHint ? `<span class="small">${civilianHint}</span><br>` : ""}${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? `진행 ${pr}%` : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
             p.traits
               ? `<br><span class="small">성향: ${Object.entries(p.traits)
                   .map(([k, v]) => `${k} ${v}`)
                   .join(" · ")}</span>`
               : ""
           }${p.flags.injuredUntil >= p.age ? `<br><span class="small" style="color:var(--red)">부상 중 — 전투 승률 -10%</span>` : ""}${p.vessel ? `<br><span class="small">배: ${p.vessel.type} '${p.vessel.name}' · 선체 ${p.vessel.hull}/${p.vessel.maxHull} · 고용 선원 ${p.vessel.crew}명 · 식량 ${p.vessel.food}%</span>` : ""}${p.business ? `<br><span class="small">부업 사업 규모 ${p.business}/5</span>` : ""}`;
+          renderDreamGuidance(db);
         }
         if (nb) {
           const order = [
@@ -22904,6 +23042,7 @@
         }
         if (cost) p.money -= cost;
         careerGearYearly();
+        return cost;
       }
       function shopItems() {
         const a = (p.assets = p.assets || {}),
