@@ -22311,7 +22311,7 @@
           else build();
           Math.random=random;
           if(overrun||pos!==data.rolls.length)throw Error("scene recipe changed");
-          const pool=scenes.slice();
+          const pool=scenes.filter(Boolean);
           p=mergeResumeState(p,latest);
           relinkPlaces();
           const queue=[];
@@ -22340,15 +22340,15 @@
             }
             if(!x) {
               // 자주 발생하는 동적 후속 사건은 현재 상태에서 실행 가능한 팩토리를 재연결한다.
-              const factory = {
+              const factories = {
                 ship_job:()=>shipJobScene(),
                 fruit_crew:()=>fruitCrewScene(),
                 crew_policy_found:()=>CrewPolicy.selection(),
                 pirate_king_ending:()=>pirateKingEndingScene(),
                 rokushiki_special_training:()=>rokushikiTrainingScene(true),
                 kid_dream:()=>kidDreamScene(),
-              }[d.key];
-              if(factory)x=factory();
+              };
+              if(Object.hasOwn(factories,d.key))x=factories[d.key]();
             }
             if(!x || String(sceneKey(x))!==d.key || x.title!==d.title || !resumeSceneFromDescriptor(x,d)){
               if(allowPartial)continue;
