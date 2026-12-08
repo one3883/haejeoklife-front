@@ -36,15 +36,18 @@ function recommended(id) {
 function planned(){
  if(!free()||!dream())return null;
  const spouse=(p.npcs||[]).find(n=>n.id===p.spouseId&&n.alive&&n.role==="배우자");
- if(spouse)return null;
+ if(spouse&&(spouse.dialogueProfile!=="ace"||interest()!=="ace"))return null;
+ if(interest()==="ace"&&alive("ace"))return recommended("ace");
  if(training()&&chasingZoro())return recommended("zoro");
  return p.flags.romanceTravelPending?recommended(interest()):null;
 }
 function destination(){const d=planned();return d&&d.name!==p.place?.name?d:null;}
 function syncArrival(){
- if(!p||!dream()||!p.flags.romanceTravelPending)return;
+ if(!p||!dream())return;
+ if(interest()==="ace"&&alive("ace")&&p.flags.romanceTravelPending===false&&destination())p.flags.romanceTravelPending=true;
+ if(!p.flags.romanceTravelPending)return;
  const d=recommended(interest());
- if(d&&d.name===p.place?.name){p.flags.romanceTravelPending=false;log(names[interest()]+"의 소식을 찾아 "+d.name+"에 닿음");}
+ if(d&&d.name===p.place?.name){p.flags.romanceTravelPending=false;log(names[interest()]+"의 소식을 찾아 "+d.name+"에 닿음");if(interest()==="ace")window.AceRoute?.queueMeeting();}
 }
 function introScene(){
  if(!p||!dream()||!p.flags.romanceIntroPending)return null;
