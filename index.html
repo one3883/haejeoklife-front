@@ -2364,8 +2364,6 @@
                   onclick="openGuide()"
                 >
                   📖 게임 설명</button
-                ><button class="btn secondary" onclick="endYearEarly()">
-                  올해 마무리</button
                 ><button class="btn secondary action-shop" onclick="openShop()">
                   💰 지출</button
                 ><button
@@ -4364,12 +4362,6 @@
           timer = null;
         }
       }
-      function endYearEarly() {
-        if (p?.story || shopTimePaused()) return;
-        if (finished || awaiting) return;
-        stopClock();
-        newYear();
-      }
       function newYear() {
         if (p?.story || shopTimePaused()) return;
         if(!finished&&typeof NativeLuffyStory!=="undefined"&&NativeLuffyStory.resumePostWar(p)){document.body.classList.add("story-forced");storyPresent();return;}
@@ -4399,6 +4391,8 @@
           if (finished || p.flags.pendingDeath) return;
         }
         p.flags.yearEventShown = false;
+        p.flags.yearShownAge = p.age;
+        p.flags.yearShownCount = 0;
         buildResumableYear();
         showScene();
       }
@@ -7352,17 +7346,9 @@
         // 같은 인생에서 최근 30개 사건은 다시 뽑지 않는다. 후보가 고갈되면 오래된 기록부터 순환한다.
         let seen = new Set(p.worldEventsSeen || []);
         let fresh = pool.filter((e) => !seen.has(e.id));
-        if (!fresh.length) {
-          if (age < 16) p.worldEventsSeen = [];
-          fresh = pool;
-        }
+        if (!fresh.length) fresh = pool;
         const chosen = rand(fresh);
-        if (age < 16) {
-          p.worldEventsSeen.push(chosen.id);
-          p.worldEventsSeen = p.worldEventsSeen.slice(-30);
-        } else {
-          chosen._annualWorldCandidate = true;
-        }
+        chosen._annualWorldCandidate = true;
         return chosen;
       }
       function schoolYearChoice() {
@@ -8696,6 +8682,40 @@
         return progressionCooldown(s) !== null ? 1 : 0;
       }
       // p.age는 인간 환산 턴 나이. realAge()/canonYear()는 변경하지 않는다.
+      function annualMinimum(player) {
+        const a = player.age;
+        if (player.job === "노예" || player.flags?.impelDown || /수감/.test(player.job || "")) return 1;
+        return a < 6 ? 1 : a < 16 ? 2 : a < 20 ? 3 : a <= 30 ? 5 : a <= 40 ? 4 : a <= 60 ? 3 : 2;
+      }
+      function annualShownCount(player) {
+        const f = player.flags;
+        if (f.yearShownAge !== player.age) {
+          f.yearShownAge = player.age;
+          f.yearShownCount = f.yearEventShown ? 1 : 0;
+        }
+        return Math.max(0, Number(f.yearShownCount) || 0);
+      }
+      function annualMinimumScene(slot) {
+        const captive = p.job === "노예" || p.flags.impelDown || /수감/.test(p.job || "");
+        const entries = captive ? [
+          ["잠깐의 휴식", "힘겨운 시간을 보내고 잠시 몸을 쉬게 합니다."]
+        ] : p.age < 6 ? [
+          ["새로운 소리", "주변에서 들려오는 소리에 귀를 기울입니다."],
+          ["작은 발견", "익숙한 곳에서 처음 보는 물건을 발견했습니다."]
+        ] : p.age < 16 ? [
+          ["작은 발견", "주변에서 전에 눈여겨보지 않았던 풍경을 발견했습니다."],
+          ["소소한 이야기", "주변에서 오가는 일상의 이야기를 들으며 하루를 보냅니다."],
+          ["오후의 한때", "별일 없는 오후를 보내며 앞으로 하고 싶은 일을 떠올립니다."]
+        ] : [
+          ["하루의 여유", "바쁜 일과 사이에 짧은 휴식을 취합니다."],
+          ["지나가는 풍경", "주변을 둘러보며 평소에 놓치던 작은 변화를 발견합니다."],
+          ["소지품 정리", "그동안 쌓인 소지품을 정리하며 필요한 것을 살핍니다."],
+          ["지난날의 생각", "지금까지 겪어 온 일들을 잠시 돌아봅니다."],
+          ["평온한 저녁", "오늘은 특별한 소란 없이 하루를 마무리합니다."]
+        ];
+        const entry = entries[(p.age + slot) % entries.length];
+        return {key:"year_minimum_event", essential:true, title:entry[0], body:entry[1], choices:null};
+      }
       function annualSceneRange(player, candidates = []) {
         const a = player.age, f = player.flags || {}, map = player.worldMap || {};
         if (a < 16) return [0, MAX_YEAR_SCENES];
@@ -8717,7 +8737,7 @@
               f.pirateKingAchieved) delta += 1;
           if (candidates.some(s => s && /^intervention_(?!reunion_)/.test(String(sceneKey(s))))) delta += 1;
         }
-        const lo = Math.max(1, Math.min(12, base[0] + delta));
+        const lo = Math.max(annualMinimum(player), Math.min(12, base[0] + delta));
         return [lo, Math.max(lo, Math.min(12, base[1] + delta))];
       }
       function annualSceneCategory(s) {
@@ -8860,7 +8880,7 @@
           for (let i = out.length - 1; i >= 0; i--)
             if (drop.has(i)) out.splice(i, 1);
         }
-        out.forEach((s) => { if (progressionCooldown(s) === null) p.seenScenes[sceneKey(s)] = p.age; });
+        out.forEach(s => { s._annualQueued = true; });
         return out;
       }
 
@@ -19611,6 +19631,7 @@
         if (!canUpgradeShip()) return null;
         const vessel = p.vessel;
         const at = p.place.name;
+        const cost = Math.round((SHIP_TYPES[vessel.type]?.price || SHIP_TYPES["소형 범선"].price) * 0.25);
         return {
           key: "ship_upgrade_" + vessel.type + "_" + vessel.name,
           major: true, keep: true, maxPerLife: 20, cooldown: 4, minAge: 18,
@@ -19618,13 +19639,14 @@
           specialPlace: at,
           body: `${at}의 기술자들이 당신의 배에 새로운 강화 공법을 적용할 수 있다고 제안합니다. 선체가 스스로 손상을 견디도록 보강하고, 더 빠르게 위협을 따돌릴 수 있도록 항해 장비도 손보기로 합니다.`,
           callbackValid: () => p.vessel === vessel && canUpgradeShip(vessel),
-          choices: [{ title: "배 업그레이드를 한다", desc: "선체 손상 방지 · 항해술 +10 · 해상 도주 성공률 +10%p", run: () => {
-            if (p.vessel !== vessel || !canUpgradeShip(vessel)) return;
+          choices: [{ title: "배 업그레이드를 한다", desc: `${cost.toLocaleString()} 베리 · 선체 손상 방지 · 항해술 +10 · 해상 도주 성공률 +10%p`, req: {money:cost}, run: () => {
+            if (p.vessel !== vessel || !canUpgradeShip(vessel) || p.money < cost) return;
+            p.money -= cost;
             vessel.upgraded = true;
             vessel.hull = vessel.maxHull;
             sk("항해술", 10);
             achieve("배 업그레이드");
-            log(`${at}에서 배를 업그레이드함`);
+            log(`${at}에서 ${cost.toLocaleString()} 베리를 지불하고 배를 업그레이드함`);
           } }, { title: "다음 기회로 미룬다", desc: "지금의 배를 그대로 사용한다.", run: () => log("배 업그레이드를 미룸") }],
         };
       }
@@ -22384,6 +22406,8 @@
               lifeResumeUnresolved=null;
               restoreResumePlayer(lifeSaveClone(data.start));
               p.flags.yearEventShown=false;
+              p.flags.yearShownAge=p.age;
+              p.flags.yearShownCount=0;
               render();buildResumableYear();showScene();
             }},
             {title:"현재 상태를 유지하고 이어간다",desc:"지금까지의 재산과 결과를 유지하고 복구 가능한 사건을 이어갑니다.",run:()=>{},after:()=>{
@@ -27315,8 +27339,8 @@
         };
         if (n === "후샤 마을") {
           if (
-            cy >= 1511 &&
-            cy <= 1512 &&
+            seenCanon("shanks_foosha") &&
+            !seenCanon("gray") &&
             age >= 5 &&
             luffyBondWorld() &&
             !p.flags.knewShanks &&
@@ -27391,8 +27415,8 @@
         }
         if (
           ["콜보산", "그레이 터미널", "후샤 마을"].includes(n) &&
-          cy >= 1511 &&
-          cy <= 1518 &&
+          seenCanon("shanks_foosha") &&
+          !seenCanon("luffy_departure") &&
           age >= 6 &&
           luffyBondWorld() &&
           !p.flags.knewAceSabo &&
@@ -28082,13 +28106,9 @@
           const pool = [...kidTeenPool(), ...kidPlacePool()];
           out.push(pf(pool));
         }
-        const bond = kidPlacePool().find(
-          (e) =>
-            ["kid_p_shanks", "kid_p_threeboys"].includes(e.key) &&
-            !out.some((x) => x?.key === e.key),
-        );
-        if (bond && Math.random() < 0.6) out.push({ ...bond, keep: true });
-        return out.filter(Boolean);
+        const bonds = kidPlacePool().filter(e => ["kid_p_shanks", "kid_p_threeboys"].includes(e.key));
+        const keys = new Set(bonds.map(e => e.key));
+        return [...bonds.map(e => ({...e, essential:true, keep:true})), ...out.filter(e => e && !keys.has(e.key))];
       }
 
       // ── 성인기와의 연결 ──
@@ -29521,6 +29541,8 @@
           !luffyBondWorld()
         )
           return null;
+        if (k === "kid_p_shanks" && (p.place?.name !== "후샤 마을" || !seenCanon("shanks_foosha") || seenCanon("gray"))) return null;
+        if (k === "kid_p_threeboys" && (!["콜보산","그레이 터미널","후샤 마을"].includes(p.place?.name) || !seenCanon("shanks_foosha") || seenCanon("luffy_departure"))) return null;
         const contextText = [
           s.title,
           s.body,
@@ -32512,19 +32534,6 @@
           showScene();
           return;
         }
-        // 후보 생성 또는 필터 탈락으로는 확정 조우를 소모하지 않는다.
-        if (x.key === "sword_murakumogiri_grave" && p.dream?.id === "blades" && p.dream.status === "진행")
-          p.flags.murakumogiriDreamShown = true;
-        if (x._annualQueued && !x._annualRecorded) {
-          recordAnnualSceneShown?.(x);
-          x._annualRecorded = true;
-        }
-        if (progressionCooldown(x) !== null && !x._progressShown) {
-          x._progressShown = true;
-          const k = sceneKey(x);
-          (p.seenScenes ||= {})[k] = p.age;
-          if (k === "voyage") p.flags.lastVoyagePlan = p.age;
-        }
         let body = x.body;
         if (x.effect && !x.applied) {
           if (!x.choices) applyAutoEffect(x);
@@ -32542,16 +32551,33 @@
             ? `\n\n${p.ship}을 타고 ${route.from}에서 ${route.to || "목적지 미정"}(으)로 항해 중입니다.`
             : `\n\n현재 선박: ${p.ship}. ${p.place.name === p.birthPlace?.name ? "고향 " : ""}${p.place.name}에 머물고 있습니다.`;
         }
-        p.flags.yearEventShown = true;
-        if (/^impel_/.test(String(x.key)) && !x._historyLogged) {
-          x._historyLogged = true;
-          log(x.title);
-        }
         const title = `${ageLabel()} — ${x.title}`;
         const choices = ((!p.flags?.storyFinale?.completed || p.flags.storyHancockRomance&&x.key==="dialogue_hancock_meeting") && window.NpcDialogue?.offer(x, () => {
           setEvent(title, body, x.choices, "올해의 사건", false,null,x.fruitAvatar||null);
         })) || x.choices;
         setEvent(title, body, choices, "올해의 사건",!resumed,null,x.fruitAvatar||null);
+        // 후보 탈락·저장 재표시는 표시 횟수와 반복 기록을 소모하지 않는다.
+        if (!resumed && !x._canonGapCounted) {
+          const count = annualShownCount(p);
+          if (!isCanonNewsScene(x)) p.flags.yearShownCount = count + 1;
+          p.flags.yearEventShown = true;
+          if (x.key === "sword_murakumogiri_grave" && p.dream?.id === "blades" && p.dream.status === "진행")
+            p.flags.murakumogiriDreamShown = true;
+          if (x._annualQueued && !x._annualRecorded) {
+            recordAnnualSceneShown?.(x);
+            x._annualRecorded = true;
+          }
+          if (progressionCooldown(x) !== null && !x._progressShown) {
+            x._progressShown = true;
+            const k = sceneKey(x);
+            (p.seenScenes ||= {})[k] = p.age;
+            if (k === "voyage") p.flags.lastVoyagePlan = p.age;
+          }
+          if (/^impel_/.test(String(x.key)) && !x._historyLogged) {
+            x._historyLogged = true;
+            log(x.title);
+          }
+        }
         recordCanonNewsSpacing(p, x);
         if (!x.choices) completeCanonLocal(x);
         showArtFor(x);
@@ -32596,36 +32622,9 @@
           showScene();
           return;
         }
-        if (p.flags.yearEventShown === false && !finished && p.health > 0) {
-          const captive = p.job === "노예" || p.flags.impelDown;
-          const title = captive
-            ? "힘겨운 하루"
-            : p.age < 16
-              ? "작은 발견"
-              : "생활의 한 장면";
-          const body = captive
-            ? "힘겨운 일과를 마치고 잠시 숨을 고릅니다."
-            : p.age < 16
-              ? "익숙한 곳에서도 어제는 몰랐던 것을 하나 발견했습니다."
-              : `${p.place.name}에서 일상을 보내며 지난날을 돌아봅니다.`;
-          scenes = [
-            {
-              key: "year_minimum_event",
-              essential: true,
-              title,
-              body,
-              effect: () => {
-                // 빈 성인 해를 반복 성장 보상으로 대체하지 않는다.
-                if (p.age < 16) {
-                  if (captive) p.health += 1;
-                  else p.knowledge += 1;
-                }
-              },
-              summary: title,
-            },
-          ];
-          sceneIndex = 0;
-          // 최종 필터가 특수 신분의 일반 사건을 거부하더라도 이 전용 안전망은 허용한다.
+        if (!finished && p.health > 0 && annualShownCount(p) < annualMinimum(p)) {
+          sceneIndex = scenes.length;
+          scenes.push(annualMinimumScene(annualShownCount(p)));
           showScene();
           return;
         }
@@ -39800,14 +39799,14 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         return true;
       }
       // 플레이어 한 번의 행동. 성공하면 true
-      function tacPlayerAct(st, id, rng) {
+      function tacPlayerAct(st, id, rng, selected = null) {
         if (
           st.over ||
           st.acted ||
           /^(flee|escape|retreat|run|runaway)$/i.test(id)
         )
           return false;
-        const a = tacActionList(st).find((x) => x.id === id);
+        const a = st.sim && selected?.id === id ? selected : tacActionList(st).find((x) => x.id === id);
         if (!a || !a.ok) return false;
         if(a.item){st.usedItem=a.item;st.itemStock[a.item]--;}
         st.acted = true; // 한 턴에 한 번만 행동한다
@@ -40036,7 +40035,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         let guard = 0;
         while (!st.over && guard++ < 200) {
           const a = tacPolicy(st, rng, sloppy);
-          if (!a || !tacPlayerAct(st, a.id, rng)) break;
+          if (!a || !tacPlayerAct(st, a.id, rng, a)) break;
           if (!st.over) tacEnemyAct(st, rng);
         }
         return st.won === true;
@@ -40060,28 +40059,19 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         iters: 10,
       };
       function tacCalibrate(info, ab) {
-        const key = [
-          info.foe,
-          info.base,
-          info.ch.toFixed(3),
-          ab.arm,
-          ab.obs,
-          ab.king,
-          ab.sword, ab.swordName, JSON.stringify(ab.storySkills||null), (ab.expo||[]).join("/"),
-          ab.rokushiki, (ab.rokushikiMoves || []).join("/"), (ab.mentorMoves || []).join("/"), ab.kamusari,
-          ab.fruits.join("/"),
-          ab.mastery,
-          ab.awakened,
-          ab.logia, info.sulong, ab.race, (ab.raceMoves || []).join("/"), ab.giantAlly, ab.raceDamage,
-          Math.round(ab.health / 5),
-          Math.round(ab.combat / 5),
-        ].join("|");
-        if (TAC_CAL_CACHE.has(key)) return TAC_CAL_CACHE.get(key);
+        const key = JSON.stringify([info.foe, info.base, info.ch, !!info.sparring, !!info.swordDuel, info.allyCanon || null, !!info.sulong, ab]);
+        if (TAC_CAL_CACHE.has(key)) {
+          const cached = TAC_CAL_CACHE.get(key);
+          TAC_CAL_CACHE.delete(key);
+          TAC_CAL_CACHE.set(key, cached);
+          return cached;
+        }
         const N = TAC_TUNE.N,
           pols = TAC_TUNE.pols,
           target = info.ch;
-        const rate = (k) => {
-          let w = 0;
+        const reachesTarget = (k) => {
+          let w = 0, tested = 0;
+          const total = N * pols.length;
           for (let i = 0; i < N; i++) {
             // 체력 경계에서 승률이 계단처럼 튀지 않도록 공격력에 작은 흔들림을 준다
             const kk = k * (0.85 + 0.3 * ((i * 0.618034) % 1));
@@ -40089,20 +40079,23 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               const r = tacRng(9973 + i * 7919 + Math.round(sloppy * 10));
               if (tacSimulate(tacNewState(info, ab, kk, r, true, true), r, sloppy))
                 w++;
+              tested++;
+              if (w / total >= target) return true;
+              if ((w + total - tested) / total < target) return false;
             }
           }
-          return w / (N * pols.length);
+          return w / total >= target;
         };
         let lo = Math.log(0.03),
           hi = Math.log(25);
         for (let it = 0; it < TAC_TUNE.iters; it++) {
           const mid = (lo + hi) / 2;
-          if (rate(Math.exp(mid)) < target) lo = mid;
+          if (!reachesTarget(Math.exp(mid))) lo = mid;
           else hi = mid;
         }
         const k = Math.exp((lo + hi) / 2);
-        if (TAC_CAL_CACHE.size > 60) TAC_CAL_CACHE.clear();
         TAC_CAL_CACHE.set(key, k);
+        if (TAC_CAL_CACHE.size > 128) TAC_CAL_CACHE.delete(TAC_CAL_CACHE.keys().next().value);
         return k;
       }
 
@@ -47801,13 +47794,6 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             const candidates = list.slice();
             pruneRepeats(candidates);
             const out = _fin.call(this, candidates);
-            if (p.age < 16) {
-              out.forEach(x => {
-                const k = String(sceneKey(x));
-                if (progressionCooldown(x) === null) S().cnt[k] = (S().cnt[k] || 0) + 1;
-              });
-              trimSceneCounts();
-            }
             return out;
           };
           function trimSceneCounts() {
@@ -49187,7 +49173,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
       })();
     </script>
-    <script src="place-events.js?v=20261202newsEra" defer></script>
+    <script src="place-events.js?v=20261208displayRecord" defer></script>
     <!-- 회수 사건: 어린 시절 선택이 남긴 플래그(f_*)가 몇 년 뒤 돌아온다. place-events.js의 CB()를 쓰므로 그 뒤에 불러온다 -->
     <script src="callback-events.js?v=20261126b" defer></script>
     <script src="seed-events.js?v=20261202newsEra" defer></script>
@@ -49214,7 +49200,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-zoro.js?v=20261207family" defer></script>
     <script src="romance-route.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
-    <script src="world-map.js?v=7settlement" defer></script>
+    <script src="world-map.js?v=20261208yearFlow" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="story-mode.js?v=20261207acerescue" defer></script>
