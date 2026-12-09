@@ -13,7 +13,7 @@
   "use strict";
   const box = document.getElementById("sceneArt");
   if (!box || typeof showArtFor !== "function") return;
-  window.PIXEL_AVATAR_VERSION = "20261204-canon-wave3";
+  window.PIXEL_AVATAR_VERSION = "20261209-cipher-pol";
 
   /* ---------------- 공용 도구 ---------------- */
   const hash = (s) => {
@@ -174,6 +174,14 @@
     }
     if (/노예/.test(jobText) || /노예/.test(st)) {
       f.kind = "slave"; f.shirt = "#8c8577"; f.pants = "#6b665c"; f.ragged = true; f.acc.push("collar"); return f;
+    }
+    if (st === "사이퍼 폴" || /사이퍼 폴/.test(jobText)) {
+      const t=["후보생","CP1~CP3","CP4~CP6","CP7~CP8","CP9","CP0","CP0 가면 요원"].indexOf(rank);
+      f.kind="cipherpol"; f.shirt=t>=5?"#e7e8df":"#e3dfd5"; f.pants=t>=5?"#e1e4de":t===0?"#51596a":"#252a35";
+      f.coat=t>=5?"#e9e9e2":t===0?"#51596a":"#292e3a"; f.coatLong=t>=4;
+      f.acc.push(t===6?"cpMask":"cpTie"); if(t===2||t===3)f.acc.push("glasses");
+      if(t===4||t===5)f.hat={t:"bucket",col:t===5?"#e9e9e2":"#272c37"};
+      if(t>=3)f.acc.push("cpBadge");return f;
     }
     if (o.stage === "child") {
       // 어린이는 직업 대신 평상복 (해적·해군 가족이면 살짝 티를 낸다)
@@ -483,6 +491,7 @@
       P(cx - 1, tTop + 3, 2, 1, "#c9412f");
     }
     if (has("tie")) { P(cx - 1, tTop + 1, 2, 1, "#2f5fa8"); P(cx - 1, tTop + 2, 2, Math.min(5, tH - 3), "#2f5fa8"); }
+    if (has("cpTie") || has("cpMask")) { P(cx-1,tTop+1,2,Math.max(1,Math.min(5,tH-2)),has("cpMask")?"#843c43":"#252b36"); }
     if (has("buttons")) for (let y = tTop + 2; y < tBot - 1; y += 2) P(cx - 1, y, 1, 1, "#a8a8a2");
     if (has("sash")) { P(tx + 1, tBot - 3, d.tw - 2, 1, "#d6a73a"); P(cx, tBot - 3, 1, 2, "#b88a24"); }
     if (has("belt")) { P(tx + 1, tBot - 2, d.tw - 2, 1, "#3a2a1e"); P(cx - 1, tBot - 2, 2, 1, GOLD); }
@@ -503,6 +512,7 @@
       P(tx + 2, tTop + 1, 1, tH + extra - 1, co); P(tx + d.tw - 3, tTop + 1, 1, tH + extra - 1, co);
       if (has("goldTrim")) { P(tx + 2, tTop + 1, 1, tH + extra - 1, GOLD); P(tx + d.tw - 3, tTop + 1, 1, tH + extra - 1, GOLD); }
     }
+    if (has("cpBadge")) P(tx+d.tw-3,tTop+2,1,1,"#b7a674");
     if (has("chain")) { P(cx - 2, tTop + 3, 1, 1, GOLD); P(cx - 1, tTop + 4, 2, 1, GOLD); P(cx + 1, tTop + 3, 1, 1, GOLD); }
     if (has("medal")) { P(tx + 1 + (f.coat ? 2 : 0), tTop + 2, 1, 1, "#c9412f"); P(tx + 1 + (f.coat ? 2 : 0), tTop + 3, 1, 1, GOLD); }
 
@@ -644,6 +654,10 @@
       }
     }
 
+    if (has("cpMask")) {
+      P(hx,ht+1,d.hw,d.hh-1,"#c0c5c3");P(hx+1,ht+1,d.hw-2,Math.max(1,d.hh-2),"#efe9d9");
+      P(ex1,eyeY,1,1,"#262b35");P(ex2,eyeY,1,1,"#262b35");P(cx-1,Math.min(ht+d.hh-1,eyeY+2),2,1,"#a79b8d");
+    }
     // ── 종족 표시: 귀·뿔·지느러미 ──
     if (race === "밍크족") {
       P(hx - 1, ht - 3, 2, 3, look.fur); P(hx + d.hw - 1, ht - 3, 2, 3, look.fur);
@@ -731,7 +745,7 @@
     if (/^(hz_|ship_)/.test(k) || k === "voyage") return "sea";
     if (/^(tragedy_|canon_(ohara|gray|flevance)|imu_|cel_imu)|flood/.test(k)) return "crisis";
     if (/^(fam_|npc_death|promise_|life_change|kid_)/.test(k) || /가족|결혼|출산|부모|아버지|어머니|배우자|자녀|손주|육아/.test(t)) return "family";
-    if (/^job_/.test(k) || tags.includes("navy")) return "work";
+    if (/^(job_|cp_)/.test(k) || tags.includes("navy")) return "work";
     return "calm";
   }
 
