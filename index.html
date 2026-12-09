@@ -7884,7 +7884,18 @@
         wins[key] = true;
       }
       function promotionHint() {
-        if (!p || p.story || p.careerStartAge == null || p.age < 18 || p.status === "천룡인") return "";
+        if (!p || p.story || p.age < 18) return "";
+        if (p.status === "천룡인") {
+          if (worldFreed() || p.flags.impelDown) return "";
+          const lv = p.rankLevel || 0, e = p.flags.nobleExam || {};
+          const count = prefix => Object.keys(e).filter(id => id.startsWith(prefix) && e[id] === true).length;
+          if (lv < 2) return "다음 직급 신의 기사단 견습: 전투력 25 또는 기사단 지망 경력 · 추천장";
+          if (lv === 2) return "다음 직급 신의 기사단: 견습 공적 " + Math.min(1,count("cel_exam_entry_")) + "/1 · 전투력 " + Math.floor(p.combat) + "/50 · 입단 실기 시험";
+          if (lv === 3) return "다음 직급 신의 기사단 간부: 공적 " + Math.min(2,count("cel_exam_officer_")) + "/2 · 지위 " + standing() + "/55 · 승급 시험";
+          if (lv === 4) return "다음 직급 오로성: 45세 이상 · " + (e.cel_exam_nominee ? "후임 후보" : "후임 후보 지명 필요") + " · 평가 " + Math.min(2,count("cel_exam_elder_")) + "/2 · 지위 " + standing() + "/75";
+          return "";
+        }
+        if (p.careerStartAge == null) return "";
         const q = currentPromotionRequirements();
         return !q ? "" : "다음 직급 " + q.name + ": " + (q.missing.length ? q.missing.join(" · ") : "승진 심사 자격 충족");
       }
@@ -24756,7 +24767,7 @@
         };
         const scene = (key, title, body, choices, gap = 2) => ({
           key, title, body, major: true, essential: true, cooldown: gap,
-          callbackValid: () => valid() && ready(key, gap),
+          callbackValid: valid,
           choices: choices.map(o => ({...o, run: () => { if (valid()) return o.run(); }})),
         });
         const opt = (title, desc, run, req) => ({title, desc, run, ...(req ? {req} : {})});
@@ -24828,6 +24839,9 @@
             offer("cel_exam_officer_rebel","기사단의 임무 — 하계의 반역자","세계정부가 반기를 든 세력을 조사하라는 명령을 내렸다.",[
               combat("반역 세력과 맞선다","하계의 반역자들",-.1,"cel_exam_officer_rebel",12,{health:30}),
               opt("임무를 넘긴다","지위 하락.",()=>{f.nobleDissent=(f.nobleDissent||0)+1;gainStanding(-3);log("반역자 처단 임무를 넘김");})]),
+            offer("cel_exam_officer_noble","반역한 천룡인","성지의 명령을 거부한 유력 귀족이 사병을 이끌고 저택을 점거했다. 기사단은 사건의 해결을 맡긴다.",[
+              combat("귀족의 사병을 제압한다","반역한 천룡인의 사병",-.15,"cel_exam_officer_noble",12,{health:35}),
+              opt("귀족 가문과 협상하여 사건을 마무리한다","지식 35 이상이면 공적 인정.",qualify("cel_exam_officer_noble",12,"귀족 가문 간의 분쟁을 해결함",{knowledge:3}),{knowledge:35}),defer]),
             offer("cel_exam_officer_revolution","혁명군 토벌 작전","혁명군의 기습으로 세계정부의 수송로가 위협받는다. 기사단이 대응에 나선다.",[
               combat("혁명군 간부를 상대한다","혁명군 간부",-.2,"cel_exam_officer_revolution",14,{health:35}),defer]),
             offer("cel_exam_officer_defense","성지 방어 작전","성지의 경비망이 뚫렸다. 기사들이 진입로를 확보하려 한다.",[
