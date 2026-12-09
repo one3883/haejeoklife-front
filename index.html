@@ -3497,6 +3497,7 @@
       }
       function normalize() {
         if (!p) return;
+        if(p.status==="사이퍼 폴"&&p.job==="은퇴자")p.status="민간인";
         syncVisitedPlaces();
         syncPlayerSpouse();
         if (p.vessel?.upgraded) p.vessel.hull = p.vessel.maxHull;
@@ -3675,6 +3676,7 @@
         const age = p.age,
           status = p.status;
         if(retirementActive())return retirementFocusOptions();
+        if(status==="사이퍼 폴")return {"첩보 훈련":{desc:"지식 +3",effect:()=>{p.knowledge=clamp(p.knowledge+3);}},"전투 수련":{desc:"전투력 +2 · 무투술 +2",effect:()=>{p.combat=clamp(p.combat+2);sk("무투술",2);}},"휴식":{desc:"건강 +3",effect:()=>{p.health=clamp(p.health+3);}},"가족과 시간 보내기":{desc:"관계 +3 · 행복 +2",effect:()=>{p.relationship=clamp(p.relationship+3);p.happiness=clamp(p.happiness+2);}}};
         if (status === "천룡인" && age >= 6)
           return {
             "권력 다지기": {
@@ -4567,6 +4569,7 @@
         conquerorCheck();
         if (p.status === "해군" && p.bountyIssued)
           dismissNavy("현상금이 걸린 수배범이 되어");
+        if(p.status==="사이퍼 폴"&&(worldFreed()||p.bountyIssued)){p.flags.cpFormer=true;p.flags.cpInterest=false;delete p.flags.cpInfiltration;setCareer("구직 준비생","민간인");log("사이퍼 폴 복무가 종료됨");}
         if (p.age >= 6 && p.age < 16 && p.kid) {
           const k = p.kid;
           if (k.trainFocus) sk(k.trainFocus, 2);
@@ -4660,6 +4663,7 @@
           상인: 1100000,
           "해군 후보생": 520000,
           해군: 900000,
+          "사이퍼 폴": 1100000,
           해적: Math.max(
             300000,
             Math.floor((p.reputation || 0) * 12000) + 420000,
@@ -6156,6 +6160,7 @@
       }
       // A queued initial-career scene must still be valid after earlier choices in the same year.
       function initialCareerPending(player=p) {
+        if(player?.status==="사이퍼 폴")return false;
         return !!player && player.age>=16 && !player.story && !player.flags?.impelDown &&
           !player.flags?.retired && !player.flags?.ownCrew &&
           player.status!=="해적" && player.status!=="해군" && player.status!=="혁명군" &&
@@ -6163,7 +6168,7 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
-        return key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
+        return key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
       }
       function currentSceneEligibility(s) {
@@ -6706,7 +6711,7 @@
         };
       }
       function adultScene() {
-        if (p.flags.retired || p.job === "은퇴자") return null;
+        if(p.status==="사이퍼 폴")return null;        if (p.flags.retired || p.job === "은퇴자") return null;
         if (p.status === "혁명군") return revoAdultScene();
         let opts = [];
         if (p.status === "해적" || p.job === "해적" || p.job === "해적 견습") {
@@ -7642,6 +7647,7 @@
       }
       const NATION_FOUNDING_TOKEN = Symbol("nation founding");
       const careerLadders = {
+        "사이퍼 폴": ["후보생","CP1~CP3","CP4~CP6","CP7~CP8","CP9","CP0","CP0 가면 요원"],
         왕: ["왕"],
         해군: [
           "신병",
@@ -7807,6 +7813,7 @@
         [15,66,52,1], [18,74,65,2], [23,85,80,3], [29,95,92,5], [36,100,100,8],
       ];
       function promotionRequirements(player, ladder, merit) {
+        if (player.status === "사이퍼 폴") return window.CipherPol?.requirements(player, merit) || null;
         const next = (player.rankLevel || 0) + 1;
         if (next >= ladder.length) return null;
         const navy = player.status === "해군";
@@ -8150,6 +8157,7 @@
         };
       }
       function shouldOfferPromotion() {
+        if (p?.status === "사이퍼 폴") return false; // CP 전용 심사 사용
         if (
           !p ||
           !p.alive ||
@@ -8406,6 +8414,7 @@
       }
 
       function careerChangeScene() {
+        if (p.status === "사이퍼 폴") return null; // 탈퇴는 CP 전용 사건에서
         if (p.job === "왕") return null;
         if (p.status === "천룡인") return celestialMajorScene();
         const choices = [
@@ -12361,6 +12370,7 @@
       }
       function buildExtraScenes() {
         const age = p.age;
+        scenes.push(...(window.CipherPol?.next() || []));
         const familyRoute = window.FamilyRoute?.next();
         if (familyRoute) scenes.push(familyRoute);
         const navyMission = navyWarshipMissions()?.offer();
@@ -12372,6 +12382,7 @@
         if (
           !window.WorldMap?.isSettled() && age >= 16 &&
           (p.status !== "해군" || !!romanceDest) &&
+          (p.status !== "사이퍼 폴" || !p.flags.cpInfiltration) &&
           p.job !== "노예" &&
           p.status !== "천룡인" &&
           !/수감/.test(p.job) &&
@@ -16057,6 +16068,7 @@
 
       // ── 평판 (현상금과 별개) ──
       const STANDING_NAME = {
+        "사이퍼 폴": "기밀 임무 공적",
         해적: "악명",
         해군: "공적",
         혁명군: "신뢰도",
@@ -16064,6 +16076,7 @@
         민간: "사회적 지위",
       };
       function standingKey() {
+        if(p.status==="사이퍼 폴")return "사이퍼 폴";
         return p.status === "천룡인"
           ? "천룡인"
           : p.status === "해적"
@@ -16088,7 +16101,7 @@
         p.standing[k] = a;
         for (const t of [30, 60, 90])
           if (b < t && a >= t) {
-            addNews(standingHeadline(k, t));
+            if(k!=="사이퍼 폴")addNews(standingHeadline(k, t));
             achieve(`${STANDING_NAME[k]} ${t} 달성`);
           }
       }
@@ -21188,6 +21201,7 @@
       }
       // ── 꿈과 목표 ──
       const DREAMS = {
+        cipher_pol: {name:"세계정부 최강의 요원 되기",eligible:()=>p.flags.cpInterest===true&&!p.flags.cpFormer&&!worldFreed(),progress:()=>window.CipherPol?.progress()||0,done:()=>!!window.CipherPol?.done(),ending:"세계정부 최강의 요원"},
         pirate_king: {
           name: "해적왕이 되기",
           eligible: () =>
@@ -21370,6 +21384,7 @@
         const kd = p.kid && p.kid.dream && KID_DREAMS[p.kid.dream].adult;
         if (kd && !dreamWasCompleted(kd) && !ids.includes(kd))
           ids = [kd, ...ids.slice(0, 3)];
+        if(DREAMS.cipher_pol.eligible()&&!dreamWasCompleted("cipher_pol")&&!ids.includes("cipher_pol"))ids.push("cipher_pol");
         if (!dreamWasCompleted("romance")) ids.push("romance");
         if (!dreamWasCompleted("happy")) ids.push("happy");
         return {
@@ -22824,6 +22839,8 @@
             condition(imuEligible(),"이무 결전 진입 자격 (혁명군, 공백의 100년 연구 학자, 각성 고무고무, 세계정부 배신 또는 루피와의 인연 중 하나)");
             if(!f.imuDone){need("일반 결전 나이",p.age,55);condition(seenCanon("egghead"),"에그헤드 세계 소식 발생");}
             next=f.imuDone?"진행 중인 이무 결전의 후속 사건에서 승리하세요.":"일반 결전 자격을 갖추고 이무의 결전 사건에서 승리하세요. 일부 전용 루트는 별도 진입 가능합니다.";break;
+          case "cipher_pol":
+            condition(p.status==="사이퍼 폴","사이퍼 폴 입문");condition(p.rankLevel===6&&p.status==="사이퍼 폴","CP0 가면 요원");need("전투력",p.combat,100);need("지식",p.knowledge,85);need("충성도",f.cpLoyalty||0,90);condition(f.cpFinalWon,"최종 시험 승리");next=p.status!=="사이퍼 폴"?"비밀 요원 목격 사건에서 관심을 보이고 영입 조건을 갖추세요.":"전용 훈련과 임무를 수행하고 인사 심사를 거쳐 최종 시험에 도전하세요.";break;
           case "navy_hero":
             condition(p.status==="해군","해군 신분");condition(["중장","대장","원수"].includes(p.rankTitle),"중장 이상 (현재 "+(p.rankTitle||p.job)+")");
             need("해군 공적",p.standing?.해군||0,90);need("주요 전공",Object.keys(f.navyDistinguishedWins||{}).length+(f.navyCommandVictories||0),6);need("지휘 성공",f.navyCommandVictories||0,2);
@@ -28764,7 +28781,7 @@
       /* ===================== v21 ===================== */
       // ── 직업 표시 ──
       function jobTitle() {
-        if(p.flags?.storyFinale?.completed&&p.flags.pirateKingAchieved)return p.job==="해적"?"해적왕":p.job+" · 해적왕";
+        if(p.status==="사이퍼 폴")return "사이퍼 폴 · "+(p.rankTitle||"후보생")+" · 충성도 "+(p.flags.cpLoyalty??60)+"/100";        if(p.flags?.storyFinale?.completed&&p.flags.pirateKingAchieved)return p.job==="해적"?"해적왕":p.job+" · 해적왕";
         const j = p.job,
           t = p.rankTitle;
         if (!t || t === j) return j;
@@ -49664,6 +49681,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-ace.js?v=20261209family" defer></script>
     <script src="romance-route.js?v=20261209family" defer></script>
     <script src="family-route.js?v=1" defer></script>
+    <script src="cipher-pol.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=20261208yearFlow" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
