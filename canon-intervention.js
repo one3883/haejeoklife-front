@@ -27,7 +27,8 @@ const arcs=[
 ];
 const state=()=>p.flags.canonIntervention||(p.flags.canonIntervention={done:{},ties:{}});
 const blocked=()=>!p||!p.flags||p.job==="노예"||p.job==="수감자"||p.flags.impelDown||p.fruit==="고무고무 열매"||p.status==="천룡인";
-const here=a=>p.place&&(p.place.name===a[2]||p.place.country===a[2]||(a[0]==="dress"&&p.place.name==="그린 비트"));
+// The Birdcage encloses Dressrosa proper, not the separately playable Green Bit island.
+const here=a=>!!p.place&&(a[0]==="dress"?p.place.name==="드레스로자 왕도":p.place.name===a[2]||p.place.country===a[2]);
 // 시작 뉴스가 실제 적용된 이후부터 결과 뉴스가 적용되기 전까지 열린다.
 const openingNews=Object.freeze({crocodile:"luffy_departure",enies:"crocodile",sabaody:"enies",ace_exec:"sabaody",dressrosa:"return",totland:"dressrosa",wano:"reverie",egghead:"wano"});
 const eligible=a=>seenCanon(openingNews[a[1]])&&!seenCanon(a[1]);

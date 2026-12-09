@@ -4245,6 +4245,9 @@
             }
             b.onclick = () => {
               if (!awaiting || lock) return;
+              if (!dialogue && phase==="올해의 사건" && scenes[sceneIndex] && sceneNeedsCurrentEligibility(scenes[sceneIndex]) && !currentSceneEligibility(scenes[sceneIndex])) {
+                awaiting=false;scenes.splice(sceneIndex,1);showScene();return;
+              }
               if (c.dialogue) return c.dialogue();
               awaiting = false;
               // v66 전략 전투: 선택 안에서 전투가 시작되면 턴제 전투를 먼저 치르고 같은 선택을 다시 실행한다
@@ -6150,6 +6153,24 @@
           opt("일과 저축에 힘쓴다","재산 +20만 베리",()=>{p.money+=200000;})]);
         scenes=finalizeScenes(scenes);
       }
+      // A queued initial-career scene must still be valid after earlier choices in the same year.
+      function initialCareerPending(player=p) {
+        return !!player && player.age>=16 && !player.story && !player.flags?.impelDown &&
+          !player.flags?.retired && !player.flags?.ownCrew &&
+          player.status!=="해적" && player.status!=="해군" && player.status!=="혁명군" &&
+          ["영아","유아","어린이","학생","가족 일을 돕는 아이","신생아","구직 준비생"].includes(player.job);
+      }
+      function sceneNeedsCurrentEligibility(s) {
+        const key=String(sceneKey(s));
+        return key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
+          key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
+      }
+      function currentSceneEligibility(s) {
+        const key=String(sceneKey(s));
+        if(key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다")return initialCareerPending();
+        if(key==="intervention_dress" || key==="드레스로자를 덮은 '새장'")return p.place?.name==="드레스로자 왕도" && !p.flags?.impelDown && p.job!=="노예";
+        return true;
+      }
       function buildYearScenes() {
         if(p.flags?.storyFinale?.completed){buildPostStoryYear();return;}
         // 성인이 된 뒤 가끔 직업을 바꿀 기회를 제공한다. 같은 해에 여러 진로 이벤트가 겹치지 않도록 제한.
@@ -6366,18 +6387,7 @@
           });
         }
         // 성인기의 직업·생활 선택과 별개로, 해역에서 일어나는 일에 대응할 기회가 가끔 생긴다.
-        if (
-          age >= 16 &&
-          [
-            "영아",
-            "유아",
-            "어린이",
-            "학생",
-            "가족 일을 돕는 아이",
-            "신생아",
-            "구직 준비생",
-          ].includes(p.job)
-        ) {
+        if (initialCareerPending()) {
           const prevJob =
             p.flags.formerSlave &&
             p.flags.slaveFrom &&
@@ -6397,6 +6407,7 @@
           const freed = p.flags.formerSlave;
           scenes.push({
             title: freed ? "자유를 되찾은 뒤" : "첫 직업을 정하다",
+            callbackValid: initialCareerPending,
             body: freed
               ? "쇠사슬에서 풀려난 지금, 다시 스스로 생계를 꾸려야 합니다. 노예로 지낸 세월은 돌아오지 않지만, 앞으로의 삶은 당신이 정할 수 있습니다."
               : "이제 스스로 생계를 꾸릴 나이가 되었습니다. 지금까지 배운 것과 살아온 환경을 바탕으로 첫 직업을 선택해야 합니다.",
@@ -10515,8 +10526,8 @@
               ),
             ),
             ...localIf(
-              atPlace("드레스로자 왕도", "그린 비트"),
-              autoScene(
+              atPlace("드레스로자 왕도"),
+              {...autoScene(
                 "드레스로자를 덮은 '새장'",
                 "도플라밍고가 나라 전체를 실로 된 거대한 '새장'에 가두었습니다. 조여 오는 실을 피해 사람들이 도망쳤고, 싸움이 끝난 뒤 옛 국왕 리쿠 돌드 3세가 다시 나라를 돌보게 되었습니다. 사라졌던 사람들 중 일부가 돌아왔다는 소식도 들려왔습니다.",
                 () => {
@@ -10524,7 +10535,7 @@
                   p.happiness += 8;
                 },
                 "드레스로자의 '새장' 사건을 겪고 도플라밍고의 지배가 끝남",
-              ),
+              ), callbackValid:()=>atPlace("드레스로자 왕도")},
             ),
           ],
         },
@@ -29808,7 +29819,7 @@
         if (p.age < 16 && s._canonReserved && isCanonNewsScene(s) && Object.hasOwn(CHILDHOOD_CANON_AGE,s._canonMilestone)) return s;
         const k = String(sceneKey(s));
         if (/^fam_(court_|meet$)/.test(k) && window.NpcDialogue?.exclusiveLover()) return null;
-        if (!statusFits(s)) return null;
+        if (!currentSceneEligibility(s) || !statusFits(s)) return null;
         if (
           [
             "kid_p_shanks",
@@ -32825,7 +32836,8 @@
         const resumed=!!x?._resumeDisplayed;
         if(x)delete x._resumeDisplayed;
         if(!resumed)window.RomanceRoute?.prepareMove(x);
-        if (!resumed && x && x.key !== "year_minimum_event" && !fitScene(x)) {
+        // Saved auto scenes that already applied are only shown as history; pending choices must still be valid.
+        if (x && (!resumed || (x.choices && sceneNeedsCurrentEligibility(x))) && x.key !== "year_minimum_event" && !fitScene(x)) {
           scenes.splice(sceneIndex, 1);
           showScene();
           return;
