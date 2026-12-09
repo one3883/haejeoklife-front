@@ -46,7 +46,7 @@
   const origin=P().place.name;
   const ready=()=>free()&&!api.settled()&&priority()===id&&alive(id)&&P().place.name===origin&&gap("familyTravelAge",1)&&api.destination(id,spouse()||lover())?.name===dest.name;
   return scene("travel","보고 싶은 사람",""+names[id]+"의 소식을 들었다. "+dest.name+"으로 향하는 배편을 찾을 수 있다.",ready,[
-   choice(dest.name+"으로 만나러 간다","여비 5만 베리 · 부족하면 선원 일을 도와 이동",()=>{mark("familyTravelAge");if(P().money>=50000)P().money-=50000;else api.log("선원 일을 도와 여비를 대신함");api.arrive(dest);api.log(names[id]+"를 만나기 위해 "+dest.name+"으로 향함");},ready),
+   choice(dest.name+"으로 만나러 간다","여비 5만 베리 · 부족하면 선원 일을 도와 이동",()=>{mark("familyTravelAge");if(P().money>=50000)P().money-=50000;else api.log("선원 일을 도와 여비를 대신함");api.arrive(dest,id);api.log(names[id]+"를 만나기 위해 "+dest.name+"으로 향함");},ready),
    choice("다음 기회를 기다린다","현재 섬 유지",()=>mark("familyTravelAge"),ready),
    ...(!n?[choice("다른 인연을 찾는다","연모 대상 선택을 다시 열기",()=>{delete P().flags.familyInterest;mark("familyTravelAge");},ready)]:[])
   ]);
@@ -101,7 +101,12 @@ if(typeof window!=="undefined" && window.createFamilyRoute) {
   near:n=>spouseNearby(n),
   settled:()=>!!window.WorldMap?.isSettled(),
   destination:id=>window.RomanceRoute?.recommended(id),
-  arrive:d=>arrive(d), log:t=>log(t), canBirth:n=>canHaveChild(n), battle:opts=>battle(opts), random:()=>Math.random(),
+  arrive:(d,id)=>{
+   arrive(d);
+   const meeting=window.NpcDialogue?.encounterFor(id);
+   if(meeting&&!scenes.slice(sceneIndex+1).some(x=>x?.key===meeting.key&&(!x.callbackValid||x.callbackValid())))
+    scenes.splice(sceneIndex+1,0,meeting);
+  }, log:t=>log(t), canBirth:n=>canHaveChild(n), battle:opts=>battle(opts), random:()=>Math.random(),
   adopt:n=>{
    const child=makeNpc({role:"자녀",age:0,rel:80});
    child.title=child.gender==="남성"?"아들":"딸";child.adopted=true;
