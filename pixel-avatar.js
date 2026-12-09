@@ -953,14 +953,14 @@
     const race=()=>document.getElementById("race").value,gender=()=>document.getElementById("gender").value;
     const config=()=>Object.fromEntries(Object.entries(selects).map(([key,s])=>[key,+s.value]));
     function redraw(){
-      const r=race(),g=gender(),details=raceDetails[r],s=selects.raceDetail,prev=+s.value||0;
+      const r=race(),g=gender(),details=raceDetails[r],s=selects.raceDetail;
       if(s.dataset.race!==r){s.replaceChildren();(details||["기본"]).forEach((x,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=x;s.append(o);});s.value="0";s.dataset.race=r;}
-      s.parentElement.hidden=!details;
+      s.parentElement.hidden=!details;s.parentElement.style.display=details?"block":"none";
       const actualRace=r==="random"?"인간":r,actualGender=g==="무작위"?"남성":g,look=genLook(previewSeed,actualRace);
       const q={name:"미리보기",race:actualRace,gender:actualGender,age:+age.value,look,status:"민간인",job:"민간인",flags:{},abilities:[]};
       const c=toggle.checked?window.CharacterAppearance.preview(q,config()):window.PlayerWeaponSD.preview(q);
       canvas.getContext("2d").clearRect(0,0,32,44);canvas.getContext("2d").drawImage(c,0,0);
-      controls.hidden=!toggle.checked;root.querySelector("#appearanceRandom").disabled=!toggle.checked;
+      controls.hidden=!toggle.checked;controls.style.display=toggle.checked?"grid":"none";root.querySelector("#appearanceRandom").disabled=!toggle.checked;
       note.textContent=(r==="random"||g==="무작위"?"무작위 종족·성별은 예시이며 실제 출생에서 결정됩니다. ":"")+"피부색은 자동 결정됩니다. 나이와 직업에 따라 외형·복장이 바뀝니다.";
     }
     root.addEventListener("change",redraw);
@@ -969,7 +969,7 @@
     window.applyBirthAppearance=P=>{if(!P?.flags?.rankingChallenge&&toggle.checked&&!storyLuffy(P))return applyCustom(P,config());return null;};
     redraw();
   }
-  setupAppearance();
+  try { setupAppearance(); } catch(e) { console.warn("[외형 설정]",e); }
   // Canonical foes are deterministic, ordinary characters retain the original generator.
   window.canonBattleVisualId = function(name) { return sceneFoeName===name&&sceneFoeId?sceneFoeId:window.CanonSD?.resolve(name); };
   window.drawBattleSD = function(name, player, variant) {
