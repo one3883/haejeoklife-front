@@ -13,7 +13,7 @@
   "use strict";
   const box = document.getElementById("sceneArt");
   if (!box || typeof showArtFor !== "function") return;
-  window.PIXEL_AVATAR_VERSION = "20261209-cipher-pol";
+  window.PIXEL_AVATAR_VERSION = "20261209-custom-appearance";
 
   /* ---------------- 공용 도구 ---------------- */
   const hash = (s) => {
@@ -69,6 +69,30 @@
   const GOLD = "#d8b13a";
   const WHITE = "#eef1f5";
 
+  const APPEARANCE = {"hairStyle":["단정한 머리","삐죽머리","가르마","장발","단발","올림머리","포니테일","양갈래","곱슬머리","모히칸","삭발","반삭","옆으로 넘긴 머리","땋은 머리","앞머리"],"hairColor":[["흑색","#2b2420"],["짙은 갈색","#3d2a1e"],["갈색","#5a3a22"],["밝은 갈색","#8a5a2b"],["금발","#e3c770"],["황금색","#c9a24a"],["붉은색","#a53c30"],["주황색","#d67c36"],["분홍색","#c25b8c"],["보라색","#8755a3"],["남색","#2f3f6b"],["파란색","#4c83bd"],["녹색","#3f6b3a"],["민트색","#60a89a"],["회색","#9ea3a8"],["흰색","#e8e8e8"]],"eyeShape":["기본","둥근 눈","가느다란 눈","날카로운 눈","졸린 눈"],"casualStyle":["기본 티셔츠","줄무늬 셔츠","조끼","후드","코트","민소매","목도리","셔츠","멜빵","탐험가 복장"],"shirtColor":[["빨강","#b8443a"],["파랑","#3f78c0"],["노랑","#d9a832"],["초록","#5c9a52"],["보라","#8f58b8"],["주황","#d9762f"],["청록","#3c9a9a"],["분홍","#c25b7a"],["검정","#30323b"],["흰색","#e4e1d9"]],"scar":["없음","왼쪽 눈","오른쪽 눈","왼쪽 볼","오른쪽 볼","이마","턱"],"beard":["없음","콧수염","턱수염","구레나룻","짧은 수염","풍성한 수염","뾰족한 수염"],"accessory":["없음","둥근 안경","선글라스","왼쪽 귀걸이","양쪽 귀걸이","머리띠","목걸이","반다나","고글","안대","스카프"],"raceDetail":["기본","변형 A","변형 B"]};
+  const raceDetails={"밍크족":["기본 귀","뾰족한 귀","긴 귀"],"어인":["등지느러미","옆 지느러미","톱니 지느러미"],"인어":["기본 꼬리","넓은 꼬리","갈라진 꼬리"],"스카이피안":["기본 날개","큰 날개","작은 날개"]};
+  const safeIndex=(v,max)=>Number.isInteger(v)&&v>=0&&v<max?v:0;
+  function sanitizeCustom(input,race){
+    if(!input||typeof input!=="object")return null;
+    const out={};
+    for(const [key,values] of Object.entries(APPEARANCE)){
+      if(key==="raceDetail"&&!raceDetails[race])continue;
+      out[key]=safeIndex(input[key],values.length);
+    }
+    return out;
+  }
+  function applyCustom(P,input){
+    const custom=sanitizeCustom(input,P.race);if(!custom)return null;
+    const l=playerLook(P);
+    l.custom=custom;l.hair=APPEARANCE.hairColor[custom.hairColor][1];l.shirt=APPEARANCE.shirtColor[custom.shirtColor][1];return l;
+  }
+  function battleScar(P,foe,damage,enemyPower){
+    if(!P||storyLuffy(P)||P.age<13||P.health<=0||damage<25||enemyPower<80||P.look?.battleScar)return false;
+    const l=playerLook(P),roll=hash([l.seed,P.age,foe,damage,(P.history||[]).length,"battleScar"].join("|"));
+    if(roll%100>=15)return false;
+    let scar=1+((roll>>>8)%6);if(scar===l.custom?.scar)scar=1+(scar%6);
+    l.battleScar=scar;return true;
+  }
   function genLook(seed, race) {
     const r = rng(seed);
     const look = {
@@ -102,6 +126,7 @@
       l.race = P.race;
       l.skin = fresh.skin;
       l.fur = fresh.fur;
+      if(l.custom)l.custom=sanitizeCustom(l.custom,P.race);
     }
     return P.look;
   }
@@ -172,6 +197,9 @@
       if (o.tier >= 2 || /기사단|오로성/.test(rank)) { f.coat = "#f7f3e6"; f.coatLong = true; f.acc.push("chain"); }
       return f;
     }
+    if (o.imprisoned || /수감/.test(jobText)) {
+      f.kind="prisoner";f.shirt="#e4e0d3";f.pants="#51535b";f.stripes="#363942";f.sleeve="#e4e0d3";return f;
+    }
     if (/노예/.test(jobText) || /노예/.test(st)) {
       f.kind = "slave"; f.shirt = "#8c8577"; f.pants = "#6b665c"; f.ragged = true; f.acc.push("collar"); return f;
     }
@@ -187,6 +215,7 @@
       // 어린이는 직업 대신 평상복 (해적·해군 가족이면 살짝 티를 낸다)
       if (/견습생|가족 일을 돕는/.test(jobText)) f.acc.push("apronS");
       if (o.gender === "여성" && look.skirt) f.skirt = true;
+      applyCasual(f,look);
       return f;
     }
     if (st === "해적" || /^해적$/.test(o.job || "")) {
@@ -281,7 +310,24 @@
       }
     }
     if (f.kind === "casual" && o.gender === "여성" && look.skirt) f.skirt = true;
+    if(f.kind==="casual")applyCasual(f,look);
     return f;
+  }
+
+  function applyCasual(f,look){
+    if(!look.custom)return;
+    const s=look.custom.casualStyle;
+    switch(s){
+      case 1:f.stripes=shade(f.shirt,1.35);break;
+      case 2:f.acc.push("vest");break;
+      case 3:f.hat={t:"hood",col:f.shirt};f.sleeve=f.shirt;break;
+      case 4:f.coat=shade(f.shirt,.8);f.coatLong=true;break;
+      case 5:f.acc.push("tank");break;
+      case 6:f.acc.push("scarf");break;
+      case 7:f.acc.push("buttons");f.sleeve=f.shirt;break;
+      case 8:f.overalls="#53647a";break;
+      case 9:f.hat={t:"explorer"};f.acc.push("bag");break;
+    }
   }
 
   /* ---------------- 사용 기술 → 손에 든 무기 (표시 전용) ---------------- */
@@ -429,6 +475,7 @@
     const elder = a.stage === "elder";
     const hairCol = elder ? (a.ageReal >= 80 ? "#e4e4e4" : "#bdbdbd") : look.hair;
     const mermaidTail = race === "인어";
+    const custom=look.custom||null,detail=custom?.raceDetail||0;
 
     // ── 뒤쪽: 날개·꼬리 ──
     if (race === "스카이피안") {
@@ -436,6 +483,7 @@
       P(tx - d.aw - 3, wy, 3, 2, "#f6f6f6"); P(tx - d.aw - 2, wy + 2, 2, 2, "#f6f6f6");
       P(tx + d.tw + d.aw, wy, 3, 2, "#f6f6f6"); P(tx + d.tw + d.aw, wy + 2, 2, 2, "#f6f6f6");
       P(tx - d.aw - 3, wy + 1, 1, 1, "#cfd6de"); P(tx + d.tw + d.aw + 2, wy + 1, 1, 1, "#cfd6de");
+      if(detail===1){P(tx-d.aw-4,wy-1,2,3,"#f6f6f6");P(tx+d.tw+d.aw+2,wy-1,2,3,"#f6f6f6");}if(detail===2){g.clearRect(tx-d.aw-3,wy,1,2);g.clearRect(tx+d.tw+d.aw+2,wy,1,2);}
     }
     if ((race === "소인족" || race === "밍크족") && !mermaidTail) {
       const tc = race === "소인족" ? shade(look.fur, 1.1) : look.fur;
@@ -453,6 +501,8 @@
         if ((y + off) % 2 === 0) P(cx - (ww >> 1) + 1, y, 1, 1, shade(look.tail, 1.25));
       }
       P(cx - (legsW >> 1) - 1, bottom - 1, legsW + 2, 1, shade(look.tail, 0.85));
+      if(detail===1)P(cx-legsW/2-2|0,bottom-3,legsW+4,2,look.tail);
+      if(detail===2){P(cx-4,bottom-2,3,2,look.tail);P(cx+1,bottom-2,3,2,look.tail);}
     } else {
       const pc = f.overalls || f.pants;
       P(lx, legTop, d.lw, d.lh, pc);
@@ -480,6 +530,7 @@
     if (f.ragged) for (let x = tx; x < tx + d.tw; x += 2) g.clearRect(x, tBot - 1, 1, 1);
 
     const has = (k) => f.acc.includes(k);
+    if (has("tank")) {P(tx+2,tTop,Math.max(1,d.tw-4),2,skin);}
     if (has("vest")) { const vc = "#5a4029"; P(tx, tTop, 3, tH, vc); P(tx + d.tw - 3, tTop, 3, tH, vc); }
     if (has("apron") || has("apronS")) {
       P(tx + 2, tTop + Math.floor(tH / 3), d.tw - 4, tBot - tTop - Math.floor(tH / 3) + 2, "#ece7da");
@@ -549,7 +600,14 @@
     }
     if (race === "어인") { P(hx, eyeY + 1, 1, 1, shade(skin, 0.75)); P(hx + d.hw - 1, eyeY + 1, 1, 1, shade(skin, 0.75)); }
     if (blink) { P(ex1, eyeY, 1, 1, shade(skin, 0.72)); P(ex2, eyeY, 1, 1, shade(skin, 0.72)); }
-    else { P(ex1, eyeY, 1, 1, EYE); P(ex2, eyeY, 1, 1, EYE); }
+    else {
+      const shape=a.stage==="infant"?0:custom?.eyeShape||0;
+      P(ex1,eyeY,1,1,EYE);P(ex2,eyeY,1,1,EYE);
+      if(shape===1){P(ex1,eyeY-1,1,1,EYE);P(ex2,eyeY-1,1,1,EYE);}
+      if(shape===2){P(ex1-1,eyeY,2,1,EYE);P(ex2,eyeY,2,1,EYE);}
+      if(shape===3){P(ex1-1,eyeY-1,1,1,EYE);P(ex2+1,eyeY-1,1,1,EYE);}
+      if(shape===4){P(ex1,eyeY-1,1,1,shade(skin,.65));P(ex2,eyeY-1,1,1,shade(skin,.65));}
+    }
     if (a.stage === "infant" || a.stage === "child") {
       g.globalAlpha = 0.45; P(ex1 - 1, eyeY + 1, 1, 1, "#e46a6a"); P(ex2 + 1, eyeY + 1, 1, 1, "#e46a6a"); g.globalAlpha = 1;
     }
@@ -564,6 +622,27 @@
     const hairTopY = ht - d.hairH;
     if (a.stage === "infant") {
       P(cx - 1, ht - 1, 2, 1, hairCol); P(cx, ht - 2, 1, 1, hairCol);
+    } else if(custom) {
+      const c=hairCol,st=custom.hairStyle,top=hairTopY;
+      if(st!==10){
+        P(hx,st===11?ht-1:top,d.hw,st===11?2:d.hairH+1,c);
+        switch(st){
+          case 0:P(hx,ht,1,2,c);P(hx+d.hw-1,ht,1,2,c);break;
+          case 1:for(let x=hx;x<hx+d.hw;x+=2)P(x,top-1,1,2,c);break;
+          case 2:P(hx,ht,d.hw-3,1,c);P(hx,ht+1,2,1,c);P(cx+2,top,1,2,shade(c,.7));break;
+          case 3:P(hx-1,ht-1,2,d.hh+4,c);P(hx+d.hw-1,ht-1,2,d.hh+4,c);break;
+          case 4:P(hx-1,ht-1,2,d.hh,c);P(hx+d.hw-1,ht-1,2,d.hh,c);break;
+          case 5:P(cx-2,top-3,4,3,c);break;
+          case 6:P(hx+d.hw-1,ht-1,3,d.hh+2,c);P(hx+d.hw+1,ht+3,2,d.hh,c);break;
+          case 7:P(hx-2,ht,2,d.hh+2,c);P(hx+d.hw,ht,2,d.hh+2,c);break;
+          case 8:for(let x=hx-1;x<=hx+d.hw;x+=2)P(x,top+(x%2)-1,2,3,c);P(hx-1,ht,2,3,c);P(hx+d.hw-1,ht,2,3,c);break;
+          case 9:P(hx,top,d.hw,d.hairH+1,skin);P(cx-1,top-2,3,d.hairH+3,c);break;
+          case 11:break;
+          case 12:P(hx,top-1,d.hw-2,2,c);P(hx,ht,Math.max(1,d.hw-4),2,c);break;
+          case 13:for(let y=ht+2;y<ht+d.hh+5;y+=2){P(hx-1,y,2,2,c);P(hx,y+1,1,1,shade(c,.7));}break;
+          case 14:P(hx,ht,d.hw,2,c);P(hx+1,ht+2,2,1,c);break;
+        }
+      }
     } else if (!female) {
       if (elder && style === 1) {
         P(hx, ht, 1, 2, hairCol); P(hx + d.hw - 1, ht, 1, 2, hairCol); // 옆머리만 남은 대머리
@@ -592,8 +671,36 @@
       }
     }
 
+    if(a.stage==="adult"||a.stage==="elder"){
+      const beard=custom?.beard||(elder&&!custom&&a.gender==="남성"&&look.seed%3===0?2:0);
+      const by=ht+d.hh-2,bc=hairCol;
+      if(beard===1||beard===4||beard===5)P(cx-2,by-1,4,1,bc);
+      if(beard===2||beard===4||beard===5||beard===6)P(cx-2,by+1,4,beard===5?3:beard===6?2:1,bc);
+      if(beard===3||beard===5){P(hx,eyeY+1,1,3,bc);P(hx+d.hw-1,eyeY+1,1,3,bc);}
+      if(beard===6)P(cx-1,by+3,2,1,bc);
+      if(elder){P(ex1-1,eyeY+2,2,1,shade(skin,.82));P(ex2,eyeY+2,2,1,shade(skin,.82));}
+    }
+    if(a.stage!=="infant"&&a.stage!=="child"){
+      for(const scar of new Set([custom?.scar||0,look.battleScar||0])){
+        const co=shade(skin,.62),ey=eyeY;
+        if(scar===1||scar===2){const x=scar===1?ex1:ex2;P(x-1,ey-2,1,2,co);P(x,ey+1,1,2,co);}
+        if(scar===3||scar===4){const x=scar===3?hx:hx+d.hw-2;P(x,ey+2,2,1,co);}
+        if(scar===5)P(cx,ht+1,2,1,co);
+        if(scar===6)P(cx-1,ht+d.hh-1,2,1,co);
+      }
+    }
     // ── 모자 ──
-    const hat = f.hat;
+    let hat = f.hat;
+    const acc=custom?.accessory||0,restricted=["prisoner","slave","celestial"].includes(f.kind)||has("cpMask");
+    if(a.stage!=="infant"&&!restricted&&!hat){if(acc===5)hat={t:"headband",col:"#d8b13a"};if(acc===7)hat={t:"bandana",col:look.shirt};if(acc===8)hat={t:"goggles"};}
+    if(a.stage!=="infant"&&!restricted){
+      if(acc===1||acc===2){const col=acc===2?"#1a2028":"#65758a";P(ex1-1,eyeY-1,3,2,col);P(ex2-1,eyeY-1,3,2,col);P(ex1+2,eyeY-1,Math.max(1,ex2-ex1-3),1,col);if(acc===1){P(ex1,eyeY,1,1,EYE);P(ex2,eyeY,1,1,EYE);}}
+      if(acc===3||acc===4)P(hx-1,eyeY+2,1,2,GOLD);
+      if(acc===4)P(hx+d.hw,eyeY+2,1,2,GOLD);
+      if(acc===6){P(cx-2,tTop+1,4,1,GOLD);P(cx,tTop+2,1,2,GOLD);}
+      if(acc===9){P(ex2-1,eyeY-1,3,3,"#24252b");P(hx,eyeY-1,d.hw,1,"#24252b");}
+      if(acc===10)P(cx-2,tTop+1,4,2,"#b54848");
+    }
     if (hat && a.stage !== "infant") {
       switch (hat.t) {
         case "pirate":
@@ -662,12 +769,14 @@
     if (race === "밍크족") {
       P(hx - 1, ht - 3, 2, 3, look.fur); P(hx + d.hw - 1, ht - 3, 2, 3, look.fur);
       P(hx, ht - 2, 1, 1, "#e9a3a3"); P(hx + d.hw - 1, ht - 2, 1, 1, "#e9a3a3");
+      if(detail===1){P(hx-1,ht-4,1,2,look.fur);P(hx+d.hw,ht-4,1,2,look.fur);}
+      if(detail===2){P(hx-1,ht-6,2,4,look.fur);P(hx+d.hw-1,ht-6,2,4,look.fur);}
     } else if (race === "버커니어족" && a.stage !== "infant") {
       P(hx - 1, ht - 2, 1, 2, "#e9dfc8"); P(hx - 2, ht - 3, 1, 1, "#e9dfc8");
       P(hx + d.hw, ht - 2, 1, 2, "#e9dfc8"); P(hx + d.hw + 1, ht - 3, 1, 1, "#e9dfc8");
     } else if (race === "어인" && !hat) {
       const fc = shade(skin, 0.68);
-      P(cx - 1, hairTopY - 2, 2, 2, fc); P(cx, hairTopY - 3, 1, 1, fc);
+      if(detail===1){P(hx-2,eyeY-1,2,3,fc);P(hx+d.hw,eyeY-1,2,3,fc);}else{P(cx-1,hairTopY-2,2,2,fc);P(cx,hairTopY-3,1,1,fc);if(detail===2){P(cx-3,hairTopY-1,1,2,fc);P(cx+2,hairTopY-1,1,2,fc);}}
     }
 
     // ── 천룡인 버블 헬멧 ──
@@ -687,7 +796,7 @@
       P(Math.round(ccx - rx + 2), Math.round(ccy - ry + 1), 1, 2, "#ffffff");
     }
 
-    if (a.weapon) drawWeapon(P, a.weapon, rHandX, handY, a.stage, skin);
+    if (a.weapon && f.kind!=="prisoner") drawWeapon(P, a.weapon, rHandX, handY, a.stage, skin);
 
     // ── 배경 위에서도 잘 보이도록 옅은 외곽선 ──
     const img = g.getImageData(0, 0, GW, GH), D = img.data;
@@ -763,8 +872,12 @@
     a.stage = stageOf(a.stageAge);
     a.outfit = outfitFor({
       status: a.status, job: a.job, track: a.track, rank: a.rank, tier: a.tier || 0,
-      stage: a.stage, gender: a.gender, look: a.look, captain: a.captain,
+      stage: a.stage, gender: a.gender, look: a.look, captain: a.captain, imprisoned:a.imprisoned,
     });
+    if(a.player&&!a.imprisoned&&["adult","elder"].includes(a.stage)&&!["navy","cipherpol","celestial","slave","prisoner"].includes(a.outfit.kind)){
+      if(a.emperor&&a.status==="해적"){a.outfit.coat="#54334e";a.outfit.coatLong=true;a.outfit.acc.push("goldTrim");a.outfit.hat={t:"pirate",col:"#24242a",band:GOLD,skull:true};}
+      if(a.bestSword){a.outfit.coat="#243b47";a.outfit.coatLong=true;a.outfit.acc.push("goldTrim");}
+    }
     if (a.stage === "elder" && (a.stageAge >= 75 || a.outfit.kind === "retiree" || a.outfit.kind === "casual")) a.cane = a.stageAge >= 70;
     a.size = a.race === "거인족" ? 1.3 : a.race === "소인족" ? 0.55 : 1;
     a.akey = hash(JSON.stringify([a.look, a.stage, a.gender, a.race, a.outfit, a.cane, a.stageAge >= 30, a.ageReal >= 80, a.weapon || null])).toString(36);
@@ -784,7 +897,7 @@
       id: "player", look, race: P.race, gender: P.gender, stageAge: P.age, ageReal: realA,
       status: P.status, job: P.job, track: P.careerTrack, rank: P.rankTitle, tier: tierOf(job, lvl),
       captain: P.status === "해적" && (P.rankTitle === "선장" || !!(P.flags && (P.flags.ownCrew || P.flags.pirateKingAchieved))),
-      player: true, weapon: resolveWeapon(P),
+      player: true, weapon: resolveWeapon(P), imprisoned:!!P.flags?.impelDown,emperor:!!P.flags?.emperor,bestSword:!!P.flags?.bestSword,
     });
     if(storyLuffy(P)) { actor.canonId=(P.story?scenePlayerId:null)||"luffy"; actor.stage="adult"; if(!(P.story&&P.flags?.storySwordIF))actor.weapon=null; if(P.story?.prologueStep!==undefined){actor.canonId="luffy";actor.canonVariant=(P.age<13?"child":"teen")+(P.flags?.storyStrawHat?"":"-nohat");} }
     return actor;
@@ -824,6 +937,39 @@
   window.PlayerWeaponSD = Object.freeze({ names: PREVIEW_WEAPONS, resolve: resolveWeapon,
     preview(P, blink = false, breath = false) { const sp = sprite(playerActor(P),blink,breath), c = document.createElement("canvas"); c.width=GW; c.height=GH; c.getContext("2d").drawImage(sp.c,0,0); return c; }
   });
+  window.CharacterAppearance=Object.freeze({catalog:APPEARANCE,raceDetails,apply:applyCustom,battleScar,sanitize:sanitizeCustom,
+    preview(P,input){const q={...P,look:P.look?{...P.look}:undefined};applyCustom(q,input);return window.PlayerWeaponSD.preview(q);}
+  });
+  function setupAppearance(){
+    const root=document.getElementById("appearanceSetup");if(!root)return;
+    if(typeof STORY_PAGE!=="undefined"&&STORY_PAGE){root.hidden=true;root.style.display="none";return;}
+    const controls=root.querySelector("#appearanceFields"),canvas=root.querySelector("#appearancePreview"),toggle=root.querySelector("#appearanceEnabled"),note=root.querySelector("#appearanceNote"),age=root.querySelector("#appearanceAge"),selects={};
+    const labels={hairStyle:"헤어스타일",hairColor:"머리 색상",eyeShape:"눈 모양",casualStyle:"평상복",shirtColor:"옷 색상",scar:"흉터 (청소년부터)",beard:"수염 (성인부터)",accessory:"장신구",raceDetail:"종족 외형"};
+    for(const [key,items] of Object.entries(APPEARANCE)){
+      const l=document.createElement("label"),s=document.createElement("select");l.textContent=labels[key];l.style.display="block";s.style.width="100%";s.setAttribute("aria-label",labels[key]);l.append(s);controls.append(l);selects[key]=s;
+      items.forEach((x,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=Array.isArray(x)?x[0]:x;s.append(o);});
+    }
+    let previewSeed=(Math.random()*4294967296)>>>0;
+    const race=()=>document.getElementById("race").value,gender=()=>document.getElementById("gender").value;
+    const config=()=>Object.fromEntries(Object.entries(selects).map(([key,s])=>[key,+s.value]));
+    function redraw(){
+      const r=race(),g=gender(),details=raceDetails[r],s=selects.raceDetail,prev=+s.value||0;
+      if(s.dataset.race!==r){s.replaceChildren();(details||["기본"]).forEach((x,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=x;s.append(o);});s.value="0";s.dataset.race=r;}
+      s.parentElement.hidden=!details;
+      const actualRace=r==="random"?"인간":r,actualGender=g==="무작위"?"남성":g,look=genLook(previewSeed,actualRace);
+      const q={name:"미리보기",race:actualRace,gender:actualGender,age:+age.value,look,status:"민간인",job:"민간인",flags:{},abilities:[]};
+      const c=toggle.checked?window.CharacterAppearance.preview(q,config()):window.PlayerWeaponSD.preview(q);
+      canvas.getContext("2d").clearRect(0,0,32,44);canvas.getContext("2d").drawImage(c,0,0);
+      controls.hidden=!toggle.checked;root.querySelector("#appearanceRandom").disabled=!toggle.checked;
+      note.textContent=(r==="random"||g==="무작위"?"무작위 종족·성별은 예시이며 실제 출생에서 결정됩니다. ":"")+"피부색은 자동 결정됩니다. 나이와 직업에 따라 외형·복장이 바뀝니다.";
+    }
+    root.addEventListener("change",redraw);
+    for(const id of ["race","gender","family"])document.getElementById(id)?.addEventListener("change",redraw);
+    root.querySelector("#appearanceRandom").addEventListener("click",()=>{for(const s of Object.values(selects))s.selectedIndex=Math.floor(Math.random()*s.options.length);previewSeed=(Math.random()*4294967296)>>>0;redraw();});
+    window.applyBirthAppearance=P=>{if(!P?.flags?.rankingChallenge&&toggle.checked&&!storyLuffy(P))return applyCustom(P,config());return null;};
+    redraw();
+  }
+  setupAppearance();
   // Canonical foes are deterministic, ordinary characters retain the original generator.
   window.canonBattleVisualId = function(name) { return sceneFoeName===name&&sceneFoeId?sceneFoeId:window.CanonSD?.resolve(name); };
   window.drawBattleSD = function(name, player, variant) {
@@ -911,6 +1057,7 @@
   function computeSig(P) {
     const f = P.flags || {};
     return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel, storyLuffy(P)?"luffy":"", P.story?(P.npcs||[]).filter(n=>n.storyCrew&&!n.storyAway&&n.alive).map(n=>n.id).join(","):"",
+      JSON.stringify(P.look?.custom||null),P.look?.battleScar||0,!!f.impelDown,!!f.emperor,!!f.bestSword,
       f.ownCrew ? 1 : 0, f.warlord ? 1 : 0, f.pirateKingAchieved ? 1 : 0, P.place && P.place.name, P.ship ? 1 : 0,
       sceneCtx, sceneCanonId, scenePlayerId, P.flags?.storyStrawHat?1:0, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
   }

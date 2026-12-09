@@ -2118,6 +2118,16 @@
             </select>
           </div>
         </div>
+        <details id="appearanceSetup" style="margin:12px 0;padding:12px;border:1px solid rgba(128,128,128,.35);border-radius:12px">
+          <summary style="cursor:pointer;font-weight:700">캐릭터 외형 설정 (선택)</summary>
+          <label style="display:block;margin:10px 0"><input type="checkbox" id="appearanceEnabled"> 직접 외형 정하기</label>
+          <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+            <canvas id="appearancePreview" width="32" height="44" aria-label="캐릭터 SD 미리보기" style="width:96px;height:132px;image-rendering:pixelated;background:#243142;border-radius:8px"></canvas>
+            <div style="flex:1;min-width:140px"><label for="appearanceAge">미리보기 나이</label><select id="appearanceAge" style="width:100%"><option value="8">어린이</option><option value="25" selected>성인</option><option value="70">노년</option></select><p class="small muted" id="appearanceNote"></p></div>
+          </div>
+          <div id="appearanceFields" hidden class="setupgrid" style="margin:10px 0"></div>
+          <button id="appearanceRandom" type="button" class="btn secondary" disabled>외형 무작위로 정하기</button>
+        </details>
         <div class="notice">
           ※ 원작의 지역·세력·종족을 바탕으로 한 비공식 팬메이드 게임입니다.
           원작에서 확인되지 않은 세부 가족사, 확률, 인생 사건은 게임용 창작
@@ -3454,6 +3464,7 @@
         }
         if (STORY_PAGE) { NativeLuffyStory.initialize(p,true); p.flags.familyInit=true; }
         else if (pendingLegacy) applyLegacy();
+        if(!STORY_PAGE)window.applyBirthAppearance?.(p);
         ensureCanonTimeline(true);
         p = LifeScore.attach(p);
         if (!p.flags.familyInit) initFamily();
@@ -15070,6 +15081,9 @@
               p.flags.injuredUntil || 0,
               p.age + 1,
             );
+        }
+        if(!ok&&!nonFatal&&window.CharacterAppearance?.battleScar(p,foe,beforeHealth-p.health,fp)){
+          extra += "\n\n큰 부상에서 살아남았지만 얼굴에 흉터가 남았습니다.";log("전투에서 얻은 흉터가 남음");
         }
         if (!ok && p.story && p.health>0 && typeof NativeLuffyStory !== "undefined") {
           const lesson = NativeLuffyStory.defeatInsight(p, foe);
@@ -49666,7 +49680,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking.js?v=score1" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
     <script src="canon-sd.js?v=20261206normal-links" defer></script>
-    <script src="pixel-avatar.js?v=20261207storysword" defer></script>
+    <script src="pixel-avatar.js?v=20261209custom" defer></script>
     <script src="companion-battle.js?v=20261208duelitems" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
     <script src="canon-intervention.js?v=20261209newsWindow" defer></script>
