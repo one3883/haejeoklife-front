@@ -39858,6 +39858,18 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (["kaido","bigmom","teach","shanks","whitebeard","luffy","imu","admiral"].includes(kind) || /미호크|세계 최강의 검사/.test(String(foe))) return 1;
         return tier === "normal" ? 0.85 : tier === "strong" ? 0.90 : 0.95;
       }
+      // 동일한 배율로 양측 피해를 올려 전투를 압축한다. 길이와 피해량을 중복 상향하지 않는다.
+      function tacPace(kind, tier) {
+        if (kind === "imu") return 1.10;
+        if (tier === "boss") return 1.125;
+        if (kind === "warlord" || kind === "admiral") return 1.15;
+        return tier === "strong" ? 1.20 : 1.25;
+      }
+      function tacOvermatch(info, ab, fp, tier, calibrating) {
+        // 승률이 충분히 높고 실제 전투력 차이가 큰 일반 적만 대상. 보스/결투/대련 제외.
+        if (calibrating || tier !== "normal" || info.sparring || info.swordDuel || info.ch < 0.85) return 1;
+        return 1 + Math.max(0, Math.min(0.25, ((Number(ab.combat)||0) - fp - 25) / 35 * 0.25));
+      }
       function tacNewState(info, ab, k, rng, sim, calibrating = false) {
         const fp = foePower(info.base);
         const kind = tacBossKind(info.foe);
@@ -39868,7 +39880,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const attackCap = tier === "boss" ? (calibrating ? 0.85 : 1.0) : tier === "strong" ? (calibrating ? 1.05 : 1.15) : 25;
         const attackGrowth = calibrating ? 1 : 1 + tacCombatGrowth(ab) * (tier === "strong" ? 0.15 : tier === "boss" ? 0.10 : 0);
         const pmax = baseHp + Math.round(40 * tacCombatGrowth(ab) * share);
-        // 일반 전투의 기본 길이는 유지하고 강적·보스의 목표 길이는 소폭 늘린다 (실제 턴 수는 보정과 선택에 따라 다름).
+        const pace = tacPace(kind, tier);
+        const overmatch = tacOvermatch(info, ab, fp, tier, calibrating);
+        // 보스의 공격 기회 감소로 승률이 급락하지 않도록 실전 공격력만 소폭 보완한다.
+        const paceBossComp = !calibrating && tier === "boss" ? 1.04 : 1;
+        // 보정과 실전이 동일한 속도 배율을 사용한다. 격차 보너스와 보스 보완은 보정 후 적용.
         const len =
           tier === "normal"
             ? TAC_TUNE.lenN
@@ -39881,7 +39897,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             : (tier === "boss" ? 150 : 110) + Math.max(0, fp) * 1.1,
         );
         // 적 방어량은 기존 공격력 기준으로 고정해 추가 피해를 상쇄하지 않는다.
-        const baseAttack = Math.max(1, Math.min(k, tier === "boss" ? 0.85 : tier === "strong" ? 1.05 : 25) * total / len);
+        const baseAttack = Math.max(1, Math.min(k, tier === "boss" ? 0.85 : tier === "strong" ? 1.05 : 25) * total / len * pace);
         const names = TAC_PHASES[kind];
         const split = names
           ? names.length === 3
@@ -39913,11 +39929,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               attackCap,
             ) *
               total) /
-              len * attackGrowth,
+              len * attackGrowth * pace * overmatch * paceBossComp,
           ),
           baseAttack,
           // 전투력 추가 체력에 맞춰 적 공격력이 증가하지 않도록 분리한다.
-          E: baseHp / (tier === "normal" ? TAC_TUNE.eNormal : tier==="boss"?TAC_TUNE.eBoss:TAC_TUNE.eStrong) * (1 - (1-tacEnemyDamageScale(kind, tier, info.foe))*share),
+          E: baseHp / (tier === "normal" ? TAC_TUNE.eNormal : tier==="boss"?TAC_TUNE.eBoss:TAC_TUNE.eStrong) * (1 - (1-tacEnemyDamageScale(kind, tier, info.foe))*share) * pace,
           pmax,
           php: pmax,
           phases,
