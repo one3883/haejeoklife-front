@@ -39205,7 +39205,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (/미호크|세계 최강의 검사/.test(f)) return tacWeighted(rng,[
             [4,tacI(st,"atk","흑도의 검격",{m:1.0})],
             [last==="heavy"||last==="special"?0:3,tacI(st,"heavy","흑도 요루의 참격",{m:2.3,eff:{guardPierce:.25},note:"방어 효과 일부 관통 · 회피하거나 방어 후 반격"})],
-            [last==="block"?0:2,tacI(st,"block","검사의 반격 자세",{b:1.0,eff:{parry:.45},note:"큰 공격은 간파당한다 · 일반 공격이나 지속 피해로 대응"})],
+            [last==="block"?0:2,tacI(st,"block","검사의 반격 자세",{b:1.0,eff:{parry:.45},note:"큰 공격은 간파당한다 · 빈틈 노리기나 지속 피해로 대응"})],
           ]);
           const sp = /크로커다일/.test(f)
               ? tacI(st, "special", "사블레스", { m: 0.9, eff: { drain: 0.5 } })
@@ -39301,7 +39301,6 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           obsF = ab.obs / 100,
           kingF = ab.king / 100;
         const growth = tacCombatGrowth(ab) * (st.calibrating ? TAC_TUNE.calGrowthShare : 1);
-        out.push({id:"quick",group:"basic",icon:"👊",name:"일반 공격",dmg:1.1,desc:"안정적인 공격 · 추가 피격 위험 없음 · 재사용 제한 없음"});
         out.push({
           id: "strong",
           group: "basic",
@@ -39769,7 +39768,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         return !!it?.hits && (it.kind==="heavy" || (it.kind==="special" && it.dmg*it.hits>=st.E*1.35));
       }
       function tacTraitFor(st) {
-        if (/미호크|세계 최강의 검사/.test(st.foe)) return "흑도: 강타는 방어 일부 관통 · 반격 자세에는 안정적인 공격";
+        if (/미호크|세계 최강의 검사/.test(st.foe)) return "흑도: 강타는 방어 일부 관통 · 반격 자세에는 빈틈 노리기";
         if (/아카이누/.test(st.foe)) return "마그마: 방어해도 화상 · 회피로 신규 화상 방지";
         if (/키자루/.test(st.foe)) return "빛의 속도: 연타 공격 · 월보와 타이밍 회피로 대응";
         return TAC_TRAIT[st.kind];
