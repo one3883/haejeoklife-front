@@ -10800,7 +10800,7 @@
           ? (window.ImpelDownCanon?.forMilestone(ev.id)||[])
           : (window.CanonIntervention?.forMilestone(ev.id)||[]);
         const titles=new Set([...interventions.map(sc=>sc.title),...(window.CanonIntervention?.completedTitles(ev.id)||[])]);
-        const locals=(imprisoned?[]:(ev.local?ev.local():[])).filter(sc=>sc&&!titles.has(sc.title));
+        const locals=(imprisoned?[]:[...(window.AceRoute?.milestoneScenes(ev.id)||[]),...(ev.local?ev.local():[])]).filter(sc=>sc&&!titles.has(sc.title));
         x._canonExpanded=true;
         x.body=ev.body+personalCanonTail(ev.id);
         const before=[...interventions,...locals].filter(sc=>!pending.completed.includes(String(sceneKey(sc)))).map(sc=>{
@@ -17669,6 +17669,7 @@
       function spouseNearby(n) {
         if (!n?.alive) return false;
         if (n.dialogueProfile === "zoro") return !!window.ZoroRoute?.spouseNearby(n);
+        if (n.dialogueProfile === "ace" && window.AceRoute) return window.AceRoute.spouseNearby(n);
         if (n.aff === "해군" || n.dialogue?.travel === "stay")
           return n.home === p.place?.name;
         return true;
@@ -20507,6 +20508,7 @@
         if (first && p.visitedSeas.length > 1) achieve(`${dest.sea} 첫 항해`);
         log(`${dest.name}에 도착함`);
         window.ZoroRoute?.onArrival(dest);
+        window.AceRoute?.onArrival(dest);
         window.RomanceRoute?.syncArrival();
         CrewPolicy.onArrival(dest);
         if (p.arcs?.poster?.flagPort === dest.name)
@@ -49681,7 +49683,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-hancock.js?v=20261209family" defer></script>
     <script src="npc-dialogue-law.js?v=20261209family" defer></script>
     <script src="npc-dialogue-zoro.js?v=20261209family" defer></script>
-    <script src="npc-dialogue-ace.js?v=20261209family" defer></script>
+    <script src="npc-dialogue-ace.js?v=20261209life" defer></script>
     <script src="romance-route.js?v=20261209family" defer></script>
     <script src="family-route.js?v=1" defer></script>
     <script src="cipher-pol.js?v=1" defer></script>
