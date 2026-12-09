@@ -29,7 +29,7 @@ n("usopp",3,"거짓말쟁이 우솝","시롭 마을의 우솝이 해적이 온�
 n("kuro_plan",3,"집사 크라하들의 비밀","카야의 집사 크라하들이 사실은 캡틴 크로라는 것을 알게 됐다. 새벽에 해적들이 마을을 습격한다."),
 n("protect_slope",3,"해안의 언덕","우솝과 함께 해적들을 마을 입구에서 막아선다."),
 n("kuro",3,"백계의 크로","빠르게 움직이는 크로가 모두를 공격한다. 더 이상 주민을 다치게 할 수 없다.",{battle:fight("캡틴 크로",39,"크로를 쓰러뜨려 카야와 마을을 지켰다.")}),
-n("merry",3,"고잉 메리호","카야가 고잉 메리호를 선물했다. 바다의 용감한 전사를 꿈꾸는 우솝이 짐을 들고 항구로 나온다. 그를 동료로 받아들일까?",{ship:"고잉 메리호",choices:[{label:"우솝을 동료로 받아들인다",desc:"원작처럼 함께 항해한다.",join:"우솝"},{label:"[IF] 우솝은 버리고 간다",desc:"메리호만 받고 시롭 마을을 떠난다.",effect:{happiness:-3},ifChange:{route:"usopp_abandoned",world:{characters:{usopp:{alive:true,everJoined:false,location:"시롭 마을",crew:"none"}},companions:{usopp:{kind:"permanent",present:false}},events:{usoppAbandoned:true}}}}]}),
+n("merry",3,"고잉 메리호","카야가 고잉 메리호를 선물했다. 바다의 용감한 전사를 꿈꾸는 우솝이 짐을 들고 항구로 나온다. 그를 동료로 받아들일까?",{ship:"고잉 메리호",tags:["Put it down","usopp"],choices:[{label:"우솝을 동료로 받아들인다",desc:"원작처럼 함께 항해한다.",join:"우솝"},{label:"[IF] 우솝은 버리고 간다",desc:"메리호만 받고 시롭 마을을 떠난다.",effect:{happiness:-3},ifChange:{route:"usopp_abandoned",world:{characters:{usopp:{alive:true,everJoined:false,location:"시롭 마을",crew:"none"}},companions:{usopp:{kind:"permanent",present:false}},events:{usoppAbandoned:true}}}}]}),
 rest("rest_4",3),rest("rest_5",3),
 n("baratie",4,"해상 레스토랑 바라티에","바다 한가운데 있는 레스토랑에서 요리사 상디를 만났다. 그는 배고픈 긴에게 음식을 내어 준다."),
 n("krieg_arrives",4,"돈 크리크의 함대","도움을 받은 돈 크리크가 오히려 바라티에를 빼앗으려 한다."),
