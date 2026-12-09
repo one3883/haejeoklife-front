@@ -13,7 +13,7 @@
   "use strict";
   const box = document.getElementById("sceneArt");
   if (!box || typeof showArtFor !== "function") return;
-  window.PIXEL_AVATAR_VERSION = "20261209-custom-appearance";
+  window.PIXEL_AVATAR_VERSION = "20261209-wardrobe";
 
   /* ---------------- 공용 도구 ---------------- */
   const hash = (s) => {
@@ -70,6 +70,7 @@
   const WHITE = "#eef1f5";
 
   const APPEARANCE = {"hairStyle":["단정한 머리","삐죽머리","가르마","장발","단발","올림머리","포니테일","양갈래","곱슬머리","모히칸","삭발","반삭","옆으로 넘긴 머리","땋은 머리","앞머리"],"hairColor":[["흑색","#2b2420"],["짙은 갈색","#3d2a1e"],["갈색","#5a3a22"],["밝은 갈색","#8a5a2b"],["금발","#e3c770"],["황금색","#c9a24a"],["붉은색","#a53c30"],["주황색","#d67c36"],["분홍색","#c25b8c"],["보라색","#8755a3"],["남색","#2f3f6b"],["파란색","#4c83bd"],["녹색","#3f6b3a"],["민트색","#60a89a"],["회색","#9ea3a8"],["흰색","#e8e8e8"]],"eyeShape":["기본","둥근 눈","가느다란 눈","날카로운 눈","졸린 눈"],"casualStyle":["기본 티셔츠","줄무늬 셔츠","조끼","후드","코트","민소매","목도리","셔츠","멜빵","탐험가 복장"],"shirtColor":[["빨강","#b8443a"],["파랑","#3f78c0"],["노랑","#d9a832"],["초록","#5c9a52"],["보라","#8f58b8"],["주황","#d9762f"],["청록","#3c9a9a"],["분홍","#c25b7a"],["검정","#30323b"],["흰색","#e4e1d9"]],"scar":["없음","왼쪽 눈","오른쪽 눈","왼쪽 볼","오른쪽 볼","이마","턱"],"beard":["없음","콧수염","턱수염","구레나룻","짧은 수염","풍성한 수염","뾰족한 수염"],"accessory":["없음","둥근 안경","선글라스","왼쪽 귀걸이","양쪽 귀걸이","머리띠","목걸이","반다나","고글","안대","스카프"],"raceDetail":["기본","변형 A","변형 B"]};
+  APPEARANCE.casualHat=["없음","밀짚모자","중절모","버킷햇","탐험가 모자","비니"];
   const raceDetails={"밍크족":["기본 귀","뾰족한 귀","긴 귀"],"어인":["등지느러미","옆 지느러미","톱니 지느러미"],"인어":["기본 꼬리","넓은 꼬리","갈라진 꼬리"],"스카이피안":["기본 날개","큰 날개","작은 날개"]};
   const safeIndex=(v,max)=>Number.isInteger(v)&&v>=0&&v<max?v:0;
   function sanitizeCustom(input,race){
@@ -328,6 +329,8 @@
       case 8:f.overalls="#53647a";break;
       case 9:f.hat={t:"explorer"};f.acc.push("bag");break;
     }
+    const hats=[null,{t:"straw"},{t:"top"},{t:"bucket",col:"#576579"},{t:"explorer"},{t:"beanie",col:look.shirt}];
+    if(look.custom.casualHat)f.hat=hats[look.custom.casualHat]||f.hat;
   }
 
   /* ---------------- 사용 기술 → 손에 든 무기 (표시 전용) ---------------- */
@@ -937,39 +940,109 @@
   window.PlayerWeaponSD = Object.freeze({ names: PREVIEW_WEAPONS, resolve: resolveWeapon,
     preview(P, blink = false, breath = false) { const sp = sprite(playerActor(P),blink,breath), c = document.createElement("canvas"); c.width=GW; c.height=GH; c.getContext("2d").drawImage(sp.c,0,0); return c; }
   });
-  window.CharacterAppearance=Object.freeze({catalog:APPEARANCE,raceDetails,apply:applyCustom,battleScar,sanitize:sanitizeCustom,
-    preview(P,input){const q={...P,look:P.look?{...P.look}:undefined};applyCustom(q,input);return window.PlayerWeaponSD.preview(q);}
-  });
-  function setupAppearance(){
-    const root=document.getElementById("appearanceSetup");if(!root)return;
-    if(typeof STORY_PAGE!=="undefined"&&STORY_PAGE){root.hidden=true;root.style.display="none";return;}
-    const controls=root.querySelector("#appearanceFields"),canvas=root.querySelector("#appearancePreview"),toggle=root.querySelector("#appearanceEnabled"),note=root.querySelector("#appearanceNote"),age=root.querySelector("#appearanceAge"),selects={};
-    const labels={hairStyle:"헤어스타일",hairColor:"머리 색상",eyeShape:"눈 모양",casualStyle:"평상복",shirtColor:"옷 색상",scar:"흉터 (청소년부터)",beard:"수염 (성인부터)",accessory:"장신구",raceDetail:"종족 외형"};
-    for(const [key,items] of Object.entries(APPEARANCE)){
-      const l=document.createElement("label"),s=document.createElement("select");l.textContent=labels[key];l.style.display="block";s.style.width="100%";s.setAttribute("aria-label",labels[key]);l.append(s);controls.append(l);selects[key]=s;
-      items.forEach((x,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=Array.isArray(x)?x[0]:x;s.append(o);});
+
+  const AP_LABELS={hairStyle:"헤어스타일",hairColor:"머리 색상",eyeShape:"눈 모양",casualStyle:"평상복",shirtColor:"옷 색상",scar:"흉터 (청소년부터)",beard:"수염 (성인부터)",accessory:"장신구",raceDetail:"종족 외형",casualHat:"모자"};
+  const WARDROBE_FIELDS=["casualStyle","shirtColor","casualHat","accessory"];
+  const BARBER_FIELDS=["hairStyle","hairColor","beard"];
+  const ITEM_PRICES={hairStyle:10000,hairColor:20000,beard:5000,casualStyle:30000,shirtColor:15000,casualHat:25000,accessory:20000};
+  function optionName(key,i,race){const x=(key==="raceDetail"?raceDetails[race]:APPEARANCE[key])?.[i];return Array.isArray(x)?x[0]:x||"기본";}
+  function currentCustom(P){
+    const l=playerLook(P);if(l.custom)return sanitizeCustom(l.custom,P.race);
+    const nearest=(arr,col)=>{const i=arr.findIndex(x=>x[1]===col);return i<0?0:i;};
+    const oldStyle=P.gender==="여성"?[3,5,4]:[0,1,2];
+    return sanitizeCustom({hairStyle:oldStyle[l.style%3]||0,hairColor:nearest(APPEARANCE.hairColor,l.hair),shirtColor:nearest(APPEARANCE.shirtColor,l.shirt)},P.race);
+  }
+  function initialAvailable(P){return !storyLuffy(P)&&!P.flags?.rankingChallenge&&!P.look?.custom&&!P.look?.customizedOnce;}
+  function wardrobe(P){
+    const l=playerLook(P),c=currentCustom(P),owned=l.wardrobe||{};
+    return Object.fromEntries(WARDROBE_FIELDS.map(key=>[key,[...new Set([0,c[key]||0,...(Array.isArray(owned[key])?owned[key]:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<APPEARANCE[key].length)])].sort((a,b)=>a-b)]));
+  }
+  function equipCustom(P,input,initial=false){
+    const l=playerLook(P),c=sanitizeCustom(input,P.race);if(!c)return false;
+    if(initial){if(!initialAvailable(P))return false;}
+    else {
+      const old=currentCustom(P),owned=wardrobe(P);
+      for(const key of Object.keys(c)){
+        if(WARDROBE_FIELDS.includes(key)){if(!owned[key].includes(c[key]))return false;}
+        else if(c[key]!==old[key])return false;
+      }
     }
-    let previewSeed=(Math.random()*4294967296)>>>0;
-    const race=()=>document.getElementById("race").value,gender=()=>document.getElementById("gender").value;
-    const config=()=>Object.fromEntries(Object.entries(selects).map(([key,s])=>[key,+s.value]));
+    const owned=wardrobe(P);
+    applyCustom(P,c);l.customizedOnce=true;
+    for(const key of WARDROBE_FIELDS)owned[key]=[...new Set([...owned[key],c[key]])];
+    l.wardrobe=owned;return true;
+  }
+  function purchaseAppearance(P,key,i){
+    const c=currentCustom(P),l=playerLook(P),owned=wardrobe(P);
+    if(!Number.isInteger(i)||i<0||i>=APPEARANCE[key]?.length)return false;
+    if(BARBER_FIELDS.includes(key)){if(c[key]===i||(key==="beard"&&P.age<18))return false;}
+    else if(WARDROBE_FIELDS.includes(key)){if(owned[key].includes(i))return false;owned[key].push(i);}
+    else return false;
+    c[key]=i;applyCustom(P,c);l.customizedOnce=true;l.wardrobe=owned;return true;
+  }
+  function appearanceShopItems(P,allowed){
+    if(!P||storyLuffy(P)||P.age<16||!allowed())return [];
+    const c=currentCustom(P),own=wardrobe(P),out=[];
+    for(const key of [...BARBER_FIELDS,...WARDROBE_FIELDS]){
+      if(key==="beard"&&P.age<18)continue;
+      const barber=BARBER_FIELDS.includes(key),category=barber?"barber":key==="accessory"?"accessory":"clothing";
+      for(let i=0;i<APPEARANCE[key].length;i++){
+        if(barber&&c[key]===i)continue;
+        const owned=!barber&&own[key].includes(i),label=AP_LABELS[key].split(" (")[0]+" — "+optionName(key,i,P.race);
+        const valid=()=>allowed()&&(barber?currentCustom(P)[key]!==i:!wardrobe(P)[key].includes(i));
+        out.push({category,owned,name:label,price:ITEM_PRICES[key],desc:barber?"시술 후 외형 변경 · 능력치 변화 없음":"구매 후 바로 착용 · 영구 소장 · 커스터마이징에서 무료로 변경",ok:!owned,why:"이미 보유 중입니다.",valid,buy:()=>purchaseAppearance(P,key,i)?label+" 변경 완료.":"외형 변경을 할 수 없습니다."});
+      }
+    }
+    return out;
+  }
+  function mountAppearance(P,hooks){
+    const root=document.createElement("section");root.style.cssText="white-space:normal;border:1px solid var(--line,#526170);padding:12px;border-radius:12px;margin-bottom:20px";
+    const make=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;return e;};
+    const title=make("h2","캐릭터 커스터마이징");title.style.margin="0 0 8px";root.append(title);
+    const preview=make("div");preview.style.cssText="display:flex;gap:12px;align-items:center;flex-wrap:wrap";
+    const canvas=make("canvas");canvas.width=32;canvas.height=44;canvas.style.cssText="width:96px;height:132px;image-rendering:pixelated;background:#243142;border-radius:8px";canvas.setAttribute("aria-label","SD 외형 미리보기");
+    const side=make("div");side.style.cssText="flex:1;min-width:130px";
+    const age=make("select");age.style.width="100%";
+    for(const [v,t] of [["current","현재 나이"],["8","어린이"],["25","성인"],["70","노년"]]){const o=make("option",t);o.value=v;age.append(o);}
+    age.value=P.age<4?"25":"current";
+    const plain=make("input");plain.type="checkbox";
+    const pl=make("label");pl.style.display="block";pl.append(plain,document.createTextNode(" 평상복 미리보기"));side.append(make("div","미리보기 나이"),age,pl);
+    const note=make("div");note.className="small";side.append(note);preview.append(canvas,side);root.append(preview);
+    const free=initialAvailable(P),original=currentCustom(P),owned=wardrobe(P),controls=make("div");
+    controls.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px;margin:12px 0";
+    const selects={};
+    for(const key of Object.keys(APPEARANCE)){
+      if(key==="raceDetail"&&!raceDetails[P.race])continue;
+      const l=make("label",AP_LABELS[key]),s=make("select");s.style.width="100%";s.setAttribute("aria-label",AP_LABELS[key]);l.append(s);controls.append(l);selects[key]=s;
+      const ids=free?APPEARANCE[key].map((_,i)=>i):WARDROBE_FIELDS.includes(key)?owned[key]:[original[key]||0];
+      for(const i of ids){const o=make("option",optionName(key,i,P.race));o.value=String(i);s.append(o);}
+      s.value=String(original[key]||0);s.disabled=!hooks.allowed()||(!free&&!WARDROBE_FIELDS.includes(key));
+    }
+    root.append(controls);
+    const draft=()=>Object.fromEntries(Object.entries(selects).map(([key,s])=>[key,+s.value]));
     function redraw(){
-      const r=race(),g=gender(),details=raceDetails[r],s=selects.raceDetail;
-      if(s.dataset.race!==r){s.replaceChildren();(details||["기본"]).forEach((x,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=x;s.append(o);});s.value="0";s.dataset.race=r;}
-      s.parentElement.hidden=!details;s.parentElement.style.display=details?"block":"none";
-      const actualRace=r==="random"?"인간":r,actualGender=g==="무작위"?"남성":g,look=genLook(previewSeed,actualRace);
-      const q={name:"미리보기",race:actualRace,gender:actualGender,age:+age.value,look,status:"민간인",job:"민간인",flags:{},abilities:[]};
-      const c=toggle.checked?window.CharacterAppearance.preview(q,config()):window.PlayerWeaponSD.preview(q);
-      canvas.getContext("2d").clearRect(0,0,32,44);canvas.getContext("2d").drawImage(c,0,0);
-      controls.hidden=!toggle.checked;controls.style.display=toggle.checked?"grid":"none";root.querySelector("#appearanceRandom").disabled=!toggle.checked;
-      note.textContent=(r==="random"||g==="무작위"?"무작위 종족·성별은 예시이며 실제 출생에서 결정됩니다. ":"")+"피부색은 자동 결정됩니다. 나이와 직업에 따라 외형·복장이 바뀝니다.";
+      const q={...P,age:age.value==="current"?P.age:+age.value,look:{...playerLook(P)},flags:{...P.flags}};
+      if(plain.checked){q.status="민간인";q.job="민간인";q.careerTrack=null;q.rankTitle="";q.rankLevel=0;q.abilities=[];q.flags={};}
+      const changed=Object.keys(draft()).some(k=>draft()[k]!==original[k]);
+      const c=(free||changed||P.look?.custom)?window.CharacterAppearance.preview(q,draft()):window.PlayerWeaponSD.preview(q);
+      const g=canvas.getContext("2d");g.clearRect(0,0,32,44);g.drawImage(c,0,0);
+      note.textContent="직업복·가면·노화·부상 흉터는 자동 반영됩니다. 피부색·눈 색·체형은 변경하지 않습니다.";
     }
     root.addEventListener("change",redraw);
-    for(const id of ["race","gender","family"])document.getElementById(id)?.addEventListener("change",redraw);
-    root.querySelector("#appearanceRandom").addEventListener("click",()=>{for(const s of Object.values(selects))s.selectedIndex=Math.floor(Math.random()*s.options.length);previewSeed=(Math.random()*4294967296)>>>0;redraw();});
-    window.applyBirthAppearance=P=>{if(!P?.flags?.rankingChallenge&&toggle.checked&&!storyLuffy(P))return applyCustom(P,config());return null;};
-    redraw();
+    const actions=make("div");actions.style.cssText="display:flex;flex-wrap:wrap;gap:6px";
+    const btn=(label,fn,disabled=false)=>{const b=make("button",label);b.type="button";b.className="btn secondary";b.disabled=disabled;b.onclick=fn;actions.append(b);return b;};
+    if(free)btn("무작위 외형",()=>{for(const s of Object.values(selects))s.selectedIndex=Math.floor(Math.random()*s.options.length);redraw();},!hooks.allowed());
+    btn(free?"첫 외형 확정 (무료 1회)":"보유 의상 착용 (무료)",()=>{if(hooks.allowed()&&equipCustom(P,draft(),free))hooks.changed();},!hooks.allowed());
+    for(const [cat,label] of [["barber","미용실"],["clothing","의류점"],["accessory","장신구점"]])btn(label,()=>hooks.shop(cat),!hooks.paidAllowed());
+    root.append(actions);
+    const help=make("p",free?"인생에서 한 번만 무료로 외형을 정할 수 있습니다. 확정 후 머리·수염은 미용실, 의상·모자·장신구는 지출 상점에서 변경합니다.":"구입한 의상과 장신구는 평생 소장하며 무료로 갈아입을 수 있습니다. 머리·수염은 미용실에서 유료 변경합니다. 상점은 16세부터 이용할 수 있습니다.");help.className="small muted";root.append(help);
+    if(!hooks.allowed()){const msg=make("p","현재 상태에서는 외형을 변경할 수 없습니다.");msg.className="small";root.append(msg);}
+    redraw();return root;
   }
-  try { setupAppearance(); } catch(e) { console.warn("[외형 설정]",e); }
+  window.CharacterAppearance=Object.freeze({catalog:APPEARANCE,raceDetails,apply:applyCustom,battleScar,sanitize:sanitizeCustom,current:currentCustom,initialAvailable,wardrobe,equip:equipCustom,purchase:purchaseAppearance,shopItems:appearanceShopItems,mount:mountAppearance,
+    preview(P,input){const q={...P,look:P.look?{...P.look}:undefined};applyCustom(q,input);return window.PlayerWeaponSD.preview(q);}
+  });
+  if(typeof STORY_PAGE!=="undefined"&&STORY_PAGE){const b=document.getElementById("appearanceBioBtn");if(b)b.textContent="인생 정보";}
   // Canonical foes are deterministic, ordinary characters retain the original generator.
   window.canonBattleVisualId = function(name) { return sceneFoeName===name&&sceneFoeId?sceneFoeId:window.CanonSD?.resolve(name); };
   window.drawBattleSD = function(name, player, variant) {

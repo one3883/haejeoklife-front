@@ -2118,16 +2118,6 @@
             </select>
           </div>
         </div>
-        <details id="appearanceSetup" style="margin:12px 0;padding:12px;border:1px solid rgba(128,128,128,.35);border-radius:12px">
-          <summary style="cursor:pointer;font-weight:700">캐릭터 외형 설정 (선택)</summary>
-          <label style="display:block;margin:10px 0"><input type="checkbox" id="appearanceEnabled"> 직접 외형 정하기</label>
-          <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
-            <canvas id="appearancePreview" width="32" height="44" aria-label="캐릭터 SD 미리보기" style="width:96px;height:132px;image-rendering:pixelated;background:#243142;border-radius:8px"></canvas>
-            <div style="flex:1;min-width:140px"><label for="appearanceAge">미리보기 나이</label><select id="appearanceAge" style="width:100%"><option value="8">어린이</option><option value="25" selected>성인</option><option value="70">노년</option></select><p class="small muted" id="appearanceNote"></p></div>
-          </div>
-          <div id="appearanceFields" hidden class="setupgrid" style="margin:10px 0"></div>
-          <button id="appearanceRandom" type="button" class="btn secondary" disabled>외형 무작위로 정하기</button>
-        </details>
         <div class="notice">
           ※ 원작의 지역·세력·종족을 바탕으로 한 비공식 팬메이드 게임입니다.
           원작에서 확인되지 않은 세부 가족사, 확률, 인생 사건은 게임용 창작
@@ -2359,8 +2349,8 @@
                 </button>
               </div>
               <div class="actions">
-                <button class="btn secondary" onclick="showBio()">
-                  인생 정보</button
+                <button class="btn secondary" id="appearanceBioBtn" onclick="showBio()">
+                  캐릭터 커스터마이징</button
                 ><button class="btn secondary" onclick="openRelations()">
                   인연</button
                 ><button class="btn secondary" onclick="window.WorldMap?.open()" id="worldMapBtn">🗺 세계지도</button
@@ -2965,7 +2955,7 @@
         finished = false,
         autoEvent = false;
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null;
-      const shopTimePaused = () => !!document.getElementById("shopOverlay");
+      const shopTimePaused = () => !!document.getElementById("shopOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
       const surnames = [
         "몽키",
         "롤로노아",
@@ -3464,7 +3454,6 @@
         }
         if (STORY_PAGE) { NativeLuffyStory.initialize(p,true); p.flags.familyInit=true; }
         else if (pendingLegacy) applyLegacy();
-        if(!STORY_PAGE)window.applyBirthAppearance?.(p);
         ensureCanonTimeline(true);
         p = LifeScore.attach(p);
         if (!p.flags.familyInit) initFamily();
@@ -23258,6 +23247,7 @@
         return cost;
       }
       function shopItems() {
+        const ownerForAppearance=p;
         const a = (p.assets = p.assets || {}),
           it = [],
           kids = npcsBy(
@@ -23397,7 +23387,7 @@
               return "가족들이 선물을 받고 기뻐했습니다.";
             },
           });
-        it.push(...careerShopItems(),...investmentShopItems());
+        it.push(...careerShopItems(),...investmentShopItems(),...(window.CharacterAppearance?.shopItems(p,()=>p===ownerForAppearance&&appearanceEditAllowed(p,true))||[]));
         return it;
       }
 
@@ -23405,6 +23395,7 @@
         ["life","🏠 생활"], ["medical","🏥 의료"], ["weapon","⚔️ 무기"],
         ["combat","🎒 전투 아이템"], ["ship","🚢 선박"],
         ["career","💼 직업 장비"], ["family","👪 가족"], ["investment","📈 투자"],
+        ["barber","✂️ 미용실"], ["clothing","👕 의류점"], ["accessory","💍 장신구점"],
       ];
       function shopCategoryGroups(items, funds) {
         const groups = SHOP_CATEGORIES.map(([id,label])=>({id,label,items:[],owned:[]}));
@@ -33142,6 +33133,9 @@
           if (e.target === ov) ov.remove();
         };
       }
+      function appearanceEditAllowed(owner,paid=false){
+        return !!owner&&p===owner&&!owner.story&&!owner.flags?.storyMode&&!owner.flags?.storyFinale?.completed&&!finished&&owner.health>0&&!owner.flags?.pendingDeath&&!owner.flags?.impelDown&&!/노예|수감/.test((owner.job||"")+" "+(owner.status||""))&&!lifeResumeUnresolved&&!lifeResumeRestoring&&!(typeof TAC!=="undefined"&&TAC.active)&&(!paid||owner.age>=16)&&!forcedDeathCause();
+      }
       function showBio() {
         const old = document.getElementById("bioOverlay");
         if (old) old.remove();
@@ -33205,6 +33199,16 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           }
         } catch (e) { console.warn("Profile SD", e); }
         const fruits=ownedFruitPanel(52);
+        if(window.CharacterAppearance && !p.story&&!p.flags?.storyMode&&!p.flags?.storyFinale?.completed){
+          const owner=p;
+          const editor=window.CharacterAppearance.mount(owner,{
+            allowed:()=>appearanceEditAllowed(owner),
+            paidAllowed:()=>appearanceEditAllowed(owner,true),
+            changed:()=>{render();saveGame(false);showBio();},
+            shop:category=>{if(!appearanceEditAllowed(owner,true))return;overlay.remove();openShop(undefined,category);}
+          });
+          if(editor){overlay.dataset.appearance="true";card.append(editor);}
+        }
         card.append(title, portraits);if(fruits)card.append(fruits);card.append(content, close);
         overlay.append(card);
         overlay.addEventListener("click", (e) => {
@@ -49680,7 +49684,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking.js?v=score1" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
     <script src="canon-sd.js?v=20261206normal-links" defer></script>
-    <script src="pixel-avatar.js?v=20261209custom" defer></script>
+    <script src="pixel-avatar.js?v=20261209wardrobe" defer></script>
     <script src="companion-battle.js?v=20261208duelitems" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
     <script src="canon-intervention.js?v=20261209newsWindow" defer></script>
