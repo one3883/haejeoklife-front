@@ -14,6 +14,8 @@ for(const skill of [0,25,50,75,100,125,150]){
  const st=t.tacNewState(info,profile,.8,t.tacRng(42),true);
  const ca=t.tacNewState(info,profile,.8,t.tacRng(42),true,true);
  const actions=t.tacActionList(st);
+ assert.ok(!actions.some(a=>a.id==="quick"));
+ assert.ok(actions.some(a=>a.id==="gap"));
  const ids=["slash","sword2","kamusari","story_sword_arm","story_sword_fruit","story_sword_king"];
  for(const id of ids){
   const a=actions.find(a=>a.id===id);
@@ -23,7 +25,7 @@ for(const skill of [0,25,50,75,100,125,150]){
   near(t.tacOutMult(ca,a),1);
   if(skill>0)assert.ok(a.desc.includes("검술 숙련 피해"));
  }
- for(const id of ["quick","strong","arm","fruit0","shigan","focus"])near(t.tacOutMult(st,actions.find(a=>a.id===id)),1);
+ for(const id of ["gap","strong","arm","fruit0","shigan","focus"])near(t.tacOutMult(st,actions.find(a=>a.id===id)),1);
  st.opening=true;near(t.tacOutMult(st,actions.find(a=>a.id==="slash")),1.3*(1+t.tacSwordBonus(skill)));
 }
 const duel=t.tacDuelAbilities({...ab});near(duel.swordSkill,100);
