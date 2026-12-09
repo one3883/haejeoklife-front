@@ -16,7 +16,7 @@
   const n=spouse()||lover(); if(n)return profile(n);
   const id=selected();return alive(id)?id:null;
  }
- function supports(id,q=P()){return active(q)&&(!q.flags?.familyInterest||q.flags.familyInterest===id||priority()===id);}
+ function supports(id,q=P()){return active(q)&&(!q.flags?.familyInterest||q.flags.familyInterest==="general"||q.flags.familyInterest===id||priority()===id);}
  const bump=(n,k,v)=>{n[k]=Math.max(0,Math.min(100,(Number(n[k])||0)+v));};
  const mark=k=>{P().flags[k]=P().age;};
  const gap=(k,n)=>P().age-(P().flags[k]??-Infinity)>=n;
@@ -88,7 +88,34 @@
    choice("난동을 막고 가족의 퇴로를 확보한다","전투 · 승리 시 보호 기록",()=>{const won=api.battle({foe:"항구의 난동을 일으킨 해적",base:.35,nonFatal:true,loseHp:[5,15]});mark("familyCrisisAge");if(won){P().flags.familyProtectionCount=(P().flags.familyProtectionCount||0)+1;bump(P(),"relationship",5);api.log("가족의 퇴로를 지켜 냄");}},ready)
   ]);
  }
- function next(){if(!free())return null;return intro()||familyPlan()||travel()||letter()||(api.random()<.2?crisis():null)||home();}
+ function next(){if(!free())return null;return intro()||familyPlan()||travel()||letter()||(api.random()<.2?crisis():null)||home()||(!spouse()&&!lover()&&selected()==="general"?api.general():null);}
  function restore(key){return ({fam_route_interest:intro,fam_route_travel:travel,fam_route_letter:letter,fam_route_plan:familyPlan,fam_route_home:home,fam_route_crisis:crisis}[key]||(()=>null))();}
- return {active,priority,supports,next,restore,birthReady,validPlan,living,near};
+ return {active,free,priority,supports,next,restore,birthReady,validPlan,living,near};
 });
+
+if(typeof window!=="undefined" && window.createFamilyRoute) {
+ window.FamilyRoute=window.createFamilyRoute({
+  player:()=>p, npc:id=>npcById(id),
+  alive:id=>id==="ace"?!!window.AceRoute?.alive():!p.flags?.[id+"Dead"]&&!(p.npcs||[]).some(n=>n.dialogueProfile===id&&!n.alive),
+  present:id=>!!window.NpcDialogue?.familyPresent(id),
+  near:n=>spouseNearby(n),
+  settled:()=>!!window.WorldMap?.isSettled(),
+  destination:id=>window.RomanceRoute?.recommended(id),
+  arrive:d=>arrive(d), log:t=>log(t), canBirth:n=>canHaveChild(n), battle:opts=>battle(opts), random:()=>Math.random(),
+  adopt:n=>{
+   const child=makeNpc({role:"자녀",age:0,rel:80});
+   child.title=child.gender==="남성"?"아들":"딸";child.adopted=true;
+   child.birthOtherParent={...childParentIdentity(n),adopted:true};
+   child.bornPlace=p.place.name;child.bornYear=lifeCalendarYear();
+   p.children=(p.npcs||[]).filter(x=>x.role==="자녀"&&x.alive).length;
+   p.flags.lastChildBirthAge=p.age;p.happiness=Math.min(100,p.happiness+8);
+   achieve("부모가 됨");log(n.name+"와 아이를 입양해 가족으로 맞이함");
+  },
+  general:()=>{
+   if(p.age<20||!birthAllowed(p.place)||p.age-(p.flags.familyGeneralOfferAge??-Infinity)<2||npcById(p.spouseId)?.alive||npcById(p.saga?.loverId)?.alive)return null;
+   const original=courtshipScene();if(!original)return null;
+   const age=p.age,ready=()=>window.FamilyRoute?.free()&&p.age===age&&p.flags.familyInterest==="general"&&!npcById(p.spouseId)?.alive&&!npcById(p.saga?.loverId)?.alive&&(original.callbackValid?.()??true);
+   return {...original,essential:true,callbackValid:ready,choices:original.choices.map(c=>({...c,run:()=>{if(ready()){p.flags.familyGeneralOfferAge=p.age;c.run();}}}))};
+  }
+ });
+}
