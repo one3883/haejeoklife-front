@@ -82,7 +82,7 @@ return scene("mission_"+id,title,body,ready,[
 }
 function infiltration(){
 const arc=f().cpInfiltration;const stage=arc?.stage||0;
-const ready=()=>active()&&rank()>=4&&gap("cpInfiltrationAge",1)&&(stage===0?!f().cpInfiltration&&!api.seen("enies")&&(p().place.name==="워터 세븐"||!api.settled()):f().cpInfiltration?.stage===stage);
+const ready=()=>active()&&rank()>=4&&gap("cpInfiltrationAge",1)&&(stage===0?!f().cpInfiltration&&!api.seen("enies")&&(p().place.name==="워터 세븐"||!api.settled()):f().cpInfiltration?.stage===stage&&p().place.name==="워터 세븐");
 if(!stage)return scene("infiltration_0","워터 세븐 잠입 명령","조선소에서 일하는 척하며 정부가 찾는 자료의 행방을 알아내라는 명령이다. 기존 신분은 비밀로 유지된다.",ready,[
 ["위장 임무를 맡는다","장기 임무 시작",()=>{if(p().place.name!=="워터 세븐"&&!api.travel("워터 세븐"))return;mark("cpInfiltrationAge");f().cpInfiltration={stage:1};api.log("워터 세븐 장기 잠입 임무를 시작함");}],
 ["다른 임무를 요청한다","충성도 -3",()=>{mark("cpInfiltrationAge");loyal(-3);}]]);
@@ -119,6 +119,10 @@ if(gap("cpTrainingAge",1)&&rank()<6)out.push(training());
 if(rank()>=1&&p().age>=18&&gap("cpMissionAge",1)){
 const rows=pool.filter(r=>rank()>=r[4]&&gap("cpMission_"+r[0],3));if(rows.length)out.push(mission(rows[Math.floor(api.random()*rows.length)]));
 }
+if(f().cpInfiltration&&p().place.name!=="워터 세븐"&&gap("cpInfiltrationAge",1)&&!api.settled()){
+ const ready=()=>active()&&!!f().cpInfiltration&&p().place.name!=="워터 세븐"&&!api.settled();
+ out.push(scene("infiltration_return","잠입 임무 복귀","잠입 임무가 아직 끝나지 않았다. 워터 세븐으로 돌아가야 한다.",ready,[["워터 세븐으로 돌아간다","위장 임무 재개",()=>{if(api.travel("워터 세븐"))mark("cpInfiltrationAge");}],["잠입 임무를 중단한다","충성도 -5",()=>{delete f().cpInfiltration;loyal(-5);mark("cpInfiltrationAge");}]]));
+}
 if(rank()>=4&&!f().cpInfiltrationDone&&gap("cpInfiltrationAge",1)&&(f().cpInfiltration||(!api.seen("enies")&&(p().place.name==="워터 세븐"||!api.settled())&&api.random()<.35)))out.push(infiltration());
 if(rank()===6&&p().combat>=100&&p().knowledge>=85&&loyalty()>=90&&!f().cpFinalWon&&gap("cpFinalAge",3))out.push(finalMission());
 if(rank()>=3&&p().age>=18&&gap("cpCanonTrainingAge",4)&&api.random()<.35){
@@ -130,9 +134,18 @@ if(rank()>=3&&p().age>=18&&gap("cpCanonTrainingAge",4)&&api.random()<.35){
  ]));}
 }
 if(gap("cpExitOfferAge",3)&&(loyalty()<35||f().cpFailures>=3||api.random()<.08))out.push(exitScene());
+const canonOp=rank()>=5&&api.seen("wano")&&!api.seen("egghead")?"egghead":rank()>=4&&api.seen("crocodile")&&!api.seen("enies")?"enies":null;
+if(canonOp&&!f()["cpCanon_"+canonOp]&&p().age>=18){
+ const place=canonOp==="egghead"?"에그헤드":"워터 세븐";
+ const ready=()=>active()&&!f()["cpCanon_"+canonOp]&&(canonOp==="egghead"?rank()>=5&&api.seen("wano")&&!api.seen("egghead"):rank()>=4&&api.seen("crocodile")&&!api.seen("enies"))&&(p().place.name===place||!api.settled());
+ if(ready())out.push(scene("canon_"+canonOp,canonOp==="egghead"?"에그헤드 — 정부의 기밀 지령":"에니에스 로비 — 기밀 작전 지원","원작 사건을 앞두고 조직의 별도 지원 임무가 내려왔다. 원작 사건의 결말 자체는 바꾸지 않는다.",ready,[
+ ["지원 임무에 참가한다","현지로 이동 · 성공 시 임무 실적",()=>{if(!api.travel(place))return;const won=api.battle({foe:canonOp==="egghead"?"기밀 작전을 방해하는 무장 세력":"정부 호송선을 습격한 해적단",base:-.08,nonFatal:true,loseHp:[8,22]});f()["cpCanon_"+canonOp]=true;if(won)reward();else fail();}],
+ ["지원 명령을 거절한다","충성도 -5",()=>{f()["cpCanon_"+canonOp]=true;loyal(-5);}]
+ ]));
+}
 return out;
 }
-function progress(){return Math.min(1,rank()/6*.55+Math.min(1,p().combat/100)*.15+Math.min(1,p().knowledge/85)*.10+Math.min(1,loyalty()/90)*.10+(f().cpFinalWon ? .10 : 0));}
+function progress(){return !cp(p())?(f().cpInterest===true ? .05 : 0):Math.min(1,rank()/6*.55+Math.min(1,p().combat/100)*.15+Math.min(1,p().knowledge/85)*.10+Math.min(1,loyalty()/90)*.10+(f().cpFinalWon ? .10 : 0));}
 const done=()=>cp(p())&&rank()===6&&p().combat>=100&&p().knowledge>=85&&loyalty()>=90&&!!f().cpFinalWon;
 return {next,requirements,active,cp,loyalty,missions,progress,done,RANKS,qualified};
 });
