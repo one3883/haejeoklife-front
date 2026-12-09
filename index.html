@@ -3673,6 +3673,7 @@
       function focusOptions() {
         const age = p.age,
           status = p.status;
+        if(retirementActive())return retirementFocusOptions();
         if (status === "천룡인" && age >= 6)
           return {
             "권력 다지기": {
@@ -4165,7 +4166,7 @@
       // 성인 비정기 사건 순수입 50% 상향. 정기 급여·연금과 원금 이동은 제외.
       function eventIncomeBonus(before, context = "", player = p) {
         if (!player || player !== p || player.age < 16) return 0;
-        if (/^(?:loan_|npc_death_|inherit_|refund_|borrow_|debt_|asset_)/i.test(context) ||
+        if (/^(?:loan_|npc_death_|inherit_|refund_|borrow_|debt_|asset_|retire_income_)/i.test(context) ||
             /대출|원금|환불|상속|유산|빌린 돈|빌려준 돈|빌려주었던|빌려 받|돈을 빌리|돈을 빌린|보증금|예금 인출|재산을 물려받|압류.*반환|몰수.*반환|빼앗긴 돈.*되찾|연봉 지급|연금 지급/.test(context)) return 0;
         const gain = Number(player.money) - Number(before);
         if (!Number.isFinite(gain) || gain <= 0) return 0;
@@ -4397,7 +4398,7 @@
         if (p.annualFinances?.age === p.age) {
           const f = p.annualFinances;
           f.net = (Number(p.money) || 0) - annualOpeningMoney;
-          f.otherNet = f.net - f.salary - f.pension + f.living + f.maintenance;
+          f.otherNet = f.net - f.salary - f.pension - (f.investment||0) - (f.retirementFocus||0) + f.living + f.maintenance;
         }
         if (p.health <= 0 || Math.random() < deathRisk()) {
           die();
@@ -4409,9 +4410,89 @@
         buildResumableYear();
         showScene();
       }
+      // 은퇴 및 투자 수입: 실제 정산과 예상 표시가 같은 계산을 사용한다.
+      const RETIREMENT_INVESTMENTS = [
+        {id:"rental",name:"임대 주택",price:5000000,income:250000},
+        {id:"shop",name:"상점 건물",price:20000000,income:1200000},
+        {id:"merchantShip",name:"상선 사업",price:50000000,income:3500000},
+      ];
+      function retirementActive(player=p) {
+        return !!player && !player.story && player.age>=16 && player.job==="은퇴자" && !player.flags?.impelDown;
+      }
+      function retirementPension(player=p) {
+        return retirementActive(player)?Math.round(Math.max(150000,Math.min(3000000,(Number(player.lastAnnualSalary)||0)*.30))):0;
+      }
+      function investmentEligible(player=p) {
+        return !!player && !player.story && player.age>=16 && player.job!=="노예" && !/수감/.test(player.job||"") && !player.flags?.impelDown;
+      }
+      function investmentIncome(player=p,nextYear=false) {
+        if(!investmentEligible(player))return 0;
+        const assets=player.assets?.investments||{};
+        return RETIREMENT_INVESTMENTS.reduce((sum,x)=>sum+(Number.isInteger(assets[x.id]?.boughtAge)&&assets[x.id].boughtAge<player.age+(nextYear?1:0)?x.income:0),0);
+      }
+      function investmentShopItems(player=p) {
+        if(!investmentEligible(player))return [];
+        return RETIREMENT_INVESTMENTS.map(x=>{
+          const owned=!!player.assets?.investments?.[x.id];
+          return {category:"investment",name:x.name,price:x.price,owned,ok:!owned,
+            desc:"연간 순수입 "+money(x.income)+" · 구매 다음 해부터 지급 · 종류별 1개",
+            valid:()=>p===player&&investmentEligible(player)&&!player.assets?.investments?.[x.id],
+            buy:()=>{const a=(player.assets||={});(a.investments||={})[x.id]={boughtAge:player.age};return x.name+"에 투자했습니다. 내년부터 연간 "+money(x.income)+"을 받습니다.";}
+          };
+        });
+      }
+      function retirementMentorIncome(player=p) {
+        const skills=Object.values(player.kid?.skills||{}).map(v=>Number(v)||0);
+        const expertise=Math.max(0,Math.min(100,Math.max(Number(player.knowledge)||0,Number(player.combat)||0,...skills)));
+        return Math.round(100000+expertise*4000);
+      }
+      function retirementFocusOptions() {
+        return {
+          "여생 즐기기":{desc:"건강 +3 · 행복 +3",effect:()=>{p.health=clamp(p.health+3);p.happiness=clamp(p.happiness+3);}},
+          "소소한 돈벌이":{desc:"연간 15~40만 베리 · 건강 -1",effect:()=>{p.money+=ri(150000,400000);p.health=clamp(p.health-1);}},
+          "후배 양성":{desc:"능력에 따라 연간 "+money(retirementMentorIncome())+" · 관계 +3",effect:()=>{p.money+=retirementMentorIncome();p.relationship=clamp(p.relationship+3);}},
+          "가족과 시간 보내기":{desc:"행복 +4 · 관계 +4",effect:()=>{p.happiness=clamp(p.happiness+4);p.relationship=clamp(p.relationship+4);}}
+        };
+      }
+      function retirementFocusEstimate(player=p) {
+        if(!retirementActive(player))return 0;
+        return player.focus==="소소한 돈벌이"?275000:player.focus==="후배 양성"?retirementMentorIncome(player):0;
+      }
+      function retirementIncomeScene() {
+        const valid=()=>retirementActive()&&p.health>0&&p.age>=(p.flags.retirementIncomeNext||0);
+        if(!valid())return null;
+        const owner=p, age=p.age;
+        const skill=k=>Number(p.kid?.skills?.[k])||0;
+        const career=p.flags.retirementCareer;
+        const memories=Object.entries(p.careerMemory||{}).filter(([k,v])=>k!=="은퇴자"&&v?.years>=3);
+        const former=career?.job||memories.sort((a,b)=>(b[1].years||0)-(a[1].years||0))[0]?.[0];
+        const child=npcsBy(n=>n.role==="자녀"&&n.age>=18&&n.rel>=60)[0];
+        const mate=npcsBy(n=>["동료","친구","은인","제자"].includes(n.role)&&n.rel>=75)[0];
+        const pool=[
+          {id:"sword",ok:skill("검술")>=35,title:"은퇴의 나날 — 검을 배우려는 제자",body:"당신이 검을 다루던 시절의 소문을 들은 젊은 검사가 찾아왔습니다. 기초부터 가르쳐 달라며 사례금을 내밉니다.",action:"검술을 전수한다",min:200000,max:800000,hp:3},
+          {id:"navigation",ok:skill("항해술")>=25||(p.visitedSeas||[]).length>=3,title:"은퇴의 나날 — 노련한 항해자의 조언",body:"처음 먼바다로 나가는 선원들이 해도와 항로를 들고 찾아옵니다. 그들에게 바다에서 살아남는 방법을 알려 줄 수 있습니다.",action:"항해 경험을 전수한다",min:150000,max:500000,hp:2},
+          {id:"memoir",ok:p.knowledge>=45||p.combat>=70||(p.visitedSeas||[]).length>=4,title:"은퇴의 나날 — 한 권의 모험담",body:"출판업자가 당신의 지난 인생을 책으로 엮어 보자고 제안합니다. 오래된 기억을 하나씩 글로 옮길 때입니다.",action:"회고록을 출간한다",min:500000,max:2000000,hp:3,once:true},
+          {id:"consult",ok:!!former,title:"은퇴의 나날 — 옛 일터에서 온 편지",body:"예전에 일하던 분야에서 해결하기 어려운 문제가 생겼습니다. 경험 많은 당신의 조언이 필요하다고 합니다.",action:"경험을 살려 자문한다",min:300000,max:1000000,hp:3},
+          {id:"fishing",ok:true,title:"은퇴의 나날 — 작은 낚시 수입",body:"물가에서 한가롭게 낚시를 하다 보니 제법 많은 물고기를 잡았습니다. 이웃들이 남는 물고기를 사고 싶다고 합니다.",action:"남는 물고기를 판매한다",min:50000,max:200000,hp:1},
+          {id:"child",ok:!!child,npc:child,title:"은퇴의 나날 — 자녀의 마음",body:"어느새 어른이 된 자녀가 그동안 받은 사랑을 조금이라도 돌려주고 싶다고 말합니다.",action:"자녀의 용돈을 받는다",min:100000,max:500000,hp:0},
+          {id:"friend",ok:!!mate,npc:mate,title:"은퇴의 나날 — 오래된 인연의 보답",body:"오랫동안 인연을 이어 온 사람이 찾아왔습니다. 지난날의 고마움을 잊지 않았다며 작은 보답을 건넵니다.",action:"감사히 받아들인다",min:200000,max:1000000,hp:0},
+        ].filter(x=>x.ok&&(!x.once||!p.flags.retirementMemoirPublished)&&age-(p.seenScenes?.["retire_income_"+x.id]??-99)>=5);
+        if(!pool.length)return null;
+        const fresh=pool.filter(x=>p.seenScenes?.["retire_income_"+x.id]===undefined);
+        const choices=fresh.length?fresh:pool;
+        const x=choices[Math.floor(Math.random()*choices.length)];
+        const still=()=>p===owner&&p.age===age&&valid()&&(!x.npc||x.npc.alive&&x.npc.rel>=(x.id==="child"?60:75));
+        const finish=()=>{p.flags.retirementIncomeNext=age+2;};
+        return {key:"retire_income_"+x.id,title:x.title,body:x.body,essential:true,minAge:16,callbackValid:still,choices:[
+          {title:x.action,desc:money(x.min)+"~"+money(x.max)+" 수입 · 관계 +2"+(x.hp?" · 건강 -"+x.hp:""),req:{health:x.hp?15:1},run:()=>{if(!still()||p.health<(x.hp?15:1))return;finish();const pay=ri(x.min,x.max);p.money+=pay;p.health-=x.hp;p.relationship+=2;if(x.once)p.flags.retirementMemoirPublished=true;log(x.title+" — "+money(pay)+" 수입");}},
+          {title:"돈 대신 마음을 나눈다",desc:"행복 +4 · 관계 +3",run:()=>{if(!still())return;finish();p.happiness+=4;p.relationship+=3;}},
+          {title:"이번에는 쉬어 간다",desc:"건강 +3",run:()=>{if(!still())return;finish();p.health+=3;}}
+        ]};
+      }
+
       function annualDrift() {
         let workIncome = 0,
-          upkeep = 0, pensionIncome = 0;
+          upkeep = 0, pensionIncome = 0, retirementFocusIncome = 0;
         if (
           p.age >= 16 &&
           ![
@@ -4437,14 +4518,12 @@
         } else if (p.age >= 16 && p.job === "은퇴자") {
           upkeep = ri(60000, 160000);
           p.money -= upkeep;
-          // 은퇴자에게도 소액의 연간 연금을 지급한다. 기존 마지막 연봉이 있으면 일부 반영.
-          const pensionBase = Math.max(0, Number(p.lastAnnualSalary) || 0);
-          const pension = Math.round(
-            Math.max(90000, Math.min(360000, pensionBase * 0.13)),
-          );
+          const pension = retirementPension();
           p.money += pension;
           pensionIncome = pension;
         }
+        const investedIncome = investmentIncome();
+        if(investedIncome>0){p.money+=investedIncome;log("투자 자산 연간 순수입 "+money(investedIncome));}
         p.health = clamp(
           p.health +
             (p.age < 40
@@ -4470,7 +4549,8 @@
         if (focus) {
           const beforeFocus = p.money;
           focus.effect();
-          eventIncomeBonus(beforeFocus, "연간 초점 활동");
+          if(retirementActive()&&["소소한 돈벌이","후배 양성"].includes(p.focus)) retirementFocusIncome=Math.max(0,p.money-beforeFocus);
+          else eventIncomeBonus(beforeFocus, "연간 초점 활동");
         }
         applyModYearly();
         if (p.fruit && Math.random() < 0.5)
@@ -4479,7 +4559,7 @@
         markSea();
         syncHaki();
         const maintenance = assetYearly() || 0;
-        p.annualFinances = {age:p.age, salary:workIncome, pension:pensionIncome, living:upkeep, maintenance, otherNet:0, net:workIncome+pensionIncome-upkeep-maintenance};
+        p.annualFinances = {age:p.age, salary:workIncome, pension:pensionIncome, investment:investedIncome, retirementFocus:retirementFocusIncome, living:upkeep, maintenance, otherNet:0, net:workIncome+pensionIncome+investedIncome+retirementFocusIncome-upkeep-maintenance};
         conquerorCheck();
         if (p.status === "해군" && p.bountyIssued)
           dismissNavy("현상금이 걸린 수배범이 되어");
@@ -4538,11 +4618,11 @@
         const employed = p.age >= 16 && !["영아","유아","어린이","학생","가족 일을 돕는 아이","신생아","구직 준비생","노예","은퇴자"].includes(p.job);
         const retired = p.age >= 16 && p.job === "은퇴자";
         const salary = employed ? annualSalary() : 0;
-        const pension = retired ? Math.round(Math.max(90000,Math.min(360000,(Number(p.lastAnnualSalary)||0)*0.13))) : 0;
+        const pension = retirementPension(), investment=investmentIncome(p,true), retirementFocus=retirementFocusEstimate();
         const living = employed ? Math.round(salary*0.475)+55000 : retired ? 110000 : 0;
         const a = p.assets || {};
         const maintenance = p.age >= 16 ? (HOUSES[a.house]?.upkeep || 0) + (RIDES[a.ride]?.upkeep || 0) + (a.diet ? DIET_COST : 0) : 0;
-        return {salary,pension,living,maintenance,net:salary+pension-living-maintenance};
+        return {salary,pension,investment,retirementFocus,living,maintenance,net:salary+pension+investment+retirementFocus-living-maintenance};
       }
       function renderWealthBreakdown() {
         const el = $("wealthBreakdown");
@@ -4554,10 +4634,11 @@
         const row = (label,value) => '<div style="display:flex;justify-content:space-between;gap:8px;margin:3px 0"><span>'+label+'</span><b>'+value+'</b></div>';
         el.innerHTML = '<div style="opacity:.75;margin-bottom:5px">'+(actual?"올해 실제 자동 정산":"현재 조건 기준 예상 정산")+'</div>'+
           row("연봉",money(f.salary))+(f.pension?row("연금",money(f.pension)):"")+
+          (f.investment?row("투자 순수입",signed(f.investment)):"")+(f.retirementFocus?row("은퇴 활동 수입",signed(f.retirementFocus)):"")+
           row("생활비",signed(-f.living))+row("유지비",signed(-f.maintenance))+
           (actual&&f.otherNet?row("기타 연간 변동",signed(f.otherNet)):"")+
           '<div style="border-top:1px solid var(--line);margin-top:5px;padding-top:3px">'+row("연간 순수익",'<span style="color:'+(f.net<0?"var(--red)":"var(--green)")+'">'+signed(f.net)+'</span>')+'</div>'+
-          '<div style="opacity:.7;margin-top:4px">'+(actual?"연초 자동 정산 기준 · 이후 사건 보상 및 구매 제외":"생활비 평균 기준 · 식단 유지 여부 및 기타 사건에 따라 변동")+'</div>';
+          '<div style="opacity:.7;margin-top:4px">'+(actual?"연초 자동 정산 기준 · 이후 사건 보상 및 구매 제외":"다음 연간 정산 예상 · 생활비 평균 기준 · 식단 및 기타 사건에 따라 변동")+'</div>';
       }
       function annualSalary(
         job = p.job,
@@ -8598,6 +8679,7 @@
               desc: "건강을 돌본다.",
               run: () => {
                 rememberCareer();
+                p.flags.retirementCareer={job:p.job,rank:p.rankTitle,age:p.age};
                 p.job = "은퇴자";
                 p.rankTitle = "은퇴";
                 p.careerStartAge = null;
@@ -8706,6 +8788,7 @@
         if (s.promotion) return 0;
         if (k === "voyage") return s.minCooldown ?? 2;
         if (k === "dream_hometown_project" || /^dream_sword_training_/.test(k)) return 2;
+        if (/^retire_income_/.test(k)) return 5;
         // 지휘 실적은 원수까지 최소 4회 필요하므로 일반 사건의 평생 2회 제한을 적용하지 않는다.
         if (k === "job_bigop") return 4;
         // 민간인 직업 전용 사건은 각자의 명시적인 재등장 간격을 사용한다.
@@ -12545,6 +12628,10 @@
         {
           const s = hometownProjectScene();
           if (s) scenes.push(s);
+        }
+        {
+          const s=retirementIncomeScene();
+          if(s)scenes.push(s);
         }
         {
           const s = murakumogiriScene();
@@ -23235,14 +23322,14 @@
               return "가족들이 선물을 받고 기뻐했습니다.";
             },
           });
-        it.push(...careerShopItems());
+        it.push(...careerShopItems(),...investmentShopItems());
         return it;
       }
 
       const SHOP_CATEGORIES = [
         ["life","🏠 생활"], ["medical","🏥 의료"], ["weapon","⚔️ 무기"],
         ["combat","🎒 전투 아이템"], ["ship","🚢 선박"],
-        ["career","💼 직업 장비"], ["family","👪 가족"],
+        ["career","💼 직업 장비"], ["family","👪 가족"], ["investment","📈 투자"],
       ];
       function shopCategoryGroups(items, funds) {
         const groups = SHOP_CATEGORIES.map(([id,label])=>({id,label,items:[],owned:[]}));
@@ -23293,7 +23380,7 @@
         amount.style.cssText = "font-size:1.35em;color:var(--gold);overflow-wrap:anywhere";
         const owned = make("div",p.story
           ? (p.flags.storySwordIF ? "사용 중인 검: "+(STORY_SWORD_ORDER.find(w=>p.abilities.includes(w))||"없음")+" · 검술 "+skv("검술") : "전투에 필요한 물품을 구입할 수 있습니다.")
-          : "보유: "+[a.house ? HOUSES[a.house].name : "셋방",a.ride || "탈것 없음",a.diet ? "고급 식단" : "평범한 식단",p.vessel ? "배 '"+p.vessel.name+"'" : ""].filter(Boolean).join(" · "),"small");
+          : "보유: "+[a.house ? HOUSES[a.house].name : "셋방",a.ride || "탈것 없음",a.diet ? "고급 식단" : "평범한 식단",p.vessel ? "배 '"+p.vessel.name+"'" : "",...RETIREMENT_INVESTMENTS.filter(x=>a.investments?.[x.id]).map(x=>x.name)].filter(Boolean).join(" · "),"small");
         owned.style.marginTop = "6px";
         balance.append(make("div","현재 재산","small"),amount,owned);
         box.append(heading,balance);
@@ -30848,6 +30935,7 @@
       }
       function retireNow(why) {
         rememberCareer();
+        p.flags.retirementCareer={job:p.job,rank:p.rankTitle,age:p.age};
         p.job = "은퇴자";
         p.rankTitle = "은퇴";
         p.careerStartAge = null;
@@ -32567,6 +32655,7 @@
         p.flags.nobleRetired = true;
         p.status = "민간인";
         rememberCareer();
+        p.flags.retirementCareer={job:p.job,rank:p.rankTitle,age:p.age};
         p.job = "은퇴자";
         p.rankTitle = "은퇴";
         p.rankLevel = 0;
@@ -41933,7 +42022,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         /* ───────────────────────── 일상 행동 (올해의 초점) ───────────────────────── */
         function focusCat(name) {
           const n = String(name || "");
-          if (/제자/.test(n)) return "teach";
+          if (/제자|후배 양성/.test(n)) return "teach";
+          if(n==="여생 즐기기")return "health";
+          if(n==="소소한 돈벌이")return "work";
           if (/회고록/.test(n)) return "memoir";
           if (/여행/.test(n)) return "travel";
           if (/가족|가업|집안|손주/.test(n)) return "family";
@@ -41953,7 +42044,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           focusOptions = function () {
             const o = _fo.apply(this, arguments);
             try {
-              if (!p || p.job === "노예" || p.status === "천룡인") return o;
+              if (!p || p.job === "노예" || p.status === "천룡인" || retirementActive()) return o;
               const has = (cat) =>
                 Object.keys(o).some((k) => focusCat(k) === cat);
               if (p.age >= 16) {
