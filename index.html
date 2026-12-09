@@ -15074,6 +15074,10 @@
         if(!ok&&!nonFatal&&window.CharacterAppearance?.battleScar(p,foe,beforeHealth-p.health,fp)){
           extra += "\n\n큰 부상에서 살아남았지만 얼굴에 흉터가 남았습니다.";log("전투에서 얻은 흉터가 남음");
         }
+        if(ok&&!luffyRematch&&!p.story&&p.health>0){
+          const costume=window.CharacterAppearance?.awardLoot(p,foe);
+          if(costume){extra+="\n\n🎁 전리품 복장 획득 — "+costume.name+" (캐릭터 커스터마이징에서 착용)";log("전리품 복장 획득: "+costume.name);}
+        }
         if (!ok && p.story && p.health>0 && typeof NativeLuffyStory !== "undefined") {
           const lesson = NativeLuffyStory.defeatInsight(p, foe);
           if (lesson) extra += "\n\n" + lesson;
@@ -35515,7 +35519,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         g.beginPath();
         g.rect(px, py, pw, ph);
         g.clip();
-        drawSilhouette(g, d, W / 2, py, ph);
+        let portrait=null;
+        try{portrait=window.PlayerWeaponSD?.preview(p);}catch(e){}
+        if(portrait){const scale=Math.floor(Math.min(pw/portrait.width,(ph-24)/portrait.height)),w=portrait.width*scale,h=portrait.height*scale;g.imageSmoothingEnabled=false;g.drawImage(portrait,Math.round((W-w)/2),py+Math.round((ph-h)/2),w,h);g.imageSmoothingEnabled=true;}
+        else drawSilhouette(g, d, W / 2, py, ph);
         g.restore();
         g.strokeStyle = INK;
         g.lineWidth = 5;
@@ -35905,6 +35912,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         kb.style.background = "#FEE500";
         kb.style.color = "#191919"; // 카카오 공유 버튼 표준 색
         mk("🔗 링크 복사", "btn secondary", (b) => copyShareLink(d, b));
+        if(!p.story&&!p.flags?.storyMode&&!p.flags?.storyFinale?.completed&&window.CharacterAppearance){
+          const code=window.CharacterAppearance.encodeLook(p);if(code){
+            const field=document.createElement("input");field.readOnly=true;field.value=code;field.setAttribute("aria-label","외형 공유 코드");field.style.cssText="width:100%;max-width:260px;text-align:center";
+            row.append(field);mk("외형 코드 복사","btn secondary",async b=>{try{await navigator.clipboard.writeText(code);b.textContent="복사 완료";}catch{field.focus();field.select();try{if(document.execCommand("copy"))b.textContent="복사 완료";}catch{}}});
+          }
+        }
         // 상세 인생 기록은 접어 두고 '더보기'로 펼친다
         const more = document.createElement("button");
         more.className = "btn secondary";
@@ -49684,7 +49697,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking.js?v=score1" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
     <script src="canon-sd.js?v=20261206normal-links" defer></script>
-    <script src="pixel-avatar.js?v=20261209wardrobe" defer></script>
+    <script src="pixel-avatar.js?v=20261209loot" defer></script>
     <script src="companion-battle.js?v=20261208duelitems" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
     <script src="canon-intervention.js?v=20261209newsWindow" defer></script>
