@@ -383,6 +383,8 @@ function storyBattleRules(b,P,nodeId){
   }
   // Only battles that explicitly depict allies fighting together receive crew support.
   const teamwork={morgan:["zoro"],gl_oars:[],gl_px:[],nw_rooftop:["zoro"],if_vivi_pursuit:[],eb_lion:["zoro","sanji"],eb_coop:["loki"],fw_knights:[],fw_imu:[],early_ace_first_bounty:["ace"],early_ace_banaro:["ace"],early_ace_pw_payback:[],early_ace_pw_rematch:[],early_ace_pw_king:[],early_ace_pw_kaido:[]};
+  // 엘바프 우솝 하선 IF: 역할을 재분배한 일당의 협공 보너스. 기존 시롭 IF와 분리한다.
+  if(P?.story?.worldState?.events?.usoppElbafAbandoned&&/^(eb_|ff_|fw_)/.test(nodeId||""))rules.storyPowerAdjustment=(rules.storyPowerAdjustment||0)+15;
   if(P?.story&&Object.prototype.hasOwnProperty.call(teamwork,nodeId)){
     const names=teamwork[nodeId];
     rules.storyPowerAdjustment=(rules.storyPowerAdjustment||0)+110*StoryCompanionGrowth.groupBonus(P,{story:true,names:names.length?names:undefined});
@@ -1020,8 +1022,28 @@ function createAdapter(E,A){
     ep_memories:{body:"나미가 해도를 펼친다. 로빈은 여행의 기록을 정리하고 브룩이 지난 모험을 노래한다. 모두가 여기까지 함께 왔음을 실감한다."},
     ep_dreams:{body:"조로는 검을 정리하고 상디는 새로운 식재료를 찾는다. 브룩은 라분에게 돌아갈 노래를 생각한다."}
   };
+  const elbafUsoppVariants={
+    eb_loki:{body:"우솝을 엘바프에 내려 준 뒤 로키를 만난다. 로키는 겁에 질려 소리 지르는 사람이 없어서 대화가 잘 통한다며 웃는다. 샹크스와 거인들의 이야기를 차분히 들을 수 있었다.",effect:{knowledge:4}},
+    eb_feast:{title:"IF — 유난히 평화로운 연회",body:"상디가 음식을 차린다. 거짓말 대회도, 괴물 소동도 일어나지 않는다. 나미는 식비를 계산하다가 한 사람 몫의 식량이 남는다는 사실에 미소 짓는다. 일당은 그 어느 때보다 편하게 쉬었다.",tags:["sanji"],choices:[{label:"마음껏 먹고 쉰다",effect:{health:20,happiness:10}},{label:"남은 식량을 다음 항해에 비축한다",effect:{health:12,money:500000,bond:5}}]},
+    eb_nightmare:{...usoppVariants.eb_nightmare},
+    eb_if_depart:{title:"IF — 저격수 없는 써니호",body:"로키와 거인들에게 작별을 고한다. 우솝은 엘바프에서 거인들과 지내기로 한 채 부두에 남았다. 써니호는 가벼워진 짐과 풍족한 식량 덕분에 순조롭게 출항한다. 로키에게 함께할지 물어본다.",effect:{health:10,happiness:8,bond:3}},
+    ff_clue:{title:"IF — 무서울 정도로 순조로운 항해",body:"나미가 놀랄 만큼 정확하게 항로를 잡고 프랑키는 남은 재료로 써니호를 정비했다. 로빈은 엘바프에서 가져온 사본에서 마지막 붉은 돌의 단서를 찾아낸다. 항해가 너무 잘 풀려 모두 어리둥절하다.",effect:{knowledge:8,health:12,happiness:8,money:1000000}},
+    ff_usopp:{title:"IF — 프랑키 VS 반 오거",body:"반 오거가 순간이동으로 저격을 시도한다. 프랑키가 준비해 둔 자동 포대의 일제 사격으로 사각을 없애 버리자 반 오거는 순식간에 물러난다. 일당은 별다른 부상 없이 다음 전장으로 향한다.",tags:["franky"],choices:[{label:"프랑키에게 엄지를 들어 보인다",effect:{health:8,happiness:6,bond:5}}],world:{events:{vanAugurRepelled:true}}},
+    ff_yasopp:{title:"IF — 야솝에게 전한 소식",body:"야솝이 아들의 행방을 묻는다. 당신은 우솝을 엘바프에 내려 줬다고 대답한다. 야솝은 잠시 멍하니 있다가 아들이 꿈꾸던 거인의 나라에 도착했다며 웃는다. 빨간 머리 해적단과의 연회는 뜻밖에도 화기애애하게 이어진다.",tags:["shanks"],choices:[{label:"엘바프에서 잘 지내고 있을 거라고 말한다",effect:{happiness:5,bond:4}}]},
+    ff_king:{body:"우솝을 엘바프에 내려 준 뒤 모든 일이 이상할 만큼 순조로웠다. 마침내 마지막 섬에 도달한 당신은 56억 베리의 현상금과 해적왕의 칭호를 얻는다. 나미는 이번 항해의 결산이 역대 최고라며 웃는다."},
+    ep_memories:{body:"나미가 해도를 펼치고 로빈이 여행의 기록을 정리한다. 브룩은 엘바프에서 우솝을 내려 준 뒤 이상하리만큼 잘 풀렸던 항해를 노래한다. 모두 크게 웃는다."},
+    ep_dreams:{...usoppVariants.ep_dreams}
+  };
   function changedStory(P,node){
     const w=state(P).worldState,abandoned=w?.events?.usoppAbandoned===true;
+    const elbafAbandoned=w?.events?.usoppElbafAbandoned===true;
+    if(node.id==="eb_land"&&!abandoned&&!elbafAbandoned&&active(P).some(n=>n.name==="우솝")){
+      node={...node,body:node.body+" 우솝은 꿈에 그리던 엘바프에 도착했다며 감격한다. 선장인 당신은 갑자기 우솝을 향해 입을 연다.",tags:["usopp"],choices:[
+        {label:"우솝과 함께 엘바프를 모험한다",desc:"기존 이야기대로 진행한다."},
+        {label:"[IF] 뭐하는 거야 우솝? 엘바프 왔잖아, 내려.",desc:"우솝을 엘바프에 남겨 두고 나머지 동료들과 항해한다.",effect:{health:5,happiness:5},ifChange:{route:"usopp_elbaf_abandoned",world:{events:{usoppElbafAbandoned:true},characters:{usopp:{alive:true,everJoined:true,location:"엘바프",crew:"former"}},companions:{usopp:{kind:"former",present:false}}}}}
+      ]};
+    }
+    if(elbafAbandoned&&elbafUsoppVariants[node.id])node={...node,...elbafUsoppVariants[node.id]};
     const stolen=w?.characters?.ace?.deathEvent==="revenge_battle";
     const aceAlive=w?.events?.aceRescue==="survived"&&w?.characters?.ace?.alive===true;
     if(abandoned){
@@ -1116,6 +1138,7 @@ function createAdapter(E,A){
     if(w.characters.vivi.everJoined&&["accepted","returned"].includes(v))entries.push("비비 승선 제안: "+({accepted:"승선 중",returned:"승선 후 왕국 귀환"}[v]));
     if(w.characters.ace.rescuedAtMarineford&&["success","revenge","completed","survived"].includes(a))entries.push("에이스 구출: "+({success:"구출 성공 · 생존",revenge:"구출 성공 · 검은수염 추적 중",completed:"구출 성공 · 이후 검은수염과의 전투에서 사망",survived:"구출 성공 · 검은수염 추격에서도 생환"}[a]));
     if(w.characters.vivi.everJoined&&w.events.viviSignalSeen)entries.push("비비의 표식 — 후속 사건 확인");
+    if(w.events.usoppElbafAbandoned)entries.push("뭐하는 거야 우솝? 엘바프 왔잖아, 내려. — 엘바프에서 하선 · 밀짚모자 일당의 순조로운 항해");
     if(w.events.usoppAbandoned)entries.push("우솝을 버리고 가기: "+(w.events.playerDefeatedBySugar?"드레스로자에서 슈거에게 패배 · 장난감이 되어 모험 종료":"시롭 마을에서 미승선"));
     if(w.characters.ace.deathEvent==="revenge_battle")entries.push("이글이글 열매: 검은수염이 탈취"+(w.events.saboDiedAtReverie?" · 사보 세계회의에서 사망":w.events.saboMissedFruit?" · 사보 미획득":""));
     if(w.events.postWarPayback)entries.push("뒤처리 전쟁: "+(w.events.postWarPayback==="won"?"승리":"패배")+(w.events.postWarRematchWon?" · 재결전 승리":""));
@@ -1123,7 +1146,7 @@ function createAdapter(E,A){
     if(w.events.postWarPath)entries.push("새로운 깃발: "+(w.events.postWarPath==="family"?"흰수염 해적단 재건":"독립 해적단 창단"));
     if(w.events.postWarComplete)entries.push("가족의 깃발 아래 — 해적왕 달성");
     if(w.events.swordPath)entries.push("검사의 길 — 조로에게 검술을 배움");
-    for(const r of s.ifHistory)if(r.outcome==="success"&&!["vivi_boarding","ace_rescue","usopp_abandoned","alternate_fruit","sword_path",EA].includes(r.route))entries.push(r.choice+" — "+r.event);
+    for(const r of s.ifHistory)if(r.outcome==="success"&&!["vivi_boarding","ace_rescue","usopp_abandoned","usopp_elbaf_abandoned","alternate_fruit","sword_path",EA].includes(r.route))entries.push(r.choice+" — "+r.event);
     const summary=entries.length?"\n\nIF 선택 기록\n"+entries.join("\n"):"";
     return summary+(w.fleet?"\n\n밀짚모자 대선단: "+w.fleet.ships+"개 선단 · "+w.fleet.members.toLocaleString()+"명 (별도 동맹)":"");
   }
@@ -1357,6 +1380,15 @@ function createAdapter(E,A){
     if(selected?.ifChange){
       const change=selected.ifChange;
       recordIF(P,change.route,node.id,selected.label,change.outcome||"success",{}, {},false,change.world||{});
+    }
+    if(selected?.ifChange?.route==="usopp_elbaf_abandoned"){
+      const n=active(P).find(n=>n.name==="우솝");
+      if(n){
+        n.storyAway=true;A.away(P,n,node.id,"엘바프");
+        n.storyCrew=false;n.isCrewCompanion=false;n.mapFollow=false;n.home="엘바프";n.role="지인";n.storyFormerCrew=true;
+        P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==n.id);
+        A.log("우솝을 엘바프에 내려 줌 — 밀짚모자 해적단은 새로운 항해를 준비한다.");
+      }
     }
     if(node.id==="gl_gear3"&&altRoute(P)&&["철괴","월보","지건"].includes(selected?.rokushikiMove)){
       P.abilities ||= [];if(!P.abilities.includes(selected.rokushikiMove)&&!P.abilities.includes("육식"))P.abilities.push(selected.rokushikiMove);
