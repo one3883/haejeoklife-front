@@ -11,6 +11,7 @@ const interest=()=>names[p.flags?.romanceInterest]?p.flags.romanceInterest:null;
 const chasingZoro=()=>dream()&&alive("zoro")&&(interest()==="zoro"||(!interest()&&!!npc("zoro")?.dialogue?.visits&&!npc("zoro")?.dialogue?.separated));
 function priorityProfile(){
  if(!free())return null;
+ const family=window.FamilyRoute?.priority();if(family)return family;
  if(training()&&p.place?.name===island&&alive("zoro"))return "zoro";
  const id=interest();
  return dream()&&id&&alive(id)?id:null;
