@@ -1038,7 +1038,7 @@ function createAdapter(E,A){
     const w=state(P).worldState,abandoned=w?.events?.usoppAbandoned===true;
     const elbafAbandoned=w?.events?.usoppElbafAbandoned===true;
     if(node.id==="eb_land"&&!abandoned&&!elbafAbandoned&&active(P).some(n=>n.name==="우솝")){
-      node={...node,body:node.body+" 우솝은 꿈에 그리던 엘바프에 도착했다며 감격한다. 선장인 당신은 갑자기 우솝을 향해 입을 연다.",tags:["usopp"],choices:[
+      node={...node,body:node.body+" 우솝은 꿈에 그리던 엘바프에 도착했다며 감격한다. 선장인 당신은 갑자기 우솝을 향해 입을 연다.",tags:["Put it down","usopp"],choices:[
         {label:"우솝과 함께 엘바프를 모험한다",desc:"기존 이야기대로 진행한다."},
         {label:"[IF] 뭐하는 거야 우솝? 엘바프 왔잖아, 내려.",desc:"우솝을 엘바프에 남겨 두고 나머지 동료들과 항해한다.",effect:{health:5,happiness:5},ifChange:{route:"usopp_elbaf_abandoned",world:{events:{usoppElbafAbandoned:true},characters:{usopp:{alive:true,everJoined:true,location:"엘바프",crew:"former"}},companions:{usopp:{kind:"former",present:false}}}}}
       ]};
