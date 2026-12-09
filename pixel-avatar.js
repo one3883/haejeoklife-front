@@ -13,7 +13,7 @@
   "use strict";
   const box = document.getElementById("sceneArt");
   if (!box || typeof showArtFor !== "function") return;
-  window.PIXEL_AVATAR_VERSION = "20261209-loot";
+  window.PIXEL_AVATAR_VERSION = "20261209-outfit";
 
   /* ---------------- 공용 도구 ---------------- */
   const hash = (s) => {
@@ -870,6 +870,15 @@
     if (n.role === "부모" || n.role === "형제") return ((P.birthPlace || P.place) || {}).name === here;
     return true;
   }
+  // 직업은 그대로 두고 플레이어 외형만 변경한다. 구 세이브의 선택도 복원한다.
+  function outfitSelection(look) {
+    if(look?.outfitMode==="job")return "job";
+    if(look?.lootEquipped&&Object.hasOwn(LOOT_COSTUMES,look.lootEquipped)&&look.lootCostumes?.includes(look.lootEquipped))return look.lootEquipped;
+    return look?.outfitMode==="casual"||look?.custom?"":"job";
+  }
+  function outfitOverrideAllowed(a) {
+    return a.player&&a.stage!=="infant"&&!a.imprisoned&&!/노예|수감/.test((a.status||"")+" "+(a.job||"")+" "+(a.track||""));
+  }
   function makeActor(o) {
     const a = Object.assign({ alpha: 1, ghost: false, cane: false }, o);
     a.stage = stageOf(a.stageAge);
@@ -877,7 +886,11 @@
       status: a.status, job: a.job, track: a.track, rank: a.rank, tier: a.tier || 0,
       stage: a.stage, gender: a.gender, look: a.look, captain: a.captain, imprisoned:a.imprisoned,
     });
-    if(a.player&&!a.imprisoned&&["adult","elder"].includes(a.stage)&&!["navy","cipherpol","celestial","slave","prisoner"].includes(a.outfit.kind)){
+    const customOutfit=outfitOverrideAllowed(a)&&outfitSelection(a.look)!=="job";
+    if(customOutfit){
+      a.outfit=outfitFor({status:"민간인",job:"민간인",stage:a.stage,gender:a.gender,look:a.look,tier:0});
+    }
+    if(!customOutfit&&a.player&&!a.imprisoned&&["adult","elder"].includes(a.stage)&&!["navy","cipherpol","celestial","slave","prisoner"].includes(a.outfit.kind)){
       if(a.emperor&&a.status==="해적"){a.outfit.coat="#54334e";a.outfit.coatLong=true;a.outfit.acc.push("goldTrim");a.outfit.hat={t:"pirate",col:"#24242a",band:GOLD,skull:true};}
       if(a.bestSword){a.outfit.coat="#243b47";a.outfit.coatLong=true;a.outfit.acc.push("goldTrim");}
     }
@@ -962,12 +975,15 @@
     const l=playerLook(P);l.lootCostumes=[...new Set([...(Array.isArray(l.lootCostumes)?l.lootCostumes:[]),id])];return LOOT_COSTUMES[id];
   }
   function equipLoot(P,id){
-    if(id&&!ownsLoot(P,id))return false;
-    playerLook(P).lootEquipped=id||null;return true;
+    if(id&&id!=="job"&&!ownsLoot(P,id))return false;
+    const look=playerLook(P);
+    look.outfitMode=id==="job"?"job":id?"loot":"casual";
+    look.lootEquipped=id&&id!=="job"?id:null;
+    return true;
   }
   function lootOutfit(a){
     const id=a.look?.lootEquipped,d=LOOT_COSTUMES[id],f=a.outfit;
-    if(!a.player||!d||!a.look?.lootCostumes?.includes(id)||a.stage==="infant"||a.imprisoned||!["casual","pirate","retiree"].includes(f.kind))return;
+    if(!outfitOverrideAllowed(a)||!d||outfitSelection(a.look)!==id)return;
     Object.assign(f,{shirt:d.shirt,pants:d.pants,coat:d.coat,coatLong:!!d.coat,hat:d.hat?{t:d.hat,col:d.hat==="bucket"&&id==="ace"?"#d88435":d.hat==="bandana"?d.shirt:"#292830",band:"#b64136"}:null,acc:d.acc.slice(),stripes:id==="queen"?"#e3d8b6":null,skirt:false,overalls:null,sleeve:null});
   }
   const SHARE_FIELDS=["hairStyle","hairColor","eyeShape","casualStyle","shirtColor","scar","beard","accessory","raceDetail","casualHat"];
@@ -1011,7 +1027,9 @@
       }
     }
     const owned=wardrobe(P);
+    const previous=currentCustom(P);
     applyCustom(P,c);l.customizedOnce=true;
+    if(initial||["casualStyle","shirtColor","casualHat"].some(key=>c[key]!==previous[key]))equipLoot(P,"");
     for(const key of WARDROBE_FIELDS)owned[key]=[...new Set([...owned[key],c[key]])];
     l.wardrobe=owned;return true;
   }
@@ -1021,7 +1039,9 @@
     if(BARBER_FIELDS.includes(key)){if(c[key]===i||(key==="beard"&&P.age<18))return false;}
     else if(WARDROBE_FIELDS.includes(key)){if(owned[key].includes(i))return false;owned[key].push(i);}
     else return false;
-    c[key]=i;applyCustom(P,c);l.customizedOnce=true;l.wardrobe=owned;return true;
+    c[key]=i;applyCustom(P,c);l.customizedOnce=true;l.wardrobe=owned;
+    if(["casualStyle","shirtColor","casualHat"].includes(key))equipLoot(P,"");
+    return true;
   }
   function appearanceShopItems(P,allowed){
     if(!P||storyLuffy(P)||P.age<16||!allowed())return [];
@@ -1048,8 +1068,7 @@
     const age=make("select");age.style.width="100%";
     for(const [v,t] of [["current","현재 나이"],["8","어린이"],["25","성인"],["70","노년"]]){const o=make("option",t);o.value=v;age.append(o);}
     age.value=P.age<4?"25":"current";
-    const plain=make("input");plain.type="checkbox";
-    const pl=make("label");pl.style.display="block";pl.append(plain,document.createTextNode(" 평상복 미리보기"));side.append(make("div","미리보기 나이"),age,pl);
+    side.append(make("div","미리보기 나이"),age);
     const note=make("div");note.className="small";side.append(note);preview.append(canvas,side);root.append(preview);
     const free=initialAvailable(P),original=currentCustom(P),owned=wardrobe(P),controls=make("div");
     controls.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px;margin:12px 0";
@@ -1062,27 +1081,30 @@
       s.value=String(original[key]||0);s.disabled=!hooks.allowed()||(!free&&!WARDROBE_FIELDS.includes(key));
     }
     root.append(controls);
-    const lootRow=make("label","전투 전리품 복장"),lootSelect=make("select");lootSelect.style.width="100%";
-    const normal=make("option","기본 복장");normal.value="";lootSelect.append(normal);
+    const lootRow=make("label","착용 복장"),lootSelect=make("select");lootSelect.style.width="100%";lootSelect.setAttribute("aria-label","착용 복장");
+    const uniform=make("option","직업 복장 (자동)");uniform.value="job";lootSelect.append(uniform);
+    const normal=make("option","내가 고른 평상복");normal.value="";lootSelect.append(normal);
     for(const id of (Array.isArray(P.look?.lootCostumes)?P.look.lootCostumes:[])){if(!ownsLoot(P,id))continue;const o=make("option",LOOT_COSTUMES[id].name);o.value=id;lootSelect.append(o);}
-    lootSelect.value=ownsLoot(P,P.look?.lootEquipped)?P.look.lootEquipped:"";lootSelect.disabled=!hooks.allowed();lootRow.append(lootSelect);root.append(lootRow);
-    const lootHelp=make("p","전리품 복장 "+(lootSelect.options.length-1)+" / "+Object.keys(LOOT_COSTUMES).length+"종 · 전투 승리로 해금. 직업 제복이 필요한 경우 평상복 미리보기에서 확인하세요.");lootHelp.className="small muted";root.append(lootHelp);
+    lootSelect.value=free?"":outfitSelection(P.look);lootSelect.disabled=!hooks.allowed();lootRow.append(lootSelect);root.append(lootRow);
+    const lootHelp=make("p","전리품 복장 "+(lootSelect.options.length-2)+" / "+Object.keys(LOOT_COSTUMES).length+"종 · 직업과 관계없이 착용할 수 있습니다.");lootHelp.className="small muted";root.append(lootHelp);
     const draft=()=>Object.fromEntries(Object.entries(selects).map(([key,s])=>[key,+s.value]));
     function redraw(){
       const q={...P,age:age.value==="current"?P.age:+age.value,look:{...playerLook(P)},flags:{...P.flags}};
-      q.look.lootEquipped=lootSelect.value||null;
-      if(plain.checked){q.status="민간인";q.job="민간인";q.careerTrack=null;q.rankTitle="";q.rankLevel=0;q.abilities=[];q.flags={};}
+      equipLoot(q,lootSelect.value);
       const changed=Object.keys(draft()).some(k=>draft()[k]!==original[k]);
       const c=(free||changed||P.look?.custom)?window.CharacterAppearance.preview(q,draft()):window.PlayerWeaponSD.preview(q);
       const g=canvas.getContext("2d");g.clearRect(0,0,32,44);g.drawImage(c,0,0);
-      note.textContent="직업복·가면·노화·부상 흉터는 자동 반영됩니다. 피부색·눈 색·체형은 변경하지 않습니다.";
+      note.textContent="선택한 복장이 실제 캐릭터에 적용됩니다. 영아·수감·노예 상태는 전용 복장이 유지됩니다. 노화와 부상 흉터는 자동 반영됩니다.";
     }
-    root.addEventListener("change",redraw);
+    root.addEventListener("change",e=>{
+      if(["casualStyle","shirtColor","casualHat"].some(key=>e.target===selects[key]))lootSelect.value="";
+      redraw();
+    });
     const actions=make("div");actions.style.cssText="display:flex;flex-wrap:wrap;gap:6px";
     const btn=(label,fn,disabled=false)=>{const b=make("button",label);b.type="button";b.className="btn secondary";b.disabled=disabled;b.onclick=fn;actions.append(b);return b;};
-    if(free)btn("무작위 외형",()=>{for(const s of Object.values(selects))s.selectedIndex=Math.floor(Math.random()*s.options.length);redraw();},!hooks.allowed());
+    if(free)btn("무작위 외형",()=>{for(const s of Object.values(selects))s.selectedIndex=Math.floor(Math.random()*s.options.length);lootSelect.value="";redraw();},!hooks.allowed());
     btn(free?"첫 외형 확정 (무료 1회)":"보유 의상 착용 (무료)",()=>{if(hooks.allowed()&&equipCustom(P,draft(),free)){equipLoot(P,lootSelect.value);hooks.changed();}},!hooks.allowed());
-    btn("전리품 복장 착용",()=>{if(hooks.allowed()&&equipLoot(P,lootSelect.value))hooks.changed();},!hooks.allowed());
+    btn("선택한 복장 착용",()=>{if(!hooks.allowed())return;if(!lootSelect.value&&!equipCustom(P,draft(),free))return;if(equipLoot(P,lootSelect.value))hooks.changed();},!hooks.allowed());
     for(const [cat,label] of [["barber","미용실"],["clothing","의류점"],["accessory","장신구점"]])btn(label,()=>hooks.shop(cat),!hooks.paidAllowed());
     root.append(actions);
     const share=make("details");share.style.marginTop="12px";share.append(make("summary","외형 코드 공유 / 불러오기"));
@@ -1191,7 +1213,7 @@
   function computeSig(P) {
     const f = P.flags || {};
     return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel, storyLuffy(P)?"luffy":"", P.story?(P.npcs||[]).filter(n=>n.storyCrew&&!n.storyAway&&n.alive).map(n=>n.id).join(","):"",
-      JSON.stringify(P.look?.custom||null),P.look?.battleScar||0,P.look?.lootEquipped||"",!!f.impelDown,!!f.emperor,!!f.bestSword,
+      JSON.stringify(P.look?.custom||null),P.look?.battleScar||0,P.look?.lootEquipped||"",outfitSelection(P.look),!!f.impelDown,!!f.emperor,!!f.bestSword,
       f.ownCrew ? 1 : 0, f.warlord ? 1 : 0, f.pirateKingAchieved ? 1 : 0, P.place && P.place.name, P.ship ? 1 : 0,
       sceneCtx, sceneCanonId, scenePlayerId, P.flags?.storyStrawHat?1:0, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
   }
