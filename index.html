@@ -2470,6 +2470,7 @@
     <script src="companion-growth.js?v=1"></script>
     <script src="crew-policy.js?v=1"></script>
     <script src="civilian-career-events.js?v=1"></script>
+    <script src="navy-warship-missions.js?v=1"></script>
     <script>
       const STORY_PAGE = new URLSearchParams(location.search).get("mode") === "story";
       const places = [
@@ -6162,7 +6163,7 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
-        return key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
+        return key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
       }
       function currentSceneEligibility(s) {
@@ -12343,14 +12344,25 @@
           })),
         };
       }
+      function navyWarshipMissions() {
+        return window.NavyWarshipMissions?.create({
+          player: () => p, places: travelPlaces, settled: () => window.WorldMap?.isSettled(),
+          freed: worldFreed, seen: seenCanon, random: () => Math.random(),
+          arrive, log, merit: gainStanding, battle,
+          insert: scene => scenes.splice(sceneIndex + 1, 0, scene),
+        });
+      }
       function buildExtraScenes() {
         const age = p.age;
+        const navyMission = navyWarshipMissions()?.offer();
+        if (navyMission) scenes.push(navyMission);
         window.RomanceRoute?.syncArrival();
         const romanceIntro=window.RomanceRoute?.introScene();
         if(romanceIntro) scenes.push(romanceIntro);
         const romanceDest=window.WorldMap?.isSettled()?null:window.RomanceRoute?.destination();
         if (
           !window.WorldMap?.isSettled() && age >= 16 &&
+          (p.status !== "해군" || !!romanceDest) &&
           p.job !== "노예" &&
           p.status !== "천룡인" &&
           !/수감/.test(p.job) &&
@@ -22527,6 +22539,7 @@
               }
             }
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
+            if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
             if(!x) {
               // 자주 발생하는 동적 후속 사건은 현재 상태에서 실행 가능한 팩토리를 재연결한다.
               const factories = {
