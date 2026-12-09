@@ -12349,7 +12349,14 @@
           player: () => p, places: travelPlaces, settled: () => window.WorldMap?.isSettled(),
           freed: worldFreed, seen: seenCanon, random: () => Math.random(),
           arrive, log, merit: gainStanding, battle,
-          insert: scene => scenes.splice(sceneIndex + 1, 0, scene),
+          insert: scene => {
+            let at = sceneIndex + 1;
+            // Show the battle result before the return decision, not after it.
+            if (scene.key === 'job_navy_warship_return') {
+              while (at < scenes.length && /^battle_/.test(String(sceneKey(scenes[at])))) at++;
+            }
+            scenes.splice(at, 0, scene);
+          },
         });
       }
       function buildExtraScenes() {
