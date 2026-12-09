@@ -3547,6 +3547,7 @@
         $("money").textContent = Math.floor(p.money).toLocaleString() + " 베리";
         $("job").textContent =
           jobTitle() +
+          (p.status==="사이퍼 폴" ? " · 충성도 "+(p.flags.cpLoyalty??60)+"/100 · 임무 성공 "+(p.flags.cpMissionWins||0)+"회" : "") +
           (p.flags.yonkoUnder
             ? ` · ${p.flags.yonkoLord || "사황(미상)"} 산하`
             : "");
@@ -8891,7 +8892,7 @@
         if (/^(dream_|fr_|hk_|haki_|fruit_|powerpower_|sword_|martial_|rokushiki|void_)/.test(k)) return "dream";
         if (/^(fam_|npc_|companion_|promise_|saga_(romance|love|wedding|family|friend|rival|child|disciple|teacher|heir))/.test(k) ||
             /연인|배우자|가족|친구|고백|동료|결혼|자녀|손주/.test(t)) return "relation";
-        if (/^(job[x_]|fight_|battle_|hz_|voyage$|ship_|revo_|cel_duty|bounty_|pirate_king_)/.test(k) ||
+        if (/^(cp_|job[x_]|fight_|battle_|hz_|voyage$|ship_|revo_|cel_duty|bounty_|pirate_king_)/.test(k) ||
             /전투|임무|승진|현상금|항해|해적단|훈련|의뢰/.test(t)) return "career";
         if (/^(pl_|pe_|sea_|world_|canon_|intervention_|arr_|island_|news_)/.test(k) ||
             /세계|왕국|섬|항구|마을/.test(t)) return "region";
@@ -19968,7 +19969,7 @@
       }
       function voyageScene() {
         if (window.WorldMap?.isSettled()) return null;
-        if (p.age < 16 || p.status === "해군" || p.job === "노예") return null;
+        if (p.age < 16 || p.status === "해군" || p.status === "사이퍼 폴" || p.job === "노예") return null;
         const kingRoute = !!(
           p.dream &&
           p.dream.id === "pirate_king" &&
@@ -28781,7 +28782,7 @@
       /* ===================== v21 ===================== */
       // ── 직업 표시 ──
       function jobTitle() {
-        if(p.status==="사이퍼 폴")return "사이퍼 폴 · "+(p.rankTitle||"후보생")+" · 충성도 "+(p.flags.cpLoyalty??60)+"/100";        if(p.flags?.storyFinale?.completed&&p.flags.pirateKingAchieved)return p.job==="해적"?"해적왕":p.job+" · 해적왕";
+        if(p.status==="사이퍼 폴")return "사이퍼 폴 · "+(p.rankTitle||"후보생");        if(p.flags?.storyFinale?.completed&&p.flags.pirateKingAchieved)return p.job==="해적"?"해적왕":p.job+" · 해적왕";
         const j = p.job,
           t = p.rankTitle;
         if (!t || t === j) return j;
@@ -29854,7 +29855,7 @@
           return false;
         if (
           /^(ship_offer|voyage|ship_job)/.test(k) &&
-          (p.status === "해군" || p.status === "천룡인")
+          (p.status === "해군" || p.status === "천룡인" || p.status === "사이퍼 폴")
         )
           return false;
         return true;
