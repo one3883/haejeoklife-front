@@ -1104,7 +1104,7 @@
     const btn=(label,fn,disabled=false)=>{const b=make("button",label);b.type="button";b.className="btn secondary";b.disabled=disabled;b.onclick=fn;actions.append(b);return b;};
     if(free)btn("무작위 외형",()=>{for(const s of Object.values(selects))s.selectedIndex=Math.floor(Math.random()*s.options.length);lootSelect.value="";redraw();},!hooks.allowed());
     btn(free?"첫 외형 확정 (무료 1회)":"보유 의상 착용 (무료)",()=>{if(hooks.allowed()&&equipCustom(P,draft(),free)){equipLoot(P,lootSelect.value);hooks.changed();}},!hooks.allowed());
-    btn("선택한 복장 착용",()=>{if(hooks.allowed()&&equipLoot(P,lootSelect.value))hooks.changed();},!hooks.allowed());
+    btn("선택한 복장 착용",()=>{if(!hooks.allowed())return;if(!lootSelect.value&&!equipCustom(P,draft(),free))return;if(equipLoot(P,lootSelect.value))hooks.changed();},!hooks.allowed());
     for(const [cat,label] of [["barber","미용실"],["clothing","의류점"],["accessory","장신구점"]])btn(label,()=>hooks.shop(cat),!hooks.paidAllowed());
     root.append(actions);
     const share=make("details");share.style.marginTop="12px";share.append(make("summary","외형 코드 공유 / 불러오기"));
