@@ -22552,6 +22552,11 @@
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
             if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
+            if(!x && /^dialogue_(hancock|zoro|law|ace)_/.test(d.key) && window.FamilyRoute?.free()) {
+              const id=d.key.match(/^dialogue_(hancock|zoro|law|ace)_/)[1];
+              const candidate=window.NpcDialogue?.encounterFor(id);
+              if(candidate?.key===d.key) x=candidate;
+            }
             if(!x) {
               // 자주 발생하는 동적 후속 사건은 현재 상태에서 실행 가능한 팩토리를 재연결한다.
               const factories = {
