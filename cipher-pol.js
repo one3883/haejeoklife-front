@@ -95,7 +95,7 @@ return scene("infiltration_3","잠입 임무의 마지막 명령","상부가 이
 }
 function exitScene(){
 const ready=()=>active()&&gap("cpExitOfferAge",3);
-return scene("exit","정의에 대한 의문","당신은 세계정부의 명령과 자신의 신념 사이에서 갈등한다. 조직을 떠난다면 추격을 받을 수 있다.",ready,[
+return scene("exit",f().cpFailures>=3?"버려진 요원":"정의에 대한 의문",f().cpFailures>=3?"반복된 임무 실패로 조직의 신뢰를 잃었다. 상부가 당신을 버릴 수도 있다는 소문이 돌고 있다. 계속 복무할지, 조직을 떠날지 결정해야 한다.":"당신은 세계정부의 명령과 자신의 신념 사이에서 갈등한다. 조직을 떠난다면 추격을 받을 수 있다.",ready,[
 ["명령을 수행하며 조직에 남는다","충성도 +5",()=>{mark("cpExitOfferAge");loyal(5);}],
 ["조직을 떠나 민간인이 된다","세계정부 수배",()=>api.defect(false)],
 ["혁명군으로 전향한다","세계정부 수배 · 혁명군 합류",()=>api.defect(true)]]);
@@ -133,7 +133,7 @@ if(rank()>=3&&p().age>=18&&gap("cpCanonTrainingAge",4)&&api.random()<.35){
  ["임무 경험을 듣는다","지식 +4",()=>{mark("cpCanonTrainingAge");change("knowledge",4);}]
  ]));}
 }
-if(gap("cpExitOfferAge",3)&&(loyalty()<35||f().cpFailures>=3||api.random()<.08))out.push(exitScene());
+if(p().age>=18&&gap("cpExitOfferAge",3)&&(loyalty()<35||f().cpFailures>=3||api.random()<.08))out.push(exitScene());
 const canonOp=rank()>=5&&api.seen("wano")&&!api.seen("egghead")?"egghead":rank()>=4&&api.seen("crocodile")&&!api.seen("enies")?"enies":null;
 if(canonOp&&!f()["cpCanon_"+canonOp]&&p().age>=18){
  const place=canonOp==="egghead"?"에그헤드":"워터 세븐";
