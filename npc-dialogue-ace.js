@@ -10,7 +10,7 @@ const free=P=>P&&!P.story&&P.age>=18&&P.health>0&&P.status!=="천룡인"&&!/노�
 const age=()=>saved()?20+Math.max(0,p.age-(p.flags.aceRescueAge??p.age)):Math.min(20,canonYear()-1502);
 const bonded=n=>!!n?.alive&&((n.role==="연인"&&p.saga?.loverId===n.id)||(n.role==="배우자"&&p.spouseId===n.id));
 const pursuing=()=>p.dream?.id==="romance"&&p.dream.status!=="포기"&&p.flags.romanceInterest==="ace";
-const priority=()=>pursuing()||bonded(npc());
+const priority=()=>pursuing()||bonded(npc())||window.FamilyRoute?.priority()==="ace";
 const visitsThisAge=n=>n?.dialogue?.lastVisitAge===p.age?(n.dialogue.visitsThisAge??1):0;
 const visitLimit=()=>priority()?2:1;
 const early=()=>!news("luffy_departure")&&canonYear()>=1519;
