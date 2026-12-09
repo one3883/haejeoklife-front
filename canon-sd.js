@@ -1,6 +1,14 @@
 (function canonSD(){
 "use strict";
 const D=[
+["cp_agent","사이퍼 폴 비밀 요원",["사이퍼 폴 연락 요원"],"지건","finger"],
+["cp_instructor","사이퍼 폴 교관",[],"철괴","shock"],
+["cp_masked","CP0 최정예 가면 요원",["CP0 가면 요원"],"지건","finger"],
+["cp_defector","사이퍼 폴 탈주 요원",[],"지건","finger"],
+["cp_fruit_target","정부가 추적하는 능력자",[],"강력한 일격","shock"],
+["cp_obstruction","정부 임무 방해 세력",[],"강력한 일격","shock"],
+["cp_raider","정부 호송선을 습격한 해적단",[],"강력한 일격","shock"],
+["cp_armed","기밀 작전을 방해하는 무장 세력",[],"강력한 일격","shock"],
 ["luffy","루피",["몽키 D. 루피","밀짚모자 루피","루피와 밀짚모자 해적단"],"고무고무 피스톨","rubber"],
 ["zoro","조로",["롤로노아 조로","삼도류 검사 롤로노아 조로"],"삼도류 참격","triple"],
 ["shanks","샹크스",["붉은 머리 샹크스","빨간 머리 샹크스","샹크스와 빨간 머리 해적단","사황 붉은 머리 샹크스"],"패왕색을 두른 일격","haki"],
@@ -309,8 +317,28 @@ function renderWave4(id,blink=false,breath=false){
  for(let y=0;y<44;y++)for(let x=0;x<32;x++){if(solid(x,y))headTop=Math.min(headTop,y);else if(solid(x-1,y)||solid(x+1,y)||solid(x,y-1)||solid(x,y+1))mark.push((y*32+x)*4);}
  for(const i of mark){d[i]=18;d[i+1]=20;d[i+2]=28;d[i+3]=110;}g.putImageData(img,0,0);return {c,headTop,hw:10,tw:20,aw:3};
 }
+function renderCipherSprite(id,blink,breath,doc) {
+  const c=doc.createElement("canvas");c.width=32;c.height=44;const g=c.getContext("2d");
+  const p=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h);};
+  const white=id==="cp_masked",defect=id==="cp_defector",instructor=id==="cp_instructor",fruit=id==="cp_fruit_target",obstruction=id==="cp_obstruction",raider=id==="cp_raider",armed=id==="cp_armed";
+  const suit=white?"#e9e8dc":defect?"#575154":fruit?"#77527a":obstruction?"#57654e":raider?"#87504c":armed?"#45586b":"#262b36",edge="#161b27",highlight=white?"#b0bac0":"#555c6a",skin="#d9a27c";
+  const h=17-(breath?1:0),b=h+10;
+  p(10,35,5,7,edge);p(17,35,5,7,edge);p(11,35,3,5,suit);p(18,35,3,5,suit);p(9,40,6,2,edge);p(17,40,6,2,edge);
+  p(8,b,16,10,edge);p(9,b+1,14,8,suit);p(6,b+1,3,9,suit);p(23,b+1,3,9,suit);p(6,b+8,3,2,skin);p(23,b+8,3,2,skin);
+  p(10,b+1,2,6,highlight);p(20,b+1,2,6,highlight);p(13,b,6,5,white?"#404a56":"#e5ddcc");p(15,b+2,2,6,white?"#a04448":defect?"#786654":"#222633");
+  p(9,h-1,14,10,edge);p(10,h,12,8,white?"#f0e7d3":skin);p(10,h,12,2,white?"#c3c5c0":"#30333b");p(12,h+3,2,blink?1:2,edge);p(18,h+3,2,blink?1:2,edge);
+  if(white){p(12,h+6,8,1,"#b6a18d");p(15,h+4,2,3,"#b9b1a5");p(10,h+2,1,5,"#d1b7a4");p(21,h+2,1,5,"#d1b7a4");p(11,h-5,10,4,"#e9e8dc");p(8,h-2,16,2,"#b5bcc1");}
+  else if(instructor){p(11,h-3,10,3,"#8c9294");p(10,h+5,2,3,"#7b8386");p(20,h+5,2,3,"#7b8386");p(13,h+7,6,2,"#7b8386");}
+  else if(defect){p(10,h-3,12,4,"#5a4035");p(17,h+1,1,5,"#a46b61");p(9,b+6,6,2,"#a6957e");}
+  else if(fruit){p(10,h-3,12,3,"#9b835b");p(9,h-1,3,5,"#9b835b");p(22,b+5,5,4,"#8d6eab");}
+  else if(raider){p(9,h-3,14,3,"#953f48");p(22,h-2,3,3,"#953f48");p(11,b+7,10,1,"#d2ad6b");}
+  else if(obstruction||armed){p(9,h-3,14,3,highlight);p(11,h+2,10,1,edge);p(11,b+6,10,2,"#9a8d73");}
+  else {p(10,h-5,12,4,edge);p(7,h-2,18,2,edge);p(10,h-2,12,1,"#616877");}
+  return {c,headTop:h-5,hw:14,tw:16,aw:3};
+}
 function render(id,blink=false,breath=false,variant=""){
  if(!ids.has(id))return null;
+ if(id.startsWith("cp_")){const key=[id,+blink,+breath].join("|");if(cache.has(key))return cache.get(key);const result=renderCipherSprite(id,blink,breath,document);if(cache.size>=128)cache.clear();cache.set(key,result);return result;}
  if(wave4.has(id)){const key=[id,+blink,+breath].join("|");if(cache.has(key))return cache.get(key);const result=renderWave4(id,blink,breath);if(cache.size>=128)cache.clear();cache.set(key,result);return result;}
  if(wave3.has(id)){const key=[id,+blink,+breath].join("|");if(cache.has(key))return cache.get(key);const result=renderWave3(id,blink,breath,variant);if(cache.size>=128)cache.clear();cache.set(key,result);return result;}
  if(wave2.has(id))return renderExtra(id,blink,breath,variant);
