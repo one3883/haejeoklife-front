@@ -2349,8 +2349,8 @@
                 </button>
               </div>
               <div class="actions">
-                <button class="btn secondary" onclick="showBio()">
-                  인생 정보</button
+                <button class="btn secondary" id="appearanceBioBtn" onclick="showBio()">
+                  캐릭터 커스터마이징</button
                 ><button class="btn secondary" onclick="openRelations()">
                   인연</button
                 ><button class="btn secondary" onclick="window.WorldMap?.open()" id="worldMapBtn">🗺 세계지도</button
@@ -2955,7 +2955,7 @@
         finished = false,
         autoEvent = false;
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null;
-      const shopTimePaused = () => !!document.getElementById("shopOverlay");
+      const shopTimePaused = () => !!document.getElementById("shopOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
       const surnames = [
         "몽키",
         "롤로노아",
@@ -15071,6 +15071,13 @@
               p.age + 1,
             );
         }
+        if(!ok&&!nonFatal&&window.CharacterAppearance?.battleScar(p,foe,beforeHealth-p.health,fp)){
+          extra += "\n\n큰 부상에서 살아남았지만 얼굴에 흉터가 남았습니다.";log("전투에서 얻은 흉터가 남음");
+        }
+        if(ok&&!luffyRematch&&!p.story&&p.health>0){
+          const costume=window.CharacterAppearance?.awardLoot(p,foe);
+          if(costume){extra+="\n\n🎁 전리품 복장 획득 — "+costume.name+" (캐릭터 커스터마이징에서 착용)";log("전리품 복장 획득: "+costume.name);}
+        }
         if (!ok && p.story && p.health>0 && typeof NativeLuffyStory !== "undefined") {
           const lesson = NativeLuffyStory.defeatInsight(p, foe);
           if (lesson) extra += "\n\n" + lesson;
@@ -23244,6 +23251,7 @@
         return cost;
       }
       function shopItems() {
+        const ownerForAppearance=p;
         const a = (p.assets = p.assets || {}),
           it = [],
           kids = npcsBy(
@@ -23383,7 +23391,7 @@
               return "가족들이 선물을 받고 기뻐했습니다.";
             },
           });
-        it.push(...careerShopItems(),...investmentShopItems());
+        it.push(...careerShopItems(),...investmentShopItems(),...(window.CharacterAppearance?.shopItems(p,()=>p===ownerForAppearance&&appearanceEditAllowed(p,true))||[]));
         return it;
       }
 
@@ -23391,6 +23399,7 @@
         ["life","🏠 생활"], ["medical","🏥 의료"], ["weapon","⚔️ 무기"],
         ["combat","🎒 전투 아이템"], ["ship","🚢 선박"],
         ["career","💼 직업 장비"], ["family","👪 가족"], ["investment","📈 투자"],
+        ["barber","✂️ 미용실"], ["clothing","👕 의류점"], ["accessory","💍 장신구점"],
       ];
       function shopCategoryGroups(items, funds) {
         const groups = SHOP_CATEGORIES.map(([id,label])=>({id,label,items:[],owned:[]}));
@@ -33128,6 +33137,69 @@
           if (e.target === ov) ov.remove();
         };
       }
+      function appearanceEditAllowed(owner,paid=false){
+        return !!owner&&p===owner&&!owner.story&&!owner.flags?.storyMode&&!owner.flags?.storyFinale?.completed&&!finished&&owner.health>0&&!owner.flags?.pendingDeath&&!owner.flags?.impelDown&&!/노예|수감/.test((owner.job||"")+" "+(owner.status||""))&&!lifeResumeUnresolved&&!lifeResumeRestoring&&!(typeof TAC!=="undefined"&&TAC.active)&&(!paid||owner.age>=16)&&!forcedDeathCause();
+      }
+      // 전투 기술 편성은 습득 능력과 별개다. 미설정/새 기술은 기본적으로 사용한다.
+      function combatMoveKey(a) {
+        return a.fruit ? "fruit:"+a.fruit : a.id;
+      }
+      function combatMoveIsOptional(a) {
+        return !!a && a.group!=="item" && !["strong","guard","gap","focus","counter","charge","chain"].includes(a.id);
+      }
+      function combatMoveHidden(owner) {
+        const saved=owner?.flags?.hiddenCombatMoves;
+        return new Set(Array.isArray(saved)?saved.filter(x=>typeof x==="string"):[]);
+      }
+      function combatMoveFilter(actions, hidden) {
+        return actions.filter(a=>!combatMoveIsOptional(a)||!hidden.has(combatMoveKey(a)));
+      }
+      function combatMoveEditAllowed(owner) {
+        return !!owner&&p===owner&&!finished&&owner.health>0&&!owner.flags?.pendingDeath&&!lifeResumeUnresolved&&!lifeResumeRestoring&&!(typeof TAC!=="undefined"&&TAC.active)&&!forcedDeathCause();
+      }
+      function mountCombatMoveEditor(owner, overlay) {
+        const panel=document.createElement("section");
+        panel.style.cssText="margin:0 0 16px;padding:12px;border:1px solid #526170;border-radius:10px;white-space:normal";
+        const heading=document.createElement("h3");
+        heading.textContent="전투 기술 편성";heading.style.margin="0 0 6px";
+        const hint=document.createElement("div");hint.className="small";
+        hint.textContent="체크한 보유 기술만 전략 전투에서 표시됩니다. 기본 공격·방어·전략 행동과 소모품은 항상 기존 조건대로 사용할 수 있습니다.";
+        const list=document.createElement("div");list.style.cssText="display:grid;gap:6px;margin:10px 0";
+        const status=document.createElement("div");status.className="small";status.setAttribute("aria-live","polite");
+        const reset=document.createElement("button");reset.className="btn secondary";reset.textContent="모든 기술 사용";
+        panel.append(heading,hint,list,status,reset);
+        const actions=tacBuildActions({ab:tacAbilities(),tier:"boss",boss:true,calibrating:false}).filter(combatMoveIsOptional);
+        const moves=[...new Map(actions.map(a=>[combatMoveKey(a),a])).values()];
+        const refresh=()=>{
+          list.replaceChildren();
+          const hidden=combatMoveHidden(owner), allowed=combatMoveEditAllowed(owner);
+          status.textContent=moves.length?"사용 중 "+moves.filter(a=>!hidden.has(combatMoveKey(a))).length+" / "+moves.length+"개"+(allowed?"":" · 지금은 변경할 수 없습니다."):"아직 편성할 보유 전투 기술이 없습니다.";
+          reset.disabled=!allowed||!hidden.size;
+          for(const a of moves){
+            const row=document.createElement("label");
+            row.style.cssText="display:flex;align-items:center;gap:10px;padding:8px;background:#243341;border-radius:6px;cursor:pointer";
+            const input=document.createElement("input");input.type="checkbox";input.checked=!hidden.has(combatMoveKey(a));input.disabled=!allowed;input.style.cssText="width:20px;height:20px;flex:0 0 auto";
+            const details=document.createElement("span"),name=document.createElement("b"),desc=document.createElement("small");
+            name.textContent=a.icon+" "+a.name;desc.textContent=a.desc;desc.style.cssText="display:block;opacity:.8";
+            details.append(name,desc);row.append(input,details);list.append(row);
+            input.onchange=()=>{
+              if(!combatMoveEditAllowed(owner)){refresh();return;}
+              const selected=combatMoveHidden(owner),key=combatMoveKey(a);
+              if(input.checked)selected.delete(key);else selected.add(key);
+              (owner.flags ||= {}).hiddenCombatMoves=[...selected];
+              const saved=saveGame(false);refresh();if(!saved)status.textContent+=" · 자동 저장 실패";
+            };
+          }
+        };
+        reset.onclick=()=>{
+          if(!combatMoveEditAllowed(owner))return;
+          (owner.flags ||= {}).hiddenCombatMoves=[];
+          const saved=saveGame(false);refresh();if(!saved)status.textContent+=" · 자동 저장 실패";
+        };
+        refresh();
+        overlay.dataset.appearance="true";
+        return panel;
+      }
       function showBio() {
         const old = document.getElementById("bioOverlay");
         if (old) old.remove();
@@ -33191,6 +33263,17 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           }
         } catch (e) { console.warn("Profile SD", e); }
         const fruits=ownedFruitPanel(52);
+        if(window.CharacterAppearance && !p.story&&!p.flags?.storyMode&&!p.flags?.storyFinale?.completed){
+          const owner=p;
+          const editor=window.CharacterAppearance.mount(owner,{
+            allowed:()=>appearanceEditAllowed(owner),
+            paidAllowed:()=>appearanceEditAllowed(owner,true),
+            changed:()=>{render();saveGame(false);showBio();},
+            shop:category=>{if(!appearanceEditAllowed(owner,true))return;overlay.remove();openShop(undefined,category);}
+          });
+          if(editor){overlay.dataset.appearance="true";card.append(editor);}
+        }
+        card.append(mountCombatMoveEditor(p,overlay));
         card.append(title, portraits);if(fruits)card.append(fruits);card.append(content, close);
         overlay.append(card);
         overlay.addEventListener("click", (e) => {
@@ -35497,7 +35580,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         g.beginPath();
         g.rect(px, py, pw, ph);
         g.clip();
-        drawSilhouette(g, d, W / 2, py, ph);
+        let portrait=null;
+        try{portrait=window.PlayerWeaponSD?.preview(p);}catch(e){}
+        if(portrait){const scale=Math.floor(Math.min(pw/portrait.width,(ph-24)/portrait.height)),w=portrait.width*scale,h=portrait.height*scale;g.imageSmoothingEnabled=false;g.drawImage(portrait,Math.round((W-w)/2),py+Math.round((ph-h)/2),w,h);g.imageSmoothingEnabled=true;}
+        else drawSilhouette(g, d, W / 2, py, ph);
         g.restore();
         g.strokeStyle = INK;
         g.lineWidth = 5;
@@ -35887,6 +35973,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         kb.style.background = "#FEE500";
         kb.style.color = "#191919"; // 카카오 공유 버튼 표준 색
         mk("🔗 링크 복사", "btn secondary", (b) => copyShareLink(d, b));
+        if(!p.story&&!p.flags?.storyMode&&!p.flags?.storyFinale?.completed&&window.CharacterAppearance){
+          const code=window.CharacterAppearance.encodeLook(p);if(code){
+            const field=document.createElement("input");field.readOnly=true;field.value=code;field.setAttribute("aria-label","외형 공유 코드");field.style.cssText="width:100%;max-width:260px;text-align:center";
+            row.append(field);mk("외형 코드 복사","btn secondary",async b=>{try{await navigator.clipboard.writeText(code);b.textContent="복사 완료";}catch{field.focus();field.select();try{if(document.execCommand("copy"))b.textContent="복사 완료";}catch{}}});
+          }
+        }
         // 상세 인생 기록은 접어 두고 '더보기'로 펼친다
         const more = document.createElement("button");
         more.className = "btn secondary";
@@ -39900,7 +39992,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               !/^(flee|escape|retreat|run|runaway)$/i.test(a.id) &&
               !/^(도주|도망|후퇴|전투 이탈)/.test(a.name || ""),
           ));
-        const actions = out.concat(tacSupportActions(st));
+        // 보정 시뮬레이션은 전체 기술을 유지하여 기술 숨기기로 공격력 보정이 변하지 않게 한다.
+        const equipped = st.sim ? out : combatMoveFilter(out, st.hiddenCombatMoves || new Set());
+        const actions = equipped.concat(tacSupportActions(st));
         for (const a of actions) {
           a.left = st.cd[a.id] || 0;
           a.sealed =
@@ -41023,6 +41117,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (info.swordDuel) tacDuelAbilities(ab);
         const k = tacCalibrate(info, ab);
         const st = tacNewState(info, ab, k, Math.random, false);
+        st.hiddenCombatMoves=combatMoveHidden(p);
         st.itemStock=Object.fromEntries(Object.keys(TAC_ITEMS).map(id=>[id,Math.max(0,tacItemCount(id)-(TAC.results||[]).filter(r=>r.usedItem===id).length)]));
         st.age=p.age;st.reputation=p.reputation;st.story=!!p.story;
         st.done = (res) => {
@@ -49666,7 +49761,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking.js?v=score1" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
     <script src="canon-sd.js?v=20261206normal-links" defer></script>
-    <script src="pixel-avatar.js?v=20261207storysword" defer></script>
+    <script src="pixel-avatar.js?v=20261209loot" defer></script>
     <script src="companion-battle.js?v=20261208duelitems" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
     <script src="canon-intervention.js?v=20261209newsWindow" defer></script>
