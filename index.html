@@ -14756,9 +14756,22 @@
       }) {
         // 쿠마와의 전투에서는 져도 목숨을 잃지 않는다
         // v66 전략 전투: 다시 실행할 때는 턴제 전투를 치른 상대 이름을 그대로 쓴다
+        // 같은 인생에서 루피를 실제로 이긴 적이 있으면 이후 전투는 자동 승리 처리한다.
+        // 기존 저장은 승리 기록을 확인한다. 친구·협력·패배·다른 밀짚모자 일당은 인정하지 않는다.
+        const luffyNames = /^(?:밀짚모자 해적단의 )?(?:루피|몽키 D\.? 루피|밀짚모자 루피|사황 루피|루피와 밀짚모자 해적단)$/;
+        const isLuffy = name => luffyNames.test(String(name || "").trim());
+        const luffyAlreadyWon = !p.story && !sparring && !swordDuel && (
+          p.flags.luffyDefeated === true ||
+          (p.scoreHistory?.captainWins || []).some(isLuffy) ||
+          (p.history || []).some(line => {
+            const match = String(line).match(/^(?:\d+세 · )?(.+?)(?:와|과) 싸워 승리함 \(승률 \d+%\)$/);
+            return !!match && isLuffy(match[1]);
+          })
+        );
         const _tacPeek =
-          typeof tacBattlePeek === "function" ? tacBattlePeek(foe, base) : null;
+          !(luffyAlreadyWon && isLuffy(foe)) && typeof tacBattlePeek === "function" ? tacBattlePeek(foe, base) : null;
         if (_tacPeek && _tacPeek.foe) foe = _tacPeek.foe;
+        const luffyRematch = luffyAlreadyWon && isLuffy(foe);
         if (p.story || /쿠마/.test(String(foe))) nonFatal = true;
         const raw = Math.min(
             0.97 + yubashiriBonus(),
@@ -14770,14 +14783,14 @@
               : Math.max(0.05, Math.min(0.9, minChance + diff().odds));
         const enelBonus = p.story && foe === "에넬" && p.fruit === "고무고무 열매" ? storyChanceBonus : 0;
         const beforeEmperor = enelBonus ? Math.min(maxChance, 0.97 + yubashiriBonus(), Math.max(raw, floor) + enelBonus) : Math.min(maxChance, Math.max(raw, floor));
-        const ch = sparring ? beforeEmperor : emperorWinChance(beforeEmperor, foe),
+        const ch = luffyRematch ? 1 : sparring ? beforeEmperor : emperorWinChance(beforeEmperor, foe),
           pct = Math.round(ch * 100),
           cb = Math.round(p.combat),
           sp = specialPower(),
           beforeHealth = p.health;
         // v66 전략 전투: 승패를 정하는 굴림만 턴제 전투 결과로 대신한다 (전략 전투가 꺼져 있거나 자동 사건이면 기존 굴림)
         const _tac =
-          typeof tacBattleHook === "function"
+          !luffyRematch && typeof tacBattleHook === "function"
             ? tacBattleHook({ foe, base, ch, nonFatal, sparring, allyCanon, swordDuel, sulong: !swordDuel && !sparring && raceSulong(foe, base) })
             : null;
         if (sparring) {
@@ -14808,8 +14821,9 @@
           delete p.flags.yonkoLord;
           removeMod("yonko");
         }
-        const ok = _tac ? !!_tac.won : Math.random() < ch;
-        if (!swordDuel && raceSulong(foe, base)) {
+        const ok = luffyRematch || (_tac ? !!_tac.won : Math.random() < ch);
+        if (ok && !p.story && !swordDuel && isLuffy(foe)) p.flags.luffyDefeated = true;
+        if (!luffyRematch && !swordDuel && raceSulong(foe, base)) {
           p.flags.raceSulongAge = p.age;
           if (!ok) {
             p.health = Math.max(1, p.health - 8);
@@ -14957,7 +14971,7 @@
           ...(p.story ? {sdPlayerId:scenes[sceneIndex]?.sdPlayerId} : {}),
           key: "battle_" + Math.random(),
           title: ok ? `전투 승리 — ${foe}` : `전투 패배 — ${foe}`,
-          body: `${foe}${wa(foe)}의 전투가 벌어졌습니다.\n당신의 전투력 ${cb} · 특수 능력치 ${sp}${comboBonus() ? ` · 능력 조합 보정 +${Math.round(comboBonus() * 100)}%` : ""} → 승리 확률 ${pct}%${nonFatal && !ok && p.health > 0 && !p.flags.deathCause?.unavoidable ? "\n\n이번 결전에서 패배했지만 목숨은 건졌습니다. 부상을 치료하고 다시 도전할 수 있습니다." : ""}\n\n${ok ? "치열한 공방 끝에 상대를 쓰러뜨렸습니다!" : "상대의 힘에 밀려 쓰러지고 말았습니다."}${_tac && _tac.note ? "\n\n" + _tac.note : ""}${extra}`,
+          body: `${foe}${wa(foe)}의 전투가 벌어졌습니다.\n당신의 전투력 ${cb} · 특수 능력치 ${sp}${comboBonus() ? ` · 능력 조합 보정 +${Math.round(comboBonus() * 100)}%` : ""} → 승리 확률 ${pct}%${nonFatal && !ok && p.health > 0 && !p.flags.deathCause?.unavoidable ? "\n\n이번 결전에서 패배했지만 목숨은 건졌습니다. 부상을 치료하고 다시 도전할 수 있습니다." : ""}\n\n${luffyRematch ? "이전에 루피를 이긴 기록이 있어 재전투 없이 승리로 처리했습니다." : ok ? "치열한 공방 끝에 상대를 쓰러뜨렸습니다!" : "상대의 힘에 밀려 쓰러지고 말았습니다."}${_tac && _tac.note ? "\n\n" + _tac.note : ""}${extra}`,
           choices: null,
           effect: () => {},
           summary: null,
