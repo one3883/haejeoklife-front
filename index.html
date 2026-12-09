@@ -33140,6 +33140,66 @@
       function appearanceEditAllowed(owner,paid=false){
         return !!owner&&p===owner&&!owner.story&&!owner.flags?.storyMode&&!owner.flags?.storyFinale?.completed&&!finished&&owner.health>0&&!owner.flags?.pendingDeath&&!owner.flags?.impelDown&&!/노예|수감/.test((owner.job||"")+" "+(owner.status||""))&&!lifeResumeUnresolved&&!lifeResumeRestoring&&!(typeof TAC!=="undefined"&&TAC.active)&&(!paid||owner.age>=16)&&!forcedDeathCause();
       }
+      // 전투 기술 편성은 습득 능력과 별개다. 미설정/새 기술은 기본적으로 사용한다.
+      function combatMoveKey(a) {
+        return a.fruit ? "fruit:"+a.fruit : a.id;
+      }
+      function combatMoveIsOptional(a) {
+        return !!a && a.group!=="item" && !["strong","guard","gap","focus","counter","charge","chain"].includes(a.id);
+      }
+      function combatMoveHidden(owner) {
+        const saved=owner?.flags?.hiddenCombatMoves;
+        return new Set(Array.isArray(saved)?saved.filter(x=>typeof x==="string"):[]);
+      }
+      function combatMoveFilter(actions, hidden) {
+        return actions.filter(a=>!combatMoveIsOptional(a)||!hidden.has(combatMoveKey(a)));
+      }
+      function combatMoveEditAllowed(owner) {
+        return !!owner&&p===owner&&!finished&&owner.health>0&&!owner.flags?.pendingDeath&&!lifeResumeUnresolved&&!lifeResumeRestoring&&!(typeof TAC!=="undefined"&&TAC.active)&&!forcedDeathCause();
+      }
+      function mountCombatMoveEditor(owner, overlay) {
+        const panel=document.createElement("section");
+        panel.style.cssText="margin:0 0 16px;padding:12px;border:1px solid #526170;border-radius:10px;white-space:normal";
+        const heading=document.createElement("h3");
+        heading.textContent="전투 기술 편성";heading.style.margin="0 0 6px";
+        const hint=document.createElement("div");hint.className="small";
+        hint.textContent="체크한 보유 기술만 전략 전투에서 표시됩니다. 기본 공격·방어·전략 행동과 소모품은 항상 기존 조건대로 사용할 수 있습니다.";
+        const list=document.createElement("div");list.style.cssText="display:grid;gap:6px;margin:10px 0";
+        const status=document.createElement("div");status.className="small";status.setAttribute("aria-live","polite");
+        const reset=document.createElement("button");reset.className="btn secondary";reset.textContent="모든 기술 사용";
+        panel.append(heading,hint,list,status,reset);
+        const actions=tacBuildActions({ab:tacAbilities(),tier:"boss",boss:true,calibrating:false}).filter(combatMoveIsOptional);
+        const moves=[...new Map(actions.map(a=>[combatMoveKey(a),a])).values()];
+        const refresh=()=>{
+          list.replaceChildren();
+          const hidden=combatMoveHidden(owner), allowed=combatMoveEditAllowed(owner);
+          status.textContent=moves.length?"사용 중 "+moves.filter(a=>!hidden.has(combatMoveKey(a))).length+" / "+moves.length+"개"+(allowed?"":" · 지금은 변경할 수 없습니다."):"아직 편성할 보유 전투 기술이 없습니다.";
+          reset.disabled=!allowed||!hidden.size;
+          for(const a of moves){
+            const row=document.createElement("label");
+            row.style.cssText="display:flex;align-items:center;gap:10px;padding:8px;background:#243341;border-radius:6px;cursor:pointer";
+            const input=document.createElement("input");input.type="checkbox";input.checked=!hidden.has(combatMoveKey(a));input.disabled=!allowed;input.style.cssText="width:20px;height:20px;flex:0 0 auto";
+            const details=document.createElement("span"),name=document.createElement("b"),desc=document.createElement("small");
+            name.textContent=a.icon+" "+a.name;desc.textContent=a.desc;desc.style.cssText="display:block;opacity:.8";
+            details.append(name,desc);row.append(input,details);list.append(row);
+            input.onchange=()=>{
+              if(!combatMoveEditAllowed(owner)){refresh();return;}
+              const selected=combatMoveHidden(owner),key=combatMoveKey(a);
+              if(input.checked)selected.delete(key);else selected.add(key);
+              (owner.flags ||= {}).hiddenCombatMoves=[...selected];
+              const saved=saveGame(false);refresh();if(!saved)status.textContent+=" · 자동 저장 실패";
+            };
+          }
+        };
+        reset.onclick=()=>{
+          if(!combatMoveEditAllowed(owner))return;
+          (owner.flags ||= {}).hiddenCombatMoves=[];
+          const saved=saveGame(false);refresh();if(!saved)status.textContent+=" · 자동 저장 실패";
+        };
+        refresh();
+        overlay.dataset.appearance="true";
+        return panel;
+      }
       function showBio() {
         const old = document.getElementById("bioOverlay");
         if (old) old.remove();
@@ -33213,6 +33273,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           });
           if(editor){overlay.dataset.appearance="true";card.append(editor);}
         }
+        card.append(mountCombatMoveEditor(p,overlay));
         card.append(title, portraits);if(fruits)card.append(fruits);card.append(content, close);
         overlay.append(card);
         overlay.addEventListener("click", (e) => {
@@ -39931,7 +39992,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               !/^(flee|escape|retreat|run|runaway)$/i.test(a.id) &&
               !/^(도주|도망|후퇴|전투 이탈)/.test(a.name || ""),
           ));
-        const actions = out.concat(tacSupportActions(st));
+        // 보정 시뮬레이션은 전체 기술을 유지하여 기술 숨기기로 공격력 보정이 변하지 않게 한다.
+        const equipped = st.sim ? out : combatMoveFilter(out, st.hiddenCombatMoves || new Set());
+        const actions = equipped.concat(tacSupportActions(st));
         for (const a of actions) {
           a.left = st.cd[a.id] || 0;
           a.sealed =
@@ -41054,6 +41117,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (info.swordDuel) tacDuelAbilities(ab);
         const k = tacCalibrate(info, ab);
         const st = tacNewState(info, ab, k, Math.random, false);
+        st.hiddenCombatMoves=combatMoveHidden(p);
         st.itemStock=Object.fromEntries(Object.keys(TAC_ITEMS).map(id=>[id,Math.max(0,tacItemCount(id)-(TAC.results||[]).filter(r=>r.usedItem===id).length)]));
         st.age=p.age;st.reputation=p.reputation;st.story=!!p.story;
         st.done = (res) => {
