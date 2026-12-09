@@ -6163,7 +6163,7 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
-        return key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
+        return key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
       }
       function currentSceneEligibility(s) {
@@ -12361,6 +12361,8 @@
       }
       function buildExtraScenes() {
         const age = p.age;
+        const familyRoute = window.FamilyRoute?.next();
+        if (familyRoute) scenes.push(familyRoute);
         const navyMission = navyWarshipMissions()?.offer();
         if (navyMission) scenes.push(navyMission);
         window.RomanceRoute?.syncArrival();
@@ -17946,6 +17948,8 @@
       }
       function annualChildBirthScene() {
         const sp = npcById(p.spouseId);
+        if (window.FamilyRoute?.free() && !window.FamilyRoute.living().length)
+          return window.FamilyRoute.birthReady(sp) ? childBornScene(sp) : null;
         if (!canHaveChild(sp)) return null;
         const children = (p.npcs || []).filter((n) => n.role === "자녀");
         const marriedYears = p.age - (p.flags.marriedAge ?? sp.metAge ?? p.age);
@@ -21246,7 +21250,7 @@
             return Math.min(
               1,
               (sp && sp.alive ? 0.35 : 0) +
-                Math.min(0.3, npcsBy((n) => n.role === "자녀").length * 0.15) +
+                (npcsBy((n) => n.role === "자녀").length ? 0.3 : 0) +
                 Math.min(0.35, (Math.max(0, p.age - 25) / 30) * 0.35),
             );
           },
@@ -22547,6 +22551,12 @@
             }
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
+            if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
+            if(!x && /^dialogue_(hancock|zoro|law|ace)_/.test(d.key) && window.FamilyRoute?.free()) {
+              const id=d.key.match(/^dialogue_(hancock|zoro|law|ace)_/)[1];
+              const candidate=window.NpcDialogue?.encounterFor(id);
+              if(candidate?.key===d.key) x=candidate;
+            }
             if(!x) {
               // 자주 발생하는 동적 후속 사건은 현재 상태에서 실행 가능한 팩토리를 재연결한다.
               const factories = {
@@ -22800,7 +22810,7 @@
           case "family": {
             const spouse=npcById(p.spouseId);
             need("인간 기준 나이",p.age,55);condition(spouse?.alive,"살아 있는 배우자");need("살아 있는 자녀",npcsBy(n=>n.role==="자녀").length,1);
-            next=!spouse?.alive?"인연을 만나 결혼하고 가족을 꾸리세요.": "배우자와 자녀의 관계 및 건강을 돌보며 55세까지 살아가세요.";break;
+            next=!spouse?.alive?"함께 살아갈 사람 사건에서 연모 대상을 정하고, 활동 지역에서 만나 결혼하세요.":!npcsBy(n=>n.role==="자녀").length?"배우자와 만나 우리 가족의 미래 사건에서 출산 또는 입양을 선택하세요.":"배우자와 자녀의 관계 및 건강을 돌보며 55세까지 살아가세요.";break;
           }
           case "revenge": {
             const stage=revengeStage(p);
@@ -49645,14 +49655,15 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=20261204story" defer></script>
-    <script src="npc-dialogue.js?v=20261207rarity" defer></script>
+    <script src="special-islands.js?v=20261209family" defer></script>
+    <script src="npc-dialogue.js?v=20261209family" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
-    <script src="npc-dialogue-hancock.js?v=20261204ending" defer></script>
-    <script src="npc-dialogue-law.js?v=20261203eventcd" defer></script>
-    <script src="npc-dialogue-zoro.js?v=20261207family" defer></script>
-    <script src="npc-dialogue-ace.js?v=20261209art" defer></script>
-    <script src="romance-route.js?v=20261209ace" defer></script>
+    <script src="npc-dialogue-hancock.js?v=20261209family" defer></script>
+    <script src="npc-dialogue-law.js?v=20261209family" defer></script>
+    <script src="npc-dialogue-zoro.js?v=20261209family" defer></script>
+    <script src="npc-dialogue-ace.js?v=20261209family" defer></script>
+    <script src="romance-route.js?v=20261209family" defer></script>
+    <script src="family-route.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=20261208yearFlow" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>

@@ -8,7 +8,7 @@
   const lover = (n, P=p) => !!n?.alive && n.role === "연인" && P.saga?.loverId === n.id;
   const married = (n,P=p) => !!n?.alive && n.role === "배우자" && P.spouseId === n.id;
   const bonded = (n,P=p) => lover(n,P) || married(n,P);
-  const full = (P,n) => (P.dream?.id === "romance" && P.dream.status !== "포기") || bonded(n,P) || !!n?.dialogue?.visits;
+  const full = (P,n) => (P.dream?.id === "romance" && P.dream.status !== "포기") || bonded(n,P) || !!n?.dialogue?.visits || !!window.FamilyRoute?.supports("zoro",P);
   const sword = () => skv("검술");
   const rank = () => p.flags.bestSword ? 3 : sword() >= 80 ? 2 : sword() >= 45 ? 1 : 0;
   const swordsman = () => p.flags.bestSword || p.dream?.id === "swordsman" || /검사|검객|검술/.test(p.job || "") || sword() >= 35;

@@ -16,6 +16,7 @@ const oldFit=fitScene;
 function allowedSpecialScene(s,d){
  const k=String(sceneKey(s));
  if(s.specialPlace)return s.specialPlace===p.place.name;
+ if(/^fam_child_/.test(k)&&window.FamilyRoute?.active())return true;
  if(k==="warlord_offer"||k==="warlord_seraphim_wani"||k.startsWith("warlord_duty_"))return true;
  if(k.startsWith("special_"))return k.startsWith("special_"+d[0]+"_");
  if(k.startsWith("intervention_"))return k==="intervention_"+d[0];

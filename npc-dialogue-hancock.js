@@ -320,7 +320,7 @@
     encounter: ({ p, n }) => {
       const place = p.place.name;
       const ready = () => p.place.name === place && present({ p, n }) &&
-        p.age - (p.seenScenes?.[audienceKey] ?? -Infinity) >= (annualInvitation({ p, n }) ? 1 : 4);
+        p.age - (p.seenScenes?.[audienceKey] ?? -Infinity) >= ((annualInvitation({ p, n }) || window.FamilyRoute?.priority()==="hancock") ? 1 : 4);
       if (!ready()) return null;
       if (spouseHere(p, n) && n.dialogue?.travel &&
           p.age - (p.flags.marriedAge ?? 0) >= 4 &&
