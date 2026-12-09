@@ -82,9 +82,9 @@ return scene("mission_"+id,title,body,ready,[
 }
 function infiltration(){
 const arc=f().cpInfiltration;const stage=arc?.stage||0;
-const ready=()=>active()&&rank()>=4&&gap("cpInfiltrationAge",1)&&(!arc||f().cpInfiltration?.stage===stage);
+const ready=()=>active()&&rank()>=4&&gap("cpInfiltrationAge",1)&&(stage===0?!f().cpInfiltration&&!api.seen("enies")&&(p().place.name==="워터 세븐"||!api.settled()):f().cpInfiltration?.stage===stage);
 if(!stage)return scene("infiltration_0","워터 세븐 잠입 명령","조선소에서 일하는 척하며 정부가 찾는 자료의 행방을 알아내라는 명령이다. 기존 신분은 비밀로 유지된다.",ready,[
-["위장 임무를 맡는다","장기 임무 시작",()=>{mark("cpInfiltrationAge");f().cpInfiltration={stage:1};api.log("워터 세븐 장기 잠입 임무를 시작함");}],
+["위장 임무를 맡는다","장기 임무 시작",()=>{if(p().place.name!=="워터 세븐"&&!api.travel("워터 세븐"))return;mark("cpInfiltrationAge");f().cpInfiltration={stage:1};api.log("워터 세븐 장기 잠입 임무를 시작함");}],
 ["다른 임무를 요청한다","충성도 -3",()=>{mark("cpInfiltrationAge");loyal(-3);}]]);
 if(stage<3)return scene("infiltration_"+stage,stage===1?"위장 생활의 동료":"흔들리는 마음",stage===1?"조선공들과 함께 일하며 그들의 삶을 알게 되었다.":"당신이 조사하던 사람들이 어느새 소중한 동료가 되었다.",ready,[
 ["임무에 집중한다","지식 +3 · 충성도 +3",()=>{mark("cpInfiltrationAge");change("knowledge",3);loyal(3);f().cpInfiltration.stage++;}],
@@ -119,12 +119,39 @@ if(gap("cpTrainingAge",1)&&rank()<6)out.push(training());
 if(rank()>=1&&p().age>=18&&gap("cpMissionAge",1)){
 const rows=pool.filter(r=>rank()>=r[4]&&gap("cpMission_"+r[0],3));if(rows.length)out.push(mission(rows[Math.floor(api.random()*rows.length)]));
 }
-if(rank()>=4&&!f().cpInfiltrationDone&&gap("cpInfiltrationAge",1)&&(f().cpInfiltration||(!api.seen("enies")&&!api.settled()&&p().place.name==="워터 세븐"&&api.random()<.35)))out.push(infiltration());
+if(rank()>=4&&!f().cpInfiltrationDone&&gap("cpInfiltrationAge",1)&&(f().cpInfiltration||(!api.seen("enies")&&(p().place.name==="워터 세븐"||!api.settled())&&api.random()<.35)))out.push(infiltration());
 if(rank()===6&&p().combat>=100&&p().knowledge>=85&&loyalty()>=90&&!f().cpFinalWon&&gap("cpFinalAge",3))out.push(finalMission());
+if(rank()>=3&&p().age>=18&&gap("cpCanonTrainingAge",4)&&api.random()<.35){
+ const name=api.canonMentor();
+ if(name){const ready=()=>active()&&rank()>=3&&gap("cpCanonTrainingAge",4)&&api.canonMentor()===name;
+ out.push(scene("canon_training",name+"의 실전 지도","같은 조직의 요원 "+name+"와 합동 훈련을 할 기회가 생겼다.",ready,[
+ ["대련을 신청한다","전투 경험 · 무투술 +3",()=>{mark("cpCanonTrainingAge");api.skill("무투술",3);change("combat",3);change("health",-2);}],
+ ["임무 경험을 듣는다","지식 +4",()=>{mark("cpCanonTrainingAge");change("knowledge",4);}]
+ ]));}
+}
 if(gap("cpExitOfferAge",3)&&(loyalty()<35||f().cpFailures>=3||api.random()<.08))out.push(exitScene());
 return out;
 }
-function progress(){return Math.min(1,rank()/6*.55+Math.min(1,p().combat/100)*.15+Math.min(1,p().knowledge/85)*.10+Math.min(1,loyalty()/90)*.10+(f().cpFinalWon?.10:0));}
+function progress(){return Math.min(1,rank()/6*.55+Math.min(1,p().combat/100)*.15+Math.min(1,p().knowledge/85)*.10+Math.min(1,loyalty()/90)*.10+(f().cpFinalWon ? .10 : 0));}
 const done=()=>cp(p())&&rank()===6&&p().combat>=100&&p().knowledge>=85&&loyalty()>=90&&!!f().cpFinalWon;
 return {next,requirements,active,cp,loyalty,missions,progress,done,RANKS,qualified};
 });
+
+if(typeof window!=="undefined"&&window.createCipherPol){
+ window.CipherPol=window.createCipherPol({
+ player:()=>p,freed:()=>worldFreed(),random:()=>Math.random(),merit:()=>standing(),gainMerit:n=>gainStanding(n),
+ log:t=>log(t),achieve:t=>achieve(t),skill:(k,n)=>sk(k,n),moves:q=>knownRokushiki(q.abilities||[]),
+ learnable:()=>rokushikiValid()&&p.flags.rokushikiOfferAge!==p.age?ROKUSHIKI_MOVES.filter(m=>!knownRokushiki().includes(m)):[],
+ learn:m=>learnRokushiki(m),promote:()=>advanceCareerRank(),battle:o=>battle(o),seen:id=>canonNewsApplied(id),
+ settled:()=>!!window.WorldMap?.isSettled(),
+ travel:name=>{if(p.place.name===name)return true;if(window.WorldMap?.isSettled())return false;const d=travelPlaces().find(x=>x.name===name);if(!d)return false;arrive(d);return true;},
+ canonMentor:()=>{const candidates=CANON_FOES.filter(x=>x.k==="cp"&&canonFoeActive(x)&&((p.rankLevel>=5&&x.g==="CP0")||(p.rankLevel===4&&x.g==="CP9")));return candidates[0]?.n||null;},
+ join:()=>{setCareer("사이퍼 폴","사이퍼 폴");p.rankLevel=0;p.rankTitle="후보생";p.careerStartAge=p.age;p.flags.rankPromotionAge=p.age;p.standing||={};p.standing["사이퍼 폴"]=0;},
+ defect:revo=>{
+  p.flags.cpFormer=true;p.flags.cpInterest=false;delete p.flags.cpInfiltration;
+  if(revo)joinRevolution();else setCareer("구직 준비생","민간인");
+  p.bounty=Math.max(p.bounty||0,100000000);p.bountyIssued=true;
+  log("사이퍼 폴을 배신해 세계정부의 수배 대상이 됨");addNews("세계정부, 전 사이퍼 폴 요원 "+p.name+"의 추적을 명령");
+ }
+ });
+}
