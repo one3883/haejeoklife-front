@@ -8817,7 +8817,8 @@
         if (/^jobx_civil_(?:cook|doctor|shipwright|merchant|farmer|fisher|dock|clerk)_\d+$/.test(k)) return 8;
         if (k === "rokushiki_special_training") return 8;
         if (k === "haki_learn") return p.flags.hakiDeclines ? 4 : 2;
-        if (/^(cel_knight_up|cel_gorousei)$/.test(k)) return 4;
+        if (/^cel_exam_/.test(k)) return s.cooldown ?? 2;
+        if (/^(cel_knight_up|cel_gorousei)$/.test(k)) return 3;
         if (/^(cel_knight|cel_duty|job_formcrew|직업을 바꿀 기회)$/.test(k)) return 3;
         if (/^(ship_offer|island_move_offer|job_recruit|job_bigbounty|현상금 의뢰|slave_escape|slave_crew_rescue|void_offer|void_progress_|martial_|companion_offer_|fr_work|hk_train|rokushiki_special_training)/.test(k)) return 2;
         if (/^(fr_awaken|powerpower_awaken|hk_ryuo|hk_foresight|hk_coat|dream_|fruit_crew|sword_daz|sword_ryuma|pirate_king_route_ship)/.test(k)) return 0;
@@ -24728,88 +24729,154 @@
           };
         return null;
       }
+      // 천룡인 전용 진급: 공적 종류를 누적하고, 합격한 시험은 반복 보상하지 않는다.
+      function nobleExamScene() {
+        if (p.status !== "천룡인" || p.age < 18 || p.story || worldFreed() || p.flags.impelDown || p.job === "노예") return null;
+        const lv = p.rankLevel || 0, sd = standing(), f = p.flags;
+        if (lv >= 5) return null;
+        const track = f.nobleExam || {};
+        const done = (id) => !!track[id];
+        const ready = (id, gap = 2) => p.age - (p.seenScenes?.[id] ?? -Infinity) >= gap;
+        const count = (prefix) => Object.keys(track).filter(id => id.startsWith(prefix) && track[id] === true).length;
+        const valid = () => p.status === "천룡인" && (p.rankLevel || 0) === lv && !worldFreed() && !p.flags.impelDown && p.health > 0;
+        const mark = (id, merit = 8) => {
+          if (!valid() || p.flags.nobleExam?.[id]) return false;
+          (p.flags.nobleExam ||= {})[id] = true;
+          gainStanding(merit);
+          log("기사단·오로성 심사 공적 인정");
+          return true;
+        };
+        const rank = (level) => {
+          if (!valid()) return false;
+          const L = careerLadder();
+          if (L[level] !== careerLadders.천룡인[level]) return false;
+          p.rankLevel = level; p.rankTitle = L[level];
+          f.rankPromotionAge = p.age; p.lastPromotionOfferAge = p.age;
+          return true;
+        };
+        const scene = (key, title, body, choices, gap = 2) => ({
+          key, title, body, major: true, essential: true, cooldown: gap,
+          callbackValid: () => valid() && ready(key, gap),
+          choices: choices.map(o => ({...o, run: () => { if (valid()) return o.run(); }})),
+        });
+        const opt = (title, desc, run, req) => ({title, desc, run, ...(req ? {req} : {})});
+        const defer = opt("다음 기회를 기다린다", "현재 직급을 유지한다.", () => log("시험을 다음으로 미룸"));
+        const train = opt("부족한 실력을 단련한다", "전투력과 검술을 기른다.", () => {
+          p.combat += 4; sk("검술", 3); log("기사단 시험에 대비해 검을 단련함");
+        });
+        const combat = (title, foe, base, id, merit = 8, req, onWin) => opt(title, "승리하면 심사 공적 인정. 패배 시 부상과 지위 하락." + oddsText(base), () => {
+          if (done(id)) return;
+          if (battle({foe, base, nonFatal: true, loseHp: [8, 18], ignoreRaftelAutoWin: true})) {
+            if (mark(id, merit)) onWin?.();
+          } else { gainStanding(-3); log("시험에 실패하여 재도전을 준비함"); }
+        }, req);
+        const qualify = (id, merit, message, gain = {}) => () => {
+          if (mark(id, merit)) { for (const [k,v] of Object.entries(gain)) p[k] += v; log(message); }
+        };
+        const pick = (pool) => {
+          const eligible = pool.filter(Boolean);
+          if (!eligible.length) return null;
+          // 아직 경험하지 않은 심사를 우선하고, 미완료 시험은 재도전 가능.
+          const fresh = eligible.filter(x => p.seenScenes?.[x.key] === undefined);
+          return rand(fresh.length ? fresh : eligible);
+        };
+        const offer = (id, title, body, choices, gap = 2) =>
+          !done(id) && ready(id, gap) ? scene(id,title,body,choices,gap) : null;
+        if (lv < 2) {
+          if (!ready("cel_exam_recommend", 3)) return null;
+          return scene("cel_exam_recommend", "기사단의 추천장",
+            "성지의 기사가 가문의 이름을 걸고 기사단에 지원할 기회를 내민다. 견습 기사는 가문 밖의 실력을 증명해야 한다.", [
+              opt("추천장을 받아 견습 기사에 지원한다", "전투력 25 또는 기존 기사단 지망 경력. 견습 기사로 임명된다.", () => {
+                if (!f.knightTrack && p.combat < 25) { log("아직 추천을 받을 실력이 부족함"); return; }
+                if (rank(2)) { f.knightTrack = true; gainStanding(8); achieve("신의 기사단 견습"); log("신의 기사단 견습으로 임명됨"); }
+              }),
+              opt("교관에게 먼저 가르침을 받는다", "전투력 상승. 기사단 지망 경력 획득.", () => { f.knightTrack = true; p.combat += 5; log("기사단 출신 교관에게 수련함"); }),
+              defer
+            ],3);
+        }
+        if (lv === 2) {
+          if (count("cel_exam_entry_") >= 1 && p.combat >= 50 && ready("cel_knight", 3))
+            return scene("cel_knight","신의 기사단 입단 실기 시험",
+              "견습 기간에 공적을 인정받았다. 현역 기사가 검을 들고 기다린다. 마지막 승부를 통과하면 정식 기사다.",[
+                combat("정식 입단 시험에 도전한다","신의 기사단 시험관",-.05,"cel_exam_pass_entry",10,{combat:50,health:35},()=>{
+                  if (rank(3)) { achieve("신의 기사단 입단"); log("신의 기사단에 입단함"); }
+                }),train,defer
+              ],3);
+          return pick([
+            offer("cel_exam_entry_duel","견습 기사들의 대련","같은 가문 출신 후보들이 시험장에서 검을 겨눈다. 승자는 실력을 인정받는다.",[
+              combat("다른 견습 기사와 대련한다","신의 기사단 견습 시험 상대",.12,"cel_exam_entry_duel",8,{combat:25,health:30}),train]),
+            offer("cel_exam_entry_loyalty","충성심 시험","교관이 세계정부의 명령과 개인의 판단이 충돌할 때 어떻게 행동할 것인지 묻는다.",[
+              opt("명령과 책임에 대해 답한다","지식 15 이상이면 평가 통과.",qualify("cel_exam_entry_loyalty",8,"충성심 평가를 통과함",{knowledge:3}),{knowledge:15}),
+              opt("판단에 필요한 법과 역사를 공부한다","지식 상승.",()=>{p.knowledge+=6;log("기사단의 규율을 공부함");}),defer]),
+            offer("cel_exam_entry_patrol","견습 기사의 첫 경비 임무","판게아 성의 경비를 맡는다. 현역 기사와 함께 침입자를 막거나 경비 계획을 점검할 수 있다.",[
+              combat("침입자를 막는다","성지의 침입자",.08,"cel_exam_entry_patrol",8,{combat:25,health:30}),
+              opt("경비 배치의 빈틈을 찾아낸다","지식 20 이상이면 임무 완수.",qualify("cel_exam_entry_patrol",8,"성지 경비 임무를 완수함",{knowledge:3}),{knowledge:20}),train]),
+            ready("cel_exam_training",2) ? scene("cel_exam_training",p.seenScenes?.cel_knight!==undefined?"낙제자의 재도전":"피가로랜드 가문의 가르침",
+              "기사단 교관이 부족한 자세와 힘을 지적한다. 다시 도전할 수 있도록 검술과 체력을 단련할 기회다.",[
+                train,opt("기본기와 패기 감각을 익힌다","전투력·무투술 상승. 이미 습득한 패기 숙련도 상승.",()=>{
+                  p.combat+=4;sk("무투술",3);for(const h of p.haki||[]){p.hakiLv ||= {};p.hakiLv[h]=Math.min(100,(p.hakiLv[h]||0)+3);}log("교관의 특별 수련을 받음");}),defer]) : null
+          ]);
+        }
+        if (lv === 3) {
+          if (count("cel_exam_officer_") >= 2 && sd >= 55 && ready("cel_knight_up",3))
+            return scene("cel_knight_up","간부 승급 시험 — 기사단의 서열전",
+              "서로 다른 임무에서 공을 세운 기사들이 간부 자리를 두고 겨룬다. 샴록이 지켜보는 가운데 현역 간부와 마지막 시험을 치른다.",[
+                combat("현역 기사단 간부에게 도전한다","신의 기사단 간부 시험관",-.18,"cel_exam_pass_officer",10,{health:35},()=>{
+                  if(rank(4)){achieve("신의 기사단 간부 승급");log("신의 기사단 간부로 승격됨");}
+                }),train,defer],3);
+          return pick([
+            offer("cel_exam_officer_rebel","기사단의 임무 — 하계의 반역자","세계정부가 반기를 든 세력을 조사하라는 명령을 내렸다.",[
+              combat("반역 세력과 맞선다","하계의 반역자들",-.1,"cel_exam_officer_rebel",12,{health:30}),
+              opt("임무를 넘긴다","지위 하락.",()=>{f.nobleDissent=(f.nobleDissent||0)+1;gainStanding(-3);log("반역자 처단 임무를 넘김");})]),
+            offer("cel_exam_officer_revolution","혁명군 토벌 작전","혁명군의 기습으로 세계정부의 수송로가 위협받는다. 기사단이 대응에 나선다.",[
+              combat("혁명군 간부를 상대한다","혁명군 간부",-.2,"cel_exam_officer_revolution",14,{health:35}),defer]),
+            offer("cel_exam_officer_defense","성지 방어 작전","성지의 경비망이 뚫렸다. 기사들이 진입로를 확보하려 한다.",[
+              combat("성지의 방어선을 지킨다","성지 습격대",-.12,"cel_exam_officer_defense",12,{health:30}),defer]),
+            offer("cel_exam_officer_command","지휘관의 자격","여러 기사에게 동시에 임무를 맡겨야 한다. 지휘관 후보가 작전 계획을 제출한다.",[
+              opt("병력을 나누고 퇴로를 확보한다","지식 30 이상이면 지휘 평가 통과.",qualify("cel_exam_officer_command",14,"기사단 지휘 평가 통과",{knowledge:3}),{knowledge:30}),
+              opt("작전 기록을 연구한다","지식 상승.",()=>{p.knowledge+=6;log("기사단 작전 기록을 연구함");}),defer]),
+            offer("cel_exam_officer_shamrock","샴록의 시험","샴록은 기사에게 힘뿐 아니라 침착한 판단도 필요하다고 말한다. 그의 교관이 실전 시험을 시작한다.",[
+              combat("교관과 실전 시험을 치른다","피가로랜드 가문의 기사",-.25,"cel_exam_officer_shamrock",15,{health:35}),train])
+          ]);
+        }
+        if (lv === 4) {
+          if (p.age < 45 || sd < 65) return null;
+          if (!done("cel_exam_nominee")) {
+            if (!ready("cel_exam_nominee",3)) return null;
+            return scene("cel_exam_nominee","오로성의 공석 — 후임 후보",
+              "판게아 성에서 새로운 오로성 후보의 이름이 오간다. 기사단 간부인 당신에게도 심사 기회가 주어졌다.",[
+                opt("후임 후보로 이름을 올린다","오로성 평가 시작.",qualify("cel_exam_nominee",5,"오로성 후임 후보로 지명됨")),defer],3);
+          }
+          if (count("cel_exam_elder_") >= 2 && sd >= 75 && ready("cel_gorousei",3))
+            return scene("cel_gorousei","오로성 취임 — 최종 승인",
+              "두 가지 이상의 심사를 통과하고 성지에서 충분한 권세를 얻었다. 오로성의 의자가 비어 있다. 마지막으로 그 자리를 받아들일 것인지 묻는다.",[
+                opt("오로성의 자리에 오른다","세계의 정점에 선다.",()=>{
+                  if(rank(5)){f.gorousei=true;gainStanding(15);achieve("오로성 취임");addNews("오로성에 새 얼굴 — 세계정부 공식 발표 없음");log("오로성이 됨");}
+                }),defer],3);
+          return pick([
+            offer("cel_exam_elder_interview","오로성의 심문","오로성이 세계정부의 역사와 규율에 관해 질문한다. 대답에 따라 후보의 자질을 평가한다.",[
+              opt("지식과 판단력을 증명한다","지식 35 이상이면 통과.",qualify("cel_exam_elder_interview",12,"오로성의 심문을 통과함",{knowledge:3}),{knowledge:35}),
+              opt("역사와 정치를 더 공부한다","지식 상승.",()=>{p.knowledge+=7;log("오로성 심문에 대비해 공부함");}),defer]),
+            offer("cel_exam_elder_rival","경쟁 후보의 도전","다른 기사단 간부가 자신이 더 어울리는 후보라 주장한다. 두 사람의 결투가 허락된다.",[
+              combat("경쟁 후보와 결투한다","오로성 후보 기사단 간부",-.28,"cel_exam_elder_rival",14,{health:40}),train]),
+            offer("cel_exam_elder_govern","세계를 통치할 자격","가맹국 사이의 분쟁과 보급 문제가 보고된다. 후보에게 해결책을 제시할 기회가 주어진다.",[
+              opt("중재안을 마련하고 보급을 조정한다","지식 40 이상이면 통치 평가 통과.",qualify("cel_exam_elder_govern",14,"세계정부의 통치 평가를 통과함",{knowledge:4}),{knowledge:40}),
+              opt("각국의 상황을 조사한다","지식 상승.",()=>{p.knowledge+=7;log("가맹국의 정세를 조사함");}),defer]),
+            offer("cel_exam_elder_final","오로성의 실전 시험","현직 오로성이 후보의 전투력을 가늠하기 위해 제한된 승부를 제안한다. 정식 결전이 아닌 자격 심사다.",[
+              combat("오로성의 시험에 도전한다","오로성 시험관",-.42,"cel_exam_elder_final",18,{health:40,combat:65}),train]),
+            offer("cel_exam_elder_oath","세계정부에 대한 맹세","후보의 충성심과 책임감을 평가하는 비공개 회의가 열린다. 아직 빈 왕좌의 비밀은 알려 주지 않는다.",[
+              opt("세계정부의 질서를 지키겠다고 맹세한다","지위 70 이상이면 충성심 심사 통과.",()=>{if(standing()>=70)qualify("cel_exam_elder_oath",10,"충성심 심사를 통과함")();else log("아직 성지의 신뢰가 부족함");}),
+              opt("가문과 기사단의 지지를 구한다","지위 상승.",()=>{gainStanding(5);log("후보 지지 기반을 넓힘");}),defer])
+          ]);
+        }
+        return null;
+      }
       function celestialDutyScene() {
+        const exam = nobleExamScene();
+        if (exam) return exam;
         if (!isHighNoble() || worldFreed()) return null;
         const lv = p.rankLevel;
-        const sd = standing();
         const ready = (key, gap) => p.age - (p.seenScenes?.[key] ?? -Infinity) >= gap;
-        if (lv === 3 && sd >= 55 && ready("cel_knight_up", 4))
-          return {
-            major: true,
-            essential: true,
-            callbackValid: () => isHighNoble() && p.rankLevel === 3 && standing() >= 55,
-            key: "cel_knight_up",
-            cooldown: 4,
-            title: "기사단의 임무 — 하계의 반역자 처단",
-            body: "신의 기사단에 하계의 반역자를 처단하라는 명령이 내려왔습니다. 성공하면 간부로 승격됩니다.",
-            choices: [
-              {
-                title: "임무를 수행한다",
-                desc: "승격을 노린다." + oddsText(-0.1),
-                run: () => {
-                  if (
-                    battle({
-                      foe: "하계의 반역자들",
-                      base: -0.1,
-                      loseHp: [12, 28],
-                    })
-                  ) {
-                    const L = careerLadder();
-                    p.rankLevel = 4;
-                    p.rankTitle = L[4];
-                    gainStanding(8);
-                    log("신의 기사단 간부로 승격됨");
-                  }
-                },
-              },
-              {
-                title: "임무를 다른 기사에게 넘긴다",
-                desc: "피를 묻히지 않는다.",
-                run: () => {
-                  p.flags.kindNoble = (p.flags.kindNoble || 0) + 1;
-                  p.flags.nobleDissent = (p.flags.nobleDissent || 0) + 1;
-                  gainStanding(-3);
-                  log("반역자 처단 임무를 넘김");
-                },
-              },
-            ],
-          };
-        if (
-          lv === 4 &&
-          p.age >= 45 &&
-          sd >= 75 && ready("cel_gorousei", 4)
-        )
-          return {
-            major: true,
-            essential: true,
-            key: "cel_gorousei",
-            callbackValid: () => isHighNoble() && p.rankLevel === 4 && standing() >= 75,
-            title: "오로성의 공석",
-            body: "세계정부 최고 권력자 다섯 명, 오로성 중 한 자리가 비었습니다. 판게아 성에서 당신을 그 자리에 앉히자는 의견이 나왔습니다.",
-            choices: [
-              {
-                title: "오로성의 자리에 오른다",
-                desc: "세계의 정점에 선다. 그리고 감춰진 진실을 알게 된다.",
-                run: () => {
-                  const L = careerLadder();
-                  p.rankLevel = L.length - 1;
-                  p.rankTitle = L[p.rankLevel];
-                  p.flags.gorousei = true;
-                  gainStanding(15);
-                  achieve("오로성 취임");
-                  addNews("오로성에 새 얼굴 — 세계정부 공식 발표 없음");
-                  log("오로성이 됨");
-                },
-              },
-              {
-                title: "자리를 사양한다",
-                desc: "그 자리의 무게를 감당할 생각이 없다.",
-                run: () => {
-                  log("오로성의 자리를 사양함");
-                },
-              },
-            ],
-          };
         if (lv >= 5 && !p.flags.imuSecret)
           return {
             major: true,
@@ -24874,45 +24941,6 @@
         const lv = p.rankLevel || 0,
           sd = standing(),
           pool = [];
-        if (lv < 3 && p.age >= 18 && p.flags.knightTrack)
-          pool.push({
-            major: true,
-            key: "cel_knight",
-            cooldown: 3,
-            title: "신의 기사단 입단 시험",
-            body: "성지를 지키는 최강의 기사들, 신의 기사단이 새 단원을 뽑습니다. 시험은 목숨을 건 실전입니다.",
-            choices: [
-              {
-                title: "시험에 도전한다",
-                desc: "합격하면 신의 기사단이 된다." + oddsText(-0.05),
-                req: { combat: 50 },
-                run: () => {
-                  if (
-                    battle({
-                      foe: "신의 기사단 시험관",
-                      base: -0.05,
-                      loseHp: [12, 28],
-                    })
-                  ) {
-                    const L = careerLadder();
-                    p.rankLevel = 3;
-                    p.rankTitle = L[3];
-                    gainStanding(10);
-                    achieve("신의 기사단 입단");
-                    log("신의 기사단에 입단함");
-                  }
-                },
-              },
-              {
-                title: "아직 실력이 부족하다",
-                desc: "수련을 더 한다.",
-                run: () => {
-                  p.combat += 2;
-                  log("기사단 시험을 미룸");
-                },
-              },
-            ],
-          });
         if (lv < 1 && p.age >= 20)
           pool.push({
             major: true,
@@ -25239,13 +25267,6 @@
         });
         const m = celestialMajorScene();
         if (m) pool.push(m);
-        const exam = pool.find((e) => e.key === "cel_knight");
-        if (
-          exam &&
-          p.age - (p.seenScenes?.cel_knight ?? -99) >= 4 &&
-          Math.random() < 0.65
-        )
-          return { ...exam, keep: true, maxPerLife: 10, cooldown: 4 };
         return pickMajorFirst(pool, 4);
       }
       function celestialAdultScene() {
