@@ -69,6 +69,7 @@
   }
   function romanceEnabled(n){
     return p.dream?.id==="romance"&&p.dream.status!=="포기" ||
+      !!(n?.dialogueProfile&&window.FamilyRoute?.supports(n.dialogueProfile)) ||
       !!(p.flags?.storyFinale?.completed&&!p.flags.storyFinale.terminal&&p.flags.storyHancockRomance&&n?.dialogueProfile==="hancock");
   }
   function relationshipActions(ctx, config) {
@@ -78,7 +79,7 @@
     const eligibilityReason = () => {
       if (p.age < 18 || n.age / (n.scale || 1) < 18) return "성인이 된 뒤 고백할 수 있습니다.";
       if (!romanceEnabled(n) &&
-          !(config.allowExistingWithoutDream && (current() || married()))) return "꿈 '뜨거운 사랑하기'가 필요합니다.";
+          !(config.allowExistingWithoutDream && (current() || married()))) return "꿈 '뜨거운 사랑하기' 또는 '가족을 지키기'가 필요합니다.";
       const sp = npcById(p.spouseId);
       if (sp?.alive && sp.role === "배우자" && sp.id !== n.id) return "현재 배우자가 있습니다.";
       if (!config.eligible(ctx)) return config.ineligibleReason?.(ctx) || "현재 관계에서는 연애할 수 없습니다.";
@@ -208,13 +209,16 @@
     if (n?.alive && ((n.role === "연인" && p.saga?.loverId === n.id) || (n.role === "배우자" && p.spouseId === n.id))) return true;
     if (p.dream?.id === "romance" && p.dream.status !== "포기") return true;
     if (profile.id === "hancock" && p.flags?.storyFinale?.completed && !p.flags.storyFinale.terminal && p.flags.storyHancockRomance) return true;
+    if (window.FamilyRoute?.priority() === profile.id) return true;
     const rolls = p.flags.romanceEncounterRolls ||= {};
-    if (rolls[profile.id]?.age !== p.age) rolls[profile.id] = {age:p.age,ok:Math.random()<(profile.encounterChance ?? 0.10)};
+    if (rolls[profile.id]?.age !== p.age) rolls[profile.id] = {age:p.age,ok:Math.random()<(window.FamilyRoute?.supports(profile.id) ? Math.max(.25,profile.encounterChance??.10) : (profile.encounterChance ?? 0.10))};
     return rolls[profile.id].ok;
   }
 
   function available(profile, n) {
     if (!free()) return false;
+    if (profile?.relationship && window.FamilyRoute?.priority()===profile.id && !profile.visitLimit)
+      return p.age-(n?.dialogue?.lastVisitAge??-Infinity)>=1;
     if (profile?.visitLimit) {
       const max=profile.visitLimit({p,n});
       const visits=n?.dialogue?.lastVisitAge===p.age?(n.dialogue.visitsThisAge??1):0;
@@ -547,6 +551,7 @@
       const n=findNpc(profile);if(n?.alive===false||!romanceEncounterAllowed(profile,n))return null;
       return profile.pendingScene?.({p,n})||profile.extraEncounter?.({p,n})||(available(profile,n)&&profile.encounter?.({p,n}))||null;
     },
+    familyPresent(id){const profile=profiles.get(id);return !!(profile?.relationship&&free()&&profile.present({p,n:findNpc(profile)}));},
     relationshipInfo: n => profiles.get(n?.dialogueProfile)?.relationship && n.dialogue
       ? { stage: relationshipStage(n), trust: Math.round(n.dialogue.trust ?? 50), rel: Math.round(n.rel ?? 50) } : null,
     noteConflict, separated,
