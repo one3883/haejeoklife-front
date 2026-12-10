@@ -32,6 +32,8 @@ const D=[
 ["ryuma","좀비 류마",["류마","시모츠키 류마","검호 류마"],"슈스이 참격","slash"],
 ["daz","다즈 보네스",["다즈 보니스","강철 인간 다즈 보네스","Mr. 1","Mr.1","미스터 1"],"스파스파 팔 칼날","blade"],
 ["aokiji","아오키지",["쿠잔","쿠잔(아오키지)","아오키지 대장","해군 대장 아오키지"],"아이스 타임","ice"],
+["tesoro","길드 테소로",["길드 테조로","황금제 길드 테소로","테소로","Gild Tesoro"],"황금 주먹","goldfist"],
+["tesoro_giant","테소로 황금 거인",["황금 거인 테소로","길드 테소로 황금 거인"],"황금제의 일격","goldfist"],
 ["doflamingo","도플라밍고",["돈키호테 도플라밍고","천야차 도플라밍고"],"새장 — 조여드는 실","thread"],
 ["rayleigh","실버즈 레일리",["레일리","명왕 레일리","명왕 실버즈 레일리","해적왕의 오른팔 레일리","Silvers Rayleigh"],"검술 참격","slash"],
 ["gaban","스코퍼 가반",["가반","스코퍼·가반","스코퍼 가반(노년)","해적왕의 왼팔 스코퍼 가반","산을 먹는 자 가반","Scopper Gaban"],"쌍도끼 연속 공격","axes"],
@@ -271,7 +273,7 @@ function renderWave3(id,blink=false,breath=false,variant="",doc=document){
  return {c,headTop,hw:10,tw:16,aw:3};
 }
 // Wave 4: individually authored 32x44 story enemy sprites.
-const wave4=new Set(["pacifista","punk_dragon","isuka","saturn","mars","warcury","nusjuro","jupeter","saturn_gyuki","mars_itsumade","warcury_hoki","nusjuro_bakotsu","jupeter_worm","garling","shamrock","gunko","sommers","killingham","dorry","brogy","dorry_demon","brogy_demon","dorry_brogy_demon","giant_lion","nightmare","colbo_beast","humandrill"]);
+const wave4=new Set(["tesoro","tesoro_giant","pacifista","punk_dragon","isuka","saturn","mars","warcury","nusjuro","jupeter","saturn_gyuki","mars_itsumade","warcury_hoki","nusjuro_bakotsu","jupeter_worm","garling","shamrock","gunko","sommers","killingham","dorry","brogy","dorry_demon","brogy_demon","dorry_brogy_demon","giant_lion","nightmare","colbo_beast","humandrill"]);
 function renderWave4(id,blink=false,breath=false){
  const c=document.createElement("canvas");c.width=32;c.height=44;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
  const I="#202027",B="#34323d",F="#efeadc",S="#edbc94",D="#a66c53",G="#d7a54a",M="#b7c6cc",R0="#b44245";
@@ -289,6 +291,8 @@ function renderWave4(id,blink=false,breath=false){
  const wings=(col,hi)=>{poly([[11,20],[2,10],[2,27],[6,24],[5,34],[12,28]],I);poly([[21,20],[30,10],[30,27],[26,24],[27,34],[20,28]],I);poly([[10,21],[3,13],[3,25],[7,23],[7,31],[11,27]],col);poly([[22,21],[29,13],[29,25],[25,23],[25,31],[21,27]],col);L(4,17,10,25,hi);L(28,17,22,25,hi);};
  const giant=(axe,demon)=>{if(demon)wings("#443240","#79505e");person(axe?"#d4a04e":"#774c35",axe?"#a34d39":"#4c7390","#604b3c",demon?"#98747a":S,true);P(7,24,18,2,"#a78b61");R(8,11,16,5,M);horns(16,demon?"#bd5960":F);P(10,21,12,5,axe?"#d4a04e":"#774c35");P(13,26,6,6,axe?"#d4a04e":"#774c35");if(demon){P(12,19,2,2,"#f16464");P(18,19,2,2,"#f16464");}if(axe){L(27,38,27,13,"#704e36",2);poly([[20,12],[29,9],[30,20],[23,21]],M);P(25,13,4,4,F);}else sword(26,36,28,8);};
  switch(id){
+ case "tesoro":{const pink="#b93465",light="#f2769b",hair="#83a99c";person(hair,pink,pink,S,true);P(9,12,14,3,"#54796d");P(10,10,12,3,hair);P(13,9,9,2,"#b9cfc1");P(10,13,3,4,hair);P(19,12,3,4,hair);P(10,17,12,1,G);R(10,17,6,4,"#754347");R(17,17,6,4,"#754347");P(15,18,2,1,G);P(12,18,3,1,"#d58a76");P(18,18,3,1,"#d58a76");P(13,22,6,1,F);P(14,23,4,1,"#914f48");poly([[8,25],[13,25],[16,33],[19,25],[24,25],[22,34],[10,34]],"#f3e1bb");poly([[9,25],[13,25],[15,33],[11,30]],light);poly([[23,25],[19,25],[17,33],[21,30]],light);P(14,26,4,7,S);P(15,27,2,2,G);P(10,34,12,2,"#71334d");P(5,33,3,2,G);P(24,33,3,2,G);P(5,35,3,1,"#ffe5a2");P(24,35,3,1,"#ffe5a2");P(11,39,3,2,"#f5adcc");P(18,39,3,2,"#f5adcc");break;}
+ case "tesoro_giant":{const edge="#654019",dark="#996017",gold="#d8a32c",hi="#ffe39a",white="#fff4c8";R(8,34,7,8,dark,edge);R(17,34,7,8,dark,edge);R(6,20,20,17,gold,edge);R(2,20,8,15,gold,edge);R(22,20,8,15,gold,edge);R(2,29,9,8,gold,edge);R(21,29,9,8,gold,edge);poly([[6,22],[10,18],[16,23],[22,18],[26,22],[22,29],[16,33],[10,29]],hi);poly([[10,25],[16,29],[22,25],[20,34],[12,34]],dark);P(15,27,2,6,hi);R(8,10,16,13,gold,edge);poly([[8,12],[7,7],[12,9],[16,5],[20,9],[25,7],[24,12]],gold);P(11,10,10,2,hi);P(10,14,12,2,dark);P(11,15,4,2,white);P(17,15,4,2,white);P(14,17,4,3,hi);R(11,20,10,3,dark,edge);P(12,20,8,1,white);for(const x of [3,23]){P(x,22,5,2,hi);P(x,30,6,2,hi);P(x+1,33,1,3,dark);P(x+3,33,1,3,dark);}P(10,36,4,2,hi);P(18,36,4,2,hi);break;}
  case "pacifista":person(B,"#252b37","#bcc7c7",S,true);R(9,10,14,7,"#d4d9d3");E(10,11,2,2,"#d4d9d3");E(22,11,2,2,"#d4d9d3");P(12,19,8,3,"#414751");P(13,19,2,2,"#e8b650");P(18,19,2,2,"#e8b650");P(12,24,8,2,F);P(15,26,2,9,F);P(9,28,3,2,F);P(20,28,3,2,F);R(3,26,5,10,"#5a646a");R(24,26,5,10,"#5a646a");P(4,29,3,3,G);P(25,29,3,3,G);break;
  case "isuka":coat("#d5dce0");person("#c97639","#edf0e9","#344e6c");P(9,13,3,12,"#c97639");P(20,13,3,13,"#c97639");P(13,13,7,3,"#df934f");P(9,25,4,2,G);P(19,25,4,2,G);P(15,26,2,7,"#355a82");sword(26,36,29,12);break;
  case "saturn":suit("#d4d1c8",F,"#30343c",true);R(8,8,16,7,B);P(7,13,18,2,I);P(11,22,10,4,F);P(12,26,8,4,F);P(16,30,3,3,F);L(26,37,26,16,"#725041",2);P(24,16,5,2,G);P(12,18,2,1,D);break;
@@ -604,6 +608,7 @@ const rules={
  ryuma:[[/슈스이|참격|검술/,"slash"]],
  daz:[[/스파스파|싹둑|칼날/,"blade"]],
  aokiji:[[/아이스|빙결|얼음|냉기/,"ice"]],
+ tesoro:[[/황금|골드|테소로/,"goldfist"]],tesoro_giant:[[/황금|골드|테소로/,"goldfist"]],
  doflamingo:[[/새장|실실|스레드|실 공격|오버히트/,"thread"]],
  rayleigh:[[/패왕색|무장색|패기/,"haki"],[/검술|참격|검격/,"slash"]],
  gaban:[[/패왕색|무장색|패기/,"haki"],[/충격파/,"shock"],[/쌍도끼|도끼|마사카리/,"axes"]],
@@ -650,6 +655,7 @@ function paintEffect(ctx,type,t,dir=1){
  case "quake":for(let k=0;k<7;k++){const a=k*Math.PI*2/7;let x=x1,y0=y;for(let j=1;j<=4;j++){const nx=Math.round(x1+Math.cos(a)*j*7+(j%2)*3),ny=Math.round(y+Math.sin(a)*j*6);L(x,y0,nx,ny,"#a7ddf0",3);L(x,y0,nx,ny,"#f9ffff");x=nx;y0=ny;}}break;
  case "room":ring(mid,y,48,26,"#6ee5ff",2);ring(mid,y,46,24,"#c8fbff");slash("#b8f8ff",2);break;
  case "kick":L(x0,y+15,x1,y-7,"#e95029",5);projectile("#f47528","#ffe48a",7);break;
+ case "goldfist":projectile("#ae6b13","#ffe58a",13);for(let i=0;i<5;i++)P(x1-8+i*4, y-10+(i%2)*4,3,3,"#fff2b5");ring(x1,y,10+life*13,7+life*8,"#d7a13c",2);break;
  case "shock":for(let k=0;k<3;k++)ring(x1,y,8+life*20+k*5,5+life*12+k*3,"#eff7ee",2);L(x0,y,x1,y,"#d6bd83",5);break;
  case "paw":{const x=x0+(x1-x0)*Math.min(1,life*1.6);ring(x,y+5,10,8,"#f6e5db",3);for(let i=0;i<4;i++)ring(x-9+i*6,y-7-(i%2)*3,3,4,"#fff6ed",2);break;}
  case "finger":L(x0,y-5,x1,y-5,"#e9c09c",2);ring(x1,y-5,8,6,"#f4e8d2",2);break;

@@ -1103,6 +1103,25 @@ function createAdapter(E,A){
     }
     return base;
   }
+  // Film episodes use a side cursor: never insert nodes into the numbered main-story array.
+  const goldCrew=["상디","나미","쵸파","브룩"];
+  const goldNodes=[
+    {id:"film_gold_arrive",title:"황금으로 빛나는 그랑 테소로",body:"바르톨로메오의 배에서 먼저 떠났던 써니호 일행과 연락이 닿는다. 조우로 가기 전, 모두 거대한 카지노 선박 그랑 테소로에 들른다. 입항을 축하하는 공연과 함께 금가루가 쏟아지고, 접객원 바카라가 VIP 손님으로 맞이한다.",choices:[{label:"카지노를 둘러본다",effect:{happiness:2}},{label:"황금 도시의 분위기를 살핀다",effect:{knowledge:2}}]},
+    {id:"film_gold_casino",title:"VIP 카지노의 함정",body:"연이어 승리하던 일당 앞에 길드 테소로가 나타나 주사위 승부를 제안한다. 바카라의 럭키럭키 열매 능력에 행운을 빼앗겨 마지막 판에 패배한다. 테소로는 막대한 빚을 요구하고 조로를 황금으로 구속해 인질로 잡는다.",tags:["Film Gold","Baccarat"],sdId:"tesoro",effect:{happiness:-3}},
+    {id:"film_gold_carina",title:"괴도 카리나의 제안",body:"나미의 옛 지인 카리나가 접근한다. 테소로의 금고를 털어 빚을 갚고 조로를 구하자는 계획이다. 도시를 둘러보던 일당은 빚 때문에 자유를 빼앗긴 사람들을 만난다.",tags:["Film Gold","Carina"],choices:[{label:"카리나의 계획에 협력한다",effect:{knowledge:3}},{label:"조로와 시민들을 반드시 구하겠다고 약속한다",effect:{bond:3}}]},
+    {id:"film_gold_vault",title:"황금 금고 침입 작전",body:"프랑키와 함께 시설 내부로 잠입하고, 나미와 카리나는 다른 일행을 이끈다. 경비를 따돌리지만 테소로는 이미 일당의 움직임을 알고 있었다. 금고 침입은 그가 준비한 함정이었다.",choices:[{label:"프랑키와 함께 돌파한다",effect:{combat:2,health:-3}},{label:"시설의 구조를 파악하며 이동한다",effect:{knowledge:3}}]},
+    {id:"film_gold_prison",title:"황금에 갇힌 사람들",body:"프랑키와 함께 지하에 떨어진다. 도망칠 수 없는 채 갇힌 사람들에게 테소로의 지배와 과거를 듣는다. 금가루를 씻어 내면 능력에서 벗어날 수 있다는 단서를 얻고, 바닷물을 공급하는 통로를 찾아 나선다.",effect:{bond:2,knowledge:2}},
+    {id:"film_gold_execution",title:"조로의 공개 처형",body:"테소로는 중앙 무대에서 조로를 처형하려 한다. 카리나가 배신한 것처럼 보이지만, 그것은 테소로의 눈을 속이기 위한 작전이었다. 루피와 프랑키가 바닷물 통로를 열자 분수에서 바닷물이 쏟아져 시민들과 동료들이 황금의 속박에서 풀려난다.",effect:{bond:4}},
+    {id:"film_gold_officers",title:"황금 도시의 간부들",body:"동료들이 바카라, 다나카, 다이스를 상대한다. 조로가 다시 검을 들고, 나미와 우솝은 행운의 능력을 역이용하며, 다른 동료들도 시민들의 퇴로를 연다. 테소로는 거대한 황금 거인을 만들어 직접 나선다.",tags:["Film Gold","Tesoro"],effect:{combat:2}},
+    {id:"film_gold_tesoro",title:"황금제 길드 테소로와의 결전",body:"황금 거인이 도시를 뒤흔든다. 테소로의 거대한 팔과 황금 공격을 돌파해 최후의 일격을 날릴 기회를 만들어야 한다.",tags:["Film Gold","Tesoro"],battle:{foe:"길드 테소로",level:87,target:.50,win:"황금 거인의 방어를 뚫고 마지막 필살기를 준비했다."},effect:{combat:2}},
+    {id:"film_gold_clash",title:"필살기 충돌 — 황금제의 최후",body:"기어 4의 최후의 일격과 테소로의 거대한 황금 공격이 정면으로 맞부딪힌다. 동료들의 목소리가 들린다. 공격을 밀어붙여 황금의 벽을 부숴라!",tags:["Film Gold","Tesoro"],sdId:"tesoro_giant",sdPlayerId:"luffy_boundman",choices:[{label:"필살기로 맞선다",desc:"7초간 버튼 연타 · 실패하면 다시 도전"}]},
+    {id:"film_gold_escape",title:"황금 도시에서의 탈출",body:"테소로는 해군 함대 쪽으로 날아가 체포된다. 카리나는 마지막까지 기지를 발휘해 그랑 테소로와 함께 떠나고, 일당은 무사히 탈출한다. 상디 일행은 예정대로 조우에 먼저 향하고, 당신은 바르톨로메오 일행과 함께 그 뒤를 따른다.",effect:{happiness:6,bond:3,health:8},world:{events:{filmGoldCompleted:true,tesoroDefeated:true}}}
+  ].map(n=>({chapter:30,tags:["Film Gold"],...n}));
+  function goldNode(P){
+    const n=goldNodes[state(P).goldStep];if(!n)return n;
+    if(n.id==="film_gold_clash"&&(altRoute(P)||swordRoute(P)))return {...n,sdPlayerId:undefined,body:(swordRoute(P)?"검에 힘을 집중해":"자신의 능력과 무투술을 집중해")+" 테소로의 거대한 황금 공격과 정면으로 맞부딪힌다. 공격을 밀어붙여 황금의 벽을 부숴라!"};
+    return altNode(P,n);
+  }
   function current(P){
     const s=state(P),base=E.story[s.index];
     if(s.earlyAceStep!==undefined){const node=earlyVoyage[s.earlyAceStep];if(!node)return node;if(node.id==="early_ace_pw_defeat"&&s.worldState?.events?.postWarCompanionLost==="deuce")return {...node,body:node.body+" 마스크드 듀스는 끝내 돌아오지 못했다."};if(node.id==="early_ace_pw_promise"&&s.worldState?.characters?.ace?.alive===false)return {...node,body:"에이스가 오타마와 야마토에게 남겼던 약속을 기억하며 와노쿠니로 향한다. 형 대신 약속을 지키기로 한다."};return node;}
@@ -1117,7 +1136,9 @@ function createAdapter(E,A){
       if(base?.id==="gl_ace_death")return E.aceEscape;
       if(base?.id==="gl_war_end")return E.aceWarEnd;
     }
+    if(s.goldStep!==undefined)return goldNode(P);
     if(!base)return base;
+    if(E.finalSaga&&base.id==="nw_dress_depart")return {...base,title:"특수 루트 — 다음 항로",body:"드레스로자를 떠나 바르톨로메오의 배로 항해한다. 조우로 곧장 갈 수도 있고, 거대한 황금 카지노 선박 그랑 테소로에 들를 수도 있다.",choices:[{label:"조우로 향한다",desc:"기존 원작 스토리 진행"},{label:"그랑 테소로로 향한다",desc:"극장판 필름 골드 특별 스토리",filmGold:true}]};
     if(base.id==="coby_farewell"&&!s.swordPathChosen&&active(P).some(n=>n.name==="조로"))return swordOffer;
     if(base.id==="ep_ending")return endingNode(P,base);
     if(base.id==="gl_timeskip"&&!s.trainingComboDone)return altNode(P,E.trainingCombo);
@@ -1154,6 +1175,7 @@ function createAdapter(E,A){
     ensureIF(P);
     const s=state(P),node=current(P),chapter=node?.chapter??E.chapters.length-1;
     if(s.earlyAceStep!==undefined)return {episode:s.earlyAceStep>=earlyIndex("pw_funeral")?"흰수염 해적단 IF — 새로운 시대":s.earlyAceStep<earlyIndex("moby")?"스페이드 해적단 IF":s.earlyAceStep<earlyIndex("capture")?"흰수염 해적단 IF":"정상전쟁 IF",region:P.place?.sea||"위대한 항로",percent:s.earlyAceEnding?100:Math.round(100*s.earlyAceStep/(earlyVoyage.length-1)),crew:active(P).length,changes:1};
+    if(s.goldStep!==undefined)return {episode:"특수 루트 — 필름 골드",region:"신세계",percent:Math.round(100*s.goldStep/goldNodes.length),crew:active(P).length,changes:new Set(s.ifHistory.filter(r=>r.outcome==="success").map(r=>r.route)).size};
     if(s.prologueStep!==undefined)return {episode:"유년기 프롤로그",region:"이스트 블루",percent:Math.round(100*Math.max(0,s.prologueStep)/prologue.length),crew:0,changes:altRoute(P)?1:0};
     const list=E.story.filter(n=>n.chapter===chapter&&(!n.requiresWorld||meets(P,n.requiresWorld)));
     const done=list.filter(n=>nodeIndex(n.id)<s.index).length;
@@ -1168,7 +1190,7 @@ function createAdapter(E,A){
     if(!node)return null;
     if(s.earlyAceStep!==undefined){prepareEarlyAce(P,node);return node;}
     if(s.prologueStep!==undefined){prepareChild(P,node);return node;}
-    A.place(P,locations[node.chapter]);
+    A.place(P,s.goldStep!==undefined?"그란 테소로":locations[node.chapter]);
     if(node.rest){
       const pool=eligible(P);
       let g=pool.find(x=>x.id===s.pending);
@@ -1195,7 +1217,7 @@ function createAdapter(E,A){
     if(choosePrologue){P.story.prologueStep=-1;P.age=7;P.ageBand="아동기";P.job="아이";P.status="민간인";P.careerTrack=null;P.rankTitle="";P.rankLevel=0;P.combat=6;P.fruitMastery=0;P.hakiLv={};P.crew=null;P.ship=null;P.vessel=null;P.focus="운동";}
     else {A.career(P);A.fruit(P);P.combat=30;P.fruitMastery=8;P.flags.storyStrawHat=true;P.crew="밀짚모자 해적단";P.focus="운동";A.ship(P,"작은 배");}
   }
-  function valid(P){const s=P?.story;return !!s&&s.version===2&&Number.isInteger(s.index)&&s.index>=0&&s.index<=E.story.length&&(s.prologueStep===undefined||s.index===0&&Number.isInteger(s.prologueStep)&&s.prologueStep>=-1&&s.prologueStep<prologue.length&&s.viviStep===undefined&&s.aceStep===undefined)&&(s.earlyAceStep===undefined||(s.index===0&&s.prologueStep===undefined&&s.viviStep===undefined&&s.aceStep===undefined&&Number.isInteger(s.earlyAceStep)&&s.earlyAceStep>=0&&s.earlyAceStep<earlyVoyage.length&&!!s.worldState?.events?.earlyAceVoyage&&(!s.earlyAceEnding||earlyVoyage[s.earlyAceStep].end===s.earlyAceEnding)))&&Array.isArray(s.seen)&&s.seen.every(id=>E.general.some(g=>g.id===id))&&Number.isInteger(s.attempts)&&s.attempts>=0&&s.attempts<=2&&(s.viviStep===undefined||(E.story[s.index]?.id==="gl_robin_join"&&Number.isInteger(s.viviStep)&&s.viviStep>=0&&s.viviStep<E.viviSail.length))&&(s.aceStep===undefined||(E.story[s.index]?.id==="gl_brothers"&&Number.isInteger(s.aceStep)&&s.aceStep>=0&&s.aceStep<E.aceAfter.length&&["success","revenge"].includes(s.worldState?.events?.aceRescue)))&&(s.ifHistory===undefined&&s.worldState===undefined||Array.isArray(s.ifHistory)&&s.worldState&&typeof s.worldState.characters?.ace?.alive==="boolean"&&typeof s.worldState.characters?.vivi?.alive==="boolean"&&s.worldState.events&&typeof s.worldState.events==="object")&&(s.attempts===0||!!current(P)?.battle)&&(s.pending===null||!!current(P)?.rest&&E.general.some(g=>g.id===s.pending));}
+  function valid(P){const s=P?.story;return !!s&&s.version===2&&Number.isInteger(s.index)&&s.index>=0&&s.index<=E.story.length&&(s.goldStep===undefined||(E.finalSaga&&E.story[s.index]?.id==="nw_dress_depart"&&Number.isInteger(s.goldStep)&&s.goldStep>=0&&s.goldStep<goldNodes.length&&Array.isArray(s.goldAway)&&s.goldAway.every(n=>goldCrew.includes(n))&&Number.isInteger(s.goldAttempts)&&s.goldAttempts>=0&&s.goldAttempts<=4&&s.prologueStep===undefined&&s.viviStep===undefined&&s.aceStep===undefined&&s.earlyAceStep===undefined))&&(s.prologueStep===undefined||s.index===0&&Number.isInteger(s.prologueStep)&&s.prologueStep>=-1&&s.prologueStep<prologue.length&&s.viviStep===undefined&&s.aceStep===undefined)&&(s.earlyAceStep===undefined||(s.index===0&&s.prologueStep===undefined&&s.viviStep===undefined&&s.aceStep===undefined&&Number.isInteger(s.earlyAceStep)&&s.earlyAceStep>=0&&s.earlyAceStep<earlyVoyage.length&&!!s.worldState?.events?.earlyAceVoyage&&(!s.earlyAceEnding||earlyVoyage[s.earlyAceStep].end===s.earlyAceEnding)))&&Array.isArray(s.seen)&&s.seen.every(id=>E.general.some(g=>g.id===id))&&Number.isInteger(s.attempts)&&s.attempts>=0&&s.attempts<=2&&(s.viviStep===undefined||(E.story[s.index]?.id==="gl_robin_join"&&Number.isInteger(s.viviStep)&&s.viviStep>=0&&s.viviStep<E.viviSail.length))&&(s.aceStep===undefined||(E.story[s.index]?.id==="gl_brothers"&&Number.isInteger(s.aceStep)&&s.aceStep>=0&&s.aceStep<E.aceAfter.length&&["success","revenge"].includes(s.worldState?.events?.aceRescue)))&&(s.ifHistory===undefined&&s.worldState===undefined||Array.isArray(s.ifHistory)&&s.worldState&&typeof s.worldState.characters?.ace?.alive==="boolean"&&typeof s.worldState.characters?.vivi?.alive==="boolean"&&s.worldState.events&&typeof s.worldState.events==="object")&&(s.attempts===0||!!current(P)?.battle)&&(s.pending===null||!!current(P)?.rest&&E.general.some(g=>g.id===s.pending));}
   function effects(P,e={}){
     const cap=limits(P),caps={health:100,happiness:100,combat:cap.combat,knowledge:100,fruitMastery:cap.fruitMastery,money:1e12,bounty:1e12,relationship:100},changes=[];
     const gain=(old,v,max,min=0)=>v>=0?Math.max(old,Math.min(max,old+v)):Math.max(min,old+v);
@@ -1302,6 +1324,19 @@ function createAdapter(E,A){
       delete P.flags.pendingDeath;
       A.log(node.title+" — 장난감이 되어 모험 종료");
       return true; // do not advance the cursor or grant the canonical victory rewards
+    }
+    if(node.id==="nw_dress_depart"&&node.choices?.[i]?.filmGold){
+      s.goldStep=0;s.goldAttempts=0;
+      s.goldAway=(P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&n.storyAway&&goldCrew.includes(n.name)).map(n=>n.name);
+      A.place(P,"그란 테소로");syncCrew(P,{id:"film_gold_arrive",returning:s.goldAway});
+      worldPatch(P,{events:{filmGoldVisited:true}});A.log("특수 루트 — 그랑 테소로로 향함");return true;
+    }
+    if(node.id==="film_gold_clash"){
+      if(i!==0)return false;
+      const won=A.goldClash?A.goldClash(P):true;
+      if(won===null||won===undefined)return false;
+      if(!won){s.goldAttempts=Math.min(4,s.goldAttempts+1);effects(P,{health:-6});P.health=Math.max(25,P.health);A.log("황금의 공격에 밀려 다시 필살기를 준비함");return true;}
+      effects(P,{combat:3,happiness:3});A.log("필살기 충돌 승리 — 길드 테소로 격파");
     }
     if(node.id==="if_sword_path"){
       const o=node.choices?.[i];if(!o||s.swordPathChosen)return false;
@@ -1420,7 +1455,8 @@ function createAdapter(E,A){
       const route=rule.character==="ace"?"ace_rescue":rule.character==="vivi"?"vivi_boarding":"world_followup";
       recordIF(P,route,node.id,selected?.label||node.title,"followup",{}, {},false,{unlocks:{[node.id]:true}});
     }
-    if(s.viviStep!==undefined){if(++s.viviStep>=E.viviSail.length)delete s.viviStep;}
+    if(s.goldStep!==undefined){if(++s.goldStep>=goldNodes.length){syncCrew(P,{id:"film_gold_escape",away:s.goldAway,awayHome:"조우"});delete s.goldStep;delete s.goldAway;delete s.goldAttempts;s.index++;}}
+    else if(s.viviStep!==undefined){if(++s.viviStep>=E.viviSail.length)delete s.viviStep;}
     else if(s.aceStep!==undefined){if(++s.aceStep>=E.aceAfter.length)delete s.aceStep;}
     else {s.index++;if(selected?.viviSail)s.viviStep=0;if(node.id==="gl_war_end"&&s.worldState.events.aceRescue==="success")s.aceStep=0;}
     skipLocked(P);
@@ -1436,7 +1472,7 @@ function createAdapter(E,A){
       P.flags.awakened=true;P.abilities ||= [];const skill=P.fruit+" 각성";if(!P.abilities.includes(skill))P.abilities.push(skill);
     }
   }
-  function needsArrival(P){const node=current(P),s=state(P);if(!node||s.prologueStep!==undefined||s.earlyAceStep!==undefined)return false; if(!Number.isInteger(s.arrivedChapter))s.arrivedChapter=Math.max(0,P.place?.name===locations[node.chapter]||node.chapter===4&&P.place?.name==="바라티에"?node.chapter:node.chapter-1); return s.arrivedChapter<node.chapter;}
+  function needsArrival(P){const node=current(P),s=state(P);if(!node||s.prologueStep!==undefined||s.earlyAceStep!==undefined||s.goldStep!==undefined)return false; if(!Number.isInteger(s.arrivedChapter))s.arrivedChapter=Math.max(0,P.place?.name===locations[node.chapter]||node.chapter===4&&P.place?.name==="바라티에"?node.chapter:node.chapter-1); return s.arrivedChapter<node.chapter;}
   function chips(e={}){const labels={health:"건강",happiness:"행복",combat:"전투력",knowledge:"지식",fruitMastery:"열매 숙련도",bond:"관계",money:"돈",bounty:"현상금",martial:"무투술",sword:"검술",arm:"무장색",obs:"견문색",king:"패왕색",hakiAll:"습득한 패기"};return Object.entries(e).filter(([k,v])=>labels[k]&&v).map(([k,v])=>[(v>0?"▲ ":"▼ ")+labels[k],v>0?"up":"down"]);}
   function scene(P){
     ensureIF(P);growthState(P);skipLocked(P);
@@ -1465,7 +1501,7 @@ function createAdapter(E,A){
     // SD-only metadata: never change scene image tags, encounter names, state or stats.
     const sdScenes={"barrel":"alvida","coby":"koby","coby_farewell":"koby","nami_meet":"nami","buggy_cage":"buggy","nami_temp":"nami","usopp":"usopp","kuro_plan":"kuro","protect_slope":"usopp","merry":"usopp","krieg_arrives":"krieg","nami_leaves":"nami","cocoyashi":"nami","hat":"nami","nami_joins":"nami","scaffold":"buggy","smoker":"smoker","gl_mountain":"nami","gl_vivi":"vivi","gl_robin_warning":"robin","gl_giant_trap":"mr3","gl_nami_fever":"nami","gl_doctor":"chopper","gl_chopper":"chopper","gl_desert":"vivi","gl_vivi_argument":"vivi","gl_water_weakness":"robin","gl_alabasta_feast":"vivi","gl_robin_join":"robin","gl_bellamy_mock":"bellamy","gl_foxy":"foxy","gl_franky_family":"franky","gl_usopp_duel":"usopp","gl_robin_depart":"robin","gl_flag":"robin","gl_sunny":"franky","gl_brook":"brook","gl_zombies":"oars","gl_brook_join":"brook","gl_brothers":"sabo","nw_shirahoshi":"shirahoshi","nw_hody_rebellion":"hody","nw_noah":"shirahoshi","nw_kinemon":"kinemon","nw_children":"chopper","nw_caesar_trap":"caesar","nw_momonosuke":"momonosuke","nw_shinokuni":"caesar","nw_punk_depart":"smoker","nw_sugar":"usopp","nw_grand_fleet":"bartolomeo","nw_dress_depart":"bartolomeo","nw_road_poneglyph":"robin","nw_zou_depart":"carrot","nw_wedding":"brook","nw_wano_reunite":"kinemon","nw_udon":"kid","nw_oden":"kinemon","nw_yamato":"yamato","nw_wano_free":"momonosuke","nw_egghead_arrive":"bonney","nw_bonney":"bonney","nw_vegapunk":"vegapunk","nw_broadcast":"vegapunk","eb_knights_arrive":"shamrock","eb_children":"killingham","eb_gunko":"gunko","early_ace_isuka":"isuka"};
     const sdPlayers={"gl_gear2":"luffy_gear2","gl_blueno":"luffy_gear2","gl_gear3":"luffy_gear3","gl_lucci":"luffy_gear3","nw_boundman":"luffy_boundman","nw_doffy":"luffy_boundman","nw_cracker":"luffy_boundman","nw_snakeman":"luffy_snakeman","nw_katakuri":"luffy_snakeman","nw_nika":"luffy_gear5","nw_kaido_final":"luffy_gear5","nw_egg_lucci":"luffy_gear5","nw_kizaru":"luffy_gear5"};
-    const sdFoes={"nw_wano_ruin":"kaido_dragon","nw_rooftop":"kaido_hybrid","nw_kaido_fall":"kaido_hybrid","nw_kaido_final":"kaido_hybrid","nw_egg_lucci":"lucci_awakened","nw_gorosei":"saturn_gyuki","fw_gorosei":"warcury_hoki","eb_knights":"sommers","fw_knights":"shamrock","eb_reversi":"dorry_brogy_demon"};
+    const sdFoes={"film_gold_tesoro":"tesoro_giant","nw_wano_ruin":"kaido_dragon","nw_rooftop":"kaido_hybrid","nw_kaido_fall":"kaido_hybrid","nw_kaido_final":"kaido_hybrid","nw_egg_lucci":"lucci_awakened","nw_gorosei":"saturn_gyuki","fw_gorosei":"warcury_hoki","eb_knights":"sommers","fw_knights":"shamrock","eb_reversi":"dorry_brogy_demon"};
     const SD=globalThis.CanonSD;
     const sdFoe=node.battle?.foe?(sdFoes[node.id]||SD?.resolve(node.battle.foe)):node.altFruitDeath?"imu":null;
     const sdId=sdFoe||node.sdId||sdScenes[node.id]||SD?.resolve(node.join)||(node.chapter>=35?tags.map(tag=>SD?.resolve(tag)).find(Boolean):null)||null;
@@ -1474,7 +1510,7 @@ function createAdapter(E,A){
     const battleTag=node.battle?(node.battle.foe==="해왕류"?"seaking":"battle"):null;
     const artTags=battleTag?[...new Set([...tags,battleTag])]:tags;
     const sceneTags=node.chapter===24||node.id==="gl_message"?["summit-war",...artTags.filter(t=>t!=="summit-war"&&t!=="Summit War")]:node.chapter===18?["Enies Lobby",...artTags.filter(t=>t!=="Enies Lobby")]:artTags;
-    return {key:"story_"+node.id,essential:true,tags:sceneTags,fruitAvatar:node.fruitAvatar||null,sdId,sdPlayerId:altRoute(P)?null:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||(node.altFruitDeath?"이무":null),title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
+    return {key:"story_"+node.id,essential:true,goldClash:node.id==="film_gold_clash",tags:sceneTags,fruitAvatar:node.fruitAvatar||null,sdId,sdPlayerId:altRoute(P)?null:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||(node.altFruitDeath?"이무":null),title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
   }
   function finishStory(P){
     const s=state(P);if(s?.earlyAceEnding)return finishEarlyAce(P);
@@ -1506,6 +1542,7 @@ function createAdapter(E,A){
   return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets,battleGrowth,defeatInsight,fatalDefeat,limits,clampGrowth,finishStory,resumePostWar,prepare:ensureIF};
 
 }
+let filmGoldVerdict=null;
 const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
 for(const name of ["스핑크스","펑크 해저드","에그헤드","엘바프","엘바프 항구","라프텔","성지 마리조아"])STORY_ONLY_PLACES[name]={name,country:name,sea:"신세계",canon:"본편",storyOnly:true};
 for(const [name,sea] of [["식시스","이스트 블루"],["바나로섬","그랜드 라인 전반부"],["모비 딕호 근해","신세계"],["신세계 근해","신세계"],["오니가시마","신세계"]])STORY_ONLY_PLACES[name]={name,country:name,sea,canon:"IF",storyOnly:true};
@@ -1573,9 +1610,161 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
     return true;
   },
   finish:(P,ending)=>{for(const ev of CANON_EVENTS)if(P.canonSeen[ev.id]===undefined)P.canonSeen[ev.id]=P.age;P.flags.canonNewsPending={};P.flags.gomuSagaStage=99;P.flags.storyFinale.completed=true;if(ending==="mentor"){const n=makeNpc({role:"제자",age:15,job:"해적 견습",rel:75,power:20});n.discArt="무예";}document.body.classList.remove("story-forced");},
+  goldClash:P=>{const v=filmGoldVerdict;filmGoldVerdict=null;return v?.player===P&&v.step===P.story?.goldStep?v.won:null;},
   odds:b=>{const {base,minChance,maxChance=1,storyChanceBonus,storyPowerAdjustment=0,storyFruitFactor=1}=storyBattleRules(b,p,NativeLuffyStory.current(p)?.id);const chance=Math.max(winChance(base,{storyPowerAdjustment,storyFruitFactor}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round(emperorWinChance(Math.min(maxChance,storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance),b.foe,p)*100)+"%";},
   battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P,NativeLuffyStory.current(P)?.id),nonFatal:true,loseHp:[5,12]})
 });
+// Standalone cinematic QTE; the ordinary choice handler still owns normalization and saving.
+// Play the optional intro clip before creating the timed QTE. No game clock runs here.
+function playFilmGoldIntro(button,proceed){
+  if(document.getElementById("filmGoldIntroOverlay")||document.getElementById("filmGoldClashOverlay")||!p?.story||NativeLuffyStory.current(p)?.id!=="film_gold_clash")return;
+  const player=p,story=p.story,step=story.goldStep;
+  const overlay=document.createElement("div");overlay.id="filmGoldIntroOverlay";
+  overlay.style.cssText="position:fixed;inset:0;z-index:2147483000;background:#050507;display:grid;place-items:center;padding:12px;box-sizing:border-box";
+  overlay.innerHTML='<section role="dialog" aria-modal="true" aria-label="필살기 발동 영상" style="width:min(100%,760px);text-align:center;color:white"><div style="color:#ffe0a0;letter-spacing:.12em;font-weight:bold;margin-bottom:10px">FILM GOLD · FINAL CLASH</div><video data-clip playsinline muted preload="auto" style="display:block;width:100%;max-height:68vh;object-fit:contain;background:black;border-radius:8px"></video><button data-skip style="margin-top:12px;min-height:42px;padding:8px 22px;border:1px solid #aaa;background:#27232e;color:white;border-radius:8px;cursor:pointer">영상 건너뛰기</button></section>';
+  const video=overlay.querySelector("[data-clip]"),skip=overlay.querySelector("[data-skip]");
+  const active=()=>p===player&&p.story===story&&story.goldStep===step&&button.isConnected&&awaiting;
+  let done=false,watchdog=null;
+  const cleanup=()=>{clearTimeout(watchdog);video.pause();video.removeAttribute("src");video.load();overlay.remove();if(button.isConnected)button.disabled=false;};
+  const finish=()=>{if(done)return;done=true;const valid=active();cleanup();if(valid)playFilmGoldClash(button,proceed);};
+  // Missing/blocked/stalled media must never prevent the fight.
+  const armWatchdog=()=>{clearTimeout(watchdog);watchdog=setTimeout(finish,5000);};
+  video.addEventListener("ended",finish,{once:true});
+  video.addEventListener("error",finish,{once:true});
+  video.addEventListener("playing",()=>{if(!done)armWatchdog();});
+  video.addEventListener("timeupdate",()=>{if(!done)armWatchdog();});
+  skip.onclick=finish;
+  overlay.addEventListener("keydown",e=>{if(e.key==="Escape")finish();});
+  document.body.appendChild(overlay);button.disabled=true;skip.focus();
+  video.muted=true;video.playsInline=true;
+  video.src="film-gold-clash-start.mp4";
+  armWatchdog();
+  try{const playing=video.play();if(playing&&typeof playing.catch==="function")playing.catch(finish);}catch(_){finish();}
+}
+function playFilmGoldClash(button,proceed){
+  if(document.getElementById("filmGoldClashOverlay")||!p?.story||NativeLuffyStory.current(p)?.id!=="film_gold_clash")return;
+  const player=p,step=p.story.goldStep,attempts=p.story.goldAttempts||0;
+  const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  const sword=!!p.flags.storySwordIF,normal=p.fruit==="고무고무 열매"&&!sword;
+  const name=sword?"전력의 검격":normal?"고무고무 레오 렉스 바주카":"전력의 필살기";
+  const overlay=document.createElement("div");overlay.id="filmGoldClashOverlay";
+  overlay.style.cssText="position:fixed;inset:0;z-index:2147483000;background:#080b15eF;display:grid;place-items:center;padding:16px;box-sizing:border-box";
+  overlay.innerHTML=`<style>
+#filmGoldClashOverlay button{font:inherit;color:#fff;cursor:pointer}
+#filmGoldClashOverlay button:focus-visible{outline:3px solid white;outline-offset:3px}
+#filmGoldClashOverlay [data-sprite] canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#filmGoldClashOverlay [data-arena]{isolation:isolate}
+</style><section role="dialog" aria-modal="true" aria-label="필살기 충돌" style="box-sizing:border-box;width:min(100%,440px);max-height:96vh;overflow:auto;background:#101019;border:2px solid #e4b65a;border-radius:15px;padding:12px;color:#fff;text-align:center;box-shadow:0 0 34px #a36e23">
+<div style="font-size:10px;letter-spacing:.2em;color:#ffe2a0">FILM GOLD · FINAL CLASH</div><h2 style="margin:4px 0;font-size:23px;color:#fff1c9;text-shadow:0 2px #985511">필살기 충돌!</h2>
+<div data-arena style="height:clamp(235px,49vh,390px);position:relative;overflow:hidden;background:#090b18;border:1px solid #9d7437;border-radius:10px">
+<svg data-cinema viewBox="0 0 320 410" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;overflow:hidden" aria-hidden="true">
+<defs>
+<radialGradient id="fgSky"><stop stop-color="#454056"/><stop offset=".46" stop-color="#241c39"/><stop offset="1" stop-color="#080a15"/></radialGradient>
+<linearGradient id="fgGold" x1="0" y1="0" x2="1" y2=".45"><stop stop-color="#653109"/><stop offset=".23" stop-color="#c08012"/><stop offset=".42" stop-color="#ffe9a1"/><stop offset=".56" stop-color="#ffc642"/><stop offset=".82" stop-color="#956016"/><stop offset="1" stop-color="#ffdd79"/></linearGradient>
+<linearGradient id="fgHaki" x1="0" y1=".2" x2="1" y2=".8"><stop stop-color="#080b18"/><stop offset=".35" stop-color="#292232"/><stop offset=".55" stop-color="#716173"/><stop offset=".65" stop-color="#372c3d"/><stop offset="1" stop-color="#130b18"/></linearGradient>
+<linearGradient id="fgSlash" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#1d4f99"/><stop offset=".4" stop-color="#78e7ff"/><stop offset=".65" stop-color="#fff"/><stop offset="1" stop-color="#75c4fb"/></linearGradient>
+<radialGradient id="fgBurst"><stop stop-color="#fff"/><stop offset=".2" stop-color="#fff8bf"/><stop offset=".44" stop-color="#ffbe42" stop-opacity=".8"/><stop offset="1" stop-color="#ff8020" stop-opacity="0"/></radialGradient>
+<linearGradient id="fgTrailGold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffcd3c" stop-opacity=".07"/><stop offset="1" stop-color="#ffe18b" stop-opacity=".85"/></linearGradient>
+<linearGradient id="fgTrailRed" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#e54237" stop-opacity=".03"/><stop offset="1" stop-color="#ff624b" stop-opacity=".85"/></linearGradient>
+</defs>
+<rect width="320" height="410" fill="url(#fgSky)"/>
+<g fill="#181426" stroke="#835c2b" stroke-width=".8" opacity=".7"><path d="M0 40H29V156H47V93H69V205H0Z"/><path d="M320 30H289V133H270V82H251V205H320Z"/><path d="M0 298H32V255H47V410H0Z"/><path d="M320 281H289V247H272V410H320Z"/></g>
+<g data-speed fill="none" stroke-linecap="round"></g>
+<g data-goldTrail fill="none" stroke="url(#fgTrailGold)" stroke-linecap="round"><path d="M95 -180Q65 -65 112 -10" stroke-width="18"/><path d="M225 -180Q249 -70 208 -14" stroke-width="13"/><path d="M132 -180Q103 -71 135 -17" stroke-width="8"/></g>
+<g data-redTrail fill="none" stroke="url(#fgTrailRed)" stroke-linecap="round"><path d="M100 185Q64 66 113 7" stroke-width="18"/><path d="M219 185Q253 80 207 9" stroke-width="14"/><path d="M135 185Q110 70 135 20" stroke-width="8"/></g>
+<!-- The gold fist has four rounded knuckles, engraved fingers, a thumb and a plated forearm. -->
+<g data-goldFist stroke="#5d310c" stroke-width="3" stroke-linejoin="round">
+<path d="M119 -240L205 -240L210 -106Q233 -86 234 -62L226 -43Q242 -32 226 -11L213 0L107 0Q88 -6 88 -27L90 -68Q93 -88 115 -103Z" fill="url(#fgGold)"/>
+<path d="M118 -143L204 -143L210 -108L115 -108Z" fill="#aa6517"/><path d="M122 -139L201 -139" stroke="#ffe6a5" stroke-width="5"/>
+<path d="M108 -75Q90 -68 90 -43Q90 -17 106 -10Q117 -5 127 -15L129 -52Q129 -70 108 -75Z" fill="url(#fgGold)"/>
+<path d="M139 -81Q120 -81 120 -56L121 -17Q125 1 143 -2Q157 -5 157 -21L155 -59Q155 -80 139 -81Z" fill="url(#fgGold)"/>
+<path d="M171 -79Q153 -82 153 -55L155 -16Q158 2 176 -2Q192 -7 191 -26L189 -58Q187 -77 171 -79Z" fill="url(#fgGold)"/>
+<path d="M203 -73Q185 -78 185 -52L190 -16Q199 0 216 -10Q226 -16 225 -36L220 -56Q218 -70 203 -73Z" fill="url(#fgGold)"/>
+<path d="M210 -101Q238 -96 241 -76L233 -46Q224 -35 211 -45L199 -65Q194 -81 210 -101Z" fill="url(#fgGold)"/>
+<path d="M104 -29L105 -53M137 -23L135 -58M169 -24L169 -55M203 -27L201 -50" stroke="#fff2b7" stroke-width="4" stroke-linecap="round"/>
+<path d="M110 -95L124 -101M181 -97L198 -92" stroke="#fff6c9" stroke-width="3"/>
+</g>
+<!-- Boundman's black armament fist, red haki ridges, thumb and steam. -->
+<g data-playerFist stroke="#0d0913" stroke-width="3" stroke-linejoin="round">
+<path d="M117 240L204 240L210 108Q233 88 234 63L226 43Q242 32 226 11L213 0L107 0Q88 6 88 27L90 68Q93 88 115 103Z" fill="url(#fgHaki)"/>
+<path d="M117 103L210 108L204 139L119 142Z" fill="#9d332b"/>
+<path d="M108 75Q90 68 90 43Q90 17 106 10Q117 5 127 15L129 52Q129 70 108 75Z" fill="url(#fgHaki)"/>
+<path d="M139 81Q120 81 120 56L121 17Q125 -1 143 2Q157 5 157 21L155 59Q155 80 139 81Z" fill="url(#fgHaki)"/>
+<path d="M171 79Q153 82 153 55L155 16Q158 -2 176 2Q192 7 191 26L189 58Q187 77 171 79Z" fill="url(#fgHaki)"/>
+<path d="M203 73Q185 78 185 52L190 16Q199 0 216 10Q226 16 225 36L220 56Q218 70 203 73Z" fill="url(#fgHaki)"/>
+<path d="M210 101Q238 96 241 76L233 46Q224 35 211 45L199 65Q194 81 210 101Z" fill="url(#fgHaki)"/>
+<path d="M99 23L108 15L118 19M127 17L138 9L148 16M161 16L171 9L181 16M194 20L202 15L214 24" stroke="#f05749" stroke-width="4" fill="none"/>
+<path d="M105 50L109 58M137 48L138 65M171 47L172 64M201 45L204 56" stroke="#a08a9f" stroke-width="3" stroke-linecap="round"/>
+<path d="M111 93Q137 110 166 95T210 94" stroke="#d94a40" stroke-width="4" fill="none"/>
+<g fill="none" stroke="#f2e7e5" stroke-width="5" stroke-linecap="round" opacity=".75"><path d="M110 119Q73 106 95 92Q71 78 80 59"/><path d="M210 120Q251 106 229 93Q252 77 246 60"/></g>
+</g>
+<g data-swordAttack style="display:none"><path d="M78 157Q22 77 115 16Q156 -12 237 7Q170 22 129 76Q100 111 78 157Z" fill="#3485b7" opacity=".65"/><path d="M79 143Q43 77 122 20Q167 -9 233 6Q154 35 122 81Q94 119 79 143Z" fill="url(#fgSlash)" stroke="#e8fcff" stroke-width="2"/><path d="M116 129Q99 75 168 34" stroke="#fff" stroke-width="4" fill="none"/></g>
+<g data-impact><ellipse rx="125" ry="77" fill="url(#fgBurst)"/><g data-rings fill="none" stroke="#fff1b1"><ellipse rx="48" ry="15" stroke-width="3"/><ellipse rx="77" ry="24" stroke-width="1.8" opacity=".75"/><ellipse rx="110" ry="35" stroke-width="1" opacity=".4"/></g><g data-sparks></g><g data-lightning stroke-linejoin="bevel" stroke-linecap="round" fill="none"></g><path d="M-45 0L-13 -4L-4 -20L2 -7L32 -12L13 1L38 9L7 7L-5 20L-9 6Z" fill="#fff9de"/></g>
+</svg>
+<div data-enemy style="position:absolute;top:1%;left:3%;display:flex;align-items:center;gap:3px;background:#170d0bbd;border:1px solid #aa773f;border-radius:7px;padding:2px 6px;z-index:1"><div data-sprite data-enemySprite style="width:38px;height:48px"></div><div style="text-align:left"><b style="font-size:12px;color:#ffd86e">길드 테소로</b><div style="font-size:10px;color:#ffecc0">황금제의 일격 ↓</div></div></div>
+<div data-player style="position:absolute;bottom:1%;right:3%;display:flex;align-items:center;gap:3px;background:#161020bd;border:1px solid #d84a46;border-radius:7px;padding:2px 6px;z-index:1"><div style="text-align:right"><b style="font-size:12px;color:#ffab95">몽키 D. 루피</b><div data-move style="font-size:10px;color:#fff1d9"></div></div><div data-sprite data-playerSprite style="width:38px;height:48px"></div></div>
+<div data-finish style="position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse,#fff9d6,#ffbf48 45%,transparent 80%)"></div>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:12px;margin:7px 0 4px"><span style="color:#ffc0af">루피</span><b data-time style="font-variant-numeric:tabular-nums">7.0초</b><span style="color:#ffd06b">테소로</span></div>
+<div role="progressbar" aria-label="필살기 우세도" aria-valuemin="0" aria-valuemax="100" style="height:12px;border:1px solid #f2cb70;border-radius:6px;background:#ae7726;overflow:hidden"><div data-bar style="height:100%;background:linear-gradient(90deg,#9f283b,#ff6044);width:50%"></div></div>
+<p data-status aria-live="polite" style="margin:7px 0;min-height:18px;font-size:13px;font-weight:bold">연타해서 황금 주먹을 밀어 올려라!</p><button data-tap style="width:100%;min-height:57px;border:2px solid #ffbb83;border-radius:10px;background:linear-gradient(180deg,#ae352e,#6d1c27);font-size:22px;font-weight:bold;touch-action:manipulation;user-select:none;text-shadow:0 2px #4d1720">연타!!</button><button data-cancel style="margin-top:5px;padding:5px 14px;border:1px solid #777;border-radius:6px;background:#263246;font-size:11px">돌아가기</button></section>`;
+  const el=s=>overlay.querySelector(s),tap=el("[data-tap]"),status=el("[data-status]");
+  el("[data-move]").textContent=name+" ↑";
+  const SD=globalThis.CanonSD;
+  for(const [sel,id] of [["[data-enemySprite]","tesoro_giant"],["[data-playerSprite]",normal?"luffy_boundman":"luffy"]]){
+    const sprite=SD?.copy(id);if(sprite)el(sel).appendChild(sprite);
+  }
+  if(sword){el("[data-playerFist]").style.display="none";el("[data-swordAttack]").style.display="";}
+  const svgNS="http://www.w3.org/2000/svg";
+  const shape=(parent,tag,attrs)=>{const node=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));parent.appendChild(node);return node;};
+  const speeds=Array.from({length:28},(_,i)=>shape(el("[data-speed]"),"path",{stroke:i%3===0?"#ffe19b":"#fa7865","stroke-width":i%5===0?2:1,opacity:.4}));
+  const sparks=Array.from({length:28},(_,i)=>shape(el("[data-sparks]"),"path",{fill:i%3===0?"#fff9dc":i%3===1?"#ffba41":"#f56436"}));
+  const bolts=Array.from({length:8},(_,i)=>shape(el("[data-lightning]"),"path",{stroke:i%2?"#ff674b":"#fff0a3","stroke-width":i%2?2:2.5}));
+  let hitAt=-1000;
+  document.body.appendChild(overlay);button.disabled=true;tap.focus();
+  const arm=Number(p.hakiLv?.무장색)||0;
+  const power=Math.max(2.8,Math.min(5.4,3.1+(Number(p.combat)||0)*.012+arm*.009+attempts*.22));
+  let gauge=50,frame=0,start=performance.now(),last=start,done=false;
+  const resistance=Math.max(4,9-attempts*1.1),duration=7000;
+  const active=()=>p===player&&p.story?.goldStep===step&&button.isConnected;
+  const paint=now=>{
+    const t=reduced?0:(now-start)/1000,hit=reduced?0:Math.max(0,1-(now-hitAt)/160);
+    const y=205+(50-gauge)*2.45;
+    const shake=reduced?0:Math.sin(t*70)*(1+hit*4);
+    const offset=reduced?0:Math.sin(t*28)*2;
+    el("[data-goldFist]").setAttribute("transform","translate("+shake+" "+(y-5+offset)+")");
+    el("[data-playerFist]").setAttribute("transform","translate("+(-shake)+" "+(y+5-offset)+")");
+    el("[data-swordAttack]").setAttribute("transform","translate("+(-shake)+" "+(y+3)+")");
+    el("[data-goldTrail]").setAttribute("transform","translate(0 "+y+")");
+    el("[data-redTrail]").setAttribute("transform","translate(0 "+y+")");
+    el("[data-impact]").setAttribute("transform","translate(160 "+y+") scale("+(1+hit*.22)+")");
+    el("[data-rings]").setAttribute("transform","scale("+(1+(reduced?0:(t*2%1)*.45))+")");
+    for(let i=0;i<speeds.length;i++){
+      const x=(i*73)%320,yy=(i*61+t*180*(i%2?1:-1)+41000)%410,dy=i%2?1:-1;
+      speeds[i].setAttribute("d","M"+x+" "+yy+"l"+((160-x)*.08)+" "+(dy*(20+i%4*12)));
+    }
+    for(let i=0;i<sparks.length;i++){
+      const a=i*2.39996,r=15+((i*11+t*115)%126),x=Math.cos(a)*r,z=Math.sin(a)*r*.5;
+      const s=2+i%4;sparks[i].setAttribute("d","M"+x+" "+z+"l"+(s*2)+" -"+s+"l-"+s+" "+(s*2)+"Z");
+      sparks[i].setAttribute("opacity",String(1-r/155));
+    }
+    for(let i=0;i<bolts.length;i++){
+      const side=i%2?1:-1,reach=38+i*7+Math.sin(t*25+i)*9,dy=(i-3.5)*9;
+      bolts[i].setAttribute("d","M"+(side*12)+" 0l"+(side*15)+" "+dy+"l"+(side*-5)+" "+(dy*.4)+"l"+(side*reach)+" "+(-dy*.3));
+    }
+    el("[data-bar]").style.width=gauge+"%";
+    el('[role="progressbar"]').setAttribute("aria-valuenow",String(Math.round(gauge)));el("[data-time]").textContent=Math.max(0,(duration-(now-start))/1000).toFixed(1)+"초";
+  };
+  const close=()=>{cancelAnimationFrame(frame);overlay.remove();if(button.isConnected){button.disabled=false;button.focus();}};
+  const cancel=()=>{if(done)return;done=true;close();};
+  const resolve=won=>{if(done)return;done=true;cancelAnimationFrame(frame);tap.disabled=true;el("[data-cancel]").disabled=true;status.textContent=won?"승리! 황금의 벽을 부쉈다!":"패배! 다시 일어서라!";if(!reduced){const flash=el("[data-finish]");flash.style.background=won?"radial-gradient(ellipse,#fff9d6,#ffbf48 45%,transparent 80%)":"radial-gradient(ellipse,#ffe1b1,#b53121 50%,transparent 80%)";flash.animate?.([{opacity:.85},{opacity:.15}],{duration:520,fill:"forwards"});const loser=el(won?"[data-goldFist]":sword?"[data-swordAttack]":"[data-playerFist]");loser.animate?.([{transform:"translateY("+(205+(50-gauge)*2.45)+"px)"},{transform:"translateY("+(won?-160:510)+"px)",opacity:0}],{duration:500,fill:"forwards",easing:"ease-out"});}setTimeout(()=>{const valid=active();close();if(valid&&awaiting){filmGoldVerdict={player,step,won};proceed.call(button);}},reduced?0:550);};
+  const tick=now=>{if(done)return;if(!active()){cancel();return;}gauge=Math.max(0,gauge-resistance*Math.max(0,now-last)/1000);last=now;paint(now);if(gauge<=0||now-start>=duration){resolve(false);return;}frame=requestAnimationFrame(tick);};
+  tap.addEventListener("click",()=>{if(done||!active())return;const now=performance.now();if(now-start>=duration){resolve(false);return;}gauge=Math.max(0,gauge-resistance*Math.max(0,now-last)/1000);last=now;hitAt=now;gauge=Math.min(100,gauge+power);paint(now);if(gauge>=100)resolve(true);});
+  tap.addEventListener("keydown",e=>{if(e.repeat)e.preventDefault();});
+  el("[data-cancel]").onclick=cancel;
+  overlay.addEventListener("keydown",e=>{if(e.key==="Escape")cancel();});
+  paint(start);frame=requestAnimationFrame(tick);
+}
 /* 기존 setEvent, showArtFor, 선택 결과, 전투, 인생 정보, 지도, 저장을 사용한다. */
 function storyDraw(x,record=true){
   const info=NativeLuffyStory.progress(p);
@@ -1583,6 +1772,10 @@ function storyDraw(x,record=true){
   const meta={...info,ship:p.ship||null,place:p.place?.name||null,ifSummary:NativeLuffyStory.ifSummary(p).trim()};
   setEvent(ageLabel()+" — "+x.title,x.body,x.choices||null,"스토리 모드",record,meta,x.fruitAvatar||null);
   showArtFor(x);
+  if(x.goldClash){
+    const btn=$("choices")?.querySelector("button");
+    if(btn){const proceed=btn.onclick;btn.onclick=()=>{if(awaiting&&!btn.disabled)playFilmGoldIntro(btn,proceed);};}
+  }
   const fill=$("yearProgress");if(fill)fill.style.width=info.percent+"%";
   const bar=$("yearBar");if(bar)bar.setAttribute("aria-valuenow",String(info.percent));
 }
