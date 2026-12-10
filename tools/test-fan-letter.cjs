@@ -3,8 +3,17 @@
 const assert=require("node:assert/strict"),create=require("../fan-letter.js");
 let p={age:16,health:100,flags:{},job:"학생"},news=new Set(),achievements=[],logs=[],saves=0;
 const route=create({player:()=>p,news:id=>news.has(id),save:()=>saves++,achieve:x=>achievements.push(x),log:x=>logs.push(x)}),t=route._test;
-assert(!route.offer());news.add("return");assert(route.offer());
-for(const [age,expected] of [[9,false],[10,true],[13,true],[20,true],[21,false],[40,false]]){p.age=age;assert.equal(!!route.offer(),expected,"age "+age);}
+for(const age of [0,5,9,10,20,21,40,90]){p.age=age;assert(!route.offer(),"before departure age "+age);}
+news.add("luffy_departure");
+for(const age of [0,5,9,10,20,21,40,90]){p.age=age;assert(route.offer(),"after departure age "+age);assert.equal(route.offer().minAge,0);}
+assert.equal(t.validTargets().map(x=>x[0]).join(","),"luffy");
+assert(!route.offer().body.includes("써니 호"));
+news.add("crocodile");assert(t.validTargets().some(x=>x[0]==="nami"));assert(!t.validTargets().some(x=>x[0]==="franky"));
+news.add("enies");assert(t.validTargets().some(x=>x[0]==="franky"));
+news.add("sabaody");assert(route.offer());assert(t.validTargets().some(x=>x[0]==="brook"));assert(route.offer().body.includes("흩어진"));
+news.add("return");assert(route.offer());assert(route.offer().body.includes("샤본디"));
+news.add("dressrosa");assert(route.offer());assert(!route.offer().body.includes("샤본디"));
+assert(!t.validTargets().some(x=>x[0]==="jinbe"));news.add("wano");assert(t.validTargets().some(x=>x[0]==="jinbe"));
 p.age=21;p.flags={fanLetter:{status:"open",attempts:1,target:"zoro",inFlight:false}};assert(route.offer(),"existing attempt remains recoverable");p.flags={};p.age=16;
 p.story={};assert(!route.offer());delete p.story;
 route.offer().effect();const s=p.flags.fanLetter;s.target="nami";
