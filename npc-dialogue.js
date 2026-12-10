@@ -202,16 +202,23 @@
       !p.flags.impelDown && !p.flags.pendingDeath && !finished;
   }
 
-  // 비공략 중인 미연시 인물은 한 해에 인물별 10% 기회만 갖는다.
+  // 연모 대상으로 선택하지 않은 인물은 연간 최대 5%, 자유 연애는 인물별 기본 확률을 사용한다.
   // 후보 생성·재회·병렬 사건이 같은 해에 중복으로 추첨하지 않도록 기록한다.
   function romanceEncounterAllowed(profile,n) {
     if (!profile?.relationship) return true;
     if (n?.alive && ((n.role === "연인" && p.saga?.loverId === n.id) || (n.role === "배우자" && p.spouseId === n.id))) return true;
-    if (p.dream?.id === "romance" && p.dream.status !== "포기") return true;
     if (profile.id === "hancock" && p.flags?.storyFinale?.completed && !p.flags.storyFinale.terminal && p.flags.storyHancockRomance) return true;
     if (window.FamilyRoute?.priority() === profile.id) return true;
+    const pursuing = p.dream?.id === "romance" && p.dream.status !== "포기";
+    const selected = pursuing && p.flags?.romanceInterest;
+    if (selected === profile.id) return true;
+    const base = profile.encounterChance ?? .10;
+    const chance = selected ? Math.min(.05, base) :
+      window.FamilyRoute?.supports(profile.id) ? Math.max(.25, base) : base;
     const rolls = p.flags.romanceEncounterRolls ||= {};
-    if (rolls[profile.id]?.age !== p.age) rolls[profile.id] = {age:p.age,ok:Math.random()<(window.FamilyRoute?.supports(profile.id) ? Math.max(.25,profile.encounterChance??.10) : (profile.encounterChance ?? 0.10))};
+    // Keep the roll stable across generation, display and reload; invalidate an old policy when the target changes.
+    if (rolls[profile.id]?.age !== p.age || rolls[profile.id]?.chance !== chance)
+      rolls[profile.id] = {age:p.age,chance,ok:Math.random()<chance};
     return rolls[profile.id].ok;
   }
 
