@@ -2463,7 +2463,7 @@
         상황은 이 브라우저에 자동 저장됩니다.
       </div>
     </div>
-    <script src="fruit-avatar.js?v=3ageFruit"></script>
+    <script src="fruit-avatar.js?v=3ageFruitRevive"></script>
     <script src="fruit-utility.js?v=5ageFruit"></script>
     <script src="life-score.js?v=2"></script>
     <script src="life-headline.js?v=2"></script>
@@ -4964,7 +4964,7 @@
                   p.extraFruits.push(fruit);
                   p.fruitCount = 2;
                   p.abilities.push(fruit + " [" + fruitGrade(fruit) + "]");
-                  p.combat = clamp(
+                  if(fruit!=="부활부활 열매")p.combat = clamp(
                     p.combat +
                       {
                         S: ri(20, 30),
@@ -5152,7 +5152,7 @@
         const grade = fruitGrade(name);
         p.abilities = p.abilities || [];
         p.abilities.push(`${name} [${grade}]`);
-        p.combat = clamp(
+        if(name!=="부활부활 열매")p.combat = clamp(
           p.combat +
             { S: ri(20, 30), A: ri(14, 20), B: ri(9, 14), C: ri(5, 9) }[grade],
         );
@@ -14221,6 +14221,7 @@
           "개개 열매 모델 오오쿠치노마카미",
           "독독 열매",
           "나이나이 열매",
+          "부활부활 열매",
         ],
         B: [
           "고양이고양이 열매 모델 표범",
@@ -14289,7 +14290,7 @@
       function specialPower(opts = {}) {
         if (!p) return 0;
         let v = 0;
-        if (p.fruit)
+        if (p.fruit && p.fruit!=="부활부활 열매")
           v +=
             { S: 40, A: 30, B: 20, C: 12 }[
               p.fruitGrade || fruitGrade(p.fruit)
@@ -20588,6 +20589,7 @@
           );
       }
       function fruitAwakeningReady() {
+        if(p.fruit==="부활부활 열매")return false;
         return (
           !!p.fruit &&
           !p.flags.awakened &&
@@ -20615,6 +20617,7 @@
         return true;
       }
       function fruitScene() {
+        if(p.fruit==="부활부활 열매")return null;
         const f = p.fruit,
           t = fruitType(f),
           m = p.fruitMastery || 0,
@@ -22762,6 +22765,7 @@
         document.body.classList.toggle("story-forced",!!p.story);
         render();
         if(!p.story&&typeof NativeLuffyStory!=="undefined"&&NativeLuffyStory.resumePostWar(p)){document.body.classList.add("story-forced");render();saveGame(false);}
+        if(p.flags?.revivalPending){die();return;}
         if (p.story) { storyPresent(false); return; }
         if(p.flags?.storyFinale?.completed)p.canonId="luffy";
         if(p.flags?.storyFinale?.earlyAce&&p.flags.storyFinale.earlyAceOutcome==="victory")p.flags.storyFinale.terminal=true;
@@ -23631,7 +23635,7 @@
         p.fruitMastery = 0;
         p.fruitCount = 1;
         p.abilities.push(fruit + " [" + p.fruitGrade + "]");
-        p.combat = clamp(
+        if(fruit!=="부활부활 열매")p.combat = clamp(
           p.combat +
             {
               S: ri(20, 30),
@@ -23645,6 +23649,7 @@
         fruitAfterEat();
       }
       function fruitAfterEat() {
+        if(p.fruit==="부활부활 열매")return;
         // Story mode grants the ability, but never starts ordinary-life fruit quests.
         if (p.story || p.flags?.storyMode || p.flags?.storyFinale?.completed) return;
         if (
@@ -33619,6 +33624,37 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
         return options[0];
       }
+      function canReviveLife(q=p) {
+        return !!q && !q.story && !q.flags?.revivalUsed && (q.fruit==="부활부활 열매" || q.extraFruits?.includes("부활부활 열매"));
+      }
+      // Keep the death decision in the save; reloading cannot bypass death or regain the charge.
+      function saveRevivalDecision() {
+        try { localStorage.setItem(SAVE_KEY,serializeGame()); } catch(e) {}
+      }
+      function reviveLife() {
+        if(!finished || !p.flags.revivalPending || !canReviveLife())return false;
+        p.flags.revivalUsed=true;
+        delete p.flags.revivalPending;delete p.flags.pendingDeath;delete p.flags.deathCause;
+        delete p.finalScore;delete p.lifeHeadline;
+        p.health=70;
+        finished=false;paused=true;awaiting=false;
+        clearWanted();
+        lifeYearReplay=null;lifeResumeUnresolved=null;scenes=[];sceneIndex=0;yearElapsed=0;
+        $("continueBtn").disabled=false;
+        log("부활부활 열매의 힘으로 한 번 되살아남");
+        setEvent(ageLabel()+" — 다음 해를 향해","부활했습니다. 다음 장면을 누르면 다음 해부터 이어집니다.",null,"시간 진행",false);
+        $("hint").textContent="부활 기회를 사용했습니다.";
+        render();saveRevivalDecision();
+        return true;
+      }
+      function confirmRevivalDeath() {
+        if(!finished || !p.flags.revivalPending)return;
+        const cause=p.flags.revivalPending;
+        delete p.flags.revivalPending;
+        $("choices").innerHTML='<button class="choice" onclick="location.reload()"><b>새로운 인생 시작하기</b><small>다른 지역과 가정에서 다시 태어납니다.</small></button>';
+        $("hint").textContent="인생 기록이 완성되었습니다.";
+        afterDeath(cause);
+      }
       function die() {
         if (finished) return;
         sanitizePrisonDeath();
@@ -33634,9 +33670,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const fatal = forcedDeathCause();
         if (fatal) p.health = 0;
         const pending = p.flags.pendingDeath;
-        const cause = fatal || pending || finishCause(deathDetails());
+        const cause = p.flags.revivalPending || fatal || pending || finishCause(deathDetails());
         // 자아를 잃은 동물계 능력자는 전용 마지막 장면을 본 뒤 인생을 마친다.
-        if (cause?.awakeningLostWill && !pending) {
+        if (cause?.awakeningLostWill && !pending && !p.flags.revivalPending) {
           p.flags.pendingDeath = cause;
           stopClock();
           setEvent(
@@ -33650,6 +33686,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (
           !pending &&
           !fatal &&
+          !p.flags.revivalPending &&
           cause &&
           !VIOLENT.test(cause.type) &&
           !/살해|총격|독살|전투|교전|처형|공격|습격|총을 들/.test(
@@ -33707,12 +33744,24 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               : ""),
           null,
           "인생의 마지막",
+          !p.flags.revivalPending,
         );
         $("choices").innerHTML =
           '<button class="choice" onclick="location.reload()"><b>새로운 인생 시작하기</b><small>다른 지역과 가정에서 다시 태어납니다.</small></button>';
         $("continueBtn").disabled = true;
         $("hint").textContent = "인생 기록이 완성되었습니다.";
-        afterDeath(cause);
+        if(canReviveLife()){
+          p.flags.revivalPending=cause;
+          lifeYearReplay=null;lifeResumeUnresolved=null;
+          $("choices").innerHTML='<button class="choice" onclick="confirmRevivalDeath()"><b>부활하지 않고 인생 마치기</b><small>현재 인생을 최종 종료합니다.</small></button>';
+          $("hint").textContent="부활부활 열매로 한 번 부활할 수 있습니다.";
+          saveRevivalDecision();
+          try { wantedPoster(cause); } catch(e) { console.error("wanted poster",e); }
+          // Also keep a fallback in the result choices if the poster cannot render.
+          const reviveButton=document.createElement("button");
+          reviveButton.className="choice";reviveButton.textContent="부활하기 (1회)";reviveButton.onclick=reviveLife;
+          if(!document.getElementById("wantedBox"))$("choices").prepend(reviveButton);
+        }else afterDeath(cause);
       }
       initSaveUI();
       loadLegends();
@@ -36016,6 +36065,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         kb.style.background = "#FEE500";
         kb.style.color = "#191919"; // 카카오 공유 버튼 표준 색
         mk("🔗 링크 복사", "btn secondary", (b) => copyShareLink(d, b));
+        if(p.flags.revivalPending && canReviveLife())mk("부활하기 (1회)","btn",b=>{b.disabled=true;reviveLife();});
         if(!p.story&&!p.flags?.storyMode&&!p.flags?.storyFinale?.completed&&window.CharacterAppearance){
           const code=window.CharacterAppearance.encodeLook(p);if(code){
             const field=document.createElement("input");field.readOnly=true;field.value=code;field.setAttribute("aria-label","외형 공유 코드");field.style.cssText="width:100%;max-width:260px;text-align:center";
@@ -39805,6 +39855,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             desc: "상디에게 배운 발차기 3연타 · 재사용 3턴",
           });
         ab.fruits.forEach((f, i) => {
+          if(f==="부활부활 열매")return;
           const grade = fruitGrade(f);
           const awakened = ab.awakened && i === 0;
           const awakenedMove =
