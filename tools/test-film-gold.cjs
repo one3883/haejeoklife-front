@@ -16,14 +16,14 @@ assert.equal(ad.current(P).id,"nw_zou_elephant");assert.equal(ad.active(P).lengt
 for(const mode of ["normal","sword","alternate"]){
  P=setup();wins=false;
  if(mode==="sword")P.flags.storySwordIF=true;
- if(mode==="alternate"){P.flags.storyAltFruit=true;P.fruit="이글이글 열매";}
+ if(mode==="alternate"){P.story.worldState.events.gomuRefused=true;P.fruit="이글이글 열매";}
  const cursor=P.story.index;assert(ad.advance(P,1));assert.equal(P.place.name,"그란 테소로");assert.equal(ad.active(P).length,8);
  let count=0;
  while(ad.current(P).id!=="film_gold_clash"){
   assert(count++<12);assert(ad.advance(P,0));assert.equal(P.story.index,cursor);
   P=JSON.parse(JSON.stringify(P));assert(ad.valid(P));
  }
- assert.equal(count,8);assert(ad.advance(P,0));assert.equal(P.story.goldAttempts,1);assert.equal(ad.current(P).id,"film_gold_clash");
+ assert.equal(count,8);if(mode!=="normal")assert(!ad.current(P).body.includes("기어 4"));assert(ad.advance(P,0));assert.equal(P.story.goldAttempts,1);assert.equal(ad.current(P).id,"film_gold_clash");
  P=JSON.parse(JSON.stringify(P));assert(ad.valid(P));wins=true;
  assert(ad.advance(P,0));assert.equal(ad.current(P).id,"film_gold_escape");assert(ad.advance(P,0));
  assert.equal(ad.current(P).id,"nw_zou_elephant");assert.equal(P.story.index,cursor+1);assert.equal(ad.active(P).length,4);
