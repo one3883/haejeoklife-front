@@ -35027,9 +35027,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               effect: () => {
                 p.happiness += 10;
                 p.reputation += 10;
-                log("이미 이무를 쓰러뜨린 전적이 있어 결전 없이 승리로 처리됨");
+                log("이무와는 이미 결판을 냄");
               },
-              summary: "이무와의 결전을 승리로 넘김",
+              summary: "이무와는 이미 결판을 냄",
             };
           }
           const friend = p.flags.strawHat === "friend";
@@ -37192,10 +37192,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               body: "라프텔의 하늘이 잠시 검게 물들었지만, 이무는 끝내 모습을 드러내지 않았습니다. 이미 한 번 당신에게 진짜 모습까지 꺾인 세계의 지배자에게는 더 이상 맞설 힘이 남아 있지 않았습니다. 원피스로 가는 길을 막는 자는 이제 없습니다.",
               choices: null,
               effect: () => {
-                log("이미 이무를 쓰러뜨린 전적이 있어 결전 없이 승리로 처리됨");
+                log("이무와는 이미 결판을 냄");
                 pirateKingAward();
               },
-              summary: "이무와의 결전을 승리로 넘김",
+              summary: "이무와는 이미 결판을 냄",
             };
           return sc;
         };
@@ -37224,10 +37224,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 p.happiness = clamp(p.happiness + 10);
                 achieve("니드호그의 힘으로 이무를 쓰러뜨림");
                 log(
-                  "이미 이무를 쓰러뜨린 전적이 있어 결전 없이 니드호그 전용 스토리를 완수함",
+                  "이무와의 악연에 이미 종지부를 찍었음",
                 );
               },
-              summary: "이무와의 결전을 승리로 넘김",
+              summary: "이무와는 이미 결판을 냄",
             };
           return sc;
         };
