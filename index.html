@@ -14304,10 +14304,12 @@
         ],
       };
       function placeScene() {
+        const here=p.place.name, sea=p.sea;
+        const guarded=(s,valid)=>{const prior=s.callbackValid;return {...s,callbackValid:()=>valid()&&(!prior||prior.call(s))};};
         const list = [
-          ...(PLACE_EVENTS[p.place.name] || (() => []))(),
-          ...(SEA_EVENTS[p.sea] || (() => []))(),
-        ].filter(Boolean);
+          ...(PLACE_EVENTS[here] || (() => []))().filter(Boolean).map(s=>guarded(s,()=>p.place?.name===here)),
+          ...(SEA_EVENTS[sea] || (() => []))().filter(Boolean).map(s=>guarded(s,()=>p.sea===sea)),
+        ];
         if (!list.length) return null;
         return p.age>=16 ? pickEligibleAnnual(list,5) : pickFresh(list,5);
       }
@@ -23178,7 +23180,12 @@
         const f = pool.filter(s=>s&&(p.age<16||annualCandidate(s,true)));
         if (!f.length) return null;
         const major = f.filter((s) => !isMinor(s));
-        return pickFresh(major.length && Math.random() < 0.8 ? major : f, cd);
+        const s=pickFresh(major.length && Math.random() < 0.8 ? major : f, cd);
+        if(p.age>=16){
+          const status=p.status,job=p.job,prior=s.callbackValid;
+          s.callbackValid=()=>p.status===status&&p.job===job&&(!prior||prior.call(s));
+        }
+        return s;
       }
 
       // ── 지식·명성: 높을수록 오르기 어렵다 ──
