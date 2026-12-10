@@ -34,7 +34,7 @@
     if (!p || !Array.isArray(p.npcs) || typeof npcsBy !== "function") return [];
     const here = p.place && p.place.name, aff = myAff();
     return npcsBy((n) => {
-      if (!COMP_ROLES.includes(n.role) || (n.rel || 0) < 50 || n.job === "임펠 다운 수감자") return false;
+      if (n.companionManagement?.mode || !COMP_ROLES.includes(n.role) || (n.rel || 0) < 50 || n.job === "임펠 다운 수감자") return false;
       if (p.age - (n.lastSeen ?? n.metAge ?? p.age) > 8) return false;
       const withMe = window.WorldMap ? window.WorldMap.present(n) : WITH_ME.includes(n.role) || (n.home || here) === here;
       if (!withMe) return false;

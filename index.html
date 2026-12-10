@@ -2443,6 +2443,7 @@
             <div class="focusMini" id="focusMiniPc"></div>
             <div class="travel" id="dreamBox" style="margin-top: 10px"></div>
             <div class="travel" id="npcBox" style="display: none"></div>
+            <div class="travel" id="companionManagementBox" style="margin-top:8px" hidden></div>
             <div class="travel" id="kidBox" style="margin-top: 8px"></div>
 
             <div class="travel" id="statusTravel"></div>
@@ -2956,7 +2957,7 @@
         finished = false,
         autoEvent = false;
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null;
-      const shopTimePaused = () => !!document.getElementById("shopOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
+      const shopTimePaused = () => !!document.getElementById("companionManagementOverlay") || !!document.getElementById("shopOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
       const surnames = [
         "몽키",
         "롤로노아",
@@ -6113,7 +6114,7 @@
           ()=>scene("navy","새로운 해군의 추격","해적들을 단속하는 해군 함대가 접근합니다. 동료를 지키면서 포위망을 벗어나야 합니다.",[opt("함대의 추격을 뚫는다","해군 함대와 전투한다.",fight("해군 추격 함대",-.32,3500000)),opt("보급품을 포기하고 항로를 바꾼다","전투를 피한다.",()=>{p.money-=Math.min(p.money,350000);p.knowledge+=2;})]),
           ()=>scene("rival","신세계의 도전자","새롭게 이름을 떨치려는 해적단이 당신에게 결투를 신청했습니다.",[opt("해적단의 도전을 받아들인다","동료와 협공해 승리하면 전리품을 얻는다.",fight("신세계의 도전자 해적단",-.28,4500000)),opt("싸우지 않고 떠난다","동료의 안전을 우선한다.",()=>{p.happiness+=2;p.relationship+=2;})]),
           ()=>scene("treasure","미지의 섬에 남은 보물","오래된 항해일지에서 사람들의 발길이 끊긴 섬의 흔적을 발견했습니다.",[opt("보물을 직접 찾으러 간다","지식에 따라 결과가 갈린다.",()=>{if(Math.random()<.3+p.knowledge/180){const g=ri(2000000,9000000);p.money+=g;log("미지의 섬에서 보물 "+money(g)+" 발견");}else{p.health-=5;log("보물 탐색에서 허탕을 침");}}),opt("기록만 조사해 다음 항해에 활용한다","지식 +3",()=>{p.knowledge+=3;})]),
-          ()=>{const x=crewRecruitmentScene("새로운 시대의 항해");return (p.flags.crewCompanions||[]).filter(id=>npcById(id)?.alive).length<12?{...x,key:"poststory_recruit"}:null;},
+          ()=>{if(window.CompanionManagement&&!window.CompanionManagement.rollRecruit())return null;const x=crewRecruitmentScene("새로운 시대의 항해");return x?{...x,key:"poststory_recruit"}:null;},
           ()=>scene("territory","섬을 지키는 깃발",p.territory?"당신이 보호하는 "+p.territory+"에 약탈자들이 접근합니다.":"근처의 섬 주민들이 약탈자들의 위협으로부터 보호를 요청합니다.",[opt("주민을 지키기 위해 싸운다","승리하면 섬의 보호권과 전리품을 얻는다.",fight("영역을 습격한 해적단",-.22,3000000,()=>{if(!p.territory)p.territory=p.place.name;log(p.territory+"을(를) 보호함");})),opt("주민들에게 피난과 보급을 지원한다","전투 대신 비용을 들여 돕는다.",()=>{p.money-=Math.min(p.money,500000);p.relationship+=4;})]),
           ()=>scene("training","끝나지 않는 수련","해적의 삶에는 아직 배울 것이 많습니다. 조용한 해역에서 자유롭게 수련합니다.",[opt("무투술과 체력을 단련한다","전투력과 무투술 상승",()=>{p.combat+=2;sk("무투술",3);p.health-=3;}),...(p.fruit?[opt("악마의 열매 능력을 연습한다","열매 숙련도 상승",()=>{p.fruitMastery=Math.min(40,(p.fruitMastery||0)+2);p.health-=2;})]:[]),...((p.haki||[]).length?[opt("패기를 단련한다","이미 익힌 패기 숙련도 상승",()=>{syncHaki();for(const h of p.haki)p.hakiLv[h]=Math.min(100,p.hakiLv[h]+3);p.health-=3;})]:[]),opt("동료와 쉬어 간다","건강 +10",()=>{p.health+=10;})])
         ];
@@ -17477,6 +17478,7 @@
                       desc: "관계가 깊다면 마음을 돌릴지도 모른다.",
                       run: () => {
                         n.lastSeen = p.age;
+                        if(window.CompanionManagement&&!window.CompanionManagement.canRecruit(n)){log("동료 정원이 가득 차 "+n.name+"의 합류를 미룸");return;}
                         if (Math.random() < 0.4) {
                           n.aff = me;
                           n.job = me;
@@ -18502,6 +18504,7 @@
               title: `${n.name}${wa(n.name)} 크루·파티 동료로 받아들인다`,
               desc: `${profile.label} 역할을 맡아 함께 모험한다.`,
               run: () => {
+                if(window.CompanionManagement&&!window.CompanionManagement.canRecruit(n)){n.adultCrewEventShown=false;log("동료 정원이 가득 차 "+n.name+"의 합류를 다음 기회로 미룸");return;}
                 n.isCrewCompanion = true;
                 n.companionSource = "자녀의 성인식과 진로 선택";
                 n.joinedAge = realAge();
@@ -18510,6 +18513,7 @@
                 n.companionFocus = profile.focus || "모험";
                 n.job = profile.label;
                 n.adultCrewJoined = true;
+                window.CompanionManagement?.noteChildJoin(n);
                 CompanionGrowth.init(p,n);
                 n.rel = Math.min(100, n.rel + 12);
                 p.flags.crewCompanions = p.flags.crewCompanions || [];
@@ -18919,6 +18923,7 @@
       function enqueueCrewRecruitment(source) {
         if (!scenes || !Array.isArray(scenes)) return;
         const offer = crewRecruitmentScene(source);
+        if (!offer) return;
         if (!scenes.some((x) => x && x.key === offer.key))
           scenes.splice(Math.min(sceneIndex + 2, scenes.length), 0, offer);
       }
@@ -18939,7 +18944,7 @@
                     p.vessel.cap,
                     p.vessel.crew + ri(2, 5),
                   );
-                if (Math.random() < 0.65) {
+                if (Math.random() < 0.65 * (window.CompanionManagement?.recruitFactor() ?? 1)) {
                   const n = makeNpc({
                     role: "동료",
                     age: ri(18, 35),
@@ -18957,7 +18962,7 @@
               title: "소문난 강자를 스카우트한다",
               desc: "악명이 높아야 응한다.",
               run: () => {
-                if (standing() >= 30 && Math.random() < 0.6) {
+                if (standing() >= 30 && Math.random() < 0.6 * (window.CompanionManagement?.recruitFactor() ?? 1)) {
                   const n = makeNpc({
                     role: "동료",
                     age: ri(20, 40),
@@ -22745,6 +22750,7 @@
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
             if(d.key==="fan_letter_sabaody") x=window.FanLetter?.restore(d.key)||null;
+            if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
             if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("dialogue_nami_")) x=window.NamiRoute?.restore(d.key)||null;
             if(!x && /^dialogue_(hancock|zoro|law|ace|nami)_/.test(d.key) && window.FamilyRoute?.free()) {
@@ -28874,7 +28880,7 @@
                   log(`${n.name}${wa(n.name)} 배우자로서 어린 시절의 약속을 지킴`);
                   return;
                 }
-                n.role = "동료";
+                if(!window.CompanionManagement||window.CompanionManagement.canRecruit(n))n.role = "동료";
                 p.happiness += 8;
                 achieve("어린 시절의 약속을 지킴");
                 if (
@@ -31538,7 +31544,7 @@
                 desc: "뜻을 같이할 동료를 찾을 수 있지만, 누군가 세계정부에 보고할 수도 있다.",
                 run: () => {
                   p.knowledge += 5;
-                  if (Math.random() < 0.4) {
+                  if (Math.random() < 0.4 * (window.CompanionManagement?.recruitFactor() ?? 1)) {
                     const n = makeNpc({
                       role: "동료",
                       age: ri(30, 60),
@@ -50076,7 +50082,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="canon-intervention.js?v=20261209newsWindow" defer></script>
     <script src="impel-down.js?v=20261206wanted" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
-    <script src="companion-events.js?v=20261201map" defer></script>
+    <script src="companion-events.js?v=20261210companionManagement" defer></script>
     <!-- 건강과 행복: 두 스탯이 사망 위험·싸움·수입에 실제로 영향을 준다. companion-events.js 뒤에 불러온다 -->
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
@@ -50094,11 +50100,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="family-route.js?v=20261210nami" defer></script>
     <script src="cipher-pol.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
-    <script src="world-map.js?v=20261210nativeScroll" defer></script>
+    <script src="world-map.js?v=20261210companionManagement" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="story-mode.js?v=20261210filmGold10s" defer></script>
     <script src="goro-route.js?v=2" defer></script>
+    <script src="companion-management.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
