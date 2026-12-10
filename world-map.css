@@ -82,3 +82,11 @@
  .wm-tools{gap:4px}.wm-legend{gap:4px 8px}.wm-summary{font-size:12px}
  .wm-marker{min-width:24px;height:24px}.wm-island-hit{min-width:44px;height:40px}
 }
+
+/* At normal regional zoom use a real scroll container, not touch-drag emulation. */
+.wm-panel{min-height:0;box-sizing:border-box;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.wm-viewport.native-scroll{overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior-y:auto;cursor:default;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.wm-viewport.native-scroll .wm-stage{position:relative;top:auto;left:auto;transform:none;touch-action:pan-y}
+.wm-viewport.native-scroll .wm-marker,.wm-viewport.native-scroll .wm-island-hit,.wm-viewport.native-scroll .wm-marker-label{touch-action:pan-y}
+.wm-viewport.native-scroll:active{cursor:default}
+.wm-viewport:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
