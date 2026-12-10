@@ -8917,7 +8917,7 @@
           annualActivity("pl_weatheria_night","별빛 아래 기상 관측","밤이 되자 섬의 학자들이 구름 사이로 보이는 별과 바람의 흐름을 기록합니다. 망원경 옆에 빈자리가 있습니다.",[
             c("밤하늘의 관측 기록을 함께 작성한다","지식 +3 · 항해술 +1",()=>{p.knowledge+=3;sk("항해술",1);}),
             c("조용히 별을 감상한다","행복 +3",()=>{p.happiness+=3;})],valid,6)
-        ].map(s=>({...s,specialPlace:"웨더리아"}));
+        ].map(s=>({...s,specialPlace:"웨더리아",tags:["Weatheria"]}));
       }
       function annualSupplementPool() {
         if(!p||p.story||p.flags?.storyFinale?.completed||p.age<16||p.job==="노예"||p.flags?.impelDown||/수감/.test(p.job||"")||p.flags?.pendingDeath)return [];
@@ -32774,6 +32774,8 @@
         navy: "해군",
         "island_델타 섬": "델타 섬",
         "fairy vearth": "페어리 바스",
+        weatheria: "웨더리아",
+        "island_웨더리아": "웨더리아",
         "fan letter": "팬레터",
         "put it down": "뭐하는 거야 우솝? 엘바프 왔잖아, 내려.",
       };
@@ -32783,6 +32785,8 @@
         "fan letter": "fan%20letter.jpg",
         "Put it down": "Put%20it%20down.png",
         "island_페어리 바스": "Fairy%20Vearth.png",
+        Weatheria: "Weatheria.png",
+        "island_웨더리아": "Weatheria.png",
         Hancock: "assets/scene-hancock.png",
         "Hancock relationship": "assets/scene-hancock-relationship.png",
         "Hancock wife": "assets/scene-hancock-wife.webp",
@@ -50066,7 +50070,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=20261210weatheria" defer></script>
+    <script src="special-islands.js?v=20261210weatheriaArt" defer></script>
     <script src="npc-dialogue.js?v=20261210focus" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=20261209family" defer></script>
