@@ -4,6 +4,8 @@ const assert=require("node:assert/strict"),create=require("../fan-letter.js");
 let p={age:16,health:100,flags:{},job:"학생"},news=new Set(),achievements=[],logs=[],saves=0;
 const route=create({player:()=>p,news:id=>news.has(id),save:()=>saves++,achieve:x=>achievements.push(x),log:x=>logs.push(x)}),t=route._test;
 assert(!route.offer());news.add("return");assert(route.offer());
+for(const [age,expected] of [[9,false],[10,true],[13,true],[20,true],[21,false],[40,false]]){p.age=age;assert.equal(!!route.offer(),expected,"age "+age);}
+p.age=21;p.flags={fanLetter:{status:"open",attempts:1,target:"zoro",inFlight:false}};assert(route.offer(),"existing attempt remains recoverable");p.flags={};p.age=16;
 p.story={};assert(!route.offer());delete p.story;
 route.offer().effect();const s=p.flags.fanLetter;s.target="nami";
 assert(t.begin(s));assert(t.end(s,false));assert.equal(s.status,"open");assert.equal(s.attempts,1);
