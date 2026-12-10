@@ -33644,7 +33644,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         log("부활부활 열매의 힘으로 한 번 되살아남");
         setEvent(ageLabel()+" — 다음 해를 향해","부활했습니다. 다음 장면을 누르면 다음 해부터 이어집니다.",null,"시간 진행",false);
         $("hint").textContent="부활 기회를 사용했습니다.";
-        render();saveGame(false);
+        render();saveRevivalDecision();
         return true;
       }
       function confirmRevivalDeath() {
@@ -33744,6 +33744,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               : ""),
           null,
           "인생의 마지막",
+          !p.flags.revivalPending,
         );
         $("choices").innerHTML =
           '<button class="choice" onclick="location.reload()"><b>새로운 인생 시작하기</b><small>다른 지역과 가정에서 다시 태어납니다.</small></button>';
