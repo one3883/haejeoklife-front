@@ -5,7 +5,7 @@ let p={age:16,health:100,flags:{},job:"학생"},news=new Set(),achievements=[],l
 const route=create({player:()=>p,news:id=>news.has(id),save:()=>saves++,random:()=>{rollCalls++;return rollValue;},achieve:x=>achievements.push(x),log:x=>logs.push(x)}),t=route._test;
 for(const age of [0,5,9,10,20,21,40,90]){p.age=age;assert(!route.offer(),"before departure age "+age);}
 news.add("luffy_departure");
-for(const age of [0,5,9,10,20,21,29,30]){p.age=age;assert(route.offer(),"after departure age "+age);assert.equal(route.offer().minAge,0);}
+for(const age of [0,5,9,10,20,21,29,30]){p.age=age;assert(route.offer(),"after departure age "+age);assert.equal(route.offer().minAge,0);assert.equal(route.offer().tags.join(","),"fan letter");}
 for(const age of [31,40,90]){p.age=age;assert(!route.offer(),"age cap "+age);}
 p.age=30;
 assert.equal(t.validTargets().map(x=>x[0]).join(","),"luffy,zoro,nami,usopp,sanji,chopper");
