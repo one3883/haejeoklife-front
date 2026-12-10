@@ -1615,6 +1615,32 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P,NativeLuffyStory.current(P)?.id),nonFatal:true,loseHp:[5,12]})
 });
 // Standalone cinematic QTE; the ordinary choice handler still owns normalization and saving.
+// Play the optional intro clip before creating the timed QTE. No game clock runs here.
+function playFilmGoldIntro(button,proceed){
+  if(document.getElementById("filmGoldIntroOverlay")||document.getElementById("filmGoldClashOverlay")||!p?.story||NativeLuffyStory.current(p)?.id!=="film_gold_clash")return;
+  const player=p,story=p.story,step=story.goldStep;
+  const overlay=document.createElement("div");overlay.id="filmGoldIntroOverlay";
+  overlay.style.cssText="position:fixed;inset:0;z-index:2147483000;background:#050507;display:grid;place-items:center;padding:12px;box-sizing:border-box";
+  overlay.innerHTML='<section role="dialog" aria-modal="true" aria-label="필살기 발동 영상" style="width:min(100%,760px);text-align:center;color:white"><div style="color:#ffe0a0;letter-spacing:.12em;font-weight:bold;margin-bottom:10px">FILM GOLD · FINAL CLASH</div><video data-clip playsinline muted preload="auto" style="display:block;width:100%;max-height:68vh;object-fit:contain;background:black;border-radius:8px"></video><button data-skip style="margin-top:12px;min-height:42px;padding:8px 22px;border:1px solid #aaa;background:#27232e;color:white;border-radius:8px;cursor:pointer">영상 건너뛰기</button></section>';
+  const video=overlay.querySelector("[data-clip]"),skip=overlay.querySelector("[data-skip]");
+  const active=()=>p===player&&p.story===story&&story.goldStep===step&&button.isConnected&&awaiting;
+  let done=false,watchdog=null;
+  const cleanup=()=>{clearTimeout(watchdog);video.pause();video.removeAttribute("src");video.load();overlay.remove();if(button.isConnected)button.disabled=false;};
+  const finish=()=>{if(done)return;done=true;const valid=active();cleanup();if(valid)playFilmGoldClash(button,proceed);};
+  // Missing/blocked/stalled media must never prevent the fight.
+  const armWatchdog=()=>{clearTimeout(watchdog);watchdog=setTimeout(finish,5000);};
+  video.addEventListener("ended",finish,{once:true});
+  video.addEventListener("error",finish,{once:true});
+  video.addEventListener("playing",()=>{if(!done)armWatchdog();});
+  video.addEventListener("timeupdate",()=>{if(!done)armWatchdog();});
+  skip.onclick=finish;
+  overlay.addEventListener("keydown",e=>{if(e.key==="Escape")finish();});
+  document.body.appendChild(overlay);button.disabled=true;skip.focus();
+  video.muted=true;video.playsInline=true;
+  video.src="film-gold-clash-start.mp4";
+  armWatchdog();
+  try{const playing=video.play();if(playing&&typeof playing.catch==="function")playing.catch(finish);}catch(_){finish();}
+}
 function playFilmGoldClash(button,proceed){
   if(document.getElementById("filmGoldClashOverlay")||!p?.story||NativeLuffyStory.current(p)?.id!=="film_gold_clash")return;
   const player=p,step=p.story.goldStep,attempts=p.story.goldAttempts||0;
@@ -1748,7 +1774,7 @@ function storyDraw(x,record=true){
   showArtFor(x);
   if(x.goldClash){
     const btn=$("choices")?.querySelector("button");
-    if(btn){const proceed=btn.onclick;btn.onclick=()=>{if(awaiting&&!btn.disabled)playFilmGoldClash(btn,proceed);};}
+    if(btn){const proceed=btn.onclick;btn.onclick=()=>{if(awaiting&&!btn.disabled)playFilmGoldIntro(btn,proceed);};}
   }
   const fill=$("yearProgress");if(fill)fill.style.width=info.percent+"%";
   const bar=$("yearBar");if(bar)bar.setAttribute("aria-valuenow",String(info.percent));
