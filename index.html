@@ -2463,8 +2463,8 @@
         상황은 이 브라우저에 자동 저장됩니다.
       </div>
     </div>
-    <script src="fruit-avatar.js?v=2"></script>
-    <script src="fruit-utility.js?v=4"></script>
+    <script src="fruit-avatar.js?v=3ageFruit"></script>
+    <script src="fruit-utility.js?v=5ageFruit"></script>
     <script src="life-score.js?v=2"></script>
     <script src="life-headline.js?v=2"></script>
     <script src="companion-growth.js?v=1"></script>
@@ -3497,6 +3497,9 @@
       }
       function normalize() {
         if (!p) return;
+        // Rebalance saved leopard abilities without replaying acquisition bonuses.
+        if(p.fruit==="고양이고양이 열매 모델 표범")p.fruitGrade="B";
+        if(Array.isArray(p.abilities))p.abilities=p.abilities.map(a=>a==="고양이고양이 열매 모델 표범 [A]"?"고양이고양이 열매 모델 표범 [B]":a);
         if(p.status==="사이퍼 폴"&&p.job==="은퇴자")p.status="민간인";
         syncVisitedPlaces();
         syncPlayerSpouse();
@@ -14217,9 +14220,10 @@
           "새새 열매 모델 불사조",
           "개개 열매 모델 오오쿠치노마카미",
           "독독 열매",
-          "고양이고양이 열매 모델 표범",
+          "나이나이 열매",
         ],
         B: [
+          "고양이고양이 열매 모델 표범",
           "베리어베리어 열매",
           "가스가스 열매",
           "폭폭 열매",
@@ -20620,6 +20624,7 @@
           "숲숲 열매": ["fr_forest_slope","무너진 비탈의 뿌리","비가 그친 언덕에서 흙이 계속 흘러내립니다. 주민들이 길을 복구하는 동안 뿌리를 내려 비탈을 붙잡을 수 있습니다.","뿌리로 비탈을 붙잡는다","비탈에 뿌리를 내려 길을 지킴"],
           "골드골드 열매": ["fr_gold_craft","금세공사의 주문","세공사가 자신이 마련한 금 조각을 내밉니다. 금을 새로 만들어 낼 수는 없지만 이미 있는 금을 섬세하게 성형할 수 있습니다.","금 조각을 장식으로 성형한다","금세공을 도와 보수를 받음"],
           "가스가스 열매": ["fr_gas_balloon","하늘로 올라가는 관측구","기상 관측원이 가벼운 기체를 채운 관측구로 바람의 방향을 알아보려 합니다. 빈 공터에서 능력을 시험할 기회입니다.","관측구에 기체를 채운다","관측구를 띄워 바람 관측을 도움"],
+          "나이나이 열매": ["fr_age_old_friend","빌려 온 젊음","허리가 굽어 오랫동안 망치를 놓았던 장인이 마지막 작품을 완성하고 싶다고 합니다. 그의 동의를 얻어 잠시 젊은 몸으로 되돌릴 수 있습니다. 능력이 풀리면 본래 모습으로 돌아옵니다.","잠시 젊은 몸으로 되돌려 준다","장인이 잠시 젊음을 되찾아 마지막 작품을 완성하도록 도왔음"],
           "소울소울 열매": ["fr_soul_companion","혼이 깃든 등불","당신의 영혼 일부를 나누어 작은 등불에 깃들게 할 수 있습니다. 살아 움직이는 등불은 밤길을 함께 다닐 친구가 될지도 모릅니다.","자신의 혼을 조금 나누어 준다","자신의 혼을 나눈 등불과 밤길을 걸음"]
         }[f];
         if (application && p.age >= 16 && p.job !== "노예" && !p.flags.impelDown) {
@@ -20631,6 +20636,7 @@
               if(f==="골드골드 열매")p.money+=ri(15000,45000);
               if(f==="가스가스 열매")p.knowledge+=2;
               if(f==="소울소울 열매")p.happiness+=2;
+              if(f==="나이나이 열매"){p.relationship+=3;p.reputation+=2;}
               log(summary);
             }},
             {title:"능력을 쓰지 않고 쉰다",desc:"건강이 조금 회복된다.",run:()=>{p.health+=2;log("능력을 쓰지 않고 휴식을 취함");}}
@@ -38982,6 +38988,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         "가스가스 열매": ["가스가스 — 가스탄", "burn"],
         "대굴대굴 열매": ["대굴대굴 — 바퀴 돌진", "blast"],
         "소울소울 열매": ["소울소울 — 혼의 불꽃", "burn"],
+        "나이나이 열매": ["나이나이 — 노화의 손길", "stun"],
         "흔들흔들 열매": ["진동 — 대지진의 일격", "blast"],
         "고무고무 열매": ["고무고무 개틀링", "multi"],
         "물고기물고기 열매 모델 청룡": ["청룡의 열식", "burn"],
@@ -39052,6 +39059,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         "가스가스 열매": ["각성 가스가스 — 가스 지대", "burn"],
         "대굴대굴 열매": ["각성 대굴대굴 — 궤도 연격", "multi"],
         "소울소울 열매": ["각성 소울소울 — 영혼 군림", "drain"],
+        "나이나이 열매": ["디스토션 퓨처 — 강인한 미래", "buff"],
         "흔들흔들 열매": ["각성 진동 — 단층 붕괴", "blast"],
         "고무고무 열매": ["바즈랑건", "blast"],
         "물고기물고기 열매 모델 청룡": ["각성 청룡 — 화룡대거", "burn"],
@@ -39895,6 +39903,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           // New fruit-specific balance: no invulnerability, unlimited healing or damage escalation.
           if (f === "베리어베리어 열매" && awakenedMove) Object.assign(a,{block:0.8,cd:4,desc:"받는 피해 -80% + 반격 · 재사용 4턴"});
           if (f === "소울소울 열매" && awakenedMove) Object.assign(a,{drain:0.35,cd:4,desc:"준 피해의 35%만큼 체력 회복 · 재사용 4턴"});
+          if (f === "나이나이 열매") {
+            if (awakenedMove) Object.assign(a,{dmg:1.05*pw,buffNext:[1.4,2],cd:5,desc:"가능한 미래의 강인한 모습으로 변신 · 다음 2번 공격 피해 ×1.4 · 재사용 5턴"});
+            else Object.assign(a,{dmg:0.9*pw,weakenFoe:0.45,cd:4,desc:"일시적 노화로 적의 이번 행동 위력 -45% · 재사용 4턴"});
+          }
           // 바즈랑건은 한 방에 힘을 모으므로 개틀링의 연타 누적을 적용하지 않는다.
           const sx = awakenedMove && f === "고무고무 열매" ? null : TAC_FRUIT_SX[f];
           if (sx) {
@@ -49823,7 +49835,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map.js?v=20261208yearFlow" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
-    <script src="story-mode.js?v=20261210putitdownmerry" defer></script>
+    <script src="story-mode.js?v=20261210putitdownmerryAgeFruit" defer></script>
     <script src="goro-route.js?v=2" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
