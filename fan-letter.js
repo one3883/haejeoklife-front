@@ -29,12 +29,16 @@ function annualChance(p,chance){
  }
  return roll.value<chance;
 }
+// Declining before any run only postpones the invitation. Old declined saves
+// are also eligible again, using their recorded event age where available.
+const deferred=s=>s?.status==="deferred"||(s?.status==="closed"&&s.outcome==="declined"&&!s.attempts);
 function available(){
  if(!free())return false;
  const p=player(),chance=careerChance(p);
  if(chance===0)return false;
  const s=state();
- if(s)return s.status==="open"||s.status==="result";
+ if(s&&!deferred(s))return s.status==="open"||s.status==="result";
+ if(deferred(s)&&p.age<=(s.deferredAge??p.seenScenes?.[KEY]??p.flags.fanLetterRoll?.age??-1))return false;
  return p.age<=MAX_NEW_EVENT_AGE&&api.news("luffy_departure")&&annualChance(p,chance);
 }
 // The departure news unlocks the six starting members as a gameplay convention.
@@ -47,10 +51,10 @@ const validTargets=()=>targets.filter(([id])=>{
 });
 const separated=()=>api.news("sabaody")&&!api.news("return");
 const reunion=()=>api.news("return")&&!api.news("dressrosa");
-const portBody=()=>reunion()?"밀짚모자 해적단이 샤본디 제도에 다시 모였다는 소식이 들린다. 신문에서 보던 그들에게 꼭 한 번 마음을 전하고 싶었다. 편지를 품에 넣고 출항을 앞둔 써니 호를 찾아가 보자. 이번 기회는 평생 한 번뿐이다.":separated()?"뿔뿔이 흩어진 밀짚모자 일당 중 한 사람에게 편지를 전할 기회가 생겼다. 응원하는 마음을 담은 편지를 전해 보자. 이번 기회는 평생 한 번뿐이다.":"밀짚모자를 쓴 해적의 모험 이야기가 들려온다. 동경하는 해적에게 응원의 편지를 전하고 싶어졌다. 일행을 만날 수 있다는 소문을 듣고 항구를 찾아간다. 이번 기회는 평생 한 번뿐이다.";
-function offer(){if(!available())return null;return {key:KEY,title:"팬레터 — 작은 마음, 커다란 바다",body:portBody(),minAge:0,essential:true,callbackValid:available,effect:()=>{if(!state())player().flags.fanLetter={status:"open",attempts:0,target:null,inFlight:false};},choices:[
+const portBody=()=>reunion()?"밀짚모자 해적단이 샤본디 제도에 다시 모였다는 소식이 들린다. 신문에서 보던 그들에게 꼭 한 번 마음을 전하고 싶었다. 편지를 품에 넣고 출항을 앞둔 써니 호를 찾아가 보자. 편지 전달에 도전할 기회는 평생 한 번뿐이다.":separated()?"뿔뿔이 흩어진 밀짚모자 일당 중 한 사람에게 편지를 전할 기회가 생겼다. 응원하는 마음을 담은 편지를 전해 보자. 편지 전달에 도전할 기회는 평생 한 번뿐이다.":"밀짚모자를 쓴 해적의 모험 이야기가 들려온다. 동경하는 해적에게 응원의 편지를 전하고 싶어졌다. 일행을 만날 수 있다는 소문을 듣고 항구를 찾아간다. 편지 전달에 도전할 기회는 평생 한 번뿐이다.";
+function offer(){if(!available())return null;return {key:KEY,title:"팬레터 — 작은 마음, 커다란 바다",body:portBody(),minAge:0,essential:true,callbackValid:available,effect:()=>{if(!state()||deferred(state()))player().flags.fanLetter={status:"open",attempts:0,target:null,inFlight:false};},choices:[
  {title:"동경하는 인물에게 팬레터를 전한다",desc:"항구 횡스크롤 미니게임 · 최대 2회 도전",dialogue:()=>open(),run:()=>{}},
- {title:"편지를 마음속에 간직한다",desc:"이번 기회를 보내면 다시 등장하지 않는다",run:()=>{const s=state();if(s?.status==="result")return commit(s);if(s){s.status="closed";s.outcome="declined";s.inFlight=false;api.log("팬레터를 마음속에 간직함");}}}
+ {title:"편지를 마음속에 간직한다",desc:"아직 도전하지 않았다면 다음 해부터 다시 기회가 생길 수 있다",run:()=>{const s=state();if(s?.status==="result")return commit(s);if(s?.status!=="open")return;if(s.attempts>0){if(result(s,false))commit(s);return;}player().flags.fanLetter={status:"deferred",deferredAge:player().age,attempts:0,target:null,inFlight:false};api.log("팬레터를 마음속에 간직함");}}
  ]};}
 function result(s,won){if(s.status!=="open")return false;s.inFlight=false;s.outcome=won?"delivered":"missed";s.status="result";api.save();return true;}
 function commit(s){if(s.status!=="result")return false;s.status="closed";if(s.outcome==="delivered"){api.achieve("바다를 향한 작은 마음");api.log(targets.find(x=>x[0]===s.target)[1]+"에게 팬레터를 전함");}else api.log("밀짚모자 일당에게 팬레터를 전하지 못함");return true;}
