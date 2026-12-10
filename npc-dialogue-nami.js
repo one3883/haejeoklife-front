@@ -3,7 +3,7 @@
 "use strict";
 const name="나미",meeting="dialogue_nami_meeting",trainingIsland="웨더리아";
 const news=id=>canonNewsApplied(id);
-const age=()=>Math.max(18,canonYear()-1504);
+const age=()=>Math.max(0,canonYear()-1504);
 const npc=()=>(p.npcs||[]).find(n=>n.dialogueProfile==="nami"||n.canonId==="nami"||n.name===name&&n.dialogueCanonical);
 const alive=()=>!p.flags?.namiDead&&npc()?.alive!==false;
 const training=()=>news("sabaody")&&!news("return");
@@ -18,7 +18,7 @@ function routePlaces(){
  if(news("enies"))return ["워터 세븐","샤본디 제도"];
  return ["코코야시 마을","로그타운","나노하나","알바나","모크 타운","워터 세븐"];
 }
-const free=P=>!!P&&!P.story&&P.age>=18&&P.health>0&&P.status!=="천룡인"&&!/노예|수감/.test(P.job||"")&&!P.flags?.impelDown&&!P.flags?.pendingDeath&&!P.flags?.storyFinale?.completed;
+const free=P=>!!P&&!P.story&&P.age>=18&&age()>=18&&P.health>0&&P.status!=="천룡인"&&!/노예|수감/.test(P.job||"")&&!P.flags?.impelDown&&!P.flags?.pendingDeath&&!P.flags?.storyFinale?.completed;
 const bonded=(n,P=p)=>!!n?.alive&&(n.role==="연인"&&P.saga?.loverId===n.id||n.role==="배우자"&&P.spouseId===n.id);
 const present=({p:P,n})=>free(P)&&alive()&&n?.alive!==false&&routePlaces().includes(P.place?.name);
 const eligible=({p:P,n})=>present({p:P,n})&&age()>=18&&(!n||!isBloodRelative(n)&&(!n.spouse||n.spouse===P.name));
@@ -83,7 +83,7 @@ NpcDialogue.register({id:"nami",name,scenes:[meeting],exclusiveRomance:true,age,
  onSeparate:({n,data})=>{data.travel="stay";delete data.namiFamilyPlan;window.WorldMap?.setFollowing(n,false);}},
  npc:()=>({name,canonId:"nami",gender:"여성",race:"인간",role:"지인",personality:"영리한",age:age(),aff:"해적",job:"밀짚모자 해적단 항해사",power:news("return")?55:28,rel:32}),
  artTags:tags,opening:lines("무슨 일이야? 항해 준비로 바쁘니까 용건만 말해 줘.","왔네! 오늘은 어디부터 가 볼까?","어서 와. 무사히 돌아왔으니 됐어."),recall:lines("지난번 이야기는 기억하고 있어.","이번에는 좀 더 오래 같이 있자.","오늘은 항해보다 우리 이야기를 먼저 하자."),
- onDialogueUpdate:({n})=>{n.canonId="nami";n.dialogueCanonical=true;n.age=age();n.scale=1;n.aff="해적";n.job="밀짚모자 해적단 항해사";},
+ onDialogueUpdate:({p:P,n})=>{n.home=P.place.name;n.canonId="nami";n.dialogueCanonical=true;n.age=age();n.scale=1;n.aff="해적";n.job="밀짚모자 해적단 항해사";},
  actions:{talk:{rel:4,trust:4,reply:lines("흠, 듣고 보니 꽤 재미있네.","네 이야기는 질리지 않는단 말이야.","오늘 하루는 어땠어?")},
  ask:{options:[{label:"항해술을 배운다",rel:3,trust:5,reply:"바람만 보는 게 아니야. 구름과 파도도 같이 읽어야 해."},{label:"귤밭에 대해 묻는다",when:({data})=>data.trust>=55,rel:4,trust:6,reply:"고향의 귤나무는 정말 소중해. 언젠가 보여 줄게."},{label:"세계지도를 그리는 꿈을 묻는다",rel:4,trust:6,reply:"내 손으로 세상 모든 바다를 지도에 담는 게 꿈이야."}]},
  train:{when:()=>false},
