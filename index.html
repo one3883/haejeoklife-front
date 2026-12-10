@@ -15163,10 +15163,10 @@
                 p.hakiLv[h] = Math.min(100, p.hakiLv[h] + hg);
               t += ` · 패기 숙련도 +${hg}`;
             }
-            extra = `\n\n강적과의 싸움에서 한계를 넘어섰습니다. (${t})`;
+            extra = luffyRematch ? `\n\n그동안 쌓은 경험을 바탕으로 성장했습니다. (${t})` : `\n\n강적과의 싸움에서 한계를 넘어섰습니다. (${t})`;
           } else if (Math.random() < 0.25) {
             p.combat = clamp(p.combat + 1);
-            extra = "\n\n실전 경험이 쌓였습니다. (전투력 +1)";
+            extra = luffyRematch ? "\n\n그동안 쌓은 경험을 바탕으로 성장했습니다. (전투력 +1)" : "\n\n실전 경험이 쌓였습니다. (전투력 +1)";
           }
         } else if (p.story && !storyNonlethal && typeof NativeLuffyStory !== "undefined" && NativeLuffyStory.fatalDefeat(p, foe)) {
           extra = "\n\n치명상을 입어 목숨을 잃었습니다.";
@@ -15267,13 +15267,13 @@
           sdFoeName: foe,
           ...(p.story ? {sdPlayerId:scenes[sceneIndex]?.sdPlayerId} : {}),
           key: "battle_" + Math.random(),
-          title: ok ? `전투 승리 — ${foe}` : `전투 패배 — ${foe}`,
-          body: `${foe}${wa(foe)}의 전투가 벌어졌습니다.\n당신의 전투력 ${cb} · 특수 능력치 ${sp}${comboBonus() ? ` · 능력 조합 보정 +${Math.round(comboBonus() * 100)}%` : ""} → 승리 확률 ${pct}%${nonFatal && !ok && p.health > 0 && !p.flags.deathCause?.unavoidable ? "\n\n이번 결전에서 패배했지만 목숨은 건졌습니다. 부상을 치료하고 다시 도전할 수 있습니다." : ""}\n\n${luffyRematch ? "이전에 루피를 이긴 기록이 있어 재전투 없이 승리로 처리했습니다." : ok ? "치열한 공방 끝에 상대를 쓰러뜨렸습니다!" : "상대의 힘에 밀려 쓰러지고 말았습니다."}${_tac && _tac.note ? "\n\n" + _tac.note : ""}${extra}`,
+          title: luffyRematch ? "이미 결판을 낸 상대" : ok ? `전투 승리 — ${foe}` : `전투 패배 — ${foe}`,
+          body: luffyRematch ? "루피와는 이미 승부를 가린 뒤입니다. 다시 맞설 필요는 없었습니다." + extra : `${foe}${wa(foe)}의 전투가 벌어졌습니다.\n당신의 전투력 ${cb} · 특수 능력치 ${sp}${comboBonus() ? ` · 능력 조합 보정 +${Math.round(comboBonus() * 100)}%` : ""} → 승리 확률 ${pct}%${nonFatal && !ok && p.health > 0 && !p.flags.deathCause?.unavoidable ? "\n\n이번 결전에서 패배했지만 목숨은 건졌습니다. 부상을 치료하고 다시 도전할 수 있습니다." : ""}\n\n${ok ? "치열한 공방 끝에 상대를 쓰러뜨렸습니다!" : "상대의 힘에 밀려 쓰러지고 말았습니다."}${_tac && _tac.note ? "\n\n" + _tac.note : ""}${extra}`,
           choices: null,
           effect: () => {},
           summary: null,
         });
-        log(`${foe}${wa(foe)} 싸워 ${ok ? "승리" : "패배"}함 (승률 ${pct}%)`);
+        log(luffyRematch ? "루피와는 이미 결판을 냄" : `${foe}${wa(foe)} 싸워 ${ok ? "승리" : "패배"}함 (승률 ${pct}%)`);
         return ok;
       }
       function combatEncounterScene() {
