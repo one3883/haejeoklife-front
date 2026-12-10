@@ -33631,8 +33631,29 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       function saveRevivalDecision() {
         try { localStorage.setItem(SAVE_KEY,serializeGame()); } catch(e) {}
       }
+      // A resurrected body must not wake up in the same destroyed region.
+      function revivalDisasterDestination(q,cause,list){
+        const type=cause?.type||"", here=q.place?.name;
+        const find=names=>names.map(name=>list.find(x=>x.name===name&&x.name!==here)).filter(Boolean);
+        let kind=null,names=[];
+        if(/세계의 수몰|세계 침수/.test(type)){
+          kind="flood";names=["엔젤 아일랜드","어인섬","성지 마리조아"];
+        }else if(/오하라 버스터 콜/.test(type)||here==="오하라"){
+          kind="ohara";names=["이르시아 왕국","꽃의 나라"];
+        }else if(/플레반스 멸망|백연병/.test(type)||here==="플레반스"){
+          kind="flevance";names=["루브닐 왕국","미니언 섬"];
+        }else if(/그레이 터미널 대화재/.test(type)){
+          kind="gray";names=["후샤 마을","시모츠키 마을","오렌지 마을"];
+        }
+        if(!kind)return null;
+        const candidates=find(names);
+        return {kind,dest:candidates.length?(kind==="flood"?candidates[0]:rand(candidates)):null};
+      }
       function reviveLife() {
         if(!finished || !p.flags.revivalPending || !canReviveLife())return false;
+        const cause=p.flags.revivalPending;
+        const refuge=revivalDisasterDestination(p,cause,travelPlaces());
+        if(refuge&&!refuge.dest)return false;
         p.flags.revivalUsed=true;
         delete p.flags.revivalPending;delete p.flags.pendingDeath;delete p.flags.deathCause;
         delete p.finalScore;delete p.lifeHeadline;
@@ -33641,8 +33662,19 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         clearWanted();
         lifeYearReplay=null;lifeResumeUnresolved=null;scenes=[];sceneIndex=0;yearElapsed=0;
         $("continueBtn").disabled=false;
-        log("부활부활 열매의 힘으로 한 번 되살아남");
-        setEvent(ageLabel()+" — 다음 해를 향해","부활했습니다. 다음 장면을 누르면 다음 해부터 이어집니다.",null,"시간 진행",false);
+        if(refuge){
+          // Preserve the original birthplace and world history; only the present residence changes.
+          if(p.worldMap){
+            Object.assign(p.worldMap,{settlementLocked:false,preferred:null,voyage:null,interruptedVoyage:null,drift:null});
+          }
+          arrive(refuge.dest);
+          window.WorldMap?.settle();
+          if(refuge.kind==="flood")p.flags.survivedFlood=true;
+          if(refuge.kind==="ohara")p.flags.oharaSurvivor=true;
+          if(refuge.kind==="flevance")p.flags.flevanceSurvivor=true;
+          log("부활부활 열매의 힘으로 "+refuge.dest.name+"에서 다시 눈을 뜸");
+        }else log("부활부활 열매의 힘으로 한 번 되살아남");
+        setEvent(ageLabel()+" — 다음 해를 향해",refuge?refuge.dest.name+"에서 부활했습니다. 다음 장면을 누르면 다음 해부터 이어집니다.":"부활했습니다. 다음 장면을 누르면 다음 해부터 이어집니다.",null,"시간 진행",false);
         $("hint").textContent="부활 기회를 사용했습니다.";
         render();saveRevivalDecision();
         return true;
