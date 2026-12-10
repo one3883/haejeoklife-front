@@ -69,6 +69,7 @@ function signature(P,n){
  return {role:n.role||"",member:crewMember(P,n),aff:n.aff||"",party:n.partyName||"",indep:!!(n.indep||n.independent),travel:n.dialogue?.travel||"",restricted:!!restricted(n)};
 }
 function canFollow(P,n){
+ if(n?.companionManagement?.mode==="ashore"||n?.companionManagement?.mode==="former")return false;
  if(P.story&&n?.storyCrew&&n.storyAway)return false;
  if(!isAlive(n)||inPrison(P)||P.job==="노예"||restricted(n)||n.role==="전 배우자")return false;
  if(n.dialogueCanonical)return n.dialogue?.travel==="together"&&n.role==="배우자"&&n.id===P.spouseId;
@@ -316,10 +317,10 @@ function queueReunion(){
  w.reunionAt=null;
  if(han&&w.hancockReunionAge===P.age&&scenes?.some(s=>s.key?.startsWith("map_reunion_")&&!s.applied&&s.specialPlace===here))return;
  if(han)w.hancockReunionAge=P.age;
- const list=(P.npcs||[]).filter(n=>tracked(n)&&isAlive(n)&&!follows(P,n)&&location(P,n)===here&&(!n.dialogueCanonical||n.dialogue?.travel==="together"));
+ const list=(P.npcs||[]).filter(n=>tracked(n)&&isAlive(n)&&!n.companionManagement?.mode&&!follows(P,n)&&location(P,n)===here&&(!n.dialogueCanonical||n.dialogue?.travel==="together"));
  if(!list.length)return;
  const valid=n=>isAlive(n)&&!follows(P,n)&&location(P,n)===here&&tracked(n);
- const canJoin=n=>valid(n)&&canFollow(P,n)&&n.role!=="전 배우자";
+ const canJoin=n=>valid(n)&&canFollow(P,n)&&n.role!=="전 배우자"&&(window.CompanionManagement?.canMapJoin(n)??true);
  const greet=n=>{if(valid(n)){n.lastSeen=P.age;}};
  const join=n=>{if(canJoin(n)){n.mapFollow=true;n.home=here;n.lastSeen=P.age;log(`${n.name}${wa(n.name)} 다시 동행하기로 함`);}};
  const candidates=list.filter(canJoin);
