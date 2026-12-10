@@ -132,11 +132,11 @@ function dedicated(){
  const options=travelPlaces().filter(x=>birthAllowed(x)&&x.name!==name&&x.sea===p.sea);
  const fallback=travelPlaces().filter(x=>birthAllowed(x)&&x.name!==name);
  const dest=window.WorldMap?.preferred(options)||rand(options.length?options:fallback);
- const visit={key:"special_"+visitData[0]+"_visit",specialPlace:name,essential:true,title:visitData[1],body:visitData[2],callbackValid:visitValid,choices:[
+ const visit={key:"special_"+visitData[0]+"_visit",specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:visitData[1],body:visitData[2],callbackValid:visitValid,choices:[
  {title:visitData[3],run:()=>{if(d[0]==="baratie"){p.money-=Math.min(Math.max(0,p.money),10000);p.health+=2;}else if(relation){p.relationship+=2;}else p.knowledge+=2;log(name+" — "+visitData[3]);}},
  {title:visitData[4],run:()=>{p.happiness+=1;log(name+" — "+visitData[4]);}}
  ]};
- const leave={key:key+"leave",specialPlace:name,essential:true,title:name+"을 떠날 기회",body:dest?dest.name+"으로 향할 수 있는 배편을 발견했습니다.":"아직 출항할 배편이 없습니다.",callbackValid:valid,choices:[
+ const leave={key:key+"leave",specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:name+"을 떠날 기회",body:dest?dest.name+"으로 향할 수 있는 배편을 발견했습니다.":"아직 출항할 배편이 없습니다.",callbackValid:valid,choices:[
  ...(dest?[{title:dest.name+"으로 떠난다",desc:"다른 장소로 이동",run:()=>arrive(dest)}]:[]),
  {title:"이곳에 더 머문다",desc:"현재 장소 유지",run:()=>log(name+"에 머무름")}
  ]};
