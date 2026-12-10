@@ -133,7 +133,7 @@ function departure(){
 const oldExtra=buildExtraScenes;
 buildExtraScenes=function(){const result=oldExtra.apply(this,arguments);const s=departure();if(s)scenes.push(s);return result;};
 const restore=key=>departureFor((p.npcs||[]).find(n=>"cm_departure_"+n.id===key));
-let overlay=null,backup=null,tab="active",focusReturn=null;
+let overlay=null,backup=null,tab="active",focusReturn=null,relationsChanged=false;
 const labels={active:"동행 중",away:"별도 활동",former:"옛 동료",dead:"사망"};
 const dom=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;};
 const button=(text,fn,disabled=false)=>{const x=dom("button",text,"btn secondary");x.type="button";x.disabled=disabled;x.addEventListener("click",fn);return x;};
@@ -171,11 +171,11 @@ function refresh(){
  }
  body.scrollTop=scroll;
 }
-function changed(){render();saveGame(false);refresh();}
+function changed(){relationsChanged=true;render();saveGame(false);refresh();}
 function onKey(e){if(e.key==="Escape"){e.preventDefault();close();}}
 function open(){
  const P=current();if(!P||overlay)return;
- focusReturn=document.activeElement;backup={paused,userPaused,hadTimer:!!timer};paused=true;userPaused=true;stopClock();
+ relationsChanged=false;focusReturn=document.activeElement;backup={paused,userPaused,hadTimer:!!timer};paused=true;userPaused=true;stopClock();
  overlay=dom("div",null,"cm-overlay");overlay.id="companionManagementOverlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","동료 관리");
  const panel=dom("section",null,"panel cm-panel"),head=dom("div",null,"cm-head"),b=button("닫기",close);
  head.append(dom("h2","동료 관리"),b);panel.append(head,dom("div",null,"cm-body"));overlay.append(panel);document.body.append(overlay);
@@ -184,7 +184,9 @@ function open(){
 function close(){
  if(!overlay)return;overlay.remove();overlay=null;document.removeEventListener("keydown",onKey);
  if(backup){const b=backup;backup=null;paused=b.paused;userPaused=b.userPaused;if(b.hadTimer&&!finished&&!awaiting&&clockShouldRun()&&!scenesPending())startClock();}
- focusReturn?.focus?.();focusReturn=null;
+ const relations=document.getElementById("relationsOverlay");
+ if(relationsChanged&&relations){const scroll=relations.querySelector(".panel")?.scrollTop||0;openRelations();const panel=document.querySelector("#relationsOverlay .panel");if(panel)panel.scrollTop=scroll;}
+ (focusReturn?.isConnected?focusReturn:document.querySelector("#companionManagementBox button"))?.focus?.();focusReturn=null;relationsChanged=false;
 }
 const oldRender=render;render=function(){const r=oldRender.apply(this,arguments);updateBox();return r;};
 const style=dom("style");style.textContent=`
@@ -195,5 +197,5 @@ const style=dom("style");style.textContent=`
 .cm-tabs,.cm-actions{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}.cm-tabs button,.cm-actions button{min-height:38px;font-size:12px;padding:6px 8px}.cm-tabs [aria-pressed=true]{border-color:var(--sea);box-shadow:inset 0 -2px var(--sea)}
 .cm-card{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}.cm-person{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}.cm-person>div:last-child{min-width:0}.cm-pic{flex:none;width:48px;height:56px;display:grid;place-items:center;background:var(--panel2);border-radius:6px;overflow:hidden}.cm-pic canvas{width:46px;height:54px;object-fit:contain;image-rendering:pixelated}
 `;document.head.append(style);
-window.CompanionManagement={model,canRecruit,recruitFactor,rollRecruit,canMapJoin,noteChildJoin,restore,open,close};
+window.CompanionManagement={model,canRecruit,recruitFactor,rollRecruit,canMapJoin,noteChildJoin,restore,open,close,updateBox};
 })();

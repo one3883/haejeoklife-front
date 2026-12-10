@@ -2443,7 +2443,6 @@
             <div class="focusMini" id="focusMiniPc"></div>
             <div class="travel" id="dreamBox" style="margin-top: 10px"></div>
             <div class="travel" id="npcBox" style="display: none"></div>
-            <div class="travel" id="companionManagementBox" style="margin-top:8px" hidden></div>
             <div class="travel" id="kidBox" style="margin-top: 8px"></div>
 
             <div class="travel" id="statusTravel"></div>
@@ -33323,6 +33322,12 @@
         const h = document.createElement("h2");
         h.textContent = "인연";
         box.append(h);
+        const companionBox = document.createElement("div");
+        companionBox.id = "companionManagementBox";
+        companionBox.className = "travel";
+        companionBox.style.margin = "8px 0 12px";
+        companionBox.hidden = true;
+        box.append(companionBox);
         for (const n of (p.npcs || [])
           .slice()
           .sort((a, b) => Number(b.alive) - Number(a.alive) || b.rel - a.rel)) {
@@ -33360,6 +33365,7 @@
         }
         ov.append(box);
         document.body.append(ov);
+        window.CompanionManagement?.updateBox();
         ov.onclick = (e) => {
           if (e.target === ov) ov.remove();
         };
@@ -50105,7 +50111,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="story-mode.js?v=20261210filmGold10s" defer></script>
     <script src="goro-route.js?v=2" defer></script>
-    <script src="companion-management.js?v=1" defer></script>
+    <script src="companion-management.js?v=2relations" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
