@@ -1190,7 +1190,7 @@ function createAdapter(E,A){
     if(!node)return null;
     if(s.earlyAceStep!==undefined){prepareEarlyAce(P,node);return node;}
     if(s.prologueStep!==undefined){prepareChild(P,node);return node;}
-    A.place(P,s.goldStep!==undefined?"그랑 테소로":locations[node.chapter]);
+    A.place(P,s.goldStep!==undefined?"그란 테소로":locations[node.chapter]);
     if(node.rest){
       const pool=eligible(P);
       let g=pool.find(x=>x.id===s.pending);
@@ -1328,7 +1328,7 @@ function createAdapter(E,A){
     if(node.id==="nw_dress_depart"&&node.choices?.[i]?.filmGold){
       s.goldStep=0;s.goldAttempts=0;
       s.goldAway=(P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&n.storyAway&&goldCrew.includes(n.name)).map(n=>n.name);
-      A.place(P,"그랑 테소로");syncCrew(P,{id:"film_gold_arrive",returning:s.goldAway});
+      A.place(P,"그란 테소로");syncCrew(P,{id:"film_gold_arrive",returning:s.goldAway});
       worldPatch(P,{events:{filmGoldVisited:true}});A.log("특수 루트 — 그랑 테소로로 향함");return true;
     }
     if(node.id==="film_gold_clash"){
@@ -1546,7 +1546,6 @@ let filmGoldVerdict=null;
 const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
 for(const name of ["스핑크스","펑크 해저드","에그헤드","엘바프","엘바프 항구","라프텔","성지 마리조아"])STORY_ONLY_PLACES[name]={name,country:name,sea:"신세계",canon:"본편",storyOnly:true};
 for(const [name,sea] of [["식시스","이스트 블루"],["바나로섬","그랜드 라인 전반부"],["모비 딕호 근해","신세계"],["신세계 근해","신세계"],["오니가시마","신세계"]])STORY_ONLY_PLACES[name]={name,country:name,sea,canon:"IF",storyOnly:true};
-STORY_ONLY_PLACES["그랑 테소로"]={name:"그랑 테소로",country:"그랑 테소로",sea:"신세계",canon:"극장판",storyOnly:true};
 function storyDestination(name){return places.find(x=>x.name===name)||STORY_ONLY_PLACES[name];}
 const NativeLuffyStory = createAdapter(LuffyStory,{
   pick:xs=>xs[Math.floor(Math.random()*xs.length)],
