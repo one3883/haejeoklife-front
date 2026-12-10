@@ -1,11 +1,11 @@
 /* Romance dream: a saved preference, not a relationship or a forced teleport. */
 (()=>{
 "use strict";
-const island="쿠라이가나 섬", names={hancock:"핸콕",zoro:"조로",law:"트라팔가 로",ace:"에이스"};
+const island="쿠라이가나 섬", names={hancock:"핸콕",zoro:"조로",law:"트라팔가 로",ace:"에이스",nami:"나미"};
 const dream=()=>p?.dream?.id==="romance"&&p.dream.status==="진행";
 const free=()=>p&&p.age>=16&&p.status!=="천룡인"&&!["노예","수감자"].includes(p.job)&&!/수감/.test(p.job||"")&&!p.flags?.impelDown&&!p.flags?.pendingDeath&&p.health>0;
-const npc=id=>(p.npcs||[]).find(n=>n.dialogueProfile===id)||(p.npcs||[]).find(n=>n.name===({hancock:"보아 핸콕",zoro:"롤로노아 조로",law:"트라팔가 로",ace:"포트거스 D. 에이스"}[id]));
-const alive=id=>id==="ace"?!!window.AceRoute?.alive():npc(id)?.alive!==false&&!p.flags?.[id+"Dead"];
+const npc=id=>(p.npcs||[]).find(n=>n.dialogueProfile===id)||(p.npcs||[]).find(n=>n.name===({hancock:"보아 핸콕",zoro:"롤로노아 조로",law:"트라팔가 로",ace:"포트거스 D. 에이스",nami:"나미"}[id]));
+const alive=id=>id==="nami"?!!window.NamiRoute?.alive():id==="ace"?!!window.AceRoute?.alive():npc(id)?.alive!==false&&!p.flags?.[id+"Dead"];
 const training=()=>canonNewsApplied("sabaody")&&!canonNewsApplied("return");
 const interest=()=>names[p.flags?.romanceInterest]?p.flags.romanceInterest:null;
 const chasingZoro=()=>dream()&&alive("zoro")&&(interest()==="zoro"||(!interest()&&!!npc("zoro")?.dialogue?.visits&&!npc("zoro")?.dialogue?.separated));
@@ -19,6 +19,7 @@ function priorityProfile(){
 function recommended(id) {
  if(!id||!alive(id))return null;
  const all=travelPlaces(), choose=list=>list.map(name=>all.find(x=>x.name===name)).find(Boolean)||null;
+ if(id==="nami"){const list=window.NamiRoute?.routePlaces()||[];return list.includes(p.place?.name)?choose([p.place.name]):choose(list);}
  if(id==="ace"){const list=window.AceRoute?.routePlaces()||[];return list.includes(p.place?.name)?choose([p.place.name]):choose(list);}
  if(id==="hancock")return choose(["아마존 릴리"]);
  if(id==="zoro") {
@@ -37,7 +38,8 @@ function recommended(id) {
 function planned(){
  if(!free()||!dream())return null;
  const spouse=(p.npcs||[]).find(n=>n.id===p.spouseId&&n.alive&&n.role==="배우자");
- if(spouse&&(spouse.dialogueProfile!=="ace"||interest()!=="ace"))return null;
+ if(spouse&&(!["ace","nami"].includes(spouse.dialogueProfile)||interest()!==spouse.dialogueProfile))return null;
+ if(interest()==="nami"&&alive("nami"))return recommended("nami");
  if(interest()==="ace"&&alive("ace"))return recommended("ace");
  if(training()&&chasingZoro())return recommended("zoro");
  return p.flags.romanceTravelPending?recommended(interest()):null;
@@ -60,6 +62,7 @@ function introScene(){
   {title:"조로를 연모하기",desc:"원작 시대에 맞는 조로의 활동 지역으로 향한다.",run:()=>select("zoro")},
   {title:"트라팔가 로를 연모하기",desc:"원작 시대에 맞는 하트 해적단의 정박지로 향한다.",run:()=>select("law")},
   ...(alive("ace")?[{title:"에이스를 연모하기",desc:"원작 시대에 맞는 에이스의 활동 지역으로 향한다.",run:()=>select("ace")}]:[]),
+  ...(alive("nami")?[{title:"나미를 연모하기",desc:"원작 시대에 맞는 나미의 활동 지역으로 향한다.",run:()=>select("nami")}]:[]),
   {title:"아직 마음에 정해 둔 사람은 없다",desc:"기존처럼 자유롭게 사랑을 찾는다.",run:()=>select(null)}
  ]};
 }
