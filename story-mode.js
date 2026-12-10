@@ -1114,7 +1114,7 @@ function createAdapter(E,A){
     {id:"film_gold_execution",title:"조로의 공개 처형",body:"테소로는 중앙 무대에서 조로를 처형하려 한다. 카리나가 배신한 것처럼 보이지만, 그것은 테소로의 눈을 속이기 위한 작전이었다. 루피와 프랑키가 바닷물 통로를 열자 분수에서 바닷물이 쏟아져 시민들과 동료들이 황금의 속박에서 풀려난다.",effect:{bond:4}},
     {id:"film_gold_officers",title:"황금 도시의 간부들",body:"동료들이 바카라, 다나카, 다이스를 상대한다. 조로가 다시 검을 들고, 나미와 우솝은 행운의 능력을 역이용하며, 다른 동료들도 시민들의 퇴로를 연다. 테소로는 거대한 황금 거인을 만들어 직접 나선다.",tags:["Film Gold","Tesoro"],effect:{combat:2}},
     {id:"film_gold_tesoro",title:"황금제 길드 테소로와의 결전",body:"황금 거인이 도시를 뒤흔든다. 테소로의 거대한 팔과 황금 공격을 돌파해 최후의 일격을 날릴 기회를 만들어야 한다.",tags:["Film Gold","Tesoro"],battle:{foe:"길드 테소로",level:87,target:.50,win:"황금 거인의 방어를 뚫고 마지막 필살기를 준비했다."},effect:{combat:2}},
-    {id:"film_gold_clash",title:"필살기 충돌 — 황금제의 최후",body:"기어 4의 최후의 일격과 테소로의 거대한 황금 공격이 정면으로 맞부딪힌다. 동료들의 목소리가 들린다. 공격을 밀어붙여 황금의 벽을 부숴라!",tags:["Film Gold","Tesoro"],sdId:"tesoro_giant",sdPlayerId:"luffy_boundman",choices:[{label:"필살기로 맞선다",desc:"7초간 버튼 연타 · 실패하면 다시 도전"}]},
+    {id:"film_gold_clash",title:"필살기 충돌 — 황금제의 최후",body:"기어 4의 최후의 일격과 테소로의 거대한 황금 공격이 정면으로 맞부딪힌다. 동료들의 목소리가 들린다. 공격을 밀어붙여 황금의 벽을 부숴라!",tags:["Film Gold","Tesoro"],sdId:"tesoro_giant",sdPlayerId:"luffy_boundman",choices:[{label:"필살기로 맞선다",desc:"10초간 버튼 연타 · 실패하면 다시 도전"}]},
     {id:"film_gold_escape",title:"황금 도시에서의 탈출",body:"테소로는 해군 함대 쪽으로 날아가 체포된다. 카리나는 마지막까지 기지를 발휘해 그랑 테소로와 함께 떠나고, 일당은 무사히 탈출한다. 상디 일행은 예정대로 조우에 먼저 향하고, 당신은 바르톨로메오 일행과 함께 그 뒤를 따른다.",effect:{happiness:6,bond:3,health:8},world:{events:{filmGoldCompleted:true,tesoroDefeated:true}}}
   ].map(n=>({chapter:30,tags:["Film Gold"],...n}));
   function goldNode(P){
@@ -1705,7 +1705,7 @@ function playFilmGoldClash(button,proceed){
 <div data-player style="position:absolute;bottom:1%;right:3%;display:flex;align-items:center;gap:3px;background:#161020bd;border:1px solid #d84a46;border-radius:7px;padding:2px 6px;z-index:1"><div style="text-align:right"><b style="font-size:12px;color:#ffab95">몽키 D. 루피</b><div data-move style="font-size:10px;color:#fff1d9"></div></div><div data-sprite data-playerSprite style="width:38px;height:48px"></div></div>
 <div data-finish style="position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse,#fff9d6,#ffbf48 45%,transparent 80%)"></div>
 </div>
-<div style="display:flex;justify-content:space-between;font-size:12px;margin:7px 0 4px"><span style="color:#ffc0af">루피</span><b data-time style="font-variant-numeric:tabular-nums">7.0초</b><span style="color:#ffd06b">테소로</span></div>
+<div style="display:flex;justify-content:space-between;font-size:12px;margin:7px 0 4px"><span style="color:#ffc0af">루피</span><b data-time style="font-variant-numeric:tabular-nums">10.0초</b><span style="color:#ffd06b">테소로</span></div>
 <div role="progressbar" aria-label="필살기 우세도" aria-valuemin="0" aria-valuemax="100" style="height:12px;border:1px solid #f2cb70;border-radius:6px;background:#ae7726;overflow:hidden"><div data-bar style="height:100%;background:linear-gradient(90deg,#9f283b,#ff6044);width:50%"></div></div>
 <p data-status aria-live="polite" style="margin:7px 0;min-height:18px;font-size:13px;font-weight:bold">연타해서 황금 주먹을 밀어 올려라!</p><button data-tap style="width:100%;min-height:57px;border:2px solid #ffbb83;border-radius:10px;background:linear-gradient(180deg,#ae352e,#6d1c27);font-size:22px;font-weight:bold;touch-action:manipulation;user-select:none;text-shadow:0 2px #4d1720">연타!!</button><button data-cancel style="margin-top:5px;padding:5px 14px;border:1px solid #777;border-radius:6px;background:#263246;font-size:11px">돌아가기</button></section>`;
   const el=s=>overlay.querySelector(s),tap=el("[data-tap]"),status=el("[data-status]");
@@ -1723,9 +1723,10 @@ function playFilmGoldClash(button,proceed){
   let hitAt=-1000;
   document.body.appendChild(overlay);button.disabled=true;tap.focus();
   const arm=Number(p.hakiLv?.무장색)||0;
-  const power=Math.max(2.8,Math.min(5.4,3.1+(Number(p.combat)||0)*.012+arm*.009+attempts*.22));
+  // Slightly lower the gain per tap; retain combat, armament and retry bonuses.
+  const power=Math.max(2.4,Math.min(4.6,2.6+(Number(p.combat)||0)*.010+arm*.007+attempts*.20));
   let gauge=50,frame=0,start=performance.now(),last=start,done=false;
-  const resistance=Math.max(4,9-attempts*1.1),duration=7000;
+  const resistance=Math.max(5,10.5-attempts*1.1),duration=10000;
   const active=()=>p===player&&p.story?.goldStep===step&&button.isConnected;
   const paint=now=>{
     const t=reduced?0:(now-start)/1000,hit=reduced?0:Math.max(0,1-(now-hitAt)/160);
