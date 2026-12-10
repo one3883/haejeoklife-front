@@ -5,7 +5,9 @@ let p={age:16,health:100,flags:{},job:"학생"},news=new Set(),achievements=[],l
 const route=create({player:()=>p,news:id=>news.has(id),save:()=>saves++,random:()=>{rollCalls++;return rollValue;},achieve:x=>achievements.push(x),log:x=>logs.push(x)}),t=route._test;
 for(const age of [0,5,9,10,20,21,40,90]){p.age=age;assert(!route.offer(),"before departure age "+age);}
 news.add("luffy_departure");
-for(const age of [0,5,9,10,20,21,40,90]){p.age=age;assert(route.offer(),"after departure age "+age);assert.equal(route.offer().minAge,0);}
+for(const age of [0,5,9,10,20,21,29,30]){p.age=age;assert(route.offer(),"after departure age "+age);assert.equal(route.offer().minAge,0);}
+for(const age of [31,40,90]){p.age=age;assert(!route.offer(),"age cap "+age);}
+p.age=30;
 assert.equal(t.validTargets().map(x=>x[0]).join(","),"luffy,zoro,nami,usopp,sanji,chopper");
 assert(!route.offer().body.includes("써니 호"));
 news.add("crocodile");assert.equal(t.validTargets().map(x=>x[0]).join(","),"luffy,zoro,nami,usopp,sanji,chopper,robin");
@@ -14,16 +16,16 @@ news.add("sabaody");assert(route.offer());assert.equal(t.validTargets().map(x=>x
 news.add("return");assert(route.offer());assert(route.offer().body.includes("샤본디"));
 news.add("dressrosa");assert(route.offer());assert(!route.offer().body.includes("샤본디"));
 assert(!t.validTargets().some(x=>x[0]==="jinbe"));news.add("wano");assert.equal(t.validTargets().map(x=>x[0]).join(","),"luffy,zoro,nami,usopp,sanji,chopper,robin,franky,brook,jinbe");
-p.age=21;p.flags={fanLetter:{status:"open",attempts:1,target:"zoro",inFlight:false}};assert(route.offer(),"existing attempt remains recoverable");p.flags={};p.age=16;
+p.age=31;p.flags={fanLetter:{status:"open",attempts:1,target:"zoro",inFlight:false}};assert(route.offer(),"existing attempt remains recoverable");p.flags={};p.age=16;
 p.story={};assert(!route.offer());delete p.story;
-for(const [status,chance] of [["민간인",.1],["해적",.04],["해군",.03],["혁명군",.04],["사이퍼 폴",0],["천룡인",0],["무직",.1],["학생",.1]]){
+for(const [status,chance] of [["민간인",.25],["해적",.1],["해군",.075],["혁명군",.1],["사이퍼 폴",0],["천룡인",0],["무직",.25],["학생",.25]]){
  p.status=status;assert.equal(t.careerChance(p),chance);
- for(const value of [0,.0299,.03,.0399,.04,.0999,.1,.9999]){
+ for(const value of [0,.0749,.075,.0999,.1,.2499,.25,.9999]){
   p.flags={};rollValue=value;assert.equal(!!route.offer(),value<chance,status+" "+value);
  }
 }
 // Civilians must also keep the same failed annual draw, including after reload.
-p.status="민간인";p.flags={};rollValue=.11;rollCalls=0;
+p.status="민간인";p.flags={};rollValue=.26;rollCalls=0;
 assert(!route.offer());rollValue=0;
 for(let i=0;i<100;i++)assert(!route.offer(),"civilian same-year failure");
 assert.equal(rollCalls,1);p.flags=JSON.parse(JSON.stringify(p.flags));assert(!route.offer(),"civilian saved roll");
@@ -31,7 +33,7 @@ p.age++;assert(route.offer());assert.equal(rollCalls,2);
 p.status="사이퍼 폴";p.job="조선공";assert(!route.offer(),"undercover CP excluded");
 p.status="천룡인";p.job="신의 기사단";assert(!route.offer(),"celestial rank excluded");
 p.job="오로성";assert(!route.offer(),"elder excluded");
-p.status="해군";p.job="해군 대장";p.flags={};rollValue=.031;rollCalls=0;
+p.status="해군";p.job="해군 대장";p.flags={};rollValue=.08;rollCalls=0;
 assert(!route.offer());rollValue=0;
 for(let i=0;i<100;i++)assert(!route.offer(),"same-year roll");
 assert.equal(rollCalls,1);
