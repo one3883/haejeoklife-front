@@ -8,7 +8,9 @@ const npc=()=>(p.npcs||[]).find(n=>n.dialogueProfile==="nami"||n.canonId==="nami
 const alive=()=>!p.flags?.namiDead&&npc()?.alive!==false;
 const training=()=>news("sabaody")&&!news("return");
 function routePlaces(){
- if(!alive()||!news("crocodile"))return [];
+ if(!alive()||age()<18)return [];
+ // Before Arlong's defeat, Nami can be found in her hometown only.
+ if(!news("crocodile"))return ["코코야시 마을"];
  if(training())return [trainingIsland];
  if(news("egghead"))return ["엘바프","엘바프 항구"];
  if(news("wano"))return ["에그헤드","꽃의 도읍","쿠리"];
@@ -22,6 +24,7 @@ const free=P=>!!P&&!P.story&&P.age>=18&&age()>=18&&P.health>0&&P.status!=="천�
 const bonded=(n,P=p)=>!!n?.alive&&(n.role==="연인"&&P.saga?.loverId===n.id||n.role==="배우자"&&P.spouseId===n.id);
 const present=({p:P,n})=>free(P)&&alive()&&n?.alive!==false&&routePlaces().includes(P.place?.name);
 const eligible=({p:P,n})=>present({p:P,n})&&age()>=18&&(!n||!isBloodRelative(n)&&(!n.spouse||n.spouse===P.name));
+const namiJob=()=>news("crocodile")?"밀짚모자 해적단 항해사":"아론 일당의 측량사";
 const priority=()=>p.dream?.id==="romance"&&p.dream.status==="진행"&&p.flags.romanceInterest==="nami"||window.FamilyRoute?.priority()==="nami"||bonded(npc());
 const tags=({n}={})=>bonded(n)?[n.role==="배우자"?"Nami wife":"Nami relationship","Nami"]:["Nami"];
 const lines=(a,b,c)=>({n})=>n.role==="배우자"?c:n.role==="연인"?b:a;
@@ -32,7 +35,7 @@ const choice=(title,desc,run,req)=>({title,desc,run,...(req?{req}:{})});
 function encounter({p:P,n}){
  if(!present({p:P,n}))return null;
  const place=P.place.name,turn=P.age,ready=()=>p===P&&P.age===turn&&P.place.name===place&&present({p:P,n});
- const body=place===trainingIsland?"작은 하늘섬에서 나미가 기상 관측 기구를 조작하고 있다. 수련 중인 그녀는 잠시 이야기를 나눌 시간이 있다고 한다.":place==="코코야시 마을"?"귤밭에서 주황색 머리의 여성이 귤을 따고 있다. 아론의 지배에서 벗어난 마을을 찾아온 나미다.":place==="샤본디 제도"?"항해 물품을 사던 나미가 가게 주인과 흥정하고 있다. 거래를 마친 뒤 당신을 돌아본다.":"항구에서 해도를 정리하는 나미를 만났다. 다음 항해를 준비하던 그녀와 잠시 이야기를 나눌 기회가 생긴다.";
+ const body=place===trainingIsland?"작은 하늘섬에서 나미가 기상 관측 기구를 조작하고 있다. 수련 중인 그녀는 잠시 이야기를 나눌 시간이 있다고 한다.":place==="코코야시 마을"?(news("crocodile")?"귤밭에서 주황색 머리의 여성이 귤을 따고 있다. 아론의 지배에서 벗어난 마을을 찾아온 나미다.":"귤밭 근처에서 주황색 머리의 나미가 낡은 해도를 접고 있다. 아론 일당의 눈을 피해 잠시 고향으로 돌아온 그녀와 이야기를 나눌 기회가 생긴다."):place==="샤본디 제도"?"항해 물품을 사던 나미가 가게 주인과 흥정하고 있다. 거래를 마친 뒤 당신을 돌아본다.":"항구에서 해도를 정리하는 나미를 만났다. 다음 항해를 준비하던 그녀와 잠시 이야기를 나눌 기회가 생긴다.";
  return {key:meeting,title:bonded(n)?"나미와의 재회":"나미와의 만남",body,tags:tags({n}),specialPlace:place,minAge:18,essential:true,callbackValid:ready,choices:[choice("인사를 나누고 헤어진다","각자의 항해를 이어간다",()=>{if(ready())log("나미와 인사를 나눔");})]};
 }
 function events(ctx){
@@ -81,9 +84,9 @@ NpcDialogue.register({id:"nami",name,scenes:[meeting],exclusiveRomance:true,age,
  lines:{reject:"돈으로도 살 수 없는 게 있거든. 아직은 네 마음을 받아들이기 어려워.",accept:"정말 바보 같네. …나도 네가 좋아. 이번에는 이 마음을 숨기지 않을게.",wait:"그렇게 중요한 약속을 서두르지는 말자. 조금만 더 시간을 줘.",marry:"좋아! 대신 내 꿈도 네 꿈도 포기하지 않기야. 함께 돌아올 곳을 만들자.",repair:"솔직하게 말해 줘서 고마워. 우리 다시 이야기해 보자.",jealous:"내 동료들은 나한테 소중한 사람들이야. 날 믿어 줘.",separate:"알겠어. 서로의 길을 응원할게."},
  onMarry:({p:P,n,data})=>{data.travel="stay";n.home=P.place.name;window.WorldMap?.setFollowing(n,false);},
  onSeparate:({n,data})=>{data.travel="stay";delete data.namiFamilyPlan;window.WorldMap?.setFollowing(n,false);}},
- npc:()=>({name,canonId:"nami",gender:"여성",race:"인간",role:"지인",personality:"영리한",age:age(),aff:"해적",job:"밀짚모자 해적단 항해사",power:news("return")?55:28,rel:32}),
+ npc:()=>({name,canonId:"nami",gender:"여성",race:"인간",role:"지인",personality:"영리한",age:age(),aff:"해적",job:namiJob(),power:news("return")?55:28,rel:32}),
  artTags:tags,opening:lines("무슨 일이야? 항해 준비로 바쁘니까 용건만 말해 줘.","왔네! 오늘은 어디부터 가 볼까?","어서 와. 무사히 돌아왔으니 됐어."),recall:lines("지난번 이야기는 기억하고 있어.","이번에는 좀 더 오래 같이 있자.","오늘은 항해보다 우리 이야기를 먼저 하자."),
- onDialogueUpdate:({p:P,n})=>{n.home=P.place.name;n.canonId="nami";n.dialogueCanonical=true;n.age=age();n.scale=1;n.aff="해적";n.job="밀짚모자 해적단 항해사";},
+ onDialogueUpdate:({p:P,n})=>{n.home=P.place.name;n.canonId="nami";n.dialogueCanonical=true;n.age=age();n.scale=1;n.aff="해적";n.job=namiJob();},
  actions:{talk:{rel:4,trust:4,reply:lines("흠, 듣고 보니 꽤 재미있네.","네 이야기는 질리지 않는단 말이야.","오늘 하루는 어땠어?")},
  ask:{options:[{label:"항해술을 배운다",rel:3,trust:5,reply:"바람만 보는 게 아니야. 구름과 파도도 같이 읽어야 해."},{label:"귤밭에 대해 묻는다",when:({data})=>data.trust>=55,rel:4,trust:6,reply:"고향의 귤나무는 정말 소중해. 언젠가 보여 줄게."},{label:"세계지도를 그리는 꿈을 묻는다",rel:4,trust:6,reply:"내 손으로 세상 모든 바다를 지도에 담는 게 꿈이야."}]},
  train:{when:()=>false},
