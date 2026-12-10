@@ -1,8 +1,8 @@
 /* node tools/test-fan-letter.cjs */
 "use strict";
 const assert=require("node:assert/strict"),create=require("../fan-letter.js");
-let p={age:16,health:100,flags:{},job:"학생"},news=new Set(),achievements=[],logs=[],saves=0;
-const route=create({player:()=>p,news:id=>news.has(id),save:()=>saves++,achieve:x=>achievements.push(x),log:x=>logs.push(x)}),t=route._test;
+let p={age:16,health:100,flags:{},job:"학생"},news=new Set(),achievements=[],logs=[],saves=0,rollValue=.35,rollCalls=0;
+const route=create({player:()=>p,news:id=>news.has(id),save:()=>saves++,random:()=>{rollCalls++;return rollValue;},achieve:x=>achievements.push(x),log:x=>logs.push(x)}),t=route._test;
 for(const age of [0,5,9,10,20,21,40,90]){p.age=age;assert(!route.offer(),"before departure age "+age);}
 news.add("luffy_departure");
 for(const age of [0,5,9,10,20,21,40,90]){p.age=age;assert(route.offer(),"after departure age "+age);assert.equal(route.offer().minAge,0);}
@@ -16,6 +16,26 @@ news.add("dressrosa");assert(route.offer());assert(!route.offer().body.includes(
 assert(!t.validTargets().some(x=>x[0]==="jinbe"));news.add("wano");assert(t.validTargets().some(x=>x[0]==="jinbe"));
 p.age=21;p.flags={fanLetter:{status:"open",attempts:1,target:"zoro",inFlight:false}};assert(route.offer(),"existing attempt remains recoverable");p.flags={};p.age=16;
 p.story={};assert(!route.offer());delete p.story;
+for(const [status,chance] of [["민간인",1],["해적",.4],["해군",.3],["혁명군",.4],["사이퍼 폴",0],["천룡인",0]]){
+ p.status=status;assert.equal(t.careerChance(p),chance);
+ for(const value of [0,.2999,.3,.3999,.4,.9999]){
+  p.flags={};rollValue=value;assert.equal(!!route.offer(),value<chance,status+" "+value);
+ }
+}
+p.status="사이퍼 폴";p.job="조선공";assert(!route.offer(),"undercover CP excluded");
+p.status="천룡인";p.job="신의 기사단";assert(!route.offer(),"celestial rank excluded");
+p.job="오로성";assert(!route.offer(),"elder excluded");
+p.status="해군";p.job="해군 대장";p.flags={};rollValue=.31;rollCalls=0;
+assert(!route.offer());rollValue=0;
+for(let i=0;i<100;i++)assert(!route.offer(),"same-year roll");
+assert.equal(rollCalls,1);
+p.flags=JSON.parse(JSON.stringify(p.flags));assert(!route.offer(),"saved roll");
+p.status="해적";assert(route.offer(),"same draw, pirate threshold");
+p.status="해군";p.age++;assert(route.offer(),"new age, new draw");assert.equal(rollCalls,2);
+p.flags={fanLetter:{status:"open",attempts:1,target:"zoro",inFlight:false}};
+rollValue=.99;assert(route.offer(),"accepted event ignores odds");
+p.status="사이퍼 폴";assert(!route.offer());p.status="민간인";assert(route.offer(),"pending event recoverable after leaving CP");
+p.flags={};p.age=16;p.job="학생";
 route.offer().effect();const s=p.flags.fanLetter;s.target="nami";
 assert(t.begin(s));assert(t.end(s,false));assert.equal(s.status,"open");assert.equal(s.attempts,1);
 assert(t.begin(s));assert(t.end(s,true));assert.equal(s.status,"result");assert.equal(s.outcome,"delivered");
