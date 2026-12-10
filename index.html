@@ -7491,8 +7491,10 @@
         }
         // 같은 인생에서 최근 30개 사건은 다시 뽑지 않는다. 후보가 고갈되면 오래된 기록부터 순환한다.
         let seen = new Set(p.worldEventsSeen || []);
-        let fresh = pool.filter((e) => !seen.has(e.id));
-        if (!fresh.length) fresh = pool;
+        const eligible = p.age>=16 ? pool.filter(e=>annualCandidate(e,true)) : pool;
+        let fresh = eligible.filter((e) => !seen.has(e.id));
+        if (!fresh.length) fresh = eligible;
+        if (!fresh.length) return null;
         const chosen = rand(fresh);
         chosen._annualWorldCandidate = true;
         return chosen;
@@ -8808,6 +8810,28 @@
       function sceneKey(s) {
         return s.key || s.id || s.title;
       }
+      // Only explicitly repeatable ordinary activities bypass unique-story limits.
+      function annualRepeatCooldown(s) {
+        const k=String(sceneKey(s));
+        if (/^annual_extra_|^pl_weatheria_/.test(k)) return s.minCooldown ?? 5;
+        if (/^(job_community|job_navytrain|sea_gl_weather|sea_eb_calm|sea_nb_cold|sea_sb_trade)$/.test(k)) return 5;
+        return null;
+      }
+      let annualLifeRepeatAllowed = () => true;
+      function annualCandidate(s, excludeQueued=false) {
+        if (!s || BANNED_TITLES.has(s.title)) return false;
+        const k=String(sceneKey(s));
+        if (excludeQueued && scenes.some(x=>x&&String(sceneKey(x))===k)) return false;
+        if (s.choices && p.age<(s.minAge ?? MIN_AGE[k] ?? 13) && !s.essential) return false;
+        const cd=progressionCooldown(s) ?? annualRepeatCooldown(s), last=p.seenScenes?.[k];
+        if (cd!==null && last!==undefined && p.age-last<Math.max(1,cd)) return false;
+        if(cd===null&&!s.essential&&!s.promotion&&last!==undefined&&p.age-last<Math.max(s.minCooldown??4,s.cooldown??8))return false;
+        return annualLifeRepeatAllowed(s) && !!fitScene(s);
+      }
+      function pickEligibleAnnual(list,cd) {
+        const pool=list.filter(x=>annualCandidate(x,true));
+        return pool.length?pickFresh(pool,cd):null;
+      }
       function pickFresh(list, cd) {
         const seen = p.seenScenes || {};
         const scored = list.map((s) => ({ s, last: seen[sceneKey(s)] }));
@@ -8970,7 +8994,7 @@
             if (s.essential) s = guardianResolve(s);
             else continue;
           }
-          const progressCd = progressionCooldown(s);
+          const progressCd = progressionCooldown(s) ?? annualRepeatCooldown(s);
           if (progressCd !== null && !s.promotion) {
             const last = p.seenScenes[k];
             if (last !== undefined && p.age - last < progressCd) continue;
@@ -12560,7 +12584,7 @@
         }
         // 지역 후보를 더 자주 검토하되 재추첨으로 풀을 소모하지 않는다.
         const density = age >= 16 ? annualSceneRange(p, scenes)[1] : 0;
-        if (Math.random() < (age < 16 ? 0.3 : density >= 8 ? 0.75 : 0.45)) {
+        if (Math.random() < (age < 16 ? 0.3 : density >= 8 ? 0.90 : 0.65)) {
           const ps = placeScene();
           if (ps) scenes.push(ps);
         }
@@ -12618,7 +12642,7 @@
         if (nobleDuty) scenes.push(nobleDuty);
         else if (
           p.age >= 16 &&
-          Math.random() < (p.status === "천룡인" ? 0.85 : density >= 8 ? 0.78 : 0.5)
+          Math.random() < (p.status === "천룡인" ? 0.85 : density >= 8 ? 0.90 : 0.70)
         ) {
           const s = jobScene();
           if (s) scenes.push(s);
@@ -14193,7 +14217,7 @@
           ...(SEA_EVENTS[p.sea] || (() => []))(),
         ].filter(Boolean);
         if (!list.length) return null;
-        return pickFresh(list, 5);
+        return p.age>=16 ? pickEligibleAnnual(list,5) : pickFresh(list,5);
       }
 
       // ── 악마의 열매 등급 ──
@@ -23055,7 +23079,7 @@
         return MINOR_TITLES.has(s.title) || MINOR_KEY.test(k);
       }
       function pickMajorFirst(pool, cd) {
-        const f = pool.filter(Boolean);
+        const f = pool.filter(s=>s&&(p.age<16||annualCandidate(s,true)));
         if (!f.length) return null;
         const major = f.filter((s) => !isMinor(s));
         return pickFresh(major.length && Math.random() < 0.8 ? major : f, cd);
@@ -38402,7 +38426,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             p.status === "민간인" && p.job === job && !p.flags.retired && !p.flags.impelDown}));
           return civilianCareerEvents().next(job, old);
         }
-        return fresh.length ? rand(fresh) : null;
+        const eligible=fresh.filter(s=>annualCandidate(s,true));
+        return eligible.length ? rand(eligible) : null;
       }
 
       // ── 어린 열매 능력자 사건 (6~15세, 각각 한 번) ──
@@ -41840,7 +41865,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           pl = pl || p.place || {};
           const n = pl.name || "",
             c = pl.country || "";
-          if (/엔젤 아일랜드|스카이피아/.test(n + c)) return "sky";
+          if (/엔젤 아일랜드|스카이피아|웨더리아/.test(n + c)) return "sky";
           if (/어인섬/.test(n)) return "fishman";
           if (/와노쿠니/.test(c)) return "wano";
           if (/드럼/.test(n + c)) return "snow";
@@ -48440,6 +48465,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (typeof randomScene === "function") {
           const _rs = randomScene;
           randomScene = function () {
+            if(p.age>=16)return _rs.apply(this,arguments);
             try {
               const seen = (p && p.seenScenes) || {};
               for (let i = 0; i < 10; i++) {
@@ -48464,6 +48490,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           for (let i = list.length - 1; i >= 0; i--) {
             const x = list[i];
             if (x && progressionCooldown(x) !== null) continue;
+            if(x && annualRepeatCooldown(x)!==null){const last=seen[String(sceneKey(x))];if(last!==undefined&&p.age-last<annualRepeatCooldown(x))list.splice(i,1);continue;}
             // keep 표시 사건(항해 계획 등)은 일반 사건의 '평생 한 번' 대신 maxPerLife번까지 나온다(간격은 minCooldown)
             if (x && x.keep && !x.essential) {
               if ((S().cnt[String(sceneKey(x))] || 0) >= (x.maxPerLife ?? 99))
@@ -48509,6 +48536,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           }
         }
 
+        annualLifeRepeatAllowed = x => { const list=[x];pruneRepeats(list);return list.length>0; };
         {
           appendLifeSagaScenes = function () {
             try {
