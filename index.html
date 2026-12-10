@@ -6610,6 +6610,7 @@
         if (racial) scenes.push(racial);
         scenes = finalizeScenes(scenes);
         if (_saga.length) scenes.unshift(..._saga);
+        refillAnnualCandidates();
       }
       function childCareScene() {
         return {
@@ -8951,6 +8952,21 @@
           c("상대의 고민을 들어 준다","관계 +3",()=>{p.relationship+=3;}),
           c("자신의 경험을 나눈다","행복 +2 · 관계 +1",()=>{p.happiness+=2;p.relationship+=1;})],6);
         return result;
+      }
+      // Recover unused ordinary events first, using the same eligibility rules.
+      // Only stateless candidate factories; never rerun the entire annual generator.
+      function refillAnnualCandidates() {
+        if(p.age<16||p.story||p.flags?.storyFinale?.completed||p.job==="노예"||p.flags?.impelDown||/수감/.test(p.job||"")||p.flags?.pendingDeath)return;
+        const target=annualMinimum(p);
+        let autos=scenes.filter(s=>s&&!s.choices&&!s.essential).length;
+        for(const create of [()=>placeScene(),()=>jobScene(),()=>randomScene(p.age)]){
+          if(scenes.filter(s=>s&&!isCanonNewsScene(s)).length>=target)break;
+          const s=create();
+          if(!annualCandidate(s,true)||(!s.choices&&!s.essential&&autos>=2))continue;
+          if(!s.choices&&!s.essential)autos++;
+          s._annualQueued=true;
+          scenes.push(s);
+        }
       }
       function nextAnnualSupplement() {
         if(p.flags.annualSupplementAge!==p.age){p.flags.annualSupplementAge=p.age;p.flags.annualSupplementCount=0;}
