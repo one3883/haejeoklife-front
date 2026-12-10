@@ -6610,6 +6610,7 @@
         if (racial) scenes.push(racial);
         scenes = finalizeScenes(scenes);
         if (_saga.length) scenes.unshift(..._saga);
+        refillAnnualCandidates();
       }
       function childCareScene() {
         return {
@@ -7491,8 +7492,10 @@
         }
         // 같은 인생에서 최근 30개 사건은 다시 뽑지 않는다. 후보가 고갈되면 오래된 기록부터 순환한다.
         let seen = new Set(p.worldEventsSeen || []);
-        let fresh = pool.filter((e) => !seen.has(e.id));
-        if (!fresh.length) fresh = pool;
+        const eligible = p.age>=16 ? pool.filter(e=>annualCandidate(e,true)) : pool;
+        let fresh = eligible.filter((e) => !seen.has(e.id));
+        if (!fresh.length) fresh = eligible;
+        if (!fresh.length) return null;
         const chosen = rand(fresh);
         chosen._annualWorldCandidate = true;
         return chosen;
@@ -8808,6 +8811,28 @@
       function sceneKey(s) {
         return s.key || s.id || s.title;
       }
+      // Only explicitly repeatable ordinary activities bypass unique-story limits.
+      function annualRepeatCooldown(s) {
+        const k=String(sceneKey(s));
+        if (/^annual_extra_|^pl_weatheria_/.test(k)) return s.minCooldown ?? 5;
+        if (/^(job_community|job_navytrain|sea_gl_weather|sea_eb_calm|sea_nb_cold|sea_sb_trade)$/.test(k)) return 5;
+        return null;
+      }
+      let annualLifeRepeatAllowed = () => true;
+      function annualCandidate(s, excludeQueued=false) {
+        if (!s || BANNED_TITLES.has(s.title)) return false;
+        const k=String(sceneKey(s));
+        if (excludeQueued && scenes.some(x=>x&&String(sceneKey(x))===k)) return false;
+        if (s.choices && p.age<(s.minAge ?? MIN_AGE[k] ?? 13) && !s.essential) return false;
+        const cd=progressionCooldown(s) ?? annualRepeatCooldown(s), last=p.seenScenes?.[k];
+        if (cd!==null && last!==undefined && p.age-last<Math.max(1,cd)) return false;
+        if(cd===null&&!s.essential&&!s.promotion&&last!==undefined&&p.age-last<Math.max(s.minCooldown??4,s.cooldown??8))return false;
+        return annualLifeRepeatAllowed(s) && !!fitScene(s);
+      }
+      function pickEligibleAnnual(list,cd) {
+        const pool=list.filter(x=>annualCandidate(x,true));
+        return pool.length?pickFresh(pool,cd):null;
+      }
       function pickFresh(list, cd) {
         const seen = p.seenScenes || {};
         const scored = list.map((s) => ({ s, last: seen[sceneKey(s)] }));
@@ -8859,6 +8884,101 @@
         }
         return Math.max(0, Number(f.yearShownCount) || 0);
       }
+      // These factories are deliberately pure and can be reconstructed from a saved scene key.
+      function annualChoice(title,desc,run) { return {title,desc,run}; }
+      function annualActivity(key,title,body,choices,valid,cd=5) {
+        return {key,title,body,choices,minAge:16,major:true,minCooldown:cd,cooldown:cd,callbackValid:valid};
+      }
+      function weatheriaEvents() {
+        const valid=()=>p.place?.name==="웨더리아"&&p.age>=16;
+        const c=annualChoice;
+        return [
+          annualActivity("pl_weatheria_cloud","구름을 만드는 실험","기상학자가 작은 구름을 만드는 실험에 필요한 관측 기록을 부탁합니다.",[
+            c("기상 실험을 돕는다","지식 +3 · 건강 -1",()=>{p.knowledge+=3;p.health-=1;}),
+            c("실험을 지켜보며 배운다","지식 +1 · 행복 +2",()=>{p.knowledge+=1;p.happiness+=2;})],valid,5),
+          annualActivity("pl_weatheria_wind","바람의 매듭","웨더리아의 노인이 바람을 담은 매듭을 보여 주며 다루는 법을 가르쳐 주겠다고 합니다.",[
+            c("바람의 움직임을 공부한다","지식 +2 · 항해술 +2",()=>{p.knowledge+=2;sk("항해술",2);}),
+            c("노인의 여행 이야기를 듣는다","관계 +3 · 행복 +1",()=>{p.relationship+=3;p.happiness+=1;})],valid,6),
+          annualActivity("pl_weatheria_storm","폭풍 예보","관측 기구가 이상한 기압 변화를 가리킵니다. 학자들은 아래 바다에 경고를 보내려고 합니다.",[
+            c("관측 자료를 정리한다","지식 +3 · 명성 +1",()=>{p.knowledge+=3;p.reputation+=1;}),
+            c("기구를 옮기는 일을 돕는다","전투력 +1 · 관계 +2",()=>{p.combat+=1;p.relationship+=2;})],valid,6),
+          annualActivity("pl_weatheria_balloon","하늘의 관측 기구","학자들이 고도별 기온을 측정할 새 장치를 띄울 준비를 합니다.",[
+            c("관측 작업에 참여한다","지식 +2 · 항해술 +1",()=>{p.knowledge+=2;sk("항해술",1);}),
+            c("안전 장비를 점검한다","관계 +2 · 지식 +1",()=>{p.relationship+=2;p.knowledge+=1;})],valid,5),
+          annualActivity("pl_weatheria_rain","비가 필요한 마을","하계에서 가뭄을 겪는 마을이 기상학자들에게 도움을 요청해 왔습니다.",[
+            c("강수 관측을 지원한다","지식 +2 · 명성 +2",()=>{p.knowledge+=2;p.reputation+=2;}),
+            c("구호 물자 정리를 돕는다","관계 +3 · 행복 +2",()=>{p.relationship+=3;p.happiness+=2;})],valid,8)
+        ];
+      }
+      function annualSupplementPool() {
+        if(!p||p.story||p.flags?.storyFinale?.completed||p.age<16||p.job==="노예"||p.flags?.impelDown||/수감/.test(p.job||"")||p.flags?.pendingDeath)return [];
+        const status=p.status, job=p.job, here=p.place?.name;
+        const valid=()=>p.status===status&&p.job===job&&p.place?.name===here&&!p.flags?.impelDown&&!p.flags?.pendingDeath;
+        const result=[];
+        const add=(key,title,body,choices,cd=5)=>result.push(annualActivity("annual_extra_"+key,title,body,choices,valid,cd));
+        const c=annualChoice;
+        if(here==="웨더리아")result.push(...weatheriaEvents());
+        add("study","새로운 지식을 배우다","낯선 분야를 배우거나 이미 익힌 내용을 정리할 시간이 생겼습니다.",[
+          c("책과 기록을 읽는다","지식 +3 · 행복 -1",()=>{p.knowledge+=3;p.happiness-=1;}),
+          c("경험자에게 조언을 구한다","지식 +1 · 관계 +2",()=>{p.knowledge+=1;p.relationship+=2;})],6);
+        add("health","몸 상태를 돌보다","최근의 생활을 돌아보니 건강을 관리할 필요가 있습니다.",[
+          c("충분히 쉬고 식사를 챙긴다","건강 +3",()=>{p.health+=3;}),
+          c("가벼운 운동을 한다","건강 +1 · 전투력 +1",()=>{p.health+=1;p.combat+=1;})],5);
+        if(status!=="천룡인"&&job!=="은퇴자"&&!p.flags?.retired){
+          add("training","실전 감각을 다듬다","기초 체력과 움직임을 점검할 시간을 마련했습니다.",[
+            c("집중적으로 몸을 단련한다","전투력 +2 · 건강 -1",()=>{p.combat+=2;p.health-=1;}),
+            c("안전한 기초 동작을 반복한다","무투술 +2",()=>{sk("무투술",2);})],5);
+        }
+        if(status==="민간인"){
+          add("local_help","이웃의 부탁","주변 사람이 혼자 해결하기 어려운 일에 도움을 요청합니다.",[
+            c("함께 일을 마무리한다","관계 +3 · 행복 +2",()=>{p.relationship+=3;p.happiness+=2;}),
+            c("해결 방법을 알려 준다","지식 +1 · 관계 +1",()=>{p.knowledge+=1;p.relationship+=1;})],5);
+          if(!["학생","구직 준비생","은퇴자","무직"].includes(job)&&!p.flags?.retired)add("work","일터의 난관",job+" 일을 하던 중 예상하지 못한 문제가 생겼습니다.",[
+            c("직접 해결 방법을 찾는다","지식 +2 · 명성 +1",()=>{p.knowledge+=2;p.reputation+=1;}),
+            c("동료와 힘을 합친다","관계 +3",()=>{p.relationship+=3;})],4);
+        }else if(status==="해적"){
+          add("pirate_plan","다음 모험의 준비","앞으로의 모험을 대비해 항로와 보급 계획을 점검합니다.",[
+            c("항로를 공부한다","항해술 +2 · 지식 +1",()=>{sk("항해술",2);p.knowledge+=1;}),
+            c("전투 대비를 한다","전투력 +2",()=>{p.combat+=2;})],4);
+        }else if(status==="해군"||status==="혁명군"||status==="사이퍼 폴"){
+          add("service","임무 준비와 점검","소속 조직에서 다음 활동에 대비해 자료와 장비를 점검합니다.",[
+            c("자료를 분석한다","지식 +2 · 명성 +1",()=>{p.knowledge+=2;p.reputation+=1;}),
+            c("기초 전술을 복습한다","전투력 +1 · 지식 +1",()=>{p.combat+=1;p.knowledge+=1;})],4);
+        }
+        if(p.fruit&&p.fruit!=="부활부활 열매")add("fruit","능력의 세밀한 조절","악마의 열매 능력을 작은 범위에서 안정적으로 다루는 연습을 합니다.",[
+          c("능력을 반복해서 연습한다","열매 숙련도 +2 · 건강 -1",()=>{p.fruitMastery=(p.fruitMastery||0)+2;p.health-=1;}),
+          c("능력의 특성을 기록한다","지식 +2",()=>{p.knowledge+=2;})],5);
+        add("relationships","사람들과 나누는 이야기","평소 교류하던 사람들과 서로의 생활과 고민을 이야기할 기회가 생겼습니다.",[
+          c("상대의 고민을 들어 준다","관계 +3",()=>{p.relationship+=3;}),
+          c("자신의 경험을 나눈다","행복 +2 · 관계 +1",()=>{p.happiness+=2;p.relationship+=1;})],6);
+        return result;
+      }
+      // Recover unused ordinary events first, using the same eligibility rules.
+      // Only stateless candidate factories; never rerun the entire annual generator.
+      function refillAnnualCandidates() {
+        if(p.age<16||p.story||p.flags?.storyFinale?.completed||p.job==="노예"||p.flags?.impelDown||/수감/.test(p.job||"")||p.flags?.pendingDeath)return;
+        const target=annualMinimum(p);
+        let autos=scenes.filter(s=>s&&!s.choices&&!s.essential).length;
+        for(const create of [()=>placeScene(),()=>jobScene(),()=>randomScene(p.age)]){
+          if(scenes.filter(s=>s&&!isCanonNewsScene(s)).length>=target)break;
+          const s=create();
+          if(!annualCandidate(s,true)||(!s.choices&&!s.essential&&autos>=2))continue;
+          if(!s.choices&&!s.essential)autos++;
+          s._annualQueued=true;
+          scenes.push(s);
+        }
+      }
+      function nextAnnualSupplement() {
+        if(p.flags.annualSupplementAge!==p.age){p.flags.annualSupplementAge=p.age;p.flags.annualSupplementCount=0;}
+        if((p.flags.annualSupplementCount||0)>=3)return null;
+        const pool=annualSupplementPool().filter(s=>annualCandidate(s,true));
+        if(!pool.length)return null;
+        const region=pool.filter(s=>/^pl_weatheria_/.test(s.key));
+        const s=rand(region.length?region:pool);
+        p.flags.annualSupplementCount=(p.flags.annualSupplementCount||0)+1;
+        s._annualQueued=true;
+        return s;
+      }
       function annualMinimumScene(slot) {
         const captive = p.job === "노예" || p.flags.impelDown || /수감/.test(p.job || "");
         const entries = captive ? [
@@ -8870,13 +8990,8 @@
           ["작은 발견", "주변에서 전에 눈여겨보지 않았던 풍경을 발견했습니다."],
           ["소소한 이야기", "주변에서 오가는 일상의 이야기를 들으며 하루를 보냅니다."],
           ["오후의 한때", "별일 없는 오후를 보내며 앞으로 하고 싶은 일을 떠올립니다."]
-        ] : [
-          ["하루의 여유", "바쁜 일과 사이에 짧은 휴식을 취합니다."],
-          ["지나가는 풍경", "주변을 둘러보며 평소에 놓치던 작은 변화를 발견합니다."],
-          ["소지품 정리", "그동안 쌓인 소지품을 정리하며 필요한 것을 살핍니다."],
-          ["지난날의 생각", "지금까지 겪어 온 일들을 잠시 돌아봅니다."],
-          ["평온한 저녁", "오늘은 특별한 소란 없이 하루를 마무리합니다."]
-        ];
+        ] : [];
+        if(!entries.length)return null;
         const entry = entries[(p.age + slot) % entries.length];
         return {key:"year_minimum_event", essential:true, title:entry[0], body:entry[1], choices:null};
       }
@@ -8970,7 +9085,7 @@
             if (s.essential) s = guardianResolve(s);
             else continue;
           }
-          const progressCd = progressionCooldown(s);
+          const progressCd = progressionCooldown(s) ?? annualRepeatCooldown(s);
           if (progressCd !== null && !s.promotion) {
             const last = p.seenScenes[k];
             if (last !== undefined && p.age - last < progressCd) continue;
@@ -12560,7 +12675,7 @@
         }
         // 지역 후보를 더 자주 검토하되 재추첨으로 풀을 소모하지 않는다.
         const density = age >= 16 ? annualSceneRange(p, scenes)[1] : 0;
-        if (Math.random() < (age < 16 ? 0.3 : density >= 8 ? 0.75 : 0.45)) {
+        if (Math.random() < (age < 16 ? 0.3 : density >= 8 ? 0.90 : 0.65)) {
           const ps = placeScene();
           if (ps) scenes.push(ps);
         }
@@ -12618,7 +12733,7 @@
         if (nobleDuty) scenes.push(nobleDuty);
         else if (
           p.age >= 16 &&
-          Math.random() < (p.status === "천룡인" ? 0.85 : density >= 8 ? 0.78 : 0.5)
+          Math.random() < (p.status === "천룡인" ? 0.85 : density >= 8 ? 0.90 : 0.70)
         ) {
           const s = jobScene();
           if (s) scenes.push(s);
@@ -13133,6 +13248,7 @@
         ),
       ];
       const PLACE_EVENTS = {
+        "웨더리아": () => weatheriaEvents(),
         "샤본디 제도": () => [
           PA(
             "pl_sb_rookies",
@@ -14188,12 +14304,14 @@
         ],
       };
       function placeScene() {
+        const here=p.place.name, sea=p.sea;
+        const guarded=(s,valid)=>{const prior=s.callbackValid;return {...s,callbackValid:()=>valid()&&(!prior||prior.call(s))};};
         const list = [
-          ...(PLACE_EVENTS[p.place.name] || (() => []))(),
-          ...(SEA_EVENTS[p.sea] || (() => []))(),
-        ].filter(Boolean);
+          ...(PLACE_EVENTS[here] || (() => []))().filter(Boolean).map(s=>guarded(s,()=>p.place?.name===here)),
+          ...(SEA_EVENTS[sea] || (() => []))().filter(Boolean).map(s=>guarded(s,()=>p.sea===sea)),
+        ];
         if (!list.length) return null;
-        return pickFresh(list, 5);
+        return p.age>=16 ? pickEligibleAnnual(list,5) : pickFresh(list,5);
       }
 
       // ── 악마의 열매 등급 ──
@@ -22600,6 +22718,10 @@
                 }
               }
             }
+            if(!x && /^(annual_extra_|pl_weatheria_)/.test(d.key)){
+              x=annualSupplementPool().find(s=>s.key===d.key)||null;
+              if(x){x._annualQueued=true;if(d.title==="웨더리아 — "+x.title)x.title=d.title;}
+            }
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
             if(d.key==="fan_letter_sabaody") x=window.FanLetter?.restore(d.key)||null;
@@ -23055,10 +23177,15 @@
         return MINOR_TITLES.has(s.title) || MINOR_KEY.test(k);
       }
       function pickMajorFirst(pool, cd) {
-        const f = pool.filter(Boolean);
+        const f = pool.filter(s=>s&&(p.age<16||annualCandidate(s,true)));
         if (!f.length) return null;
         const major = f.filter((s) => !isMinor(s));
-        return pickFresh(major.length && Math.random() < 0.8 ? major : f, cd);
+        const s=pickFresh(major.length && Math.random() < 0.8 ? major : f, cd);
+        if(p.age>=16){
+          const status=p.status,job=p.job,prior=s.callbackValid;
+          s.callbackValid=()=>p.status===status&&p.job===job&&(!prior||prior.call(s));
+        }
+        return s;
       }
 
       // ── 지식·명성: 높을수록 오르기 어렵다 ──
@@ -33097,10 +33224,15 @@
           return;
         }
         if (!finished && p.health > 0 && annualShownCount(p) < annualMinimum(p)) {
-          sceneIndex = scenes.length;
-          scenes.push(annualMinimumScene(annualShownCount(p)));
-          showScene();
-          return;
+          const captive=p.job==="노예"||p.flags.impelDown||/수감/.test(p.job||"");
+          // Adult years are filled only with eligible, meaningful scenes.
+          const supplement=p.age<16||captive ? annualMinimumScene(annualShownCount(p)) : nextAnnualSupplement();
+          if(supplement){
+            sceneIndex=scenes.length;
+            scenes.push(supplement);
+            showScene();
+            return;
+          }
         }
         // 일반 사건을 모두 보여 준 뒤 확정 유년기 뉴스를 실제로 표시한다.
         // 15세에는 구 저장의 미완료 초기 뉴스도 순서대로 마저 보여 준다.
@@ -38402,7 +38534,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             p.status === "민간인" && p.job === job && !p.flags.retired && !p.flags.impelDown}));
           return civilianCareerEvents().next(job, old);
         }
-        return fresh.length ? rand(fresh) : null;
+        const eligible=fresh.filter(s=>annualCandidate(s,true));
+        return eligible.length ? rand(eligible) : null;
       }
 
       // ── 어린 열매 능력자 사건 (6~15세, 각각 한 번) ──
@@ -41840,7 +41973,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           pl = pl || p.place || {};
           const n = pl.name || "",
             c = pl.country || "";
-          if (/엔젤 아일랜드|스카이피아/.test(n + c)) return "sky";
+          if (/엔젤 아일랜드|스카이피아|웨더리아/.test(n + c)) return "sky";
           if (/어인섬/.test(n)) return "fishman";
           if (/와노쿠니/.test(c)) return "wano";
           if (/드럼/.test(n + c)) return "snow";
@@ -48440,6 +48573,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (typeof randomScene === "function") {
           const _rs = randomScene;
           randomScene = function () {
+            if(p.age>=16)return _rs.apply(this,arguments);
             try {
               const seen = (p && p.seenScenes) || {};
               for (let i = 0; i < 10; i++) {
@@ -48464,6 +48598,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           for (let i = list.length - 1; i >= 0; i--) {
             const x = list[i];
             if (x && progressionCooldown(x) !== null) continue;
+            if(x && annualRepeatCooldown(x)!==null){const last=seen[String(sceneKey(x))];if(last!==undefined&&p.age-last<annualRepeatCooldown(x))list.splice(i,1);continue;}
             // keep 표시 사건(항해 계획 등)은 일반 사건의 '평생 한 번' 대신 maxPerLife번까지 나온다(간격은 minCooldown)
             if (x && x.keep && !x.essential) {
               if ((S().cnt[String(sceneKey(x))] || 0) >= (x.maxPerLife ?? 99))
@@ -48509,6 +48644,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           }
         }
 
+        annualLifeRepeatAllowed = x => { const list=[x];pruneRepeats(list);return list.length>0; };
         {
           appendLifeSagaScenes = function () {
             try {
