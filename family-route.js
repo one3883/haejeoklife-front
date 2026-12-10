@@ -1,7 +1,7 @@
 /* 가족 목표 전용 공통 루트: 기존 연애/출산/전투 엔진 사용 */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory;else root.createFamilyRoute=factory;})(globalThis,function factory(api){
  "use strict";
- const names={hancock:"보아 핸콕",zoro:"롤로노아 조로",law:"트라팔가 로",ace:"포트거스 D. 에이스"};
+ const names={hancock:"보아 핸콕",zoro:"롤로노아 조로",law:"트라팔가 로",ace:"포트거스 D. 에이스",nami:"나미"};
  const P=api.player;
  const active=(q=P())=>!!q&&q.dream?.id==="family"&&q.dream.status==="진행"&&!q.story&&!q.flags?.storyFinale?.completed;
  const free=()=>active()&&P().age>=18&&P().health>0&&!P().flags?.pendingDeath&&!P().flags?.impelDown&&P().status!=="천룡인"&&!/노예|수감/.test(P().job||"");
@@ -96,7 +96,7 @@
 if(typeof window!=="undefined" && window.createFamilyRoute) {
  window.FamilyRoute=window.createFamilyRoute({
   player:()=>p, npc:id=>npcById(id),
-  alive:id=>id==="ace"?!!window.AceRoute?.alive():!p.flags?.[id+"Dead"]&&!(p.npcs||[]).some(n=>n.dialogueProfile===id&&!n.alive),
+  alive:id=>id==="nami"?!!window.NamiRoute?.alive():id==="ace"?!!window.AceRoute?.alive():!p.flags?.[id+"Dead"]&&!(p.npcs||[]).some(n=>n.dialogueProfile===id&&!n.alive),
   present:id=>!!window.NpcDialogue?.familyPresent(id),
   near:n=>spouseNearby(n),
   settled:()=>!!window.WorldMap?.isSettled(),

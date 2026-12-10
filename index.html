@@ -2847,6 +2847,7 @@
           canon: "본편",
           w: 2,
         },
+        { sea: "그랜드 라인 전반부", country: "웨더리아", name: "웨더리아", canon: "본편", w: 1 },
 
         {
           sea: "신세계",
@@ -3165,6 +3166,7 @@
             "펑크 해저드",
             "에그헤드",
             "쿠라이가나 섬",
+            "웨더리아",
             "임펠다운",
             "임펠 다운",
           ].includes(x.name)
@@ -17692,6 +17694,7 @@
       }
       function spouseNearby(n) {
         if (!n?.alive) return false;
+        if (n.dialogueProfile === "nami") return !!window.NamiRoute?.spouseNearby(n);
         if (n.dialogueProfile === "zoro") return !!window.ZoroRoute?.spouseNearby(n);
         if (n.dialogueProfile === "ace" && window.AceRoute) return window.AceRoute.spouseNearby(n);
         if (n.aff === "해군" || n.dialogue?.travel === "stay")
@@ -22598,8 +22601,9 @@
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
             if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
-            if(!x && /^dialogue_(hancock|zoro|law|ace)_/.test(d.key) && window.FamilyRoute?.free()) {
-              const id=d.key.match(/^dialogue_(hancock|zoro|law|ace)_/)[1];
+            if(!x && d.key.startsWith("dialogue_nami_")) x=window.NamiRoute?.restore(d.key)||null;
+            if(!x && /^dialogue_(hancock|zoro|law|ace|nami)_/.test(d.key) && window.FamilyRoute?.free()) {
+              const id=d.key.match(/^dialogue_(hancock|zoro|law|ace|nami)_/)[1];
               const candidate=window.NpcDialogue?.encounterFor(id);
               if(candidate?.key===d.key) x=candidate;
             }
@@ -32648,6 +32652,9 @@
         "Ace Summit War": "Ace%20Summit%20War.png",
         "Ace relationship": "Ace%20relationship.png",
         "Ace husband": "Ace%20husband.png",
+        Nami: "Nami.png",
+        "Nami relationship": "Nami%20relationship.png",
+        "Nami wife": "Nami%20wife.png",
         "Impel Down": "assets/Impel%20Down.jpg",
         prison: "assets/prison.jpg",
         island_임펠다운: "assets/Impel%20Down.jpg",
@@ -49911,11 +49918,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-law.js?v=20261209family" defer></script>
     <script src="npc-dialogue-zoro.js?v=20261209family" defer></script>
     <script src="npc-dialogue-ace.js?v=20261209life" defer></script>
-    <script src="romance-route.js?v=20261209family" defer></script>
-    <script src="family-route.js?v=1" defer></script>
+    <script src="npc-dialogue-nami.js?v=1" defer></script>
+    <script src="romance-route.js?v=20261210nami" defer></script>
+    <script src="family-route.js?v=20261210nami" defer></script>
     <script src="cipher-pol.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
-    <script src="world-map.js?v=20261208yearFlow" defer></script>
+    <script src="world-map.js?v=20261210namiWeatheria" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="story-mode.js?v=20261210filmGold10s" defer></script>
