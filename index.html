@@ -12389,6 +12389,8 @@
       function buildExtraScenes() {
         const age = p.age;
         scenes.push(...(window.CipherPol?.next() || []));
+        const fanLetter=window.FanLetter?.offer();
+        if(fanLetter) scenes.push(fanLetter);
         const familyRoute = window.FamilyRoute?.next();
         if (familyRoute) scenes.push(familyRoute);
         const navyMission = navyWarshipMissions()?.offer();
@@ -22600,6 +22602,7 @@
             }
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
+            if(d.key==="fan_letter_sabaody") x=window.FanLetter?.restore(d.key)||null;
             if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("dialogue_nami_")) x=window.NamiRoute?.restore(d.key)||null;
             if(!x && /^dialogue_(hancock|zoro|law|ace|nami)_/.test(d.key) && window.FamilyRoute?.free()) {
@@ -33066,6 +33069,11 @@
         }
         const previous = scenes[sceneIndex];
         if(!previous&&showPostStoryFirstVoyage())return;
+        // The reunion news opens the one-time fan-letter opportunity immediately, not a year later.
+        if(previous?.key!=="fan_letter_sabaody" && !scenes.slice(sceneIndex+1).some(sc=>sc?.key==="fan_letter_sabaody")){
+          const fanLetter=window.FanLetter?.offer();
+          if(fanLetter)scenes.splice(sceneIndex+1,0,fanLetter);
+        }
         completeCanonLocal(previous);
         // 실제로 표시된 사건 직후, 현재 위치가 열린 원작 구간과 맞으면 바로 개입한다.
         // 뉴스 결과 예약과 무관하며, 이미 확장된 지역 장면은 기존 순서대로 처리한다.
@@ -49920,6 +49928,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-ace.js?v=20261209life" defer></script>
     <script src="npc-dialogue-nami.js?v=1" defer></script>
     <script src="romance-route.js?v=20261210nami" defer></script>
+    <script src="fan-letter.js?v=1" defer></script>
     <script src="family-route.js?v=20261210nami" defer></script>
     <script src="cipher-pol.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
