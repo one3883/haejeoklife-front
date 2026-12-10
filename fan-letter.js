@@ -15,10 +15,10 @@ const targets=[
  ["jinbe","징베","응원해 주어 고맙네. 그 마음을 잊지 않겠네."]
 ];
 const player=()=>api.player(),state=()=>player()?.flags?.fanLetter;
-const free=()=>{const p=player();return !!p&&!p.story&&!p.flags?.storyFinale?.completed&&p.age>=13&&p.health>0&&!p.flags?.pendingDeath&&!p.flags?.impelDown&&!/노예|수감/.test(p.job||"");};
-const available=()=>free()&&(state()?.status==="open"||state()?.status==="result"||(!state()&&api.news("return")&&!api.news("dressrosa")));
+const free=()=>{const p=player();return !!p&&!p.story&&!p.flags?.storyFinale?.completed&&p.health>0&&!p.flags?.pendingDeath&&!p.flags?.impelDown&&!/노예|수감/.test(p.job||"");};
+const available=()=>free()&&(state()?.status==="open"||state()?.status==="result"||(!state()&&player().age>=10&&player().age<=20&&api.news("return")&&!api.news("dressrosa")));
 const validTargets=()=>targets.filter(x=>x[0]!=="jinbe"||api.news("wano"));
-function offer(){if(!available())return null;return {key:KEY,title:"팬레터 — 작은 마음, 커다란 바다",body:"밀짚모자 해적단이 샤본디 제도에 다시 모였다는 소식이 들린다. 신문에서 보던 그들에게 꼭 한 번 마음을 전하고 싶었다. 편지를 품에 넣고 출항을 앞둔 써니 호를 찾아가 보자. 이번 기회는 평생 한 번뿐이다.",minAge:13,essential:true,callbackValid:available,effect:()=>{if(!state())player().flags.fanLetter={status:"open",attempts:0,target:null,inFlight:false};},choices:[
+function offer(){if(!available())return null;return {key:KEY,title:"팬레터 — 작은 마음, 커다란 바다",body:"밀짚모자 해적단이 샤본디 제도에 다시 모였다는 소식이 들린다. 신문에서 보던 그들에게 꼭 한 번 마음을 전하고 싶었다. 편지를 품에 넣고 출항을 앞둔 써니 호를 찾아가 보자. 이번 기회는 평생 한 번뿐이다.",minAge:10,essential:true,callbackValid:available,effect:()=>{if(!state())player().flags.fanLetter={status:"open",attempts:0,target:null,inFlight:false};},choices:[
  {title:"동경하는 인물에게 팬레터를 전한다",desc:"샤본디 제도 미니게임 · 최대 2회 도전",dialogue:()=>open(),run:()=>{}},
  {title:"편지를 마음속에 간직한다",desc:"이번 기회를 보내면 다시 등장하지 않는다",run:()=>{const s=state();if(s?.status==="result")return commit(s);if(s){s.status="closed";s.outcome="declined";s.inFlight=false;api.log("팬레터를 마음속에 간직함");}}}
  ]};}
