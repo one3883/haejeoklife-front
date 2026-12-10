@@ -10497,6 +10497,12 @@
         },
         {
           year: 1522,
+          id: "nami_pre_departure",
+          title: "코노미 제도 — 계속되는 아론 일당의 지배",
+          body: "아론 일당은 코노미 제도 주민들에게 여전히 상납금을 거두고 있습니다. 코코야시 마을 출신의 젊은 항해사가 그들의 눈을 피해 바다와 마을을 오가고 있다는 소문이 들려옵니다.",
+        },
+        {
+          year: 1522,
           id: "luffy_departure",
           title: "이스트 블루 — 밀짚모자 루피의 출항",
           body: "밀짚모자를 쓴 신인 해적 몽키 D. 루피가 이스트 블루에서 모험을 시작했다는 소문이 전해졌습니다.",
@@ -10831,6 +10837,11 @@
         if (!p) return;
         const f = p.flags || (p.flags = {});
         p.canonSeen ||= {};
+        // Existing saves past Luffy's departure must not replay the newly inserted earlier news.
+        if(f.canonTimelineVersion===1&&p.canonSeen.nami_pre_departure===undefined){
+          const later=CANON_EVENTS.slice(CANON_EVENTS.findIndex(e=>e.id==="luffy_departure")).find(e=>p.canonSeen[e.id]!==undefined);
+          if(later){p.canonSeen.nami_pre_departure=p.canonSeen[later.id];if(f.canonNewsPending)delete f.canonNewsPending.nami_pre_departure;}
+        }
         if (f.canonTimelineVersion === 1 && !fresh) return;
         if (f.canonTimelineVersion !== 1) {
         const oldPending = f.canonNewsPending || {};
@@ -50077,7 +50088,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-law.js?v=20261209family" defer></script>
     <script src="npc-dialogue-zoro.js?v=20261209family" defer></script>
     <script src="npc-dialogue-ace.js?v=20261209life" defer></script>
-    <script src="npc-dialogue-nami.js?v=20261210chance" defer></script>
+    <script src="npc-dialogue-nami.js?v=20261210earlyKokoyashi" defer></script>
     <script src="romance-route.js?v=20261210focus" defer></script>
     <script src="fan-letter.js?v=6" defer></script>
     <script src="family-route.js?v=20261210nami" defer></script>
