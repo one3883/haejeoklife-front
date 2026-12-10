@@ -33069,7 +33069,7 @@
         }
         const previous = scenes[sceneIndex];
         if(!previous&&showPostStoryFirstVoyage())return;
-        // The reunion news opens the one-time fan-letter opportunity immediately, not a year later.
+        // Luffy's departure news unlocks the one-time fan-letter opportunity.
         if(previous?.key!=="fan_letter_sabaody" && !scenes.slice(sceneIndex+1).some(sc=>sc?.key==="fan_letter_sabaody")){
           const fanLetter=window.FanLetter?.offer();
           if(fanLetter)scenes.splice(sceneIndex+1,0,fanLetter);
@@ -49928,7 +49928,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-ace.js?v=20261209life" defer></script>
     <script src="npc-dialogue-nami.js?v=1" defer></script>
     <script src="romance-route.js?v=20261210nami" defer></script>
-    <script src="fan-letter.js?v=1" defer></script>
+    <script src="fan-letter.js?v=2" defer></script>
     <script src="family-route.js?v=20261210nami" defer></script>
     <script src="cipher-pol.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
