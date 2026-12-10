@@ -17,9 +17,9 @@ const targets=[
 const player=()=>api.player(),state=()=>player()?.flags?.fanLetter;
 const free=()=>{const p=player();return !!p&&!p.story&&!p.flags?.storyFinale?.completed&&p.health>0&&!p.flags?.pendingDeath&&!p.flags?.impelDown&&!/노예|수감/.test(p.job||"");};
 // Affiliation, not job title, covers every rank and CP undercover assignments.
-const careerChance=p=>({"사이퍼 폴":0,"천룡인":0,"해적":.4,"해군":.3,"혁명군":.4}[p.status]??1);
+const BASE_CHANCE_PERCENT=10;
+const careerChance=p=>({"사이퍼 폴":0,"천룡인":0,"해적":.4,"해군":.3,"혁명군":.4}[p.status]??1)*BASE_CHANCE_PERCENT/100;
 function annualChance(p,chance){
- if(chance===1)return true;
  // One draw per age, persisted with the normal life save. Repeated offer/restore
  // calls and changes between eligible affiliations reuse the same draw.
  let roll=p.flags.fanLetterRoll;
