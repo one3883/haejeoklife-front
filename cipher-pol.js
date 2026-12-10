@@ -88,12 +88,51 @@ const ready=()=>active()&&rank()>=4&&gap("cpInfiltrationAge",1)&&(stage===0?!f()
 if(!stage)return scene("infiltration_0","워터 세븐 잠입 명령","조선소에서 일하는 척하며 정부가 찾는 자료의 행방을 알아내라는 명령이다. 기존 신분은 비밀로 유지된다.",ready,[
 ["위장 임무를 맡는다","장기 임무 시작",()=>{if(p().place.name!=="워터 세븐"&&!api.travel("워터 세븐"))return;mark("cpInfiltrationAge");f().cpInfiltration={stage:1};api.log("워터 세븐 장기 잠입 임무를 시작함");}],
 ["다른 임무를 요청한다","충성도 -3",()=>{mark("cpInfiltrationAge");loyal(-3);}]]);
-if(stage<3)return scene("infiltration_"+stage,stage===1?"위장 생활의 동료":"흔들리는 마음",stage===1?"조선공들과 함께 일하며 그들의 삶을 알게 되었다.":"당신이 조사하던 사람들이 어느새 소중한 동료가 되었다.",ready,[
+if(stage<3)return scene("infiltration_"+stage,stage===1?"위장 생활의 동료":"흔들리는 마음",stage===1?"조선공들과 함께 일하며 그들의 삶을 알게 되었다. 특히 조선공 리노는 서툰 당신에게 공구를 다루는 법을 가르쳐 주고, 일이 끝나면 함께 식사를 하자고 불렀다.":"당신이 조사하던 사람들이 어느새 소중한 동료가 되었다. 리노가 오래된 망치를 건네며 말했다. \"언젠가 돌아오면 또 같이 일하자고.\"",ready,[
 ["임무에 집중한다","지식 +3 · 충성도 +3",()=>{mark("cpInfiltrationAge");change("knowledge",3);loyal(3);f().cpInfiltration.stage++;}],
 ["동료들과 시간을 보낸다","관계 +5 · 충성도 -3",()=>{mark("cpInfiltrationAge");change("relationship",5);loyal(-3);f().cpInfiltration.stage++;}]]);
 return scene("infiltration_3","잠입 임무의 마지막 명령","상부가 이제 위장 생활을 끝내고 명령을 수행하라고 한다. 당신은 조직과 동료 사이에서 선택해야 한다.",ready,[
-["임무를 끝까지 수행한다","주요 임무 실적 +3",()=>{mark("cpInfiltrationAge");delete f().cpInfiltration;f().cpInfiltrationDone=true;reward(3);}],
-["동료를 지키고 조직을 떠난다","탈퇴 · 세계정부 수배",()=>{api.defect(false);}]]);
+["임무를 끝까지 수행한다","주요 임무 실적 +3",()=>{finishInfiltration("orders");delete f().cpInfiltration;reward(3);}],
+["동료를 지키고 조직을 떠난다","탈퇴 · 세계정부 수배",()=>{finishInfiltration("protected");api.defect(false);}]]);
+}
+// Only the explicit final choice creates the memory; do not guess older saves.
+function finishInfiltration(outcome){
+ mark("cpInfiltrationAge");
+ f().cpInfiltrationDone=true;
+ f().cpShipwrightMemory={outcome,age:p().age,voyages:f().voyages||0,reunited:false};
+}
+function shipwrightReunionReady(){
+ const q=p(),m=q?.flags?.cpShipwrightMemory;
+ if(!m||m.reunited||!["protected","orders"].includes(m.outcome))return false;
+ if(q.story||q.flags.storyFinale?.completed||q.flags.impelDown||q.flags.retired||q.flags.pendingDeath||q.health<=0||/노예|수감|은퇴자/.test(q.job||"")||q.status==="천룡인")return false;
+ // Two recorded arrivals after the mission mean a departure and a return.
+ if(q.place?.name!=="워터 세븐"||q.age<=m.age||(q.flags.voyages||0)<m.voyages+2)return false;
+ return m.outcome!=="protected"||(q.status==="민간인"&&q.job!=="왕");
+}
+function shipwrightReunion(){
+ const m=f().cpShipwrightMemory;
+ const ready=()=>shipwrightReunionReady()&&f().cpShipwrightMemory===m;
+ const finish=(result)=>{m.reunited=true;m.reunionAge=p().age;api.log(result);};
+ if(m.outcome==="protected"){
+ const already=p().job==="조선공";
+ const sc=scene("shipwright_reunion","워터 세븐 — 다시 내민 손",
+ "오랜만에 워터 세븐의 조선소 앞을 지나던 중, 익숙한 목소리가 당신을 부릅니다. 리노입니다. 그는 예전에 건네주었던 망치를 떠올리며 웃습니다. \"그때 우리를 지키려고 모든 걸 버렸잖아. 여기 네 자리가 있어. 조선소에 견습 자리를 소개해 줄게.\"",
+ ready,[
+ [already?"함께 일하던 시절을 이야기한다":"조선소 견습 자리를 받아들인다",already?"현재 조선공 직급 유지":"조선공 견습으로 취직 · 수배 상태 유지",()=>{
+ if(p().job!=="조선공")api.shipwrightJob();
+ finish("리노와 재회하고 조선소에서 다시 일하게 됨");
+ }],
+ ["고맙지만 지금의 삶을 이어간다","현재 직업 유지",()=>finish("리노와 재회하고 조선소 견습 제안을 정중히 거절함")]
+ ]);
+ sc.tags=["cp_art_infiltration_1"];return sc;
+ }
+ const sc=scene("shipwright_reunion","워터 세븐 — 닫힌 조선소의 문",
+ "워터 세븐에 돌아온 당신은 타고 온 배의 수리를 부탁하려 조선소를 찾았습니다. 작업대에 있던 리노가 당신을 알아보고 망치를 내려놓습니다. \"그날 우리는 네가 동료라고 믿었어. 다른 조선소를 찾아가.\" 그는 돌아서서 문을 닫습니다.",
+ ready,[
+ ["아무 말 없이 물러난다","리노에게 수리를 부탁할 수 없었다",()=>finish("잠입 임무에서 동료를 저버린 일로 리노에게 배 수리를 거절당함")],
+ ["그때의 일을 사과한다","사과를 전하지만 수리 거절은 바뀌지 않는다",()=>finish("리노에게 과거의 일을 사과했지만 배 수리를 거절당함")]
+ ]);
+ sc.tags=["cp_art_infiltration_return"];return sc;
 }
 function exitScene(){
 const ready=()=>active()&&gap("cpExitOfferAge",3);
@@ -109,6 +148,7 @@ return scene("final","세계정부 최정예 요원 — 최종 시험","가면 �
 ["다음 기회를 기다린다","3년 후 재도전",()=>mark("cpFinalAge")]]);
 }
 function next(){
+if(shipwrightReunionReady())return [shipwrightReunion()];
 if(!free())return [];
 if(!cp(p())){
  if(!eligible())return [];
@@ -161,6 +201,7 @@ if(typeof window!=="undefined"&&window.createCipherPol){
  settled:()=>!!window.WorldMap?.isSettled(),
  travel:name=>{if(p.place.name===name)return true;if(window.WorldMap?.isSettled())return false;const d=travelPlaces().find(x=>x.name===name);if(!d)return false;arrive(d);return true;},
  canonMentor:()=>{const candidates=CANON_FOES.filter(x=>x.k==="cp"&&canonFoeActive(x)&&((p.rankLevel>=5&&x.g==="CP0")||(p.rankLevel===4&&x.g==="CP9")));return candidates[0]?.n||null;},
+ shipwrightJob:()=>setCareer("조선공","민간인"),
  join:()=>{setCareer("사이퍼 폴","사이퍼 폴");p.rankLevel=0;p.rankTitle="후보생";p.careerStartAge=p.age;p.flags.rankPromotionAge=p.age;p.standing||={};p.standing["사이퍼 폴"]=0;},
  defect:revo=>{
   p.flags.cpFormer=true;p.flags.cpInterest=false;delete p.flags.cpInfiltration;
