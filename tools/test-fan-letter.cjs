@@ -6,14 +6,14 @@ const route=create({player:()=>p,news:id=>news.has(id),save:()=>saves++,random:(
 for(const age of [0,5,9,10,20,21,40,90]){p.age=age;assert(!route.offer(),"before departure age "+age);}
 news.add("luffy_departure");
 for(const age of [0,5,9,10,20,21,40,90]){p.age=age;assert(route.offer(),"after departure age "+age);assert.equal(route.offer().minAge,0);}
-assert.equal(t.validTargets().map(x=>x[0]).join(","),"luffy");
+assert.equal(t.validTargets().map(x=>x[0]).join(","),"luffy,zoro,nami,usopp,sanji,chopper");
 assert(!route.offer().body.includes("써니 호"));
-news.add("crocodile");assert(t.validTargets().some(x=>x[0]==="nami"));assert(!t.validTargets().some(x=>x[0]==="franky"));
-news.add("enies");assert(t.validTargets().some(x=>x[0]==="franky"));
-news.add("sabaody");assert(route.offer());assert(t.validTargets().some(x=>x[0]==="brook"));assert(route.offer().body.includes("흩어진"));
+news.add("crocodile");assert.equal(t.validTargets().map(x=>x[0]).join(","),"luffy,zoro,nami,usopp,sanji,chopper,robin");
+news.add("enies");assert.equal(t.validTargets().map(x=>x[0]).join(","),"luffy,zoro,nami,usopp,sanji,chopper,robin,franky");
+news.add("sabaody");assert(route.offer());assert.equal(t.validTargets().map(x=>x[0]).join(","),"luffy,zoro,nami,usopp,sanji,chopper,robin,franky,brook");assert(route.offer().body.includes("흩어진"));
 news.add("return");assert(route.offer());assert(route.offer().body.includes("샤본디"));
 news.add("dressrosa");assert(route.offer());assert(!route.offer().body.includes("샤본디"));
-assert(!t.validTargets().some(x=>x[0]==="jinbe"));news.add("wano");assert(t.validTargets().some(x=>x[0]==="jinbe"));
+assert(!t.validTargets().some(x=>x[0]==="jinbe"));news.add("wano");assert.equal(t.validTargets().map(x=>x[0]).join(","),"luffy,zoro,nami,usopp,sanji,chopper,robin,franky,brook,jinbe");
 p.age=21;p.flags={fanLetter:{status:"open",attempts:1,target:"zoro",inFlight:false}};assert(route.offer(),"existing attempt remains recoverable");p.flags={};p.age=16;
 p.story={};assert(!route.offer());delete p.story;
 for(const [status,chance] of [["민간인",.1],["해적",.04],["해군",.03],["혁명군",.04],["사이퍼 폴",0],["천룡인",0],["무직",.1],["학생",.1]]){
