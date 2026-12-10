@@ -13,7 +13,7 @@ const regions=[
  {sea:"특수 장소",x:4,y:93,w:92,h:7}
 ];
 // Game-only route topology. Not canonical geographic distances.
-const NEAR_LIMIT=4;
+const NEAR_LIMIT=6;
 const anchors={
  "후샤 마을":[17,23],"그레이 터미널":[23,18],"콜보산":[29,27],"고아 왕국 중심가":[13,34],
  "시모츠키 마을":[43,22],"쉘즈 타운":[54,38],"오렌지 마을":[65,25],"시롭 마을":[75,46],
@@ -269,11 +269,11 @@ function selfTest(){
  ok("구버전 미확인 위치·경로 미생성",old.worldMap.residence===null&&location(old,old.npcs[0])===null&&old.worldMap.route.every(e=>e.from===null)&&old.visitedPlaces.length===3);
  ok("좌표 범위",Array.from(layout([A,B,C]).values()).every(x=>x.x>=0&&x.x<=100&&x.y>=0&&x.y<=100));
  const local=Array.from({length:12},(_,i)=>({name:"섬 "+i,sea:A.sea}));const graph=[A,...local,C];const near=nearbyPlaces(A,[...local,C],graph);
- ok("근접 목적지 최대 4곳·같은 해역",near.length===4&&near.every(x=>x.sea===A.sea));
+ ok("근접 목적지 최대 6곳·같은 해역",near.length===NEAR_LIMIT&&near.every(x=>x.sea===A.sea));
  ok("근접 항로는 화면 크기·후보 순서와 독립",JSON.stringify(near.map(x=>x.name))===JSON.stringify(nearbyPlaces(A,[...local].reverse(),graph).map(x=>x.name)));
  const traveler={age:20,health:90,place:A,birthPlace:C,sea:A.sea,status:"민간인",flags:{},worldMap:{preferred:C.name}};
  const candidates=eligibleMapDestinations(traveler,graph);
- ok("다른 해역 고향 추가·근접 4곳 유지",candidates.length===5&&requested(traveler,candidates)===C);
+ ok("다른 해역 고향 추가·근접 6곳 유지",candidates.length===NEAR_LIMIT+1&&requested(traveler,candidates)===C);
  ok("이동 금지 장소 제외 유지",!eligibleMapDestinations(traveler,graph.filter(x=>x!==C)).some(x=>x===C));
  traveler.flags.impelDown={level:1};ok("수감 중 목적지 지정 제한",eligibleMapDestinations(traveler,graph).length===0);
  const d=detailLayout(local,300,regionalPoints(graph));ok("모바일 상세 지도 여유 간격",d.cols===2&&d.height>=6*78&&d.points.size===12);
@@ -415,14 +415,31 @@ trimRepeatedChoices=function(choices){const r=oldTrim.apply(this,arguments);if(!
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=String(text);return e;}
 function button(text,fn,cls="btn secondary"){const b=el("button",cls,text);b.type="button";b.addEventListener("click",fn);return b;}
 function makeSvg(tag,attrs){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs||{}))e.setAttribute(k,String(v));return e;}
+// At 1x, long regional charts use the browser's native vertical scrolling.
+function nativeRegionalScroll(){return !!viewport?.classList.contains("regional")&&pan.z===1;}
 function clampPan(){
  if(!viewport||!stage)return;
- const w=viewport.clientWidth,h=viewport.clientHeight,sw=stage.offsetWidth*pan.z,sh=stage.offsetHeight*pan.z;
- pan.x=sw<=w?(w-sw)/2:Math.min(0,Math.max(w-sw,pan.x));
- pan.y=sh<=h?(h-sh)/2:Math.min(0,Math.max(h-sh,pan.y));
- stage.style.transform=`translate(${pan.x}px,${pan.y}px) scale(${pan.z})`;
+ const native=nativeRegionalScroll(),wasNative=viewport.classList.contains("native-scroll");
+ const target=wasNative?viewport.scrollTop:Math.max(0,-pan.y);
+ viewport.classList.toggle("native-scroll",native);
+ if(native){
+  pan.x=0;pan.y=0;
+  stage.style.transform="none";
+  viewport.scrollTop=target;
+ }else{
+  if(wasNative)viewport.scrollTop=0;
+  const w=viewport.clientWidth,h=viewport.clientHeight,sw=stage.offsetWidth*pan.z,sh=stage.offsetHeight*pan.z;
+  pan.x=sw<=w?(w-sw)/2:Math.min(0,Math.max(w-sw,pan.x));
+  pan.y=sh<=h?(h-sh)/2:Math.min(0,Math.max(h-sh,pan.y));
+  stage.style.transform=`translate(${pan.x}px,${pan.y}px) scale(${pan.z})`;
+ }
  stage.style.setProperty("--wm-inverse",String(1/pan.z));
  if(lastLabelZoom!==pan.z){lastLabelZoom=pan.z;positionLabels();}
+}
+function resetMapView(){
+ pan={x:0,y:0,z:1};dragged=false;
+ if(viewport)viewport.scrollTop=0;
+ clampPan();
 }
 // Labels use screen-space sizes (inverse zoom), with collision-aware callouts.
 // Regional cells have enough room at 1x; world labels are prioritized by occupancy.
@@ -447,13 +464,16 @@ function positionLabels(){
 }
 function zoom(z,x,y){
  if(!viewport)return;
- const old=pan.z;pan.z=Math.min(5,Math.max(1,z));
+ const old=pan.z,next=Math.min(5,Math.max(1,z));
+ if(next===old)return;
+ if(nativeRegionalScroll())pan.y=-viewport.scrollTop;
+ pan.z=next;
  pan.x=x-(x-pan.x)*pan.z/old;pan.y=y-(y-pan.y)*pan.z/old;clampPan();
 }
 function installGestures(v){
  const point=e=>({x:e.clientX-v.getBoundingClientRect().left,y:e.clientY-v.getBoundingClientRect().top});
- v.addEventListener("wheel",e=>{e.preventDefault();const q=point(e);zoom(pan.z*Math.exp(-e.deltaY*.002),q.x,q.y);},{passive:false});
- v.addEventListener("pointerdown",e=>{if(e.button!==0&&e.pointerType==="mouse")return;if(!activePointers.size)dragged=false;activePointers.set(e.pointerId,point(e));});
+ v.addEventListener("wheel",e=>{if(nativeRegionalScroll()&&!e.ctrlKey)return;e.preventDefault();const q=point(e);zoom(pan.z*Math.exp(-e.deltaY*.002),q.x,q.y);},{passive:false});
+ v.addEventListener("pointerdown",e=>{if(e.button!==0&&e.pointerType==="mouse")return;if(!activePointers.size)dragged=false;if(nativeRegionalScroll())return;activePointers.set(e.pointerId,point(e));});
  v.addEventListener("pointermove",e=>{
   if(!activePointers.has(e.pointerId))return;
   const old=activePointers.get(e.pointerId),q=point(e),others=[...activePointers.entries()].filter(([id])=>id!==e.pointerId);
@@ -497,11 +517,11 @@ function openMap(){
  const summary=el("div","wm-summary");panel.append(summary);
  const nav=el("nav","wm-region-nav");nav.setAttribute("aria-label","해역 선택");panel.append(nav);
  const tools=el("div","wm-tools");
- tools.append(button("−",()=>zoom(pan.z/1.3,viewport.clientWidth/2,viewport.clientHeight/2)),button("+",()=>zoom(pan.z*1.3,viewport.clientWidth/2,viewport.clientHeight/2)),button("배율 초기화",()=>{pan={x:0,y:0,z:1};clampPan();}));
+ tools.append(button("−",()=>zoom(pan.z/1.3,viewport.clientWidth/2,viewport.clientHeight/2)),button("+",()=>zoom(pan.z*1.3,viewport.clientWidth/2,viewport.clientHeight/2)),button("배율 초기화",resetMapView));
  const toggle=(label,checked,fn)=>{const l=el("label","wm-toggle"),i=el("input");i.type="checkbox";i.checked=checked;i.addEventListener("change",()=>fn(i.checked));l.append(i,document.createTextNode(label));return l;};
  tools.append(toggle("이동 경로",true,v=>{routeVisible=v;drawMap();}),toggle("인물 위치",true,v=>{peopleVisible=v;refreshNav();drawMap();}));panel.append(tools);
  const legend=el("div","wm-legend");for(const [c,t] of [["player","현재 위치"],["family","가족"],["crew","동료"],["visited","방문"],["unknown","미방문"]]){const v=el("span");v.append(el("i","wm-dot "+c),document.createTextNode(t));legend.append(v);}legend.append(el("span",null,"⌂ 거주지 · ⚑ 출생지 · ⛵ 항해"));panel.append(legend);
- viewport=el("div","wm-viewport");viewport.setAttribute("aria-label","지도 확대 및 이동");stage=el("div","wm-stage");viewport.append(stage);panel.append(viewport);installGestures(viewport);
+ viewport=el("div","wm-viewport");viewport.setAttribute("aria-label","지도 확대 및 이동 · 상세 지도 세로 스크롤");viewport.tabIndex=0;stage=el("div","wm-stage");viewport.append(stage);panel.append(viewport);installGestures(viewport);
  const hint=el("p","wm-note");panel.append(hint);
  const detail=el("section","wm-detail");panel.append(detail);
  const history=el("details","wm-history");history.append(el("summary",null,"평생 이동 기록"));const historyList=el("ol");history.append(historyList);panel.append(history);
@@ -560,14 +580,15 @@ function openMap(){
   if(!region)detail.append(button("이 해역 자세히 보기",()=>switchRegion(regionOf(loc),loc.name)));
   if(eligibleDestinations().some(x=>x.name===loc.name)){
    detail.append(button(w.preferred===loc.name?"목적지 지정 취소":"다음 섬 이동 목적지로 지정",()=>{w.preferred=w.preferred===loc.name?null:loc.name;showDetail();drawMap();}));
-  }else if(loc.name!==here&&!finished)detail.append(el("div","small",isSettled(P)?"정착을 해제하면 목적지를 지정할 수 있습니다.":"가까운 이동 가능 장소 4곳과 방문 가능한 고향을 지정할 수 있습니다."));
+  }else if(loc.name!==here&&!finished)detail.append(el("div","small",isSettled(P)?"정착을 해제하면 목적지를 지정할 수 있습니다.":"가까운 이동 가능 장소 최대 "+NEAR_LIMIT+"곳과 방문 가능한 고향을 지정할 수 있습니다."));
  }
  function switchRegion(next,place=null){
-  region=next;pan={x:0,y:0,z:1};dragged=false;
+  region=next;pan={x:0,y:0,z:1};dragged=false;activePointers.clear();viewport.scrollTop=0;
   if(place)selected=place;
   else if(region&&regionOf(byName.get(selected))!==region){selected=all.find(x=>regionOf(x)===region&&x.name===here)?.name||all.find(x=>regionOf(x)===region)?.name||null;}
   heading.textContent=region||"세계지도";
   refreshNav();drawMap();showDetail();
+  if(place&&nativeRegionalScroll()){const c=coords.get(place);if(c)viewport.scrollTop=Math.max(0,c.y*stage.offsetHeight/100-viewport.clientHeight/2);}
  }
  function refreshNav(){
   nav.replaceChildren();
@@ -581,13 +602,14 @@ function openMap(){
  }
  const occupiedList=el("div","wm-occupied");panel.insertBefore(occupiedList,detail);
  function drawMap(){
-  stage.replaceChildren();labelEntries=[];lastLabelZoom=null;
+  const previousScroll=viewport.classList.contains("native-scroll")?viewport.scrollTop:0;
+   stage.replaceChildren();labelEntries=[];lastLabelZoom=null;
   const shown=region?all.filter(x=>regionOf(x)===region):all;
   const width=Math.max(160,viewport.clientWidth||320);
   viewport.classList.toggle("regional",!!region);stage.classList.toggle("regional",!!region);
   if(region){
    const d=detailLayout(shown,width,points);coords=d.points;
-   // A detailed map fills the available screen; long maps pan vertically.
+   // A detailed map fills the available screen; native scroll exposes all rows at 1x.
    const h=d.height;
    stage.style.height=h+"px";
    viewport.style.height=Math.min(h,Math.max(260,Math.min(540,window.innerHeight*.62||420)))+"px";
@@ -642,9 +664,10 @@ function openMap(){
    const g=peopleVisible?counts.get(loc.name)||[]:[],text=(loc.name===here?"● ":"")+loc.name+(g.length?" · "+g.length+"명":"");
    occupiedList.append(button(text,()=>{if(region){selected=loc.name;showDetail();drawMap();}else switchRegion(regionOf(loc),loc.name);},"wm-occupied-chip"));
   }
-  if(region&&near.size&&shown.some(x=>near.has(x.name)))hint.textContent="금색 테두리: 가까운 이동 후보 최대 4곳 및 고향.";
-  else hint.textContent=region?"섬을 누르면 위치와 인물 정보를 확인할 수 있습니다.":"해역을 눌러 상세 지도로 이동하세요. 섬 배치와 근접 항로는 게임용 도식입니다.";
+  if(region&&near.size&&shown.some(x=>near.has(x.name)))hint.textContent="지도 안을 위아래로 스크롤하세요. 금색 테두리: 가까운 이동 후보 최대 "+NEAR_LIMIT+"곳 및 고향.";
+  else hint.textContent=region?"지도 안을 위아래로 스크롤하세요. 섬을 누르면 위치와 인물 정보를 확인할 수 있습니다.":"해역을 눌러 상세 지도로 이동하세요. 섬 배치와 근접 항로는 게임용 도식입니다.";
   clampPan();
+  if(nativeRegionalScroll())viewport.scrollTop=previousScroll;
  }
  refreshNav();
  resizeMap=()=>{if(!overlay)return;drawMap();};window.addEventListener("resize",resizeMap);
