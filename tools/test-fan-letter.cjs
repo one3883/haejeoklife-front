@@ -51,7 +51,18 @@ assert(t.commit(s));assert(!route.offer());assert.equal(achievements.length,1);a
 p.flags={fanLetter:{status:"open",attempts:1,target:"zoro",inFlight:true}};
 t.recover(p.flags.fanLetter);assert(t.begin(p.flags.fanLetter));assert(t.end(p.flags.fanLetter,false));assert.equal(p.flags.fanLetter.status,"result");assert(!t.begin(p.flags.fanLetter));assert(t.commit(p.flags.fanLetter));assert(!route.offer());
 p.flags={fanLetter:{status:"open",attempts:2,target:"zoro",inFlight:true}};t.recover(p.flags.fanLetter);assert.equal(p.flags.fanLetter.outcome,"missed");
-p.flags={};route.offer().effect();route.offer().choices[1].run();assert(!route.offer());
+p.flags={};p.age=16;rollValue=.01;route.offer().effect();route.offer().choices[1].run();
+assert.equal(p.flags.fanLetter.status,"deferred");assert.equal(p.flags.fanLetter.attempts,0);
+for(let i=0;i<20;i++)assert(!route.offer(),"no repeat in declined year");
+p.flags=JSON.parse(JSON.stringify(p.flags));assert(!route.offer(),"saved deferral");
+p.age=17;rollValue=.9;assert(!route.offer(),"next year still uses chance");
+p.age=18;rollValue=.01;assert(route.offer());route.offer().effect();assert.equal(p.flags.fanLetter.status,"open");assert.equal(p.flags.fanLetter.attempts,0);
+route.offer().choices[1].run();p.age=19;assert(route.offer(),"second postponement");
+p.flags={fanLetter:{status:"closed",outcome:"declined",attempts:0},fanLetterRoll:{age:19,value:.01}};p.seenScenes={fan_letter_sabaody:19};
+assert(!route.offer(),"legacy decline same year");p.age=20;assert(route.offer(),"legacy decline next year");route.offer().effect();assert.equal(p.flags.fanLetter.status,"open");
+p.flags.fanLetter.target="nami";assert(t.begin(p.flags.fanLetter));assert(t.end(p.flags.fanLetter,false));route.offer().choices[1].run();
+assert.equal(p.flags.fanLetter.outcome,"missed");p.age=21;assert(!route.offer(),"used attempt cannot be reset");
+p.flags={fanLetter:{status:"deferred",deferredAge:30,attempts:0}};p.age=31;assert(!route.offer(),"postponed past age cap");
 const fail=t.createRun(()=>.5);while(fail.ended===null)t.step(fail,.016);assert.equal(fail.ended,false);assert.equal(fail.lives,0);
 for(let k=0;k<30;k++){let seed=k+1;const r=t.createRun(()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;});while(r.ended===null){const o=r.objects.find(o=>o.x+o.w>=62&&!o.hit);if(o&&o.x<117&&o.x>72&&r.y===0)t.jump(r);t.step(r,.016);}assert.equal(r.ended,true);}
 console.log("PASS: one-time opportunity, two attempts, reload recovery, decline, story exclusion, three hits, 30 runner seeds");
