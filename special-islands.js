@@ -7,6 +7,7 @@ const data={
  "아마존 릴리":["amazon","쿠자 전사들의 경계","섬의 경계를 지키는 쿠자 전사들이 외부인의 움직임을 살핍니다.","거리를 두고 통행 허가를 요청한다","해안에서 조용히 기다린다"],
  "펑크 해저드":["punk","위험한 연구섬","극단적인 기후와 버려진 시설 때문에 이동하기 어렵습니다.","안전한 통로를 조사한다","위험 구역을 피한다"],
  "쿠라이가나 섬":["kurai","폐허와 검의 섬","어두운 숲 너머로 오래된 성의 첨탑이 보입니다. 검을 든 휴먼드릴들이 숲속에서 움직입니다.","성으로 향하는 길을 살핀다","해안가에서 쉬어 간다"],
+ "웨더리아":["weatheria","하늘에 떠 있는 기상섬","작은 하늘섬의 학자들이 구름과 바람을 관측하고 있습니다. 여행자를 위한 쉼터도 마련되어 있습니다.","학자들에게 섬을 안내받는다","구름 위 풍경을 감상한다"],
  "에그헤드":["egg","미래섬의 시설","첨단 시설이 늘어선 섬에서 출입이 통제된 구역을 발견합니다.","허용된 구역을 둘러본다","통제 구역에서 물러난다"]
 };
 // 신규 출생은 금지하되 기존에 이곳에서 태어난 어린이 저장은 성인이 될 때까지 원래 흐름을 유지한다.
@@ -139,6 +140,15 @@ function dedicated(){
  ...(dest?[{title:dest.name+"으로 떠난다",desc:"다른 장소로 이동",run:()=>arrive(dest)}]:[]),
  {title:"이곳에 더 머문다",desc:"현재 장소 유지",run:()=>log(name+"에 머무름")}
  ]};
+ if(d[0]==="weatheria"){
+  const queued=new Set(scenes.filter(s=>s?.key?.startsWith("pl_weatheria_")&&(!s.callbackValid||s.callbackValid())).map(s=>s.key));
+  const pool=weatheriaEvents().filter(s=>!queued.has(s.key)&&annualCandidate(s,true));
+  const activities=[];
+  while(pool.length&&activities.length<Math.max(0,2-queued.size)){
+   const pick=rand(pool);activities.push(pick);pool.splice(pool.indexOf(pick),1);
+  }
+  return [visit,...activities,leave];
+ }
  return [visit,...(d[0]==="kurai"?kuraiScenes(valid):extraScenes(visitData[0],name,visitValid,d[0]==="amazon")),leave];
 }
 const oldBuild=buildYearScenes;

@@ -75,7 +75,7 @@ function events(ctx){
 }
 function parallelEncounter(ctx){const pool=events(ctx);return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;}
 function restore(key){const n=npc();if(key===meeting)return encounter({p,n});return events({p,n}).find(s=>s.key===key)||null;}
-NpcDialogue.register({id:"nami",name,scenes:[meeting],exclusiveRomance:true,age,present,initialTrust:38,rewardCooldown:1,encounterChance:.14,
+NpcDialogue.register({id:"nami",name,scenes:[meeting],exclusiveRomance:true,age,present,initialTrust:38,rewardCooldown:1,encounterChance:.25,
  annualInvitation:({n})=>priority()||!!n?.dialogue?.visits,
  relationship:{eligible,allowExistingWithoutDream:true,directMilestones:true,allowEarlyConfession:true,confessLabel:"나미에게 고백한다",proposeLabel:"나미에게 청혼한다",thresholds:()=>({rel:75,trust:82,marryRel:90,marryTrust:90,minYears:2}),
  lines:{reject:"돈으로도 살 수 없는 게 있거든. 아직은 네 마음을 받아들이기 어려워.",accept:"정말 바보 같네. …나도 네가 좋아. 이번에는 이 마음을 숨기지 않을게.",wait:"그렇게 중요한 약속을 서두르지는 말자. 조금만 더 시간을 줘.",marry:"좋아! 대신 내 꿈도 네 꿈도 포기하지 않기야. 함께 돌아올 곳을 만들자.",repair:"솔직하게 말해 줘서 고마워. 우리 다시 이야기해 보자.",jealous:"내 동료들은 나한테 소중한 사람들이야. 날 믿어 줘.",separate:"알겠어. 서로의 길을 응원할게."},
