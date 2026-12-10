@@ -22,6 +22,23 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   const pendingLikes = new Set();
+  const boards = ['today', 'all-time'];
+  const boardNames = {today: '오늘', 'all-time': '역대'};
+  for (const container of document.querySelectorAll('.ranking-boards')) {
+    container.dataset.active = 'today';
+    container.innerHTML = `<div class="ranking-switch" role="group" aria-label="랭킹 기간">
+      ${boards.map(key => `<button type="button" class="btn secondary" data-period="${key}" aria-pressed="${key === 'today'}">${boardNames[key]}</button>`).join('')}
+      </div><div class="ranking-columns">${boards.map(key => `<section data-board="${key}">
+      <h3>${boardNames[key]} 랭킹</h3><p class="ranking-total" aria-live="polite"></p>
+      <div class="ranking-list" tabindex="0" role="region" aria-label="${boardNames[key]} 랭킹 목록">기록을 불러오는 중입니다…</div>
+      </section>`).join('')}</div>`;
+    container.querySelector('.ranking-switch').addEventListener('click', event => {
+      const button = event.target.closest('[data-period]');
+      if (!button) return;
+      container.dataset.active = button.dataset.period;
+      container.querySelectorAll('[data-period]').forEach(el => el.setAttribute('aria-pressed', String(el === button)));
+    });
+  }
   function likeButton(r) {
     if (r.id == null || typeof r.likedByMe !== 'boolean' || !Number.isSafeInteger(r.likeCount) || r.likeCount < 0) return '';
     const id = String(r.id);
@@ -60,7 +77,7 @@
     const rows = Array.isArray(data?.topRankings) ? data.topRankings.slice(0, 30) : [];
     const total = target.querySelector('.ranking-total');
     const list = target.querySelector('.ranking-list');
-    if (total) total.textContent = `오늘의 도전자 ${format(count)}명`;
+    if (total) total.textContent = `${boardNames[target.dataset.board]} 기록 ${format(count)}건`;
     if (!list) return;
     if (count > rows.length && rows.length === 10) {
       console.warn('랭킹 서버가 10개 기록만 반환했습니다. 서버의 TOP 30 배포를 확인해야 합니다.');
@@ -71,7 +88,7 @@
       <span class="ranking-place">${esc(Number.isFinite(Number(r.rank)) ? integer(r.rank) : i + 1)}위</span>
       <div class="ranking-person"><strong>${esc(r.nickname || '이름 없음')}</strong><small>${esc(r.title || '칭호 없음')} · ${format(r.age)}세 · ${esc(r.bestCareer || r.raceAndJob || '직업 없음')}</small><small class="ranking-death">${esc(r.lifeHeadline || r.causeOfDeath || '')}</small>${likeButton(r)}</div>
       <details class="ranking-score"><summary><b>${format(r.totalScore)}점</b></summary>
-        <small>직업 ${format(r.careerPoints)} · 기술 ${format(r.skillPoints)}<br>꿈 ${format(r.dreamPoints)} · 재산 ${format(r.wealthPoints)}</small></details>
+        <small>직업 ${format(r.careerPoints)} · 기술 ${format(r.skillPoints)}<br>꿈 ${format(r.dreamPoints)} · 재산 ${format(r.wealthPoints)}<br>추가 업적 ${format(r.achievementPoints)}</small></details>
     </div>`).join('');
   }
   async function request(url, options = {}) {
@@ -83,15 +100,22 @@
       return await response.json();
     } finally { clearTimeout(timer); }
   }
-  async function refreshRankings() {
-    const panels = [$('ranking-home'), $('ranking-death')];
+  const generations = {today: 0, 'all-time': 0};
+  const panelsFor = key => document.querySelectorAll(`[data-board="${key}"]`);
+  async function refreshBoard(key) {
+    const generation = ++generations[key];
+    const panels = panelsFor(key);
     try {
-      const data = await request(`${API}/today?limit=30&_=${Date.now()}`, { cache: 'no-store' });
+      const version = key === 'today' ? '&scoreVersion=3' : '';
+      const data = await request(`${API}/${key}?limit=30${version}`);
+      if (generation !== generations[key]) return;
       panels.forEach(el => renderRanking(el, data));
     } catch (error) {
-      panels.forEach(el => { if (!el) return; const list = el.querySelector('.ranking-list'); if (list && !list.querySelector('.ranking-row')) list.textContent = '랭킹을 불러오지 못했습니다. 새로고침을 눌러 다시 시도해 주세요.'; });
+      if (generation !== generations[key]) return;
+      panels.forEach(el => { el.querySelector('.ranking-total').textContent = '랭킹을 불러오지 못했습니다. 새로고침으로 다시 시도해 주세요.'; if (!el.querySelector('.ranking-row')) el.querySelector('.ranking-list').textContent = ''; });
     }
   }
+  function refreshRankings() { return Promise.all(boards.map(refreshBoard)); }
   function deathResult(cause) {
     if (typeof p === 'undefined' || !p) return null;
     return {
@@ -149,10 +173,12 @@
       $('ranking-form').hidden = true;
       $('ranking-register-open').hidden = true;
       $('ranking-my-rank').hidden = false;
-      $('ranking-my-rank').textContent = `오늘 ${format(data.totalCount)}명 중 ${format(data.myRank)}위`;
+      $('ranking-my-rank').textContent = `오늘 ${format(data.myRank)}위 · 역대 ${format(data.myAllTimeRank)}위`;
       message.textContent = '랭킹 등록이 완료되었습니다!';
-      renderRanking($('ranking-death'), data);
-      renderRanking($('ranking-home'), data);
+      ++generations.today;
+      if (entry.scoreVersion === 3) panelsFor('today').forEach(el => renderRanking(el, data));
+      else refreshBoard('today');
+      refreshBoard('all-time');
     } catch (error) {
       if (entry !== lastPayload) return;
       message.textContent = error.name === 'AbortError' ? '응답 시간이 초과되었습니다. 등록 여부를 확인한 후 다시 시도해 주세요.' : `등록에 실패했습니다. ${error.message}`;

@@ -1,5 +1,21 @@
 # 인생 점수 랭킹 API
 
+## 현재 배점 v3
+
+등록 경로는 `POST /api/v2/rankings`이다. 아래 v2 기본 필드와 함께 `scoreVersion: 3` 및 `achievements`를 보낸다. `achievements`에는 중복 없는 배열 세 개가 필요하며, 빈 목록은 `[]`로 보낸다.
+
+| 필드 | 값 | 추가 배점 |
+|---|---|---|
+| completedDreams | 완료한 꿈 ID | 두 번째부터 각각 100점 |
+| extraMasteredSkills | 상위 두 기술을 제외한 100점 기술 이름 | 각각 40점 |
+| topCareers | 최고 직급에 도달한 경로 이름. 해군 후보생은 해군으로 집계 | 두 번째부터 각각 80점 |
+
+최고 재산이 1억 6천만, 3억 2천만, 6억 4천만 베리 등으로 두 배가 될 때마다 20점을 더한다. 서버는 업적 목록과 최고 재산으로 추가 점수를 계산해 기본 점수와의 합계를 검증한다.
+
+`GET /api/v2/rankings/today?scoreVersion=3&limit=30`은 한국 시간 오늘의 v3 기록, `GET /api/v2/rankings/all-time?limit=30`은 전체 기간의 v3 기록을 반환한다. 두 목록은 같은 형식이며 각 행의 `achievementPoints`는 추가 점수다. 등록 응답의 `myRank`와 `myAllTimeRank`는 등록한 배점 버전 내 오늘 순위와 역대 순위다. 오늘 조회에서 버전을 생략하면 v2로 동작한다.
+
+## 이전 배점 v2
+
 프런트는 https://api.haejeoklife.com/api/v2/rankings 를 사용한다. 기존 현상금 랭킹은 별도로 유지할 수 있다. 점수 없는 기존 기록은 새 순위 집계에서 제외한다. 날짜 기준은 한국 시간이다.
 
 ## 등록

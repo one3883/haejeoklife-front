@@ -25,6 +25,10 @@ const LifeScore = (() => {
     const last = ladder.length - 1;
     const index = Math.min(whole(level), last);
     const navy = track === "해군" || track === "해군 후보생";
+    if (index === last && Object.hasOwn(careerLadders, track)) {
+      const careerId = navy ? "해군" : track;
+      if (!record.topCareers.includes(careerId)) record.topCareers.push(careerId);
+    }
     const grade =
       navy && ladder.length === navyGrades.length
         ? navyGrades[index]
@@ -72,13 +76,16 @@ const LifeScore = (() => {
       dreamPoints: 0,
       peakMoney: 0,
     });
-    if (record.careerVersion !== 2) {
+    record.topCareers ||= [];
+    if (record.careerVersion !== 3) {
       const previousTitle = record.bestCareer;
-      record.careerVersion = 2;
-      record.careerPoints = 0;
-      record.bestCareer = "";
+      if (record.careerVersion !== 2) {
+        record.careerPoints = 0;
+        record.bestCareer = "";
+      }
+      record.careerVersion = 3;
       const logs = player.history || [];
-      record.promotedCaptain = logs.some((line) =>
+      record.promotedCaptain ||= logs.some((line) =>
         line.endsWith("세 · 해적 경력에서 선장(으)로 승진함"),
       );
       for (const [track, memory] of Object.entries(player.careerMemory || {}))
@@ -141,10 +148,11 @@ const LifeScore = (() => {
         r.skills[key] || 0,
         Math.min(100, whole(p.kid?.skills?.[key])),
       );
-    if (
-      p.dream?.status === "달성" ||
-      p.completedDreams?.some((d) => d.status === "달성")
-    )
+    const completed = r.completedDreamIds ||= [];
+    for (const dream of [...(p.completedDreams || []), p.dream]) {
+      if (dream?.status === "달성" && !completed.includes(dream.id)) completed.push(dream.id);
+    }
+    if (completed.length)
       r.dreamPoints = 200;
     else if (p.dream?.status === "진행" && DREAMS[p.dream.id]) {
       const progress = DREAMS[p.dream.id].progress();
@@ -170,19 +178,28 @@ const LifeScore = (() => {
   function result() {
     observe();
     const r = p.scoreHistory;
-    const topSkills = KID_SKILLS.map((name) => ({
+    const rankedSkills = KID_SKILLS.map((name) => ({
       name,
       points: r.skills[name] || 0,
     }))
       .filter((skill) => skill.points > 0)
-      .sort((a, b) => b.points - a.points)
-      .slice(0, 2);
+      .sort((a, b) => b.points - a.points);
+    const topSkills = rankedSkills.slice(0, 2);
     const skillPoints = topSkills.reduce((sum, skill) => sum + skill.points, 0);
     const wealthPoints =
       bands.find(([threshold]) => r.peakMoney >= threshold)?.[1] || 0;
+    const completedDreams = [...r.completedDreamIds];
+    const extraMasteredSkills = rankedSkills.slice(2).filter(s => s.points === 100).map(s => s.name);
+    const topCareers = [...r.topCareers];
+    let wealthBonus = 0;
+    for (let balance = r.peakMoney; balance >= 160000000; balance = Math.floor(balance / 2)) wealthBonus += 20;
+    const achievementPoints = Math.max(0, completedDreams.length - 1) * 100
+      + extraMasteredSkills.length * 40 + Math.max(0, topCareers.length - 1) * 80 + wealthBonus;
     return {
-      scoreVersion: 2,
-      totalScore: r.careerPoints + skillPoints + r.dreamPoints + wealthPoints,
+      scoreVersion: 3,
+      achievements: { completedDreams, extraMasteredSkills, topCareers },
+      achievementPoints,
+      totalScore: r.careerPoints + skillPoints + r.dreamPoints + wealthPoints + achievementPoints,
       careerPoints: r.careerPoints,
       skillPoints,
       dreamPoints: r.dreamPoints,

@@ -1093,6 +1093,16 @@
       }
 
       /* 오늘의 랭킹 — 기존 바다/돛천 테마 */
+      .ranking-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .ranking-columns section { min-width: 0; }
+      .ranking-switch { display: none; }
+      @media (max-width: 700px) {
+        .ranking-switch { display: flex; gap: 8px; }
+        .ranking-switch [aria-pressed="true"] { font-weight: bold; text-decoration: underline; }
+        .ranking-columns { display: block; }
+        .ranking-boards[data-active="today"] [data-board="all-time"],
+        .ranking-boards[data-active="all-time"] [data-board="today"] { display: none; }
+      }
       .ranking-panel {
         margin-top: 16px;
       }
@@ -2155,21 +2165,12 @@
         <div class="small" id="saveInfo" style="margin-top: 8px"></div>
         <section id="ranking-home" class="panel ranking-panel">
           <div class="ranking-head">
-            <h2>🏆 오늘의 인생 점수 TOP 30</h2>
+            <h2>🏆 인생 점수 TOP 30</h2>
             <button class="btn secondary ranking-refresh" type="button">
               새로고침
             </button>
           </div>
-          <p class="ranking-total" aria-live="polite">오늘의 도전자 집계 중…</p>
-          <div
-            class="ranking-list"
-            tabindex="0"
-            role="region"
-            aria-label="오늘의 랭킹 도전자 목록"
-            aria-live="polite"
-          >
-            <p class="small">랭킹을 불러오는 중입니다…</p>
-          </div>
+          <div class="ranking-boards"></div>
         </section>
       </section>
 
@@ -2267,16 +2268,17 @@
               ></div>
               <section id="ranking-death" class="ranking-panel" hidden>
                 <div class="ranking-head">
-                  <h2>🏆 오늘의 랭킹 도전</h2>
+                  <h2>🏆 랭킹 도전 결과</h2>
                   <button class="btn secondary ranking-refresh" type="button">
                     새로고침
                   </button>
                 </div>
                 <p class="small">
-                  직업 성취 500점 · 기술 숙련 200점 · 꿈 달성 200점 · 재산 100점
+                  기본 점수 최대 1,000점에 추가 업적 점수를 더합니다.
                 </p>
                 <details class="small">
-                  <summary>직업 점수 기준</summary>
+                  <summary>점수 기준</summary>
+                  추가로 달성한 꿈은 각 100점, 세 번째부터 만렙 기술은 각 40점, 두 번째부터 최고 직급 경력은 각 80점입니다. 최고 재산이 8천만 베리에서 두 배가 될 때마다 20점을 더합니다.
                   한 직업에서 이룬 최고 경력을 반영합니다. 직급과 근속을
                   평가하며, 창설 선장은 악명과 지휘 경력 또는 서로 다른 강적에게
                   거둔 승리로 점수를 높입니다. 해군은 계급별 점수, 혁명군은
@@ -2313,15 +2315,7 @@
                   class="ranking-message"
                   role="status"
                 ></p>
-                <p class="ranking-total">오늘의 도전자 집계 중…</p>
-                <div
-                  class="ranking-list"
-                  tabindex="0"
-                  role="region"
-                  aria-label="오늘의 랭킹 도전자 목록"
-                >
-                  <p class="small">랭킹을 불러오는 중입니다…</p>
-                </div>
+                <div class="ranking-boards"></div>
               </section>
               <div class="choices" id="choices"></div>
               <aside id="storyMeta" aria-label="스토리 진행 정보" hidden>
@@ -2465,7 +2459,7 @@
     </div>
     <script src="fruit-avatar.js?v=3ageFruitRevive"></script>
     <script src="fruit-utility.js?v=5ageFruit"></script>
-    <script src="life-score.js?v=2"></script>
+    <script src="life-score.js?v=3"></script>
     <script src="life-headline.js?v=2"></script>
     <script src="companion-growth.js?v=1"></script>
     <script src="crew-policy.js?v=1"></script>
@@ -36315,7 +36309,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         };
         const scoreLine = document.createElement("p"),
           score = p.finalScore;
-        scoreLine.textContent = `인생 점수 ${score.totalScore.toLocaleString()} / 1,000점`;
+        scoreLine.textContent = `인생 점수 ${score.totalScore.toLocaleString()}점`;
         const breakdown = document.createElement("details"),
           label = document.createElement("summary"),
           parts = document.createElement("p");
@@ -36328,6 +36322,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           `직업 성취 ${score.careerPoints}/500 · ${score.bestCareer || "경력 없음"}`,
           `기술 숙련 ${score.skillPoints}/200 · ${skills || "기술 없음"}`,
           `꿈 달성 ${score.dreamPoints}/200`,
+          `추가 업적 ${score.achievementPoints || 0}점`,
           `재산 ${score.wealthPoints}/100 · 생애 최고 ${score.peakMoney.toLocaleString()} 베리`,
         ].join("\n");
         breakdown.append(label, parts);
@@ -50079,7 +50074,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="callback-events.js?v=20261126b" defer></script>
     <script src="seed-events.js?v=20261202newsEra" defer></script>
     <script src="seed-sequels.js?v=1" defer></script>
-    <script src="ranking.js?v=score1" defer></script>
+    <script src="ranking.js?v=score3" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
     <script src="canon-sd.js?v=20261210filmGoldSD" defer></script>
     <script src="pixel-avatar.js?v=20261209outfit" defer></script>
