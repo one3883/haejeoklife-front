@@ -37,12 +37,14 @@ function available(){
  if(s)return s.status==="open"||s.status==="result";
  return api.news("luffy_departure")&&annualChance(p,chance);
 }
-// Only offer members whose joining is established by the applied world news.
-const validTargets=()=>targets.filter(([id])=>id==="luffy"||
- (id==="jinbe"?api.news("wano"):
- id==="brook"?api.news("sabaody")||api.news("return"):
- id==="franky"?api.news("enies")||api.news("return"):
- api.news("crocodile")||api.news("return")));
+// The departure news unlocks the six starting members as a gameplay convention.
+const validTargets=()=>targets.filter(([id])=>{
+ if(id==="jinbe")return api.news("wano");
+ if(id==="brook")return api.news("sabaody")||api.news("return");
+ if(id==="franky")return api.news("enies")||api.news("return");
+ if(id==="robin")return api.news("crocodile")||api.news("return");
+ return api.news("luffy_departure")||api.news("return");
+});
 const separated=()=>api.news("sabaody")&&!api.news("return");
 const reunion=()=>api.news("return")&&!api.news("dressrosa");
 const portBody=()=>reunion()?"밀짚모자 해적단이 샤본디 제도에 다시 모였다는 소식이 들린다. 신문에서 보던 그들에게 꼭 한 번 마음을 전하고 싶었다. 편지를 품에 넣고 출항을 앞둔 써니 호를 찾아가 보자. 이번 기회는 평생 한 번뿐이다.":separated()?"뿔뿔이 흩어진 밀짚모자 일당 중 한 사람에게 편지를 전할 기회가 생겼다. 응원하는 마음을 담은 편지를 전해 보자. 이번 기회는 평생 한 번뿐이다.":"밀짚모자를 쓴 해적의 모험 이야기가 들려온다. 동경하는 해적에게 응원의 편지를 전하고 싶어졌다. 일행을 만날 수 있다는 소문을 듣고 항구를 찾아간다. 이번 기회는 평생 한 번뿐이다.";
