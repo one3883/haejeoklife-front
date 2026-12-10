@@ -16,7 +16,27 @@ const targets=[
 ];
 const player=()=>api.player(),state=()=>player()?.flags?.fanLetter;
 const free=()=>{const p=player();return !!p&&!p.story&&!p.flags?.storyFinale?.completed&&p.health>0&&!p.flags?.pendingDeath&&!p.flags?.impelDown&&!/노예|수감/.test(p.job||"");};
-const available=()=>free()&&(state()?.status==="open"||state()?.status==="result"||(!state()&&api.news("luffy_departure")));
+// Affiliation, not job title, covers every rank and CP undercover assignments.
+const careerChance=p=>({"사이퍼 폴":0,"천룡인":0,"해적":.4,"해군":.3,"혁명군":.4}[p.status]??1);
+function annualChance(p,chance){
+ if(chance===1)return true;
+ // One draw per age, persisted with the normal life save. Repeated offer/restore
+ // calls and changes between eligible affiliations reuse the same draw.
+ let roll=p.flags.fanLetterRoll;
+ if(roll?.age!==p.age||!Number.isFinite(roll.value)){
+  roll={age:p.age,value:(api.random||Math.random)()};
+  p.flags.fanLetterRoll=roll;
+ }
+ return roll.value<chance;
+}
+function available(){
+ if(!free())return false;
+ const p=player(),chance=careerChance(p);
+ if(chance===0)return false;
+ const s=state();
+ if(s)return s.status==="open"||s.status==="result";
+ return api.news("luffy_departure")&&annualChance(p,chance);
+}
 // Only offer members whose joining is established by the applied world news.
 const validTargets=()=>targets.filter(([id])=>id==="luffy"||
  (id==="jinbe"?api.news("wano"):
@@ -94,7 +114,7 @@ function open(){
  for(const t of validTargets())content().appendChild(button(t[1],()=>{if(s.target)return;s.target=t[0];api.save();play();}));
  content().appendChild(button("돌아가기",close));
 }
-return {offer,available,open,restore:key=>key===KEY?offer():null,_test:{createRun,jump,step,begin,end,recover,result,commit,targets,validTargets}};
+return {offer,available,open,restore:key=>key===KEY?offer():null,_test:{createRun,jump,step,begin,end,recover,result,commit,targets,validTargets,careerChance}};
 });
 if(typeof window!=="undefined"&&window.createFanLetter){
  window.FanLetter=window.createFanLetter({player:()=>p,news:id=>canonNewsApplied(id),save:()=>saveGame(false),log:t=>log(t),achieve:t=>achieve(t),playerSprite:()=>window.drawBattleSD?.(p.name,true),canonSprite:id=>window.CanonSD?.copy(id),finish:s=>{
