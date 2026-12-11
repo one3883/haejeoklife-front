@@ -3548,7 +3548,7 @@
         $("job").textContent =
           jobTitle() +
           (p.status==="사이퍼 폴" ? " · 충성도 "+(p.flags.cpLoyalty??60)+"/100 · 임무 성공 "+(p.flags.cpMissionWins||0)+"회" : "") +
-          (isHighNoble()&&!worldFreed()&&window.ImuTrust ? " · 이무의 신임 "+window.ImuTrust.state(p).value+"/100 ("+window.ImuTrust.label(window.ImuTrust.state(p).value)+")" : "") +
+          (isHighNoble()&&!worldFreed()&&window.ImuTrust ? " · 이무의 신임 "+window.ImuTrust.state(p).value+"/100 ("+window.ImuTrust.label(window.ImuTrust.state(p).value)+")"+(window.ImuTrust.state(p).stage!=="normal"?" · "+window.ImuTrust.stageLabel(window.ImuTrust.state(p).stage):"") : "") +
           (p.flags.yonkoUnder
             ? ` · ${p.flags.yonkoLord || "사황(미상)"} 산하`
             : "");
@@ -25104,21 +25104,16 @@
           choices: [
             {
               title: "직접 수송선을 호위한다",
-              desc: "승리하면 성지에서의 지위가 오른다." + oddsText(-0.15),
-              run: () => battle({
-                foe: "성지 수송선을 노린 습격대",
-                base: -0.15,
-                win: () => {
-                  gainStanding(6);
-                  imuTrustChange(8,"성지 보급선 호위 성공");
-                  log("성지의 보급선을 지켜 공을 세움");
-                },
-                lose: () => imuTrustChange(p.rankLevel>=5?-12:-8,"성지 보급선 호위 실패"),
-              }),
+              desc: "승리 시 신임 +8 · 패배 시 신임 하락." + oddsText(-0.15),
+              run: () => {
+                const won=battle({foe:"성지 수송선을 노린 습격대",base:-0.15,nonFatal:true,loseHp:[10,25],
+                  win:()=>{gainStanding(6);imuTrustChange(8,"성지 보급선 호위 성공");log("성지의 보급선을 지켜 공을 세움");}});
+                if(!won)imuTrustChange(p.rankLevel>=5?-12:-8,"성지 보급선 호위 실패");
+              },
             },
             {
               title: "인근 해군에 호위를 맡긴다",
-              desc: "해군과 항로를 조율해 보급 임무를 마친다.",
+              desc: "해군과 항로를 조율해 보급 임무를 마친다. 신임 +5."
               run: () => {
                 gainStanding(3);
                 imuTrustChange(5,"해군과 보급 임무 완수");
@@ -30459,7 +30454,7 @@
         ]);
       }
 
-      // ── 신의 기사단·오로성: 일반 사망은 막고 지정된 결투와 이무 사건에서는 사망할 수 있다 ──
+      // ── 신의 기사단·오로성: 일반 사망은 막고 지정된 결투와 이무의 심판에서는 사망할 수 있다 ──
       function forcedDeathCause() {
         const fatal = c => !!c && (c.unavoidable || /이무에게 (살해|처형|숙청|처단)당함/.test(c.type || ""));
         return [p?.flags?.pendingDeath, p?.flags?.deathCause].find(fatal) || null;
@@ -30530,7 +30525,7 @@
       function imuTrustAPI() {
         return {current:()=>p,freed:worldFreed,log,news:addNews,random:Math.random,
           rankTitle:level=>careerLadders.천룡인[level],odds:oddsText,battle:opts=>battle(opts),
-          exile:()=>{renounceNoble();p.flags.imuPowerLost=true;},
+          exile:()=>{renounceNoble();p.flags.imuPowerLost=true;const safe=places.find(x=>x.name==="샤본디 제도");if(safe&&(p.place===MARIJOA||p.place?.name==="성지 마리조아"||p.place?.storyOnly||p.place?.special)){p.place=safe;p.sea=safe.sea;markSea();}},
           revolution:joinRevolution,revenge:()=>setDream("overthrow"),
           rebel:(P,d)=>{
             P.flags.imuSecret="betray";
