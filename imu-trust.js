@@ -29,6 +29,11 @@ function sync(P){
  if(n>d.dissent)adjust(P,-Math.min(30,(n-d.dissent)*(P.rankLevel>=5?8:6)),"세계정부 명령에 대한 불복종");
  d.dissent=n;return d;
 }
+function promoted(P,level){
+ if(!active(P))return;
+ const d=state(P);if(level===3){d.lastYear=P.age;d.dissent=Number(P.flags.nobleDissent)||0;d.value=Math.max(d.value,60);d.stage="normal";d.nextAge=P.age;delete P.flags.imuPowerLost;}
+ else adjust(P,5,"직급 승진");
+}
 function annual(P){
  const d=sync(P);if(!d||P.age<=d.lastYear)return;
  adjust(P,-Math.min(20,(P.age-d.lastYear)*(P.rankLevel>=5?2:1)),"정기 충성 평가");
@@ -53,6 +58,8 @@ function exile(P,api,reason){
 }
 function demote(P,api){
  const d=state(P);P.rankLevel=Math.max(2,P.rankLevel-1);P.rankTitle=api.rankTitle(P.rankLevel);P.flags.gorousei=false;P.flags.rankPromotionAge=P.age;P.lastPromotionOfferAge=P.age;
+ if(P.rankLevel===2&&P.flags.nobleExam)delete P.flags.nobleExam.cel_exam_pass_entry;
+ if(P.rankLevel===3&&P.flags.nobleExam)delete P.flags.nobleExam.cel_exam_pass_officer;
  d.value=45;stage(d,"normal",P);
  if(P.rankLevel<3){P.flags.imuSecret=null;losePower(P,api,"기사단에서 제명됨");}
  api.log("이무의 용서를 받아 직급이 강등됨");
@@ -91,7 +98,7 @@ function scene(P,api){
   const choices=[
    opt("용서를 구한다","생존 확률 "+Math.round(mercy*100)+"% · 한 단계 강등",()=>{if(api.random()<mercy)demote(P,api);else fail(P,api,"빈 왕좌 앞에서 용서를 구했지만 이무는 당신의 죄를 용서하지 않았습니다.");}),
    ...(!d.lastChanceUsed?[opt("마지막 충성을 맹세한다","평생 1회 · 마지막 특별 임무",()=>{d.lastChanceUsed=true;stage(d,"lastMission",P);api.log("마지막으로 충성을 증명할 기회를 받음");})]:[]),
-   opt("이무에게 반기를 든다","극도로 어려운 2단계 결전 · 패배 시 사망",()=>{stage(d,"rebellion",P);api.rebel(P,d);}),
+   opt("이무에게 반기를 든다","극도로 어려운 2단계 결전 · 패배 시 사망",()=>{api.rebel(P,d);}),
    opt("불사의 권능을 버리고 탈출한다","탈출 성공 확률 "+Math.round(escapeChance*100)+"% · 지위 박탈 · 자연수명 초과 시 사망",()=>{if(api.random()<escapeChance)exile(P,api,"이무의 심판에서 탈출함");else fail(P,api,"불사의 권능을 버리고 판게아 성을 빠져나가려 했지만 이무의 추격을 피하지 못했습니다.");}),
    opt("운명을 받아들인다","사망",()=>fail(P,api,"이무가 불사의 권능을 거두었습니다. 세계의 주인에게 버림받아 생을 마쳤습니다."))
   ];
@@ -112,5 +119,5 @@ function exileScene(P,api){
   ]:[])
  ]};
 }
-return {high,active,state,adjust,sync,annual,label,scene,exileScene,exile,fail,losePower};
+return {high,active,state,adjust,sync,promoted,annual,label,scene,exileScene,exile,fail,losePower};
 });
