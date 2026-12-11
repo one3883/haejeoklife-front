@@ -3499,6 +3499,7 @@
         if(p.status==="사이퍼 폴"&&p.job==="은퇴자")p.status="민간인";
         syncVisitedPlaces();
         syncPlayerSpouse();
+        if (!worldFreed()) window.ImuTrust?.sync(p);
         if (p.vessel?.upgraded) p.vessel.hull = p.vessel.maxHull;
         if (forcedDeathCause()) p.health = 0;
         if (
@@ -3547,6 +3548,7 @@
         $("job").textContent =
           jobTitle() +
           (p.status==="사이퍼 폴" ? " · 충성도 "+(p.flags.cpLoyalty??60)+"/100 · 임무 성공 "+(p.flags.cpMissionWins||0)+"회" : "") +
+          (isHighNoble()&&!worldFreed()&&window.ImuTrust ? " · 이무의 신임 "+window.ImuTrust.state(p).value+"/100 ("+window.ImuTrust.label(window.ImuTrust.state(p).value)+")"+(window.ImuTrust.state(p).stage!=="normal"?" · "+window.ImuTrust.stageLabel(window.ImuTrust.state(p).stage):"") : "") +
           (p.flags.yonkoUnder
             ? ` · ${p.flags.yonkoLord || "사황(미상)"} 산하`
             : "");
@@ -4401,6 +4403,7 @@
         // 임펠다운의 별도 연간 진행은 기본 정산 함수를 호출하지 않는다.
         p.annualFinances = {age:p.age,salary:0,pension:0,living:0,maintenance:0,otherNet:0,net:0};
         annualDrift();
+        if (!worldFreed()) window.ImuTrust?.annual(p);
         if (p.annualFinances?.age === p.age) {
           const f = p.annualFinances;
           f.net = (Number(p.money) || 0) - annualOpeningMoney;
@@ -6168,7 +6171,7 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
-        return key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
+        return key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
       }
       function currentSceneEligibility(s) {
@@ -12702,12 +12705,12 @@
           if (s) scenes.push(s);
         }
         {
-          const duel = nobleDuelScene();
-          if (duel) scenes.unshift(duel);
-          else {
-            const s = imuPurgeScene();
-            if (s) scenes.push(s);
-          }
+          const judgment = imuPurgeScene();
+          const duel = judgment ? null : nobleDuelScene();
+          if (judgment) scenes.unshift(judgment);
+          else if (duel) scenes.unshift(duel);
+          const exile = imuExileScene();
+          if (exile) scenes.unshift(exile);
         }
         {
           const s = hakiLearnScene();
@@ -15138,6 +15141,7 @@
           if (win) win();
           if (p.story && typeof NativeLuffyStory !== "undefined") NativeLuffyStory.clampGrowth(p);
           gainStanding(2);
+          if(!sparring)imuTrustChange(1,"전투 승리");
           // 스토리 모드는 별도 구간 성장 규칙을 한 번만 적용한다.
           if (p.story && typeof NativeLuffyStory !== "undefined") {
             extra += "\n\n" + NativeLuffyStory.battleGrowth(p, fp);
@@ -16136,7 +16140,7 @@
         }
         if (p.flags.imuSecret === "betray") {
           r.push(
-            "오로성으로서 이무의 곁을 지켜 온 당신은, 그가 바다를 끌어올려 세계를 가라앉히려 한다는 사실을 알고 있습니다. 판게아 성 안에서 그에게 닿을 수 있는 사람은 당신뿐입니다.",
+            p.flags.imuExileAge!=null ? "한때 성지의 권능을 받았던 당신은 이무의 비밀을 알고 있습니다. 불사의 힘을 잃었지만 세계의 지배자에게 다시 맞설 기회가 왔습니다." : "이무의 곁을 지켜 온 당신은, 그가 바다를 끌어올려 세계를 가라앉히려 한다는 사실을 알고 있습니다. 판게아 성 안에서 그에게 닿을 기회가 왔습니다.",
           );
           bonus.push(0.2);
         }
@@ -22740,6 +22744,9 @@
               x=annualSupplementPool().find(s=>s.key===d.key)||null;
               if(x){x._annualQueued=true;if(d.title==="웨더리아 — "+x.title)x.title=d.title;}
             }
+            if(d.key.startsWith("imu_trust_")) {const candidate=imuPurgeScene();x=candidate?.key===d.key?candidate:null;}
+            if(d.key==="imu_exile_future") x=imuExileScene();
+            if(d.key==="imu_trust_rebellion_final") x=imuTrustRebellionFinal();
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
             if(d.key==="fan_letter_sabaody") x=window.FanLetter?.restore(d.key)||null;
@@ -24918,6 +24925,7 @@
           if (!valid() || p.flags.nobleExam?.[id]) return false;
           (p.flags.nobleExam ||= {})[id] = true;
           gainStanding(merit);
+          imuTrustChange(8,"기사단·오로성 심사 공적");
           log("기사단·오로성 심사 공적 인정");
           return true;
         };
@@ -24927,6 +24935,7 @@
           if (L[level] !== careerLadders.천룡인[level]) return false;
           p.rankLevel = level; p.rankTitle = L[level];
           f.rankPromotionAge = p.age; p.lastPromotionOfferAge = p.age;
+          if(level>=3&&!worldFreed())window.ImuTrust?.promoted(p,level);
           return true;
         };
         const scene = (key, title, body, choices, gap = 2) => ({
@@ -24943,7 +24952,7 @@
           if (done(id)) return;
           if (battle({foe, base, nonFatal: true, loseHp: [8, 18], ignoreRaftelAutoWin: true})) {
             if (mark(id, merit)) onWin?.();
-          } else { gainStanding(-3); log("시험에 실패하여 재도전을 준비함"); }
+          } else { gainStanding(-3); imuTrustChange(p.rankLevel>=5?-10:-6,"시험 실패"); log("시험에 실패하여 재도전을 준비함"); }
         }, req);
         const qualify = (id, merit, message, gain = {}) => () => {
           if (mark(id, merit)) { for (const [k,v] of Object.entries(gain)) p[k] += v; log(message); }
@@ -25070,6 +25079,7 @@
                 run: () => {
                   p.flags.imuSecret = "loyal";
                   gainStanding(5);
+                  imuTrustChange(10,"이무에게 충성 맹세");
                   p.happiness -= 5;
                   log("이무에게 충성을 맹세함");
                 },
@@ -25084,7 +25094,7 @@
               },
             ],
           };
-        if (!ready("cel_duty", 3)) return null;
+        if (!ready("cel_duty", lv>=5?2:3)) return null;
         return {
           essential: true,
           key: "cel_duty",
@@ -25094,21 +25104,19 @@
           choices: [
             {
               title: "직접 수송선을 호위한다",
-              desc: "승리하면 성지에서의 지위가 오른다." + oddsText(-0.15),
-              run: () => battle({
-                foe: "성지 수송선을 노린 습격대",
-                base: -0.15,
-                win: () => {
-                  gainStanding(6);
-                  log("성지의 보급선을 지켜 공을 세움");
-                },
-              }),
+              desc: "승리 시 신임 +8 · 패배 시 신임 하락." + oddsText(-0.15),
+              run: () => {
+                const won=battle({foe:"성지 수송선을 노린 습격대",base:-0.15,nonFatal:true,loseHp:[10,25],
+                  win:()=>{gainStanding(6);imuTrustChange(8,"성지 보급선 호위 성공");log("성지의 보급선을 지켜 공을 세움");}});
+                if(!won)imuTrustChange(p.rankLevel>=5?-12:-8,"성지 보급선 호위 실패");
+              },
             },
             {
               title: "인근 해군에 호위를 맡긴다",
-              desc: "해군과 항로를 조율해 보급 임무를 마친다.",
+              desc: "해군과 항로를 조율해 보급 임무를 마친다. 신임 +5.",
               run: () => {
                 gainStanding(3);
+                imuTrustChange(5,"해군과 보급 임무 완수");
                 log("해군에 호위를 맡겨 성지 보급선을 안전하게 인도함");
               },
             },
@@ -30446,7 +30454,7 @@
         ]);
       }
 
-      // ── 신의 기사단·오로성: 일반 사망은 막고 지정된 결투와 이무 사건에서는 사망할 수 있다 ──
+      // ── 신의 기사단·오로성: 일반 사망은 막고 지정된 결투와 이무의 심판에서는 사망할 수 있다 ──
       function forcedDeathCause() {
         const fatal = c => !!c && (c.unavoidable || /이무에게 (살해|처형|숙청|처단)당함/.test(c.type || ""));
         return [p?.flags?.pendingDeath, p?.flags?.deathCause].find(fatal) || null;
@@ -30511,32 +30519,39 @@
           }],
         };
       }
+      function imuTrustChange(delta,reason) {
+        if (p && !worldFreed()) return window.ImuTrust?.adjust(p,delta,reason);
+      }
+      function imuTrustAPI() {
+        return {current:()=>p,freed:worldFreed,log,news:addNews,random:Math.random,
+          rankTitle:level=>careerLadders.천룡인[level],odds:oddsText,battle:opts=>battle(opts),
+          exile:()=>{renounceNoble();p.flags.imuPowerLost=true;const safe=places.find(x=>x.name==="샤본디 제도");if(safe&&(p.place===MARIJOA||p.place?.name==="성지 마리조아"||p.place?.storyOnly||p.place?.special)){p.place=safe;p.sea=safe.sea;markSea();}},
+          revolution:joinRevolution,revenge:()=>setDream("overthrow"),
+          rebel:(P,d)=>{
+            P.flags.imuSecret="betray";
+            const won=battle({foe:"이무",base:-.75,maxChance:.25,ignoreRaftelAutoWin:true,loseHp:[40,80]});
+            if(won){d.stage="rebellion";d.nextAge=P.age;scenes.splice(sceneIndex+2,0,imuTrustRebellionFinal());}
+          }};
+      }
+      function imuTrustRebellionFinal(){
+        const P=p,d=P.flags.imuTrust;
+        if(!d||d.stage!=="rebellion"||!isHighNoble()||worldFreed()||P.flags.deathCause||P.health<=0)return null;
+        const valid=()=>p===P&&d.stage==="rebellion"&&isHighNoble()&&!worldFreed()&&!P.flags.deathCause&&P.health>0;
+        const x=imuPhase2(-.75,()=>{
+          d.stage="normal";
+          P.flags.imuPowerLost=true;
+          window.ImuTrust?.losePower(P,imuTrustAPI(),"이무에게서 해방됨");
+        },{maxChance:.18,ignoreRaftelAutoWin:true});
+        const fight=x.choices[0].run;
+        return {...x,key:"imu_trust_rebellion_final",tags:["imu"],callbackValid:valid,
+          choices:[{...x.choices[0],desc:"변신한 이무와 신의 기사단을 상대한다. 패배 시 사망.",run:()=>{if(valid())fight();}},
+            {title:"불사의 권능을 버리고 도망친다",desc:"탈출 성공 확률 35% · 지위 박탈",run:()=>{if(!valid())return;if(Math.random()<.35)window.ImuTrust.exile(P,imuTrustAPI(),"결전에서 탈출함");else window.ImuTrust.fail(P,imuTrustAPI(),"이무의 추격을 벗어나지 못했습니다.");}}]};
+      }
       function imuPurgeScene() {
-        if (
-          !isHighNoble() ||
-          worldFreed() ||
-          p.flags.imuDefeated ||
-          p.flags.deathCause ||
-          (p.age < 250 && Math.random() >= 0.015)
-        )
-          return null;
-        return {
-          essential: true,
-          key: "imu_purge_" + p.age,
-          title: "판게아 성의 그림자",
-          body: `어느 밤, 판게아 성의 회랑을 걷던 당신의 등 뒤에서 차가운 기척이 느껴졌습니다. 돌아보기도 전에 시야가 검게 물들었습니다. 세계의 진짜 주인은 ${p.rankTitle}의 자리에 있는 자라도 쓸모가 다하면 가차 없이 지워 버립니다.`,
-          choices: null,
-          effect: () => {
-            p.health = 0;
-            p.flags.deathCause = {
-              type: "이무에게 처형당함",
-              unavoidable: true,
-              detail:
-                "판게아 성 깊은 곳에서, 당신의 행적에 실망한 이무에게 '숙청'당했습니다. 그 죽음은 어떤 기록에도 남지 않았습니다.",
-            };
-          },
-          summary: "이무에게 숙청당함",
-        };
+        return imuTrustRebellionFinal() || window.ImuTrust?.scene(p,imuTrustAPI()) || null;
+      }
+      function imuExileScene() {
+        return window.ImuTrust?.exileScene(p,imuTrustAPI()) || null;
       }
 
       // ── 이무와의 결전 2막: 변신한 이무와 신의 기사단 ──
@@ -31044,7 +31059,7 @@
           ) +
           sec(
             "종족·천룡인·노예",
-            `• 수명: 인간 100살, 거인족 300살, 소인족 150살. 어인·인어는 익사하지 않고 세계 침수에서도 살아남습니다.<br>• 버커니어족은 태어날 때부터 성지의 노예입니다. 노예는 탈출, 해방 작전, 피셔 타이거 습격 등으로 자유를 얻습니다.<br>• 천룡인은 신의 기사단 → 간부 → 오로성으로 오를 수 있습니다. 기사단 이상은 이무의 숙청(연 1.5%) 외에는 죽지 않습니다.`,
+            `• 수명: 인간 100살, 거인족 300살, 소인족 150살. 어인·인어는 익사하지 않고 세계 침수에서도 살아남습니다.<br>• 버커니어족은 태어날 때부터 성지의 노예입니다. 노예는 탈출, 해방 작전, 피셔 타이거 습격 등으로 자유를 얻습니다.<br>• 천룡인은 신의 기사단 → 간부 → 오로성으로 오를 수 있습니다. 기사단 이상은 불사의 권능을 얻지만, 이무의 신임이 낮아지면 경고·특별 임무·심판을 받으며 지정된 결투에서도 사망할 수 있습니다.`,
           ) +
           sec(
             "원작 연대기·세계 침수·이무",
@@ -50102,6 +50117,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="fan-letter.js?v=7fanTitle" defer></script>
     <script src="family-route.js?v=20261210nami" defer></script>
     <script src="cipher-pol.js?v=1" defer></script>
+    <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=20261210companionManagement" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
