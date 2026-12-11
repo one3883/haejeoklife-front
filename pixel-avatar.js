@@ -902,6 +902,12 @@
     return a;
   }
   const storyLuffy=P=>!!(P.story||P.flags?.storyMode||P.flags?.storyFinale?.completed||P.storyHistory?.version===2&&P.canonId==="luffy");
+  // Derived from persisted fruit ownership; no separate transformation flag.
+  function gashaPlayerForm(P) {
+    if (P.fruit === "찰강찰강 열매") return P.flags?.awakened ? "bullet_awakened" : "bullet_armor";
+    if ((P.extraFruits || []).includes("찰강찰강 열매")) return "bullet_armor";
+    return null;
+  }
   function playerActor(P) {
     const look = playerLook(P);
     const L = G("careerLadders");
@@ -917,6 +923,15 @@
       player: true, weapon: resolveWeapon(P), imprisoned:!!P.flags?.impelDown,emperor:!!P.flags?.emperor,bestSword:!!P.flags?.bestSword,
     });
     if(storyLuffy(P)) { actor.canonId=(P.story?scenePlayerId:null)||"luffy"; actor.stage="adult"; if(!(P.story&&P.flags?.storySwordIF))actor.weapon=null; if(P.story?.prologueStep!==undefined){actor.canonId="luffy";actor.canonVariant=(P.age<13?"child":"teen")+(P.flags?.storyStrawHat?"":"-nohat");} }
+    const gashaForm = gashaPlayerForm(P);
+    if (gashaForm) {
+      actor.canonId = gashaForm;
+      actor.canonVariant = "";
+      actor.stage = "adult";
+      actor.size = gashaForm === "bullet_awakened" ? 1.35 : 1.10;
+      actor.weapon = null; // visual only; equipped weapon and stats stay intact.
+      actor.cane = false;
+    }
     return actor;
   }
   window.inheritChildLook = function(P,n,sp) {
@@ -1215,7 +1230,7 @@
     return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel, storyLuffy(P)?"luffy":"", P.story?(P.npcs||[]).filter(n=>n.storyCrew&&!n.storyAway&&n.alive).map(n=>n.id).join(","):"",
       JSON.stringify(P.look?.custom||null),P.look?.battleScar||0,P.look?.lootEquipped||"",outfitSelection(P.look),!!f.impelDown,!!f.emperor,!!f.bestSword,
       f.ownCrew ? 1 : 0, f.warlord ? 1 : 0, f.pirateKingAchieved ? 1 : 0, P.place && P.place.name, P.ship ? 1 : 0,
-      sceneCtx, sceneCanonId, scenePlayerId, P.flags?.storyStrawHat?1:0, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
+      sceneCtx, sceneCanonId, scenePlayerId, gashaPlayerForm(P), P.flags?.storyStrawHat?1:0, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
   }
   function resize() {
     const r = box.getBoundingClientRect();

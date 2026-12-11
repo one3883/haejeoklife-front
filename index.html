@@ -2458,7 +2458,7 @@
       </div>
     </div>
     <script src="event-text-polish.js?v=1"></script>
-    <script src="fruit-avatar.js?v=3ageFruitRevive"></script>
+    <script src="fruit-avatar.js?v=20261212gasha"></script>
     <script src="fruit-utility.js?v=5ageFruit"></script>
     <script src="life-score.js?v=3"></script>
     <script src="life-headline.js?v=2"></script>
@@ -14366,6 +14366,7 @@
           "힘힘 열매",
           "어둠어둠 열매",
           "쿠릉쿠릉 열매",
+          "찰강찰강 열매",
         ],
         A: [
           "숲숲 열매",
@@ -20791,6 +20792,7 @@
           pool = [];
         // Adult non-combat applications. Reuse normal scene cooldown and mastery cap.
         const application = {
+          "찰강찰강 열매": ["fr_gasha_salvage","고철로 다시 세운 작업장","항구의 목수들이 부서진 철제 장비를 치우고 있습니다. 주변의 고철을 합체시켜 장비를 만들고 무거운 잔해를 옮길 수 있습니다.","고철을 합체시켜 작업을 돕는다","고철을 합체시켜 항구의 복구 작업을 도왔음"],
           "숲숲 열매": ["fr_forest_slope","무너진 비탈의 뿌리","비가 그친 언덕에서 흙이 계속 흘러내립니다. 주민들이 길을 복구하는 동안 뿌리를 내려 비탈을 붙잡을 수 있습니다.","뿌리로 비탈을 붙잡는다","비탈에 뿌리를 내려 길을 지킴"],
           "골드골드 열매": ["fr_gold_craft","금세공사의 주문","세공사가 자신이 마련한 금 조각을 내밉니다. 금을 새로 만들어 낼 수는 없지만 이미 있는 금을 섬세하게 성형할 수 있습니다.","금 조각을 장식으로 성형한다","금세공을 도와 보수를 받음"],
           "가스가스 열매": ["fr_gas_balloon","하늘로 올라가는 관측구","기상 관측원이 가벼운 기체를 채운 관측구로 바람의 방향을 알아보려 합니다. 빈 공터에서 능력을 시험할 기회입니다.","관측구에 기체를 채운다","관측구를 띄워 바람 관측을 도움"],
@@ -39283,6 +39285,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       // [기술 이름, 효과 유형]  유형: blast 강타 · pierce 관통 · multi 연타 · burn 지속 피해 · guard 방어 · evade 회피
       //                            heal 회복 · stun 행동 방해 · drain 흡수 · buff 변신 강화
       const TAC_FRUIT = {
+        "찰강찰강 열매": ["합체 — 강철 갑옷", "guard"],
         "숲숲 열매": ["숲숲 — 수목 속박", "stun"],
         "우걱우걱 열매": ["우걱우걱 — 포식 변형", "buff"],
         "골드골드 열매": ["골드골드 — 황금 강타", "blast"],
@@ -39354,6 +39357,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       };
       // 확인된 각성 기술과 게임 내 각성 전용 기술을 같은 전투 효과 유형으로 구현한다.
       const TAC_AWAKENED_FRUIT = {
+        "찰강찰강 열매": ["각성 찰강찰강 — 거대 합체의 일격", "blast"],
         "숲숲 열매": ["각성 숲숲 — 삼림 지배", "stun"],
         "우걱우걱 열매": ["각성 우걱우걱 — 전장 포식", "buff"],
         "골드골드 열매": ["각성 골드골드 — 황금 제국", "blast"],
@@ -50116,7 +50120,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking.js?v=score3" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
     <script src="canon-sd.js?v=20261212bullet" defer></script>
-    <script src="pixel-avatar.js?v=20261209outfit" defer></script>
+    <script src="pixel-avatar.js?v=20261212gasha" defer></script>
     <script src="companion-battle.js?v=20261208duelitems" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
     <script src="canon-intervention.js?v=20261209newsWindow" defer></script>
@@ -50145,7 +50149,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map.js?v=20261210companionManagement" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
-    <script src="story-mode.js?v=20261211baccarat" defer></script>
+    <script src="story-mode.js?v=20261212gasha" defer></script>
     <script src="goro-route.js?v=2" defer></script>
     <script src="companion-management.js?v=2relations" defer></script>
     <script>
