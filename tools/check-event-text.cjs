@@ -66,6 +66,9 @@ const fixtureReport=audit({"fixture.js":fixture},true);
 check(fixtureReport.counts.suspect>=2&&fixtureReport.counts.review>=2);
 check(fixtureReport.inventory.length===extracted.length);
 check(fixtureReport.findings.every(x=>x.file==="fixture.js"&&x.line>0));
+check(audit({"fixture.js":'const a={title:"제안을 거절한다",desc:"그 자리를 떠난다",result:"당신은 제안을 받아들였습니다."};'}).findings.some(x=>x.rule==="choice-result"));
+check(!audit({"fixture.js":'const a={title:"제안을 거절한다",result:"당신은 제안을 거절했습니다."};'}).findings.some(x=>x.rule==="choice-result"));
+check(audit({"fixture.js":'const a={body:"소리 전부터 깃발은 내려가 있었습니다."};'}).counts.known===1);
 console.log("교정 및 신규 오류 검사 테스트 통과: "+assertions+"개");
 const args=process.argv.slice(2);
 if(args.includes("--report")||args.includes("--json")||args.includes("--inventory")){
