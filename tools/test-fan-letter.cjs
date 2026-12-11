@@ -63,6 +63,24 @@ assert(!route.offer(),"legacy decline same year");p.age=20;assert(route.offer(),
 p.flags.fanLetter.target="nami";assert(t.begin(p.flags.fanLetter));assert(t.end(p.flags.fanLetter,false));route.offer().choices[1].run();
 assert.equal(p.flags.fanLetter.outcome,"missed");p.age=21;assert(!route.offer(),"used attempt cannot be reset");
 p.flags={fanLetter:{status:"deferred",deferredAge:30,attempts:0}};p.age=31;assert(!route.offer(),"postponed past age cap");
+// Fan titles are derived from a successful saved delivery; career titles take precedence.
+const html=require("node:fs").readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8");
+const badgeSource=html.match(/function lifeTitleBadge\(\) \{[\s\S]*?\n      \}/)[0];
+const badge=Function("p","window",badgeSource+"\nreturn lifeTitleBadge();");
+for(const [id,name] of t.targets){
+ p.flags={fanLetter:{status:"result",outcome:"delivered",target:id}};
+ assert.equal(route.titleBadge(),name+"의 팬");
+ p.flags.fanLetter.status="closed";
+ p.flags=JSON.parse(JSON.stringify(p.flags));
+ assert.equal(badge(p,{FanLetter:route}),name+"의 팬");
+ p.flags.emperor=true;assert.equal(badge(p,{FanLetter:route}),"사황");
+ p.flags.pirateKingAchieved=true;assert.equal(badge(p,{FanLetter:route}),"해적왕");
+ delete p.flags.pirateKingAchieved;p.flags.raftel=true;assert.equal(badge(p,{FanLetter:route}),"해적왕");
+}
+for(const state of [{status:"closed",outcome:"missed",target:"nami"},{status:"open",target:"nami"},{status:"deferred"},{status:"closed",outcome:"delivered",target:"unknown"}]){
+ p.flags={fanLetter:state};assert.equal(route.titleBadge(),"");assert.equal(badge(p,{FanLetter:route}),"");
+}
+p.flags={};assert.equal(badge(p,{}),"");p.flags.emperor=true;assert.equal(badge(p,{}),"사황");
 const fail=t.createRun(()=>.5);while(fail.ended===null)t.step(fail,.016);assert.equal(fail.ended,false);assert.equal(fail.lives,0);
 for(let k=0;k<30;k++){let seed=k+1;const r=t.createRun(()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;});while(r.ended===null){const o=r.objects.find(o=>o.x+o.w>=62&&!o.hit);if(o&&o.x<117&&o.x>72&&r.y===0)t.jump(r);t.step(r,.016);}assert.equal(r.ended,true);}
 console.log("PASS: one-time opportunity, two attempts, reload recovery, decline, story exclusion, three hits, 30 runner seeds");

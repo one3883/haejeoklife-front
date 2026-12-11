@@ -33010,7 +33010,7 @@
       function lifeTitleBadge() {
         if (p.flags.pirateKingAchieved || p.flags.raftel) return "해적왕";
         if (p.flags.emperor) return "사황";
-        return "";
+        return window.FanLetter?.titleBadge?.() || "";
       }
 
       // ── 그림 파일 목록 ──
@@ -50097,7 +50097,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-ace.js?v=20261209life" defer></script>
     <script src="npc-dialogue-nami.js?v=20261210earlyKokoyashi" defer></script>
     <script src="romance-route.js?v=20261210focus" defer></script>
-    <script src="fan-letter.js?v=6" defer></script>
+    <script src="fan-letter.js?v=7fanTitle" defer></script>
     <script src="family-route.js?v=20261210nami" defer></script>
     <script src="cipher-pol.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
