@@ -30465,19 +30465,33 @@
       const NOBLE_DUELISTS = [
         {
           id: "rayleigh",
-          name: "명왕 실버즈 레일리",
+          name: "패휘감을 쓰는 전설적인 강자",
           base: -0.85,
-          body: "성지로 돌아가는 길을 노인이 가로막습니다. 명왕 실버즈 레일리입니다. 그는 검을 뽑으며 말합니다. ‘이쯤에서 네가 하는 일을 멈춰야겠다.’",
+          body: "성지로 돌아가는 길을 노인이 가로막습니다. 검에 패왕색 패기를 휘감은 그는 말합니다. ‘이쯤에서 네가 하는 일을 멈춰야겠다.’",
         },
         {
           id: "gaban",
-          name: "스코퍼 가반",
+          name: "쌍도끼를 쓰는 전설적인 강자",
           base: -0.95,
-          body: "스코퍼 가반이 도끼 두 자루를 들고 길목에 섭니다. ‘레일리를 넘었다고 들었다. 그럼 내가 상대할 차례군.’",
+          body: "한 노인이 도끼 두 자루를 들고 길목에 섭니다. ‘그 강자를 넘었다고 들었다. 그럼 내가 상대할 차례군.’",
         },
       ];
+      function nobleDuelAnnualChance(age) {
+        if (age < 150) return 0;
+        return Math.min(0.25, 0.005 + 0.000012 * (age - 150) ** 2);
+      }
+      function nobleDuelAnnualEligible(player, rivalId, random = Math.random) {
+        if (player.age < 150) return false;
+        let roll = player.flags.nobleDuelAnnualRoll;
+        if (!roll || roll.age !== player.age) {
+          roll = player.flags.nobleDuelAnnualRoll = {
+            age: player.age, rivalId, passed: random() < nobleDuelAnnualChance(player.age),
+          };
+        }
+        return roll.rivalId === rivalId && roll.passed;
+      }
       function nobleDuelScene() {
-        if (!isHighNoble() || p.age < 120 || p.flags.deathCause) return null;
+        if (!isHighNoble() || p.age < 150 || p.flags.deathCause) return null;
         const rival = NOBLE_DUELISTS.find(({ id }) => !p.flags.nobleDuelWins?.[id]);
         if (!rival) {
           if (p.age < 250 || !worldFreed()) return null;
@@ -30493,13 +30507,15 @@
             summary: "불사의 권능을 잃고 생을 마침",
           };
         }
+        // Each eligible year has one persisted roll; regenerating scenes cannot raise the odds.
+        if (!nobleDuelAnnualEligible(p, rival.id)) return null;
         return {
           essential: true,
           major: true,
           key: "cel_duel_" + rival.id,
           title: rival.name + "의 결투",
           body: rival.body,
-          callbackValid: () => isHighNoble() && !p.flags.nobleDuelWins?.[rival.id],
+          callbackValid: () => isHighNoble() && p.age >= 150 && !p.flags.deathCause && !p.flags.nobleDuelWins?.[rival.id],
           choices: [{
             title: "결투를 받아들인다",
             desc: "패배하면 사망한다." + ` (예상 승률 ${Math.round(Math.min(0.20, winChance(rival.base)) * 100)}%)`,
@@ -50092,7 +50108,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="seed-sequels.js?v=1" defer></script>
     <script src="ranking.js?v=score3" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
-    <script src="canon-sd.js?v=20261210filmGoldSD" defer></script>
+    <script src="canon-sd.js?v=20261211nobleAlias" defer></script>
     <script src="pixel-avatar.js?v=20261209outfit" defer></script>
     <script src="companion-battle.js?v=20261208duelitems" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
