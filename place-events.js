@@ -21,7 +21,7 @@
   function P(name, d) {
     DATA[name] = d;
   }
-  // 조건 사건 추가: when = { status:[신분], job:[직업], minAge, maxAge, flags:[], notFlags:[] } 중 맞는 사람에게만 나온다
+  // 조건 사건 추가: when = { status:[신분], job:[직업], notStatus:[제외 신분], minAge, maxAge, flags:[], notFlags:[] } 중 맞는 사람에게만 나온다
   function X(name, list) {
     (DATA[name] = DATA[name] || { events: [] }).events.push(...list);
   }
@@ -3383,6 +3383,7 @@
     events: [
       {
         key: "pe_p66_a",
+        when: { notStatus: ["천룡인"] },
         title: "하급 시종의 하루",
         body: "귀족 저택의 하급 시종으로 일하는 날에는 말 한마디, 눈길 하나까지 조심해야 합니다. 마당 구석에서 목이 말라 쓰러질 듯한 일꾼이 눈에 들어왔습니다.",
         img: "새하얀 대리석 저택 마당 한쪽, 무거운 짐을 진 일꾼이 그늘에 주저앉아 있고 멀리 시종 한 사람이 물동이를 든 장면",
@@ -3394,6 +3395,7 @@
       },
       {
         key: "pe_p66_b",
+        when: { notStatus: ["천룡인"] },
         title: "세계회의 철의 손님들",
         body: "세계 각국 왕들이 모이는 회의 철이 되자 성지 곳곳이 수행원과 호위병으로 북적였습니다. 일손이 모자라 바깥 출신 일꾼에게도 일이 돌아왔습니다.",
         img: "흰 돌기둥이 늘어선 회랑을 각기 다른 나라 깃발을 든 수행원 행렬이 지나가고, 일꾼들이 짐을 나르는 장면",
@@ -3405,6 +3407,7 @@
       },
       {
         key: "pe_p66_c",
+        when: { notStatus: ["천룡인"] },
         title: "엎드려야 하는 길",
         body: "천룡인의 행차가 지나갈 때면 길 위의 모든 사람이 바닥에 엎드려야 합니다. 뜨겁게 달궈진 돌바닥에 이마를 댄 채 행렬이 지나가기만을 기다렸습니다.",
         img: "하얀 돌길 양옆에 사람들이 일제히 엎드려 있고, 길 저편으로 화려한 가마 행렬의 그림자만 보이는 장면",
@@ -3413,6 +3416,7 @@
     ],
     kid: {
       key: "pk_p66",
+      when: { notStatus: ["천룡인"] },
       title: "정원의 하얀 꽃",
       body: "어머니를 따라 들어간 귀족 정원에는 처음 보는 하얀 꽃이 가득 피어 있었습니다. 어머니는 아무것도 만지지 말라고 몇 번이고 당부했습니다.",
       img: "잘 다듬어진 흰 정원에 하얀 꽃이 만발하고, 일꾼 옷차림의 아이가 꽃밭 가장자리에 쪼그려 앉아 있는 장면",
@@ -3423,6 +3427,7 @@
     },
     first: {
       key: "pf_p66",
+      when: { notStatus: ["천룡인"] },
       title: "구름 위의 성지",
       body: "레드라인 절벽을 따라 오르는 곤돌라에서 내리자 구름 위에 새하얀 성과 정원이 펼쳐졌습니다. 공기마저 깨끗하게 걸러진 듯했지만, 거리의 누구도 웃고 있지 않았습니다.",
       img: "붉은 암벽 꼭대기 구름 위에 새하얀 성과 정원이 펼쳐지고, 절벽을 따라 곤돌라 줄이 아래로 이어진 풍경",
@@ -6065,7 +6070,7 @@
     },
     {
       key: "pe_p66_e",
-      when: { job: ["요리사"] },
+      when: { job: ["요리사"], notStatus: ["천룡인"] },
       title: "연회 주방의 한 접시",
       body: "귀족 저택 연회 주방에 일손으로 불려 갔습니다. 접시 하나라도 입맛에 맞지 않으면 주방 전체가 책임을 진다는 말에 칼을 쥔 손이 굳었습니다.",
       img: "은빛 식기가 줄지어 놓인 넓은 주방에서 하얀 앞치마를 두른 요리사들이 고개를 숙인 채 분주히 움직이는 장면",
@@ -6077,7 +6082,7 @@
     },
     {
       key: "pe_p66_f",
-      when: { minAge: 55 },
+      when: { minAge: 55, notStatus: ["천룡인"] },
       title: "내려가는 곤돌라",
       body: "평생 성지에서 허드렛일을 했지만, 손이 느려지자 일자리를 비우라는 통보가 왔습니다. 레드라인 아래로 내려가는 곤돌라표 한 장이 마지막 품삯이었습니다. 당신은 남은 이들에게 일하는 요령을 전한 뒤 곤돌라에 올라 처음으로 바깥 바다를 내다보았습니다.",
       img: "구름 위 곤돌라 승강장에 작은 보따리를 든 노인이 서 있고, 뒤로 하얀 성벽이 멀어지는 장면",
@@ -6257,6 +6262,7 @@
   // 데이터 한 개를 게임 사건 객체로 바꾼다. tags에 키를 넣어 두면 그림이 등록됐을 때 그 그림이 나온다.
   function scene(d, kind) {
     const base = { key: d.key, title: d.title, body: d.body, tags: [d.key] };
+    if (d.when?.notStatus) base.callbackValid = () => statusOk(d.when);
     const choices = Array.isArray(d.choices) && d.choices.length ? d.choices.map(makeChoice) : null;
     if (kind === "kid") return { ...base, choices, major: true, cooldown: 99, minAge: 6, kid: true };
     if (choices) return { ...base, choices, cooldown: 5 };
@@ -6286,9 +6292,15 @@
     const w = e.when || {};
     if (p.age < (w.minAge ?? e.minAge ?? EVENT_MIN_AGE)) return false;
     if (w.maxAge !== undefined && p.age > w.maxAge) return false;
-    if (Array.isArray(w.status) && !w.status.includes(p.status)) return false;
+    if (!statusOk(w)) return false;
     if (Array.isArray(w.job) && !w.job.includes(p.job)) return false;
     return flagsOk(w);
+  }
+  function statusOk(w) {
+    if (typeof p === "undefined" || !p) return false;
+    if (Array.isArray(w.status) && !w.status.includes(p.status)) return false;
+    if (Array.isArray(w.notStatus) && w.notStatus.includes(p.status)) return false;
+    return true;
   }
   function flagsOk(w) {
     const f = (p && p.flags) || {};
@@ -6312,7 +6324,7 @@
     if (typeof p === "undefined" || !p) return false;
     const w = d.when || {};
     if (p.age < Math.max(6, w.minAge ?? 6) || p.age > Math.min(12, w.maxAge ?? 12)) return false;
-    return yearOk(w) && flagsOk(w);
+    return statusOk(w) && yearOk(w) && flagsOk(w);
   }
 
   // 성향 반영: 선언형 선택지(_pe)는 traitPlan대로 올린다. 한 선택지는 성향마다 +1까지만(9절).
@@ -6363,7 +6375,7 @@
     for (const [name, d] of Object.entries(DATA)) {
       const old = PLACE_EVENTS[name];
       PLACE_EVENTS[name] = function () {
-        if (arrivingFirst === name && d.first) return [scene(d.first, "first")];
+        if (arrivingFirst === name && d.first && statusOk(d.first.when || {})) return [scene(d.first, "first")];
         let base = [];
         try {
           base = typeof old === "function" ? old.apply(this, arguments) || [] : [];
@@ -6376,7 +6388,7 @@
           const s = scene(e);
           extra.push(s);
           // 신분·직업·나이대 조건이 맞는 사건은 그 사람만의 이야기라 두 배로 잘 뽑히게 한다
-          if (e.when) extra.push(s);
+          if (e.when && Object.keys(e.when).some(k => k !== "notStatus")) extra.push(s);
         }
         return base.concat(extra);
       };
