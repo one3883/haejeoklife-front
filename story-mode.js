@@ -1107,18 +1107,22 @@ function createAdapter(E,A){
   const goldCrew=["상디","나미","쵸파","브룩"];
   const goldNodes=[
     {id:"film_gold_arrive",title:"황금으로 빛나는 그랑 테소로",body:"바르톨로메오의 배에서 먼저 떠났던 써니호 일행과 연락이 닿는다. 조우로 가기 전, 모두 거대한 카지노 선박 그랑 테소로에 들른다. 입항을 축하하는 공연과 함께 금가루가 쏟아지고, 접객원 바카라가 VIP 손님으로 맞이한다.",choices:[{label:"카지노를 둘러본다",effect:{happiness:2}},{label:"황금 도시의 분위기를 살핀다",effect:{knowledge:2}}]},
-    {id:"film_gold_casino",title:"VIP 카지노의 함정",body:"연이어 승리하던 일당 앞에 길드 테소로가 나타나 주사위 승부를 제안한다. 바카라의 럭키럭키 열매 능력에 행운을 빼앗겨 마지막 판에 패배한다. 테소로는 막대한 빚을 요구하고 조로를 황금으로 구속해 인질로 잡는다.",tags:["Film Gold","Baccarat"],sdId:"tesoro",effect:{happiness:-3}},
+    {id:"film_gold_casino",title:"VIP 카지노의 함정",body:"연이어 승리하던 일당 앞에 길드 테소로가 나타나 주사위 승부를 제안한다. 바카라의 럭키럭키 열매 능력에 행운을 빼앗겨 마지막 판에 패배한다. 테소로는 막대한 빚을 요구하고 조로를 황금으로 구속해 인질로 잡는다.",tags:["Baccarat","Film Gold"],sdId:"tesoro",effect:{happiness:-3}},
     {id:"film_gold_carina",title:"괴도 카리나의 제안",body:"나미의 옛 지인 카리나가 접근한다. 테소로의 금고를 털어 빚을 갚고 조로를 구하자는 계획이다. 도시를 둘러보던 일당은 빚 때문에 자유를 빼앗긴 사람들을 만난다.",tags:["Film Gold","Carina"],choices:[{label:"카리나의 계획에 협력한다",effect:{knowledge:3}},{label:"조로와 시민들을 반드시 구하겠다고 약속한다",effect:{bond:3}}]},
     {id:"film_gold_vault",title:"황금 금고 침입 작전",body:"프랑키와 함께 시설 내부로 잠입하고, 나미와 카리나는 다른 일행을 이끈다. 경비를 따돌리지만 테소로는 이미 일당의 움직임을 알고 있었다. 금고 침입은 그가 준비한 함정이었다.",choices:[{label:"프랑키와 함께 돌파한다",effect:{combat:2,health:-3}},{label:"시설의 구조를 파악하며 이동한다",effect:{knowledge:3}}]},
     {id:"film_gold_prison",title:"황금에 갇힌 사람들",body:"프랑키와 함께 지하에 떨어진다. 도망칠 수 없는 채 갇힌 사람들에게 테소로의 지배와 과거를 듣는다. 금가루를 씻어 내면 능력에서 벗어날 수 있다는 단서를 얻고, 바닷물을 공급하는 통로를 찾아 나선다.",effect:{bond:2,knowledge:2}},
     {id:"film_gold_execution",title:"조로의 공개 처형",body:"테소로는 중앙 무대에서 조로를 처형하려 한다. 카리나가 배신한 것처럼 보이지만, 그것은 테소로의 눈을 속이기 위한 작전이었다. 루피와 프랑키가 바닷물 통로를 열자 분수에서 바닷물이 쏟아져 시민들과 동료들이 황금의 속박에서 풀려난다.",effect:{bond:4}},
-    {id:"film_gold_officers",title:"황금 도시의 간부들",body:"동료들이 바카라, 다나카, 다이스를 상대한다. 조로가 다시 검을 들고, 나미와 우솝은 행운의 능력을 역이용하며, 다른 동료들도 시민들의 퇴로를 연다. 테소로는 거대한 황금 거인을 만들어 직접 나선다.",tags:["Film Gold","Tesoro"],effect:{combat:2}},
+    {id:"film_gold_baccarat",title:"럭키럭키 열매 — 바카라",body:"시민들을 구하러 달려가던 당신 앞에 바카라가 나타난다. 손에 닿는 사람의 행운을 빼앗는 능력 탓에 뜻밖의 불운이 잇따른다. 나미와 우솝이 주변의 동전과 카지노 기계를 이용해 바카라의 행운을 소모시키는 동안, 빈틈을 노려 그녀를 제압하자.",tags:["Baccarat","Film Gold"],battle:{foe:"바카라",level:66,target:.68,nonlethal:true,win:"바카라의 행운이 바닥난 순간을 놓치지 않고 그녀를 제압했다."},effect:{combat:2,bond:2},world:{events:{baccaratDefeated:true}}},
+    {id:"film_gold_officers",title:"황금 도시의 간부들",body:"일당은 다나카와 다이스에게 맞선다. 조로가 다시 검을 들고, 동료들은 시민들의 퇴로를 연다. 테소로는 거대한 황금 거인을 만들어 직접 나선다.",tags:["Film Gold","Tesoro"],effect:{combat:2}},
     {id:"film_gold_tesoro",title:"황금제 길드 테소로와의 결전",body:"황금 거인이 도시를 뒤흔든다. 테소로의 거대한 팔과 황금 공격을 돌파해 최후의 일격을 날릴 기회를 만들어야 한다.",tags:["Film Gold","Tesoro"],battle:{foe:"길드 테소로",level:87,target:.50,win:"황금 거인의 방어를 뚫고 마지막 필살기를 준비했다."},effect:{combat:2}},
     {id:"film_gold_clash",title:"필살기 충돌 — 황금제의 최후",body:"기어 4의 최후의 일격과 테소로의 거대한 황금 공격이 정면으로 맞부딪힌다. 동료들의 목소리가 들린다. 공격을 밀어붙여 황금의 벽을 부숴라!",tags:["Film Gold","Tesoro"],sdId:"tesoro_giant",sdPlayerId:"luffy_boundman",choices:[{label:"필살기로 맞선다",desc:"10초간 버튼 연타 · 실패하면 다시 도전"}]},
     {id:"film_gold_escape",title:"황금 도시에서의 탈출",body:"테소로는 해군 함대 쪽으로 날아가 체포된다. 카리나는 마지막까지 기지를 발휘해 그랑 테소로와 함께 떠나고, 일당은 무사히 탈출한다. 상디 일행은 예정대로 조우에 먼저 향하고, 당신은 바르톨로메오 일행과 함께 그 뒤를 따른다.",effect:{happiness:6,bond:3,health:8},world:{events:{filmGoldCompleted:true,tesoroDefeated:true}}}
   ].map(n=>({chapter:30,tags:["Film Gold"],...n}));
   function goldNode(P){
-    const n=goldNodes[state(P).goldStep];if(!n)return n;
+    const s=state(P);
+    // Preserve the exact current scene of old saves; players not yet past the execution get the new battle.
+    if(s.goldVersion!==2&&Number.isInteger(s.goldStep)&&s.goldStep>=0&&s.goldStep<10){if(s.goldStep>=7)s.goldStep++;s.goldVersion=2;}
+    const n=goldNodes[s.goldStep];if(!n)return n;
     if(n.id==="film_gold_clash"&&(altRoute(P)||swordRoute(P)))return {...n,sdPlayerId:undefined,body:(swordRoute(P)?"검에 힘을 집중해":"자신의 능력과 무투술을 집중해")+" 테소로의 거대한 황금 공격과 정면으로 맞부딪힌다. 공격을 밀어붙여 황금의 벽을 부숴라!"};
     return altNode(P,n);
   }
@@ -1326,7 +1330,7 @@ function createAdapter(E,A){
       return true; // do not advance the cursor or grant the canonical victory rewards
     }
     if(node.id==="nw_dress_depart"&&node.choices?.[i]?.filmGold){
-      s.goldStep=0;s.goldAttempts=0;
+      s.goldStep=0;s.goldAttempts=0;s.goldVersion=2;
       s.goldAway=(P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&n.storyAway&&goldCrew.includes(n.name)).map(n=>n.name);
       A.place(P,"그란 테소로");syncCrew(P,{id:"film_gold_arrive",returning:s.goldAway});
       worldPatch(P,{events:{filmGoldVisited:true}});A.log("특수 루트 — 그랑 테소로로 향함");return true;
@@ -1455,7 +1459,7 @@ function createAdapter(E,A){
       const route=rule.character==="ace"?"ace_rescue":rule.character==="vivi"?"vivi_boarding":"world_followup";
       recordIF(P,route,node.id,selected?.label||node.title,"followup",{}, {},false,{unlocks:{[node.id]:true}});
     }
-    if(s.goldStep!==undefined){if(++s.goldStep>=goldNodes.length){syncCrew(P,{id:"film_gold_escape",away:s.goldAway,awayHome:"조우"});delete s.goldStep;delete s.goldAway;delete s.goldAttempts;s.index++;}}
+    if(s.goldStep!==undefined){if(++s.goldStep>=goldNodes.length){syncCrew(P,{id:"film_gold_escape",away:s.goldAway,awayHome:"조우"});delete s.goldStep;delete s.goldAway;delete s.goldAttempts;delete s.goldVersion;s.index++;}}
     else if(s.viviStep!==undefined){if(++s.viviStep>=E.viviSail.length)delete s.viviStep;}
     else if(s.aceStep!==undefined){if(++s.aceStep>=E.aceAfter.length)delete s.aceStep;}
     else {s.index++;if(selected?.viviSail)s.viviStep=0;if(node.id==="gl_war_end"&&s.worldState.events.aceRescue==="success")s.aceStep=0;}

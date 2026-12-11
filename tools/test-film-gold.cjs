@@ -18,16 +18,22 @@ for(const mode of ["normal","sword","alternate"]){
  if(mode==="sword")P.flags.storySwordIF=true;
  if(mode==="alternate"){P.story.worldState.events.gomuRefused=true;P.fruit="이글이글 열매";}
  const cursor=P.story.index;assert(ad.advance(P,1));assert.equal(P.place.name,"그란 테소로");assert.equal(ad.active(P).length,8);
- let count=0;
+ let count=0,sawBaccarat=false;
  while(ad.current(P).id!=="film_gold_clash"){
-  assert(count++<12);assert(ad.advance(P,0));assert.equal(P.story.index,cursor);
+  assert(count++<12);if(ad.current(P).id==="film_gold_baccarat"){sawBaccarat=true;const scene=ad.scene(P);assert.equal(scene.tags[0],"Baccarat");assert.equal(ad.current(P).battle.foe,"바카라");assert(ad.current(P).battle.nonlethal);}assert(ad.advance(P,0));assert.equal(P.story.index,cursor);
   P=JSON.parse(JSON.stringify(P));assert(ad.valid(P));
  }
- assert.equal(count,8);if(mode!=="normal")assert(!ad.current(P).body.includes("기어 4"));assert(ad.advance(P,0));assert.equal(P.story.goldAttempts,1);assert.equal(ad.current(P).id,"film_gold_clash");
+ assert(sawBaccarat);assert.equal(count,9);assert(P.story.worldState.events.baccaratDefeated);if(mode!=="normal")assert(!ad.current(P).body.includes("기어 4"));assert(ad.advance(P,0));assert.equal(P.story.goldAttempts,1);assert.equal(ad.current(P).id,"film_gold_clash");
  P=JSON.parse(JSON.stringify(P));assert(ad.valid(P));wins=true;
  assert(ad.advance(P,0));assert.equal(ad.current(P).id,"film_gold_escape");assert(ad.advance(P,0));
  assert.equal(ad.current(P).id,"nw_zou_elephant");assert.equal(P.story.index,cursor+1);assert.equal(ad.active(P).length,4);
  assert(P.story.worldState.events.filmGoldCompleted);assert(P.story.worldState.events.tesoroDefeated);assert.equal(P.story.goldStep,undefined);assert(ad.valid(P));
  const arrival=ad.scene(P);assert(arrival.storyArrival);assert(arrival.autoRun());assert.equal(P.place.name,"조우");
+}
+// Old in-progress side-route saves retain Tesoro/clash/escape cursor, while earlier saves get the new battle.
+for(const [oldStep,id] of [[0,"film_gold_arrive"],[5,"film_gold_execution"],[6,"film_gold_baccarat"],[7,"film_gold_tesoro"],[8,"film_gold_clash"],[9,"film_gold_escape"]]){
+ const p=setup();assert(ad.advance(p,1));p.story.goldStep=oldStep;delete p.story.goldVersion;
+ assert(ad.valid(p));assert.equal(ad.current(p).id,id);const step=p.story.goldStep;assert.equal(ad.current(p).id,id);assert.equal(p.story.goldStep,step);
+ const saved=JSON.parse(JSON.stringify(p));assert(ad.valid(saved));assert.equal(ad.current(saved).id,id);
 }
 console.log("PASS: Film Gold direct route, side-route saves, clash retry and victory, crew restoration, Zou arrival");
