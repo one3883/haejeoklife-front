@@ -35,7 +35,7 @@ function detect(text,field){
    if(suggestion!==clean)add("suspect",id,message,suggestion);
  }
  if(/(?:이\(가\)|가\(이\)|은\(는\)|는\(은\)|을\(를\)|를\(을\)|과\(와\)|와\(과\)|\(으\)로)/.test(clean)){
-   if(/\$\{[^}]*\}(?:이\(가\)|은\(는\)|을\(를\)|과\(와\)|\(으\)로)/.test(clean))add("review","dynamic-particle","동적 값의 끝 글자가 한글이 아닐 때 조사 표기가 남을 수 있음");
+   if(/\$\{[^}]*\}/.test(clean)||/^(?:이\(가\)|은\(는\)|을\(를\)|과\(와\)|\(으\)로)/.test(clean))add("review","dynamic-particle","동적 값의 끝 글자가 한글이 아닐 때 조사 표기가 남을 수 있음");
    else add("suspect","unresolved-particle","교정 후에도 조사 후보 표기가 남음");
  }
  if(/(?:방울 벤 자국을 고른다|방울 벤 자국을 고름)/.test(clean))add("review","ambiguous-action","무엇을 어떻게 하는 선택인지 원문 맥락 검토 필요");
@@ -43,10 +43,10 @@ function detect(text,field){
  const narrative=clean.replace(/["“][^"”]*["”]|[‘][^’]*[’]/g,"");
  if(["body","result","resultText","text","win","lose","unknown"].includes(field)){
    const formal=/(?:습니다|습니까|입니다|입니까|세요)[.!?]/.test(narrative);
-   const plain=/(?:한다|된다|있다|없다|했다|었다|았다|였다|인다)[.!?]/.test(narrative);
+   const plain=/(?:한다|된다|있다|없다|했다|었다|았다|였다|[가-힣][ㄴ는]다|[간온린난친낸본쓴쉰진친]다)[.!?]/.test(narrative);
    if(formal&&plain)add("review","mixed-register","인용문 외의 존댓말과 서술체 혼용 가능성");
-   const past=/(?:했습니다|됐습니다|였습니다|었습니다|았습니다|했다|됐다|었다|았다|였다)[.!?]/.test(narrative);
-   const present=/(?:합니다|됩니다|있습니다|없습니다|입니다|한다|된다|있다|없다)[.!?]/.test(narrative);
+   const past=/(?:했습니다|됐습니다|였습니다|었습니다|았습니다|왔습니다|갔습니다|봤습니다|했습니다|했다|됐다|었다|았다|였다|왔다|갔다|봤다)[.!?]/.test(narrative);
+   const present=/(?:합니다|됩니다|있습니다|없습니다|입니다|립니다|납니다|한다|된다|있다|없다|린다|난다)[.!?]/.test(narrative);
    if(past&&present)add("review","mixed-tense","과거·현재 시제의 전환이 자연스러운지 확인 (정상일 수 있음)");
    if(/(?:작별을 고한다|작별하고)[\s\S]{0,170}(?:출항한다|떠난다)[\s\S]{0,90}(?:함께할지|승선을|동료가 될지)/.test(narrative))add("review","sequence","작별·출항 뒤 승선 제안의 순서 확인");
  }
@@ -135,7 +135,7 @@ function localScripts(html){
  return [...new Set([...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)].map(m=>m[1].split(/[?#]/)[0]).filter(s=>! /^(?:[a-z]+:|\/\/|\/)/i.test(s)&&/\.m?js$/i.test(s)))];
 }
 function audit(sources,inventory=false){
- const report={version:2,files:[],counts:{known:0,suspect:0,review:0,conflict:0},findings:[],...(inventory?{inventory:[]}:{})};
+ const report={version:2,files:[],byRule:{},counts:{known:0,suspect:0,review:0,conflict:0},findings:[],...(inventory?{inventory:[]}:{})};
  for(const [file,source] of Object.entries(sources)){
    const items=extract(file,source);
    const f={file,strings:items.length,dynamic:0,unclassified:0,unclosed:0,known:0,suspect:0,review:0,conflict:0};
@@ -147,6 +147,7 @@ function audit(sources,inventory=false){
      if(inventory)report.inventory.push({file,...x});
      for(const finding of detect(x.text,x.field)){
        f[finding.kind]++;report.counts[finding.kind]++;
+       const ruleKey=finding.kind+":"+finding.rule;report.byRule[ruleKey]=(report.byRule[ruleKey]||0)+1;
        // Neighbouring extracted strings are clues, not guaranteed to belong to the same event.
        report.findings.push({file,line:x.line,field:x.field,original:x.text,...finding,
          nearby:items.slice(Math.max(0,i-2),i+3).filter(y=>y!==x&&Math.abs(y.line-x.line)<=15).map(y=>({line:y.line,field:y.field,text:y.text}))});
