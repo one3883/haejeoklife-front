@@ -11085,7 +11085,6 @@
           !childhoodLuffyBond() ||
           (!revisit && p.flags.childhoodLuffyReunited) ||
           p.age < 16 ||
-          realAge() < 16 ||
           p.job === "노예" ||
           p.job === "수감자" ||
           p.flags.impelDown ||
@@ -37306,7 +37305,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       /* =========================================================== */
 
       /* ===================== v68: 출생 설정에서 악마의 열매 고르기 ===================== */
-      // B~S등급 열매 중 하나를 고르면 5살이 되는 해에 반드시 그 열매를 먹는다.
+      // 출생 설정 열매는 종족과 무관하게 인간 환산 5세(p.age)에 발생한다.
       let _fruitWarned = false;
       function chosenFruitPick() {
         const el = document.getElementById("charFruit");
@@ -37336,7 +37335,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             if (el.value && !_fruitWarned) {
               _fruitWarned = true;
               showSetupWarning(
-                `<h2 style="margin-top:0">잠깐만요</h2><div>고른 <b>${el.value}</b>은(는) 5살이 되는 해에 반드시 먹게 됩니다. 한번 먹으면 바다에서 헤엄칠 수 없고, 되돌릴 수 없습니다.</div><div class="small" style="margin-top:8px">열매를 직접 고르면 우연히 운명이 바뀌는 재미가 반감되거나 몰입을 해칠 수도 있습니다. 그래도 괜찮다면 그대로 진행하세요. '운명에 맡긴다'를 고르면 예전처럼 우연에 맡깁니다.</div>`,
+                `<h2 style="margin-top:0">잠깐만요</h2><div>고른 <b>${el.value}</b>은(는) 인간 환산 5세가 되는 해에 반드시 먹게 됩니다. 한번 먹으면 바다에서 헤엄칠 수 없고, 되돌릴 수 없습니다.</div><div class="small" style="margin-top:8px">열매를 직접 고르면 우연히 운명이 바뀌는 재미가 반감되거나 몰입을 해칠 수도 있습니다. 그래도 괜찮다면 그대로 진행하세요. '운명에 맡긴다'를 고르면 예전처럼 우연에 맡깁니다.</div>`,
               );
             }
           });
@@ -37354,7 +37353,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       }
       function chosenFruitScene() {
         const f = p.flags.chosenFruit;
-        if (!f || p.flags.chosenFruitDone || realAge() < 5) return null;
+        if (!f || p.flags.chosenFruitDone || p.age < 5) return null;
         p.flags.chosenFruitDone = true;
         if (p.fruit) return null; // 그 전에 이미 다른 열매를 먹었다면 넘어간다
         return {
@@ -37363,12 +37362,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           key: "chosen_fruit",
           fruitAvatar:f,
           title: "기묘한 무늬의 열매",
-          body: `다섯 살이 되던 해, 바닷가 바위틈에서 소용돌이 무늬가 새겨진 기묘한 열매를 주웠습니다. 배가 고팠던 당신은 어른들이 말릴 새도 없이 한입 크게 베어 물었습니다.\n\n세상에서 가장 끔찍한 맛이 입안에 퍼졌고, 그날부터 몸속에 낯선 힘이 깃들기 시작했습니다. 당신이 먹은 것은 '${f}'였습니다.`,
+          body: `어린 시절, 바닷가 바위틈에서 소용돌이 무늬가 새겨진 기묘한 열매를 주웠습니다. 배가 고팠던 당신은 어른들이 말릴 새도 없이 한입 크게 베어 물었습니다.\n\n세상에서 가장 끔찍한 맛이 입안에 퍼졌고, 그날부터 몸속에 낯선 힘이 깃들기 시작했습니다. 당신이 먹은 것은 '${f}'였습니다.`,
           choices: null,
           effect: () => {
             if (!p.fruit) eatFirstFruit(f);
           },
-          summary: `5살에 ${f}을(를) 먹음`,
+          summary: `${f}을(를) 먹고 능력을 얻음`,
         };
       }
 
