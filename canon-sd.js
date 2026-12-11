@@ -32,6 +32,9 @@ const D=[
 ["ryuma","좀비 류마",["류마","시모츠키 류마","검호 류마"],"슈스이 참격","slash"],
 ["daz","다즈 보네스",["다즈 보니스","강철 인간 다즈 보네스","Mr. 1","Mr.1","미스터 1"],"스파스파 팔 칼날","blade"],
 ["aokiji","아오키지",["쿠잔","쿠잔(아오키지)","아오키지 대장","해군 대장 아오키지"],"아이스 타임","ice"],
+["bullet","더글라스 불릿",["불릿","귀신의 후계자 더글라스 불릿","Douglas Bullet","더글라스 불리트"],"합체 — 강철 갑옷","shock"],
+["bullet_armor","더글라스 불릿 갑옷 합체형",["불릿 갑옷 합체형","불릿 갑옷 합체","Union Armado","Unión Armado"],"강철 주먹","shock"],
+["bullet_awakened","더글라스 불릿 각성 거대형",["거대 불릿","불릿 각성 거대형","불릿 각성형","각성한 더글라스 불릿"],"거대한 주먹","shock"],
 ["tesoro","길드 테소로",["길드 테조로","황금제 길드 테소로","테소로","Gild Tesoro"],"황금 주먹","goldfist"],
 ["tesoro_giant","테소로 황금 거인",["황금 거인 테소로","길드 테소로 황금 거인"],"황금제의 일격","goldfist"],
 ["doflamingo","도플라밍고",["돈키호테 도플라밍고","천야차 도플라밍고"],"새장 — 조여드는 실","thread"],
@@ -273,7 +276,7 @@ function renderWave3(id,blink=false,breath=false,variant="",doc=document){
  return {c,headTop,hw:10,tw:16,aw:3};
 }
 // Wave 4: individually authored 32x44 story enemy sprites.
-const wave4=new Set(["tesoro","tesoro_giant","pacifista","punk_dragon","isuka","saturn","mars","warcury","nusjuro","jupeter","saturn_gyuki","mars_itsumade","warcury_hoki","nusjuro_bakotsu","jupeter_worm","garling","shamrock","gunko","sommers","killingham","dorry","brogy","dorry_demon","brogy_demon","dorry_brogy_demon","giant_lion","nightmare","colbo_beast","humandrill"]);
+const wave4=new Set(["bullet","bullet_armor","bullet_awakened","tesoro","tesoro_giant","pacifista","punk_dragon","isuka","saturn","mars","warcury","nusjuro","jupeter","saturn_gyuki","mars_itsumade","warcury_hoki","nusjuro_bakotsu","jupeter_worm","garling","shamrock","gunko","sommers","killingham","dorry","brogy","dorry_demon","brogy_demon","dorry_brogy_demon","giant_lion","nightmare","colbo_beast","humandrill"]);
 function renderWave4(id,blink=false,breath=false){
  const c=document.createElement("canvas");c.width=32;c.height=44;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
  const I="#202027",B="#34323d",F="#efeadc",S="#edbc94",D="#a66c53",G="#d7a54a",M="#b7c6cc",R0="#b44245";
@@ -291,6 +294,70 @@ function renderWave4(id,blink=false,breath=false){
  const wings=(col,hi)=>{poly([[11,20],[2,10],[2,27],[6,24],[5,34],[12,28]],I);poly([[21,20],[30,10],[30,27],[26,24],[27,34],[20,28]],I);poly([[10,21],[3,13],[3,25],[7,23],[7,31],[11,27]],col);poly([[22,21],[29,13],[29,25],[25,23],[25,31],[21,27]],col);L(4,17,10,25,hi);L(28,17,22,25,hi);};
  const giant=(axe,demon)=>{if(demon)wings("#443240","#79505e");person(axe?"#d4a04e":"#774c35",axe?"#a34d39":"#4c7390","#604b3c",demon?"#98747a":S,true);P(7,24,18,2,"#a78b61");R(8,11,16,5,M);horns(16,demon?"#bd5960":F);P(10,21,12,5,axe?"#d4a04e":"#774c35");P(13,26,6,6,axe?"#d4a04e":"#774c35");if(demon){P(12,19,2,2,"#f16464");P(18,19,2,2,"#f16464");}if(axe){L(27,38,27,13,"#704e36",2);poly([[20,12],[29,9],[30,20],[23,21]],M);P(25,13,4,4,F);}else sword(26,36,28,8);};
  switch(id){
+ // Stampede: base Bullet is resolved by the existing named foe. The two constructs
+ // are independent render IDs, intentionally not wired to transformationFor.
+ case "bullet":{
+   const uniform="#34475a",light="#526e85",shadow="#25303d",gold="#d6a54c",skin="#e0a67b",shade="#ad6a50",hair="#e4c477";
+   // Swept-back blond crest and low ponytail, broad shoulders, military boots.
+   poly([[19,12],[25,14],[26,23],[23,27],[20,24],[19,17]],I);
+   poly([[20,14],[24,16],[25,22],[23,25],[21,23]],"#bc954a");
+   R(9,35,6,7,shadow);R(17,35,6,7,shadow);P(9,40,6,2,I);P(17,40,6,2,I);
+   R(5,22,22,14,uniform);R(2,23,7,12,uniform);R(23,23,7,12,uniform);
+   P(4,24,4,2,light);P(24,24,4,2,light);P(6,22,5,2,gold);P(21,22,5,2,gold);
+   poly([[10,23],[15,27],[16,34],[11,32]],light);poly([[22,23],[17,27],[16,34],[21,32]],light);
+   P(14,24,4,8,skin);P(15,28,2,1,shade);P(12,29,1,3,gold);P(19,29,1,3,gold);
+   R(3,31,6,6,skin);R(23,31,6,6,skin);P(4,33,4,2,"#493f42");P(24,33,4,2,"#493f42");
+   P(8,34,16,2,shadow);R(14,33,4,4,gold);P(15,34,2,2,shadow);P(10,37,4,1,light);P(18,37,4,1,light);
+   R(9,13,14,11,skin);P(10,14,12,2,shade);P(10,12,12,4,hair);P(9,12,2,5,hair);P(21,12,2,5,hair);
+   poly([[9,13],[10,10],[14,8],[17,9],[19,6],[23,8],[22,12],[19,15]],"#a77e3d");
+   poly([[10,12],[13,10],[17,10],[20,7],[22,8],[21,11],[18,13]],hair);
+   L(12,12,19,9,"#f7dfa2");P(11,15,3,1,hair);P(18,15,3,1,hair);
+   L(11,17,14,18,I);L(20,17,17,18,I);P(12,19,3,blink?1:2,"#e8e6d2");P(17,19,3,blink?1:2,"#e8e6d2");
+   if(!blink){P(13,19,1,2,"#387a80");P(18,19,1,2,"#387a80");}
+   P(15,20,2,1,shade);L(19,15,20,19,"#a15a49");P(13,22,6,1,I);P(14,22,4,1,F);break;
+ }
+ case "bullet_armor":{
+   const edge="#25282a",metal="#62675a",hi="#94978a",dark="#3e4640",blue="#414d62",blueHi="#63728a",red="#bd3e3b";
+   // Catapult / Union Armado: gear shoulders, layered metal arms, red 9, small legs.
+   poly([[14,27],[20,29],[22,34],[21,39],[25,41],[20,41],[17,36]],edge);
+   P(18,31,2,7,metal);P(21,38,3,2,hi);
+   for(const x of [10,18]){R(x,31,4,8,metal,edge);R(x-2,39,6,3,dark,edge);P(x-1,39,4,1,hi);}
+   R(12,28,8,8,dark,edge);P(13,29,6,2,hi);P(14,33,4,2,metal);
+   for(const x of [8,24]){E(x,16,5,7,edge);E(x,16,4,6,metal);E(x,16,2,4,dark);P(x-1,11,2,2,hi);P(x-1,19,2,2,hi);for(let j=0;j<3;j++)P(x-1,13+j*3,1,1,I);}
+   poly([[4,13],[5,8],[7,13]],hi);poly([[8,10],[9,6],[11,11]],hi);
+   poly([[21,11],[23,6],[24,11]],hi);poly([[25,13],[27,8],[28,13]],hi);
+   for(const x of [3,23]){R(x,19,6,9,metal,edge);for(let y=21;y<27;y+=2){P(x+1,y,4,1,hi);P(x+1,y+1,4,1,dark);}R(x-1,27,8,8,blue,edge);P(x,28,6,1,blueHi);P(x,31,6,1,blueHi);P(x,33,6,1,dark);R(x-1,35,8,6,metal,edge);P(x,36,6,1,hi);for(let i=0;i<3;i++)P(x+1+i*2,38,1,2,dark);}
+   R(9,13,14,15,blue,edge);P(10,14,12,1,blueHi);P(10,26,12,1,dark);
+   for(let x=11;x<22;x+=2){P(x,15,1,1,"#a5c8c8");P(x,25,1,1,"#a5c8c8");}
+   for(let y=17;y<25;y+=3){P(10,y,1,1,hi);P(21,y,1,1,hi);}
+   P(13,17,6,1,red);P(13,18,1,3,red);P(18,18,1,6,red);P(13,21,6,1,red);P(14,24,5,1,red);
+   E(16,9,5,5,edge);E(16,9,4,4,metal);R(13,6,6,6,dark,edge);P(14,7,4,1,hi);P(14,9,4,1,"#d2d4cd");P(15,3,2,3,metal);P(14,2,4,1,hi);break;
+ }
+ case "bullet_awakened":{
+   const edge="#202332",dark="#303446",steel="#505b72",light="#7b8799",purple="#655274",violet="#9b7caa",red="#e65c55";
+   // Island-scale awakened colossus: compact demon-like SD silhouette,
+   // ship hulls, broken masonry and armor plates layered into massive limbs.
+   poly([[8,14],[3,10],[2,16],[6,23],[10,22]],edge);poly([[24,14],[28,9],[30,16],[26,23],[22,22]],edge);
+   poly([[6,14],[4,12],[3,16],[7,21],[9,19]],steel);poly([[26,14],[28,12],[29,16],[25,21],[23,19]],steel);
+   for(const x of [8,18]){R(x,33,6,9,dark,edge);P(x+1,34,4,3,steel);P(x+1,38,4,1,light);P(x-1,40,8,2,edge);P(x,40,5,1,steel);}
+   poly([[8,18],[24,18],[27,25],[23,34],[9,34],[5,25]],edge);
+   poly([[9,19],[23,19],[25,25],[22,33],[10,33],[7,25]],steel);
+   poly([[8,20],[15,24],[12,29],[7,26]],light);poly([[24,20],[17,24],[20,29],[25,26]],light);
+   R(13,23,6,10,dark,edge);P(15,24,2,7,purple);P(11,30,10,1,light);P(12,32,8,1,violet);
+   for(const x of [2,23]){
+     R(x,19,7,11,steel,edge);P(x+1,20,5,2,light);P(x+2,24,3,2,dark);P(x+1,27,5,1,purple);
+     R(x-1,28,8,10,dark,edge);P(x,29,6,2,steel);P(x,32,6,1,violet);P(x,35,6,2,steel);
+     for(let i=0;i<3;i++)P(x+1+i*2,36,1,2,light);
+   }
+   poly([[9,13],[7,5],[11,8],[13,13]],edge);poly([[23,13],[25,5],[21,8],[19,13]],edge);
+   L(9,7,12,13,light);L(23,7,20,13,light);
+   poly([[10,9],[16,3],[22,9],[24,17],[20,21],[12,21],[8,17]],edge);
+   poly([[11,10],[16,5],[21,10],[22,16],[19,20],[13,20],[10,16]],dark);
+   P(14,8,4,3,steel);P(11,11,10,2,purple);L(11,13,14,14,light);L(20,13,17,14,light);
+   P(11,15,4,blink?1:2,red);P(17,15,4,blink?1:2,red);P(12,15,2,1,"#ffc3a0");P(18,15,2,1,"#ffc3a0");
+   P(15,16,2,2,steel);R(12,18,8,3,edge);for(let x=13;x<20;x+=2)P(x,18,1,2,light);
+   for(const [x,y] of [[4,16],[26,16],[5,23],[25,23],[10,26],[20,26],[9,35],[21,35]]){P(x,y,2,1,violet);P(x,y+1,1,1,edge);}break;
+ }
  case "tesoro":{const pink="#b93465",light="#f2769b",hair="#83a99c";person(hair,pink,pink,S,true);P(9,12,14,3,"#54796d");P(10,10,12,3,hair);P(13,9,9,2,"#b9cfc1");P(10,13,3,4,hair);P(19,12,3,4,hair);P(10,17,12,1,G);R(10,17,6,4,"#754347");R(17,17,6,4,"#754347");P(15,18,2,1,G);P(12,18,3,1,"#d58a76");P(18,18,3,1,"#d58a76");P(13,22,6,1,F);P(14,23,4,1,"#914f48");poly([[8,25],[13,25],[16,33],[19,25],[24,25],[22,34],[10,34]],"#f3e1bb");poly([[9,25],[13,25],[15,33],[11,30]],light);poly([[23,25],[19,25],[17,33],[21,30]],light);P(14,26,4,7,S);P(15,27,2,2,G);P(10,34,12,2,"#71334d");P(5,33,3,2,G);P(24,33,3,2,G);P(5,35,3,1,"#ffe5a2");P(24,35,3,1,"#ffe5a2");P(11,39,3,2,"#f5adcc");P(18,39,3,2,"#f5adcc");break;}
  case "tesoro_giant":{const edge="#654019",dark="#996017",gold="#d8a32c",hi="#ffe39a",white="#fff4c8";R(8,34,7,8,dark,edge);R(17,34,7,8,dark,edge);R(6,20,20,17,gold,edge);R(2,20,8,15,gold,edge);R(22,20,8,15,gold,edge);R(2,29,9,8,gold,edge);R(21,29,9,8,gold,edge);poly([[6,22],[10,18],[16,23],[22,18],[26,22],[22,29],[16,33],[10,29]],hi);poly([[10,25],[16,29],[22,25],[20,34],[12,34]],dark);P(15,27,2,6,hi);R(8,10,16,13,gold,edge);poly([[8,12],[7,7],[12,9],[16,5],[20,9],[25,7],[24,12]],gold);P(11,10,10,2,hi);P(10,14,12,2,dark);P(11,15,4,2,white);P(17,15,4,2,white);P(14,17,4,3,hi);R(11,20,10,3,dark,edge);P(12,20,8,1,white);for(const x of [3,23]){P(x,22,5,2,hi);P(x,30,6,2,hi);P(x+1,33,1,3,dark);P(x+3,33,1,3,dark);}P(10,36,4,2,hi);P(18,36,4,2,hi);break;}
  case "pacifista":person(B,"#252b37","#bcc7c7",S,true);R(9,10,14,7,"#d4d9d3");E(10,11,2,2,"#d4d9d3");E(22,11,2,2,"#d4d9d3");P(12,19,8,3,"#414751");P(13,19,2,2,"#e8b650");P(18,19,2,2,"#e8b650");P(12,24,8,2,F);P(15,26,2,9,F);P(9,28,3,2,F);P(20,28,3,2,F);R(3,26,5,10,"#5a646a");R(24,26,5,10,"#5a646a");P(4,29,3,3,G);P(25,29,3,3,G);break;
@@ -608,6 +675,7 @@ const rules={
  ryuma:[[/슈스이|참격|검술/,"slash"]],
  daz:[[/스파스파|싹둑|칼날/,"blade"]],
  aokiji:[[/아이스|빙결|얼음|냉기/,"ice"]],
+ bullet:[[/합체|강철 갑옷/,"shock"]],
  tesoro:[[/황금|골드|테소로/,"goldfist"]],tesoro_giant:[[/황금|골드|테소로/,"goldfist"]],
  doflamingo:[[/새장|실실|스레드|실 공격|오버히트/,"thread"]],
  rayleigh:[[/패왕색|무장색|패기/,"haki"],[/검술|참격|검격/,"slash"]],
