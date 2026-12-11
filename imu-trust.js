@@ -40,6 +40,7 @@ function annual(P){
  d.lastYear=P.age;
 }
 function label(v){return v>=80?"깊은 신임":v>=60?"신임받는 부하":v>=40?"평범한 부하":v>=20?"감시 대상":v>0?"숙청 위기":"처형 대상";}
+function stageLabel(s){return ({summons:"빈 왕좌 소환 대기",mission:"특별 임무 대기",judgment:"심판 대기",lastMission:"마지막 임무 대기",rebellion:"이무와의 결전"})[s]||"";}
 function stage(d,s,P){d.stage=s;d.nextAge=P.age+1;}
 function recover(d,P){if(d.value>=40)stage(d,"normal",P);return d.value>=40;}
 function fail(P,api,reason){
@@ -96,7 +97,7 @@ function scene(P,api){
   const mercy=elder?.10:.25;
   const escapeChance=Math.min(.65,.25+Math.max(0,(Number(P.combat)||0)-40)*.004+Math.max(0,(Number(P.knowledge)||0)-30)*.003);
   const choices=[
-   opt("용서를 구한다","생존 확률 "+Math.round(mercy*100)+"% · 한 단계 강등",()=>{if(api.random()<mercy)demote(P,api);else fail(P,api,"빈 왕좌 앞에서 용서를 구했지만 이무는 당신의 죄를 용서하지 않았습니다.");}),
+   opt("용서를 구한다","용서 확률 "+Math.round(mercy*100)+"% · 한 단계 강등"+(P.rankLevel===3&&P.age>=100?" · 권능 상실로 사망":""),()=>{if(api.random()<mercy)demote(P,api);else fail(P,api,"빈 왕좌 앞에서 용서를 구했지만 이무는 당신의 죄를 용서하지 않았습니다.");}),
    ...(!d.lastChanceUsed?[opt("마지막 충성을 맹세한다","평생 1회 · 마지막 특별 임무",()=>{d.lastChanceUsed=true;stage(d,"lastMission",P);api.log("마지막으로 충성을 증명할 기회를 받음");})]:[]),
    opt("이무에게 반기를 든다","극도로 어려운 2단계 결전 · 패배 시 사망",()=>{api.rebel(P,d);}),
    opt("불사의 권능을 버리고 탈출한다","탈출 성공 확률 "+Math.round(escapeChance*100)+"% · 지위 박탈 · 자연수명 초과 시 사망",()=>{if(api.random()<escapeChance)exile(P,api,"이무의 심판에서 탈출함");else fail(P,api,"불사의 권능을 버리고 판게아 성을 빠져나가려 했지만 이무의 추격을 피하지 못했습니다.");}),
@@ -119,5 +120,5 @@ function exileScene(P,api){
   ]:[])
  ]};
 }
-return {high,active,state,adjust,sync,promoted,annual,label,scene,exileScene,exile,fail,losePower};
+return {high,active,state,adjust,sync,promoted,annual,label,stageLabel,scene,exileScene,exile,fail,losePower};
 });
