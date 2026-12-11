@@ -31,19 +31,73 @@ const index=fs.readFileSync(path.join(root,"index.html"),"utf8");
 assert.ok(index.includes('src="event-text-polish.js?v=1"'));
 assert.ok(index.includes("EventTextPolish.plain"));
 assert.ok(index.includes("EventTextPolish.html"));
-console.log("교정 테스트 통과: "+(tests.length*2+7)+"개");
-if(process.argv.includes("--report")){
- const files=fs.readdirSync(root).filter(n=>n.endsWith(".js") && n!=="event-text-polish.js" && /event|story|route|dialogue|mission|intervention/i.test(n)).concat("index.html");
- let hits=0;
- for(const name of files){
-   const lines=fs.readFileSync(path.join(root,name),"utf8").split(/\r?\n/);
-   lines.forEach((line,i)=>{
-     if(!/(?:body|result|resultText|desc|title|label|summary|log|win|lose)\s*:|^\s*n\(|\blog\(/.test(line))return;
-     for(const issue of polish.issues(line)){
-       hits++;
-       console.log(name+":"+(i+1)+" ["+issue.id+"] "+(issue.id==="common"?line.trim().slice(0,180):issue.before));
-     }
-   });
+
+const {detect,extract,localScripts,audit}=require("./event-text-audit.cjs");
+let assertions=tests.length*2+7;
+const check=(value)=>{assert.ok(value);assertions++;};
+const has=(s,f,rule,kind)=>detect(s,f).some(x=>x.rule===rule&&(!kind||x.kind===kind));
+check(has("그녀는 그 일을 할수있습니다.","body","spacing-full","suspect"));
+check(has("패왕색 패기가 발현했습니다.","body","grammar-haki","suspect"));
+check(has("CP0이(가) 나타났습니다.","body","unresolved-particle","suspect"));
+check(has("방울 벤 자국을 고른다","title","ambiguous-action","review"));
+check(has("로키와 거인들에게 작별을 고한다. 써니호는 순조롭게 출항한다. 로키에게 함께할지 물어본다.","body","sequence","review"));
+check(has("그는 떠났습니다. 나는 기다린다.","body","mixed-register","review"));
+check(has("그는 돌아왔습니다. 나는 기다립니다.","body","mixed-tense","review"));
+check(has("시간을 들여 경험을 쌓는다","desc","generic-description","review"));
+check(has("할수있습니다. 소리 전부터 깃발은 내려가 있었습니다.","body","spacing-full","suspect"));
+check(has("할수있습니다. 소리 전부터 깃발은 내려가 있었습니다.","body","curated:sd5905","known"));
+check(detect('<b title="할수 있습니다">정상 문장</b>',"body").length===0);
+check(detect("로빈이 등장했습니다.","body").length===0);
+const fixture='// body: "잘못된 할수있습니다."\n'+
+ 'const obj={"body":\n "그 일을 할수있습니다.", desc: "시간을 들여 경험을 쌓는다"};\n'+
+ 'const v = {body: '+String.fromCharCode(96)+'로빈이(가) 등장합니다. \${name}이(가) 나타납니다.'+String.fromCharCode(96)+'};\n'+
+ 'n("s",0,"장면","패왕색 패기가 발현했습니다.");\n'+
+ '/* "할수있습니다." */ const pattern=/["\u0027]/g; const next={result:"방울 벤 자국을 고른다"};';
+const extracted=extract("fixture.js",fixture);
+check(extracted.some(x=>x.line===3&&x.field==="body"&&x.text.includes("할수있습니다")));
+check(extracted.every(x=>!x.text.includes("잘못된")));
+check(extracted.some(x=>x.dynamic&&x.field==="body"));
+check(extracted.some(x=>x.field==="body"&&x.text.includes("발현했습니다")));
+check(extracted.some(x=>x.field==="result"&&x.text.includes("방울 벤")));
+check(extracted.filter(x=>x.text==="할수있습니다.").length===0);
+check(extract("fixture.html",'<script type="application/ld+json">{"body":"할수있습니다."}</script>\n<script>\nconst a={body:"할수있습니다."};</script>')[0].line===3);
+check(localScripts('<script src="cipher-pol.js?v=1"></script><script src="seed-sequels.js"></script><script src="https://x/a.js"></script>').length===2);
+const fixtureReport=audit({"fixture.js":fixture},true);
+check(fixtureReport.counts.suspect>=2&&fixtureReport.counts.review>=2);
+check(fixtureReport.inventory.length===extracted.length);
+check(fixtureReport.findings.every(x=>x.file==="fixture.js"&&x.line>0));
+console.log("교정 및 신규 오류 검사 테스트 통과: "+assertions+"개");
+const args=process.argv.slice(2);
+if(args.includes("--report")||args.includes("--json")||args.includes("--inventory")){
+ const sources={"index.html":index};
+ const ignored=new Set(["event-text-polish.js"]);
+ const missing=[];
+ // All locally loaded scripts, plus root JS not yet linked and local scripts in other root HTML pages.
+ const rootEntries=fs.readdirSync(root,{withFileTypes:true});
+ const queue=new Set(localScripts(index));
+ for(const entry of rootEntries){
+   if(!entry.isFile())continue;
+   if(/\.m?js$/i.test(entry.name))queue.add(entry.name);
+   if(/\.html?$/i.test(entry.name)&&entry.name!=="index.html"){
+     const html=fs.readFileSync(path.join(root,entry.name),"utf8");
+     for(const script of localScripts(html))queue.add(script);
+     sources[entry.name]=html;
+   }
  }
- console.log("표시 교정 후보 "+hits+"건 (원문 보존 정책상 이미 적용되는 항목도 포함; 수동 문맥 검토 필요)");
+ for(const name of [...queue].sort()){
+   if(ignored.has(name))continue;
+   const resolved=path.resolve(root,name);
+   if(!resolved.startsWith(path.resolve(root)+path.sep)){missing.push(name);continue;}
+   try{sources[name]=fs.readFileSync(resolved,"utf8");}catch(e){missing.push(name);}
+ }
+ const report=audit(sources,args.includes("--inventory"));
+ report.missingFiles=missing;
+ const fileArg=args.indexOf("--json");
+ const dest=fileArg>=0&&args[fileArg+1]&&!args[fileArg+1].startsWith("--")?args[fileArg+1]:"event-text-report.json";
+ fs.writeFileSync(path.resolve(root,dest),JSON.stringify(report,null,2)+"\n");
+ console.log("파일 "+report.files.length+"개 / 한글 문자열 "+report.files.reduce((n,f)=>n+f.strings,0)+"개");
+ console.log("등록 교정 "+report.counts.known+" / 신규 의심 "+report.counts.suspect+" / 문맥 검토 "+report.counts.review+" / 교정 충돌 "+report.counts.conflict);
+ console.log("미확인 파일 "+missing.length+" / 분류되지 않은 문자열 "+report.files.reduce((n,f)=>n+f.unclassified,0)+" / 닫히지 않은 문자열 후보 "+report.files.reduce((n,f)=>n+f.unclosed,0));
+ console.log("보고서: "+dest+" (의심/문맥 항목은 오탐 가능, 자동 수정 없음)");
+ if(missing.length||report.counts.conflict)process.exitCode=1;
 }
