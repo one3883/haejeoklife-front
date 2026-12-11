@@ -15,6 +15,13 @@ const targets=[
  ["jinbe","징베","응원해 주어 고맙네. 그 마음을 잊지 않겠네."]
 ];
 const player=()=>api.player(),state=()=>player()?.flags?.fanLetter;
+// Use the saved delivery result, including completed events from older saves.
+function titleBadge(){
+ const s=state();
+ if(s?.outcome!=="delivered"||!["result","closed"].includes(s.status))return "";
+ const target=targets.find(([id])=>id===s.target);
+ return target?target[1]+"의 팬":"";
+}
 const free=()=>{const p=player();return !!p&&!p.story&&!p.flags?.storyFinale?.completed&&p.health>0&&!p.flags?.pendingDeath&&!p.flags?.impelDown&&!/노예|수감/.test(p.job||"");};
 // Affiliation, not job title, covers every rank and CP undercover assignments.
 const BASE_CHANCE_PERCENT=25, MAX_NEW_EVENT_AGE=30;
@@ -120,7 +127,7 @@ function open(){
  for(const t of validTargets())content().appendChild(button(t[1],()=>{if(s.target)return;s.target=t[0];api.save();play();}));
  content().appendChild(button("돌아가기",close));
 }
-return {offer,available,open,restore:key=>key===KEY?offer():null,_test:{createRun,jump,step,begin,end,recover,result,commit,targets,validTargets,careerChance}};
+return {offer,available,open,titleBadge,restore:key=>key===KEY?offer():null,_test:{createRun,jump,step,begin,end,recover,result,commit,targets,validTargets,careerChance}};
 });
 if(typeof window!=="undefined"&&window.createFanLetter){
  window.FanLetter=window.createFanLetter({player:()=>p,news:id=>canonNewsApplied(id),save:()=>saveGame(false),log:t=>log(t),achieve:t=>achieve(t),playerSprite:()=>window.drawBattleSD?.(p.name,true),canonSprite:id=>window.CanonSD?.copy(id),finish:s=>{
