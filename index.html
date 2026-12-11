@@ -21888,8 +21888,8 @@
           }
           return null;
         }
-        if (d.status === "달성" && p.age < 60 &&
-            (next != null ? p.age >= next : !d.newDreamOffered)) {
+        if (d.status === "달성" &&
+            (next != null ? p.age >= next : p.age < 60 && !d.newDreamOffered)) {
           d.newDreamOffered = true;
           return newDreamAfterCompletion();
         }
@@ -22800,7 +22800,8 @@
                 kid_dream:()=>kidDreamScene(),
                  dream_pick:()=>dreamPickScene(false),
                  dream_repick:()=>dreamPickScene(true),
-                 dream_after_completion:()=>newDreamAfterCompletion(),
+                 dream_after_completion:()=>d.choices?.includes("은퇴하고 조용히 여생을 보낸다") && p.dream && p.age<60
+                   ? dreamRetireScene(DREAMS[p.dream.id]) : newDreamAfterCompletion(),
               };
               if(Object.hasOwn(factories,d.key))x=factories[d.key]();
             }
