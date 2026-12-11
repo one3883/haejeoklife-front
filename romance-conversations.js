@@ -62,6 +62,7 @@ function topics(ctx,enabled){
  return profiles[n.dialogueProfile].topics.filter(t=>{
   if(r==="single"&&t.role!=="single"&&t.role!=="any"||r!=="single"&&t.role!==r&&t.role!=="any")return false;
   if(n.rel<t.rel||data.trust<t.trust)return false;
+  if(t.role==="spouse"&&Number.isFinite(data.marriageAge)&&p.age<=data.marriageAge)return false;
   const cooldown=t.role==="lover"||t.role==="spouse"?4:Infinity;
   return !Number.isFinite(seen[t.id])||p.age-seen[t.id]>=cooldown;
  });
@@ -77,7 +78,7 @@ function recall(ctx,enabled){
  if(!eligible(ctx,enabled))return "";
  const {p,data}=ctx;
  if(data.vnRecallAge===p.age)return "";
- const records=(data.vnMemories||[]).filter(m=>m.age<p.age&&m.line&&m.recalledAge!==p.age);
+ const records=(data.vnMemories||[]).filter(m=>m.age<p.age&&m.line&&p.age-(m.recalledAge??-Infinity)>=4);
  if(!records.length)return "";
  const m=records.slice().sort((a,b)=>(a.recalledAge??-Infinity)-(b.recalledAge??-Infinity)||a.age-b.age)[0];
  m.recalledAge=p.age;data.vnRecallAge=p.age;return m.line;
