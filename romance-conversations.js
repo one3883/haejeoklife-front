@@ -67,8 +67,8 @@ function topics(ctx,enabled){
   return !Number.isFinite(seen[t.id])||p.age-seen[t.id]>=cooldown;
  });
 }
-function initiative(ctx,enabled,confessReady,random=Math.random){
- if(!eligible(ctx,enabled)||random()>=.45)return null;
+function initiative(ctx,enabled,confessReady,random=Math.random,chance=.45){
+ if(!eligible(ctx,enabled)||random()>=chance)return null;
  const {p,n,data}=ctx;
  if(role(ctx)==="single"&&confessReady&&n.rel>=85&&data.trust>=75&&p.age-(data.vnSeen?.confession??-Infinity)>=3&&random()<.65)return {id:"confession",prompt:profiles[n.dialogueProfile].confession};
  const list=topics(ctx,enabled);
