@@ -458,6 +458,10 @@
         notice = meaningful ? (typeof outcome.notice === "function" ? outcome.notice(context) : outcome.notice) : undefined;
       }
       profile?.onDialogueUpdate?.(context);
+      if(left===2&&!initiativeStarted&&!notice){
+        const next=vn?.initiative(context,vnEnabled(),menu.relationship?.vnConfessReady?.(),Math.random,.25);
+        if(next)return startVn(next,reply);
+      }
       showMenu();
     }
 
