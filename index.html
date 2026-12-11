@@ -2457,6 +2457,7 @@
         상황은 이 브라우저에 자동 저장됩니다.
       </div>
     </div>
+    <script src="event-text-polish.js?v=1"></script>
     <script src="fruit-avatar.js?v=3ageFruitRevive"></script>
     <script src="fruit-utility.js?v=5ageFruit"></script>
     <script src="life-score.js?v=3"></script>
@@ -3488,7 +3489,7 @@
         p.history.unshift(`${realAge()}세 · ${s}`);
         $("log").innerHTML = p.history
           .slice(0, 30)
-          .map((x) => `<div>${x}</div>`)
+          .map((x) => `<div>${EventTextPolish.html(x)}</div>`)
           .join("");
       }
       function normalize() {
@@ -4236,8 +4237,8 @@
             (storyMeta.ifSummary ? "\n\n" + storyMeta.ifSummary : "") : body;
           archiveEvent(title, archivedBody, phase);
         }
-        $("eventTitle").textContent = title;
-        $("scene").textContent = body;
+        $("eventTitle").textContent = EventTextPolish.plain(title);
+        $("scene").textContent = EventTextPolish.plain(body);
         $("scene").classList.toggle("npc-dialogue", dialogue);
         $("choices").innerHTML = "";
         if (choices) {
@@ -4248,15 +4249,15 @@
             if (lock) b.disabled = true;
             if (c.dialogue) {
               const label = document.createElement("b");
-              label.textContent = c.title;
+              label.textContent = EventTextPolish.plain(c.title);
               b.appendChild(label);
               if (c.desc) {
                 const description = document.createElement("small");
-                description.textContent = c.desc;
+                description.textContent = EventTextPolish.plain(c.desc);
                 b.appendChild(description);
               }
             } else {
-              b.innerHTML = `<b>${lock ? "🔒 " : ""}${c.title}</b><small>${c.desc || ""}${lock ? `<br><span style="color:var(--red)">${lock}</span>` : ""}${chipsHTML(c)}</small>`;
+              b.innerHTML = `<b>${lock ? "🔒 " : ""}${EventTextPolish.html(c.title)}</b><small>${EventTextPolish.html(c.desc || "")}${lock ? `<br><span style="color:var(--red)">${lock}</span>` : ""}${chipsHTML(c)}</small>`;
             }
             b.onclick = () => {
               if (!awaiting || lock) return;
@@ -22825,7 +22826,7 @@
           Math.random=random;
           lifeResumeRestoring=false;
           if(!success){p=latest;scenes=originalScenes;sceneIndex=originalIndex;lifeYearReplay=null;}
-          $("log").innerHTML=p.history.slice(0,30).map(x=>"<div>"+x+"</div>").join("");
+          $("log").innerHTML=p.history.slice(0,30).map(x=>"<div>"+EventTextPolish.html(x)+"</div>").join("");
         }
         return success;
       }
@@ -22950,7 +22951,7 @@
         $("continueBtn").disabled = false;
         $("log").innerHTML = p.history
           .slice(0, 30)
-          .map((x) => `<div>${x}</div>`)
+          .map((x) => `<div>${EventTextPolish.html(x)}</div>`)
           .join("");
         document.body.classList.toggle("story-forced",!!p.story);
         render();
@@ -29689,9 +29690,9 @@
         const el = $("lastResult");
         if (el) {
           el.style.whiteSpace = "";
-          el.innerHTML = `<b>지난 선택 「${c.title}」</b><br>${d.length ? d.join(" · ") : "눈에 띄는 변화는 없었습니다."}${warn.length ? `<br><span style="color:var(--gold)">${warn.join("<br>")}</span>` : ""}`;
+          el.innerHTML = `<b>지난 선택 「${EventTextPolish.html(c.title)}」</b><br>${d.length ? d.join(" · ") : "눈에 띄는 변화는 없었습니다."}${warn.length ? `<br><span style="color:var(--gold)">${warn.join("<br>")}</span>` : ""}`;
           if (c.resultText) {
-            el.append(document.createElement("br"), document.createTextNode(c.resultText));
+            el.append(document.createElement("br"), document.createTextNode(EventTextPolish.plain(c.resultText)));
           }
           const gained=a.fruits.filter(f=>!(b.fruits||[]).includes(f));
           if(gained.length){const row=document.createElement("div");row.className="fruit-avatar-owned";for(const f of gained){const tile=fruitAvatarTile(f,"획득 — "+f,44);if(tile)row.append(tile);}el.append(row);}
@@ -30429,8 +30430,8 @@
             const d = document.createElement("div");
             d.className = "travel";
             d.style.cssText = "margin-top:8px;cursor:pointer";
-            const head = `<b>${e.t}</b>${e.pick ? `<div class="small" style="color:var(--gold)">선택: ${e.pick}</div>` : ""}`;
-            const full = `<div class="small" style="white-space:pre-line;margin-top:8px;line-height:1.7">${e.b}</div>${e.chips && e.chips.length ? `<div class="small" style="margin-top:6px">영향: ${e.chips.join(" · ")}</div>` : ""}${e.res ? `<div class="small" style="margin-top:6px;color:var(--gold)">결과: ${e.res}</div>` : ""}`;
+            const head = `<b>${EventTextPolish.html(e.t)}</b>${e.pick ? `<div class="small" style="color:var(--gold)">선택: ${EventTextPolish.html(e.pick)}</div>` : ""}`;
+            const full = `<div class="small" style="white-space:pre-line;margin-top:8px;line-height:1.7">${EventTextPolish.html(e.b)}</div>${e.chips && e.chips.length ? `<div class="small" style="margin-top:6px">영향: ${e.chips.join(" · ")}</div>` : ""}${e.res ? `<div class="small" style="margin-top:6px;color:var(--gold)">결과: ${EventTextPolish.html(e.res)}</div>` : ""}`;
             d.innerHTML = head;
             let open = false;
             d.onclick = () => {
@@ -39189,7 +39190,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             if (lg)
               lg.innerHTML = p.history
                 .slice(0, 30)
-                .map((x) => `<div>${x}</div>`)
+                .map((x) => `<div>${EventTextPolish.html(x)}</div>`)
                 .join("");
             awaiting = false;
             try {
