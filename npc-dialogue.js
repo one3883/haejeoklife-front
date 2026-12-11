@@ -462,7 +462,7 @@
     }
 
     // One branching scene counts as one of the existing three actions. No extra rewards per reply.
-    function startVn(topic){
+    function startVn(topic,intro=""){
       if(!left||!vnEnabled()||used.has("vn:"+topic.id))return showMenu();
       const confession=topic.id==="confession";
       if(confession&&!menu.relationship.vnConfessReady())return showMenu();
@@ -471,7 +471,7 @@
       const id="vn:"+topic.id;
       const mark=()=>{(data.vnSeen||={})[topic.id]=p.age;used.add(id);};
       const decline=()=>{mark();left--;notice=undefined;reply="오늘은 다른 이야기를 나누기로 했다.";showMenu();};
-      notice=undefined;reply=topic.prompt;
+      notice=undefined;reply=(intro?intro+"\n\n":"")+topic.prompt;
       if(confession){
         const milestone=menu.relationship.direct?.find(x=>x.id==="confess");
         if(!milestone)return showMenu();
@@ -527,8 +527,8 @@
       display(options);
     }
 
-    const initiative=vn?.initiative(context,vnEnabled(),menu.relationship?.vnConfessReady?.());
-    if(initiative&&!initiativeStarted)startVn(initiative);else showMenu();
+    const initiative=vn?.initiative(context,vnEnabled(),menu.relationship?.vnConfessReady?.(),Math.random);
+    if(initiative&&!initiativeStarted)startVn(initiative,vnRecall);else showMenu();
   }
 
   function reunion() {
