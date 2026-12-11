@@ -30476,8 +30476,22 @@
           body: "스코퍼 가반이 도끼 두 자루를 들고 길목에 섭니다. ‘레일리를 넘었다고 들었다. 그럼 내가 상대할 차례군.’",
         },
       ];
+      function nobleDuelAnnualChance(age) {
+        if (age < 150) return 0;
+        return Math.min(0.25, 0.005 + 0.000012 * (age - 150) ** 2);
+      }
+      function nobleDuelAnnualEligible(player, rivalId, random = Math.random) {
+        if (player.age < 150) return false;
+        let roll = player.flags.nobleDuelAnnualRoll;
+        if (!roll || roll.age !== player.age) {
+          roll = player.flags.nobleDuelAnnualRoll = {
+            age: player.age, rivalId, passed: random() < nobleDuelAnnualChance(player.age),
+          };
+        }
+        return roll.rivalId === rivalId && roll.passed;
+      }
       function nobleDuelScene() {
-        if (!isHighNoble() || p.age < 200 || p.flags.deathCause) return null;
+        if (!isHighNoble() || p.age < 150 || p.flags.deathCause) return null;
         const rival = NOBLE_DUELISTS.find(({ id }) => !p.flags.nobleDuelWins?.[id]);
         if (!rival) {
           if (p.age < 250 || !worldFreed()) return null;
@@ -30493,13 +30507,15 @@
             summary: "불사의 권능을 잃고 생을 마침",
           };
         }
+        // Each eligible year has one persisted roll; regenerating scenes cannot raise the odds.
+        if (!nobleDuelAnnualEligible(p, rival.id)) return null;
         return {
           essential: true,
           major: true,
           key: "cel_duel_" + rival.id,
           title: rival.name + "의 결투",
           body: rival.body,
-          callbackValid: () => isHighNoble() && p.age >= 200 && !p.flags.deathCause && !p.flags.nobleDuelWins?.[rival.id],
+          callbackValid: () => isHighNoble() && p.age >= 150 && !p.flags.deathCause && !p.flags.nobleDuelWins?.[rival.id],
           choices: [{
             title: "결투를 받아들인다",
             desc: "패배하면 사망한다." + ` (예상 승률 ${Math.round(Math.min(0.20, winChance(rival.base)) * 100)}%)`,
