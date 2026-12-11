@@ -24935,7 +24935,7 @@
           if (L[level] !== careerLadders.천룡인[level]) return false;
           p.rankLevel = level; p.rankTitle = L[level];
           f.rankPromotionAge = p.age; p.lastPromotionOfferAge = p.age;
-          if(level>=3){delete f.imuPowerLost;imuTrustChange(level===3?0:5,"직급 승진");}
+          if(level>=3&&!worldFreed())window.ImuTrust?.promoted(p,level);
           return true;
         };
         const scene = (key, title, body, choices, gap = 2) => ({
@@ -25094,7 +25094,7 @@
               },
             ],
           };
-        if (!ready("cel_duty", 3)) return null;
+        if (!ready("cel_duty", lv>=5?2:3)) return null;
         return {
           essential: true,
           key: "cel_duty",
@@ -30535,7 +30535,7 @@
           rebel:(P,d)=>{
             P.flags.imuSecret="betray";
             const won=battle({foe:"이무",base:-.75,maxChance:.25,ignoreRaftelAutoWin:true,loseHp:[40,80]});
-            if(won){d.nextAge=P.age;scenes.splice(sceneIndex+2,0,imuTrustRebellionFinal());}
+            if(won){d.stage="rebellion";d.nextAge=P.age;scenes.splice(sceneIndex+2,0,imuTrustRebellionFinal());}
           }};
       }
       function imuTrustRebellionFinal(){
