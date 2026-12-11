@@ -4181,7 +4181,14 @@
         if (bonus >= 1000) log("비정기 수입 상향 보너스: +" + money(bonus));
         return bonus;
       }
-      function setEvent(title, body, choices, phase = "일상", record = true, storyMeta = null, fruitAvatar = null) {
+      // Dream navigation is a view operation, not an in-game choice.
+      function dreamPageChoices(all, page = 0) {
+        const goals = all.filter(c => c._dreamOption);
+        const count = Math.max(1, Math.ceil(goals.length / 4));
+        const index = ((page % count) + count) % count;
+        return {count, index, choices:[...goals.slice(index*4,index*4+4), ...all.filter(c=>!c._dreamOption)]};
+      }
+      function setEvent(title, body, choices, phase = "일상", record = true, storyMeta = null, fruitAvatar = null, dreamPage = 0) {
         showFruitSceneAvatar(fruitAvatar);
         updateStoryMeta(storyMeta);
         const dialogue = phase === "인물 대화";
@@ -4197,7 +4204,10 @@
             ac.style.display = "none";
           }
         }
-        if (!dialogue) choices = trimRepeatedChoices(choices);
+        const dreamAll = choices?.some(c => c._dreamOption) ? choices : null;
+        const dreamView = dreamAll ? dreamPageChoices(dreamAll, dreamPage) : null;
+        if (dreamView) choices = dreamView.choices;
+        else if (!dialogue) choices = trimRepeatedChoices(choices);
         if (choices) {
           choices.forEach((c) => delete c._forceOpen);
           if (choices.every((c) => lockReason(c)))
@@ -4298,6 +4308,17 @@
             };
             $("choices").appendChild(b);
           });
+          if (dreamView && dreamView.count > 1) {
+            const nav = document.createElement("button");
+            nav.type = "button"; nav.className = "choice";
+            nav.textContent = "다른 꿈을 생각해 본다 ("+(dreamView.index+1)+"/"+dreamView.count+")";
+            nav.onclick = () => {
+              if (!awaiting) return;
+              setEvent(title,body,dreamAll,phase,false,storyMeta,fruitAvatar,dreamView.index+1);
+            };
+            const container = $("choices");
+            container.insertBefore(nav,container.children[Math.min(4,dreamAll.filter(c=>c._dreamOption).length - dreamView.index*4)] || null);
+          }
           $("hint").textContent =
             "선택하면 그 결과가 인생에 반영됩니다. 선택 중에는 시간이 멈춥니다.";
         } else {
@@ -21546,44 +21567,52 @@
           p.completedDreams.push({ ...p.dream });
         }
         p.dream = { id, since: p.age, status: "진행" };
+        delete p.flags.dreamNextAge;
         log(`꿈을 정함: ${DREAMS[id].name}`);
         if(id==="romance")window.RomanceRoute?.queueIntro();
       }
+      // Ordinary aspirations are free to choose; story-specific aspirations retain their unlock conditions.
+      const GENERAL_DREAM_IDS = ["pirate_king","swordsman","navy_hero","doctor","world_tour","rich","hometown","family","romance","happy"];
+      function adultDreamIds() {
+        const kd = KID_DREAMS[p.kid?.dream]?.adult;
+        const priority = [kd, p.status==="해적"?"pirate_king":p.status==="해군"?"navy_hero":null,
+          p.kid?.dream==="검사"?"blades":null];
+        const available = Object.keys(DREAMS).filter(id => !dreamWasCompleted(id) &&
+          (GENERAL_DREAM_IDS.includes(id) || DREAMS[id].eligible()));
+        return [...new Set([...priority.filter(id=>available.includes(id)), ...GENERAL_DREAM_IDS.filter(id=>available.includes(id)), ...available])];
+      }
       function dreamPickScene(retry) {
-        let ids = Object.keys(DREAMS)
-          .filter(
-            (k) =>
-              !["happy", "romance"].includes(k) && !dreamWasCompleted(k) && DREAMS[k].eligible(),
-          )
-          .sort(() => Math.random() - 0.5)
-          .slice(0, 4);
-        const kd = p.kid && p.kid.dream && KID_DREAMS[p.kid.dream].adult;
-        if (kd && !dreamWasCompleted(kd) && !ids.includes(kd))
-          ids = [kd, ...ids.slice(0, 3)];
-        if(DREAMS.cipher_pol.eligible()&&!dreamWasCompleted("cipher_pol")&&!ids.includes("cipher_pol"))ids.push("cipher_pol");
-        if (!dreamWasCompleted("romance")) ids.push("romance");
-        if (!dreamWasCompleted("happy")) ids.push("happy");
+        const ids = adultDreamIds();
+        const choices = ids.map(k => {
+          const X = DREAM_GOAL_PICK[k] || DREAM_GOAL_PICK._other;
+          return {
+            title: DREAMS[k].name,
+            desc: k==="blades" ? "세상의 명검("+MEIKEN.join(", ")+")을 모두 손에 넣는다." : X.desc,
+            _dreamOption: true,
+            _pe: { traits: [X.trait] },
+            run: () => {
+              setDream(k);
+              p.flags["f_goal_" + k] = true;
+              X.run();
+            },
+          };
+        });
+        choices.push({
+          title:"아직 꿈을 정하지 않는다",
+          desc:"2~3년 뒤 다시 생각한다.",
+          run:()=>{
+            p.flags.dreamNextAge=p.age+ri(2,3);
+            log("꿈을 정하는 일을 미룸");
+          },
+        });
         return {
-          essential: true,
-          key: retry ? "dream_repick" : "dream_pick",
-          title: retry ? "새로운 꿈" : "꿈을 정하다",
-          body: retry
-            ? "하나의 꿈을 내려놓은 지금, 남은 인생을 무엇을 위해 살지 다시 생각해 봅니다."
-            : "바다를 바라보며 생각합니다. 나는 이 넓은 세상에서 무엇을 이루고 싶은 걸까?",
-          // 꿈마다 당장의 득실과 성향이 다르고, 고른 꿈은 f_goal_* 플래그로 남는다(새로운 꿈에서도 같음).
-          choices: ids.map((k) => {
-            const X = DREAM_GOAL_PICK[k] || DREAM_GOAL_PICK._other;
-            return {
-              title: DREAMS[k].name,
-              desc: X.desc,
-              _pe: { traits: [X.trait] },
-              run: () => {
-                setDream(k);
-                p.flags["f_goal_" + k] = true;
-                X.run();
-              },
-            };
-          }),
+          essential:true,
+          key:retry?"dream_repick":"dream_pick",
+          title:retry?"새로운 꿈":"꿈을 정하다",
+          body:retry
+            ?"남은 인생을 무엇을 위해 살지 다시 생각해 봅니다."
+            :"바다를 바라보며 생각합니다. 나는 이 넓은 세상에서 무엇을 이루고 싶은 걸까?",
+          choices,
         };
       }
       // 인생의 꿈별 당장의 득실. 돈은 15세 이하면 작은 액수, 어른이면 연봉의 2%.
@@ -21851,14 +21880,16 @@
       }
       function dreamScene() {
         const d = p.dream;
-        if (!d) {
-          if (p.age >= 15 && p.age <= 40 && !p.flags.dreamAsked) {
-            p.flags.dreamAsked = true;
-            return dreamPickScene(false);
+        const next = p.flags.dreamNextAge;
+        if (!d || d.status === "포기") {
+          if (p.age >= 15 && (p.age <= 40 || next != null) &&
+              (next == null || p.age >= next)) {
+            return dreamPickScene(!!d);
           }
           return null;
         }
-        if (d.status === "달성" && p.age < 60 && !d.newDreamOffered) {
+        if (d.status === "달성" &&
+            (next != null ? p.age >= next : p.age < 60 && !d.newDreamOffered)) {
           d.newDreamOffered = true;
           return newDreamAfterCompletion();
         }
@@ -22767,6 +22798,10 @@
                 pirate_king_ending:()=>pirateKingEndingScene(),
                 rokushiki_special_training:()=>rokushikiTrainingScene(true),
                 kid_dream:()=>kidDreamScene(),
+                 dream_pick:()=>dreamPickScene(false),
+                 dream_repick:()=>dreamPickScene(true),
+                 dream_after_completion:()=>d.choices?.includes("은퇴하고 조용히 여생을 보낸다") && p.dream && p.age<60
+                   ? dreamRetireScene(DREAMS[p.dream.id]) : newDreamAfterCompletion(),
               };
               if(Object.hasOwn(factories,d.key))x=factories[d.key]();
             }
@@ -27125,10 +27160,7 @@
         if (p.flags.navyPraise || p.flags.navyBlood || k.gang === "꼬마 해군대")
           ids.add("해군");
         if (p.knowledge >= 30) ids.add("학자");
-        const rest = Object.keys(KID_DREAMS)
-          .filter((x) => !ids.has(x))
-          .sort(() => Math.random() - 0.5);
-        while (ids.size < 5) ids.add(rest.pop());
+        for (const id of Object.keys(KID_DREAMS)) ids.add(id);
         return {
           essential: true,
           major: true,
@@ -27138,14 +27170,16 @@
           body: "학교에서 '커서 무엇이 되고 싶은가'를 써 오라는 숙제가 나왔습니다. 지금까지의 경험이 머릿속을 스칩니다. 연필을 쥔 손에 힘이 들어갑니다.",
           // 꿈마다 당장 얻는 것과 치르는 대가가 다르다. 고른 꿈은 f_dream_* 플래그로 남아
           // 나중에 '꿈이 흔들리다'로 장래희망이 바뀌어도 어릴 적 그 꿈을 꾸었다는 기록은 지워지지 않는다.
-          choices: [...ids].slice(0, 5).map((id) => {
+          choices: [...[...ids].map((id) => {
             const D = KID_DREAMS[id],
               X = KID_DREAM_PICK[id];
             return {
               title: D.name,
               desc: X.desc,
+              _dreamOption: true,
               _pe: { traits: [X.trait] },
               run: () => {
+                delete p.flags.kidDreamNextAge;
                 k.dream = id;
                 p.flags[X.flag] = true;
                 mem(`장래희망: ${D.name}`);
@@ -27154,7 +27188,11 @@
                 log(`장래희망을 '${D.name}'${ro(D.name)} 정함`);
               },
             };
-          }),
+          }), {
+            title:"아직 꿈을 정하지 않는다",
+            desc:"2~3년 뒤 다시 생각한다. 성인이 되면 인생의 꿈을 정할 수 있다.",
+            run:()=>{p.flags.kidDreamNextAge=p.age+ri(2,3);log("장래희망을 정하는 일을 미룸");},
+          }],
         };
       }
       // 장래희망별 당장의 득실 (어린 시절 '소' 등급)과 나중에 그 꿈의 사건을 열 플래그
@@ -28642,8 +28680,9 @@
             out.push(pf(pool.filter((s) => !out.includes(s))));
         } else if (age <= 12) {
           if (
-            !K_().dream &&
-            (age === 11 || (age === 10 && Math.random() < 0.5))
+            (p.flags.kidDreamNextAge != null
+              ? age >= p.flags.kidDreamNextAge
+              : !K_().dream && (age === 11 || (age === 10 && Math.random() < 0.5)))
           )
             out.push(kidDreamScene());
           const place = kidPlacePool(),
@@ -28656,6 +28695,7 @@
           if (out.length < 3 && Math.random() < 0.6)
             out.push(pf(pool.filter((s) => !out.includes(s))));
         } else {
+          if (p.flags.kidDreamNextAge != null && age >= p.flags.kidDreamNextAge) out.push(kidDreamScene());
           out.push(kidTrainScene());
           const pool = [...kidTeenPool(), ...kidPlacePool()];
           out.push(pf(pool));
@@ -31253,14 +31293,14 @@
       }
       function newDreamAfterCompletion() {
         const sc = dreamPickScene(true);
-        if (!sc.choices.length) return null;
+        if (!sc.choices.some(c=>c._dreamOption)) return null;
         sc.key = "dream_after_completion";
         sc.body =
           "이미 하나의 꿈을 이루었습니다. 새로운 꿈을 정하거나 지금의 삶을 이어갈 수 있습니다.";
         sc.choices.push({
           title: "지금의 삶을 이어간다",
           desc: "달성한 꿈을 유지한다.",
-          run: () => log("새로운 꿈을 정하지 않기로 함"),
+          run: () => { delete p.flags.dreamNextAge; log("새로운 꿈을 정하지 않기로 함"); },
         });
         return sc;
       }
@@ -37054,40 +37094,6 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         done: () => MEIKEN.every((x) => p.abilities.includes(x)),
         ending: "천하의 명검을 모두 모은 검사",
       };
-      {
-        const _dp65 = dreamPickScene;
-        dreamPickScene = function () {
-          const sc = _dp65.apply(this, arguments);
-          if (
-            sc &&
-            sc.choices &&
-            !dreamWasCompleted("blades") &&
-            p.kid &&
-            p.kid.dream === "검사" &&
-            !sc.choices.some((c) => c.title === DREAMS.blades.name)
-          ) {
-            const c = {
-              title: DREAMS.blades.name,
-              desc: `세상의 명검(${MEIKEN.join(", ")})을 모두 손에 넣는다. 좀비 류마와 롤로노아 조로가 가진 검도 있다.`,
-              _pe: { traits: ["야심"] },
-              run: () => {
-                setDream("blades");
-                p.flags.f_goal_blades = true;
-                p.happiness += 3;
-                p.money = Math.max(
-                  0,
-                  p.money -
-                    (p.age >= 16
-                      ? Math.max(1000, Math.round(annualSalary() * 0.02))
-                      : 30),
-                );
-              },
-            }; // 다른 꿈처럼 플래그와 득실(명검을 좇는 데 돈이 듦)을 남긴다
-            sc.choices.splice(Math.max(0, sc.choices.length - 1), 0, c);
-          }
-          return sc;
-        };
-      }
       // 명검을 노리는 사람 앞에는 좀비 류마(슈스이)와 조로(화도 일문자·엔마)가 나타난다
       function bladeScene() {
         // 명검의 주인은 쉽게 만나지 못한다: 18세 이후, 한 번 만나면 3~5년 간격, 해마다 15% 확률
