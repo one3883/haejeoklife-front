@@ -30477,7 +30477,7 @@
         },
       ];
       function nobleDuelScene() {
-        if (!isHighNoble() || p.age < 120 || p.flags.deathCause) return null;
+        if (!isHighNoble() || p.age < 200 || p.flags.deathCause) return null;
         const rival = NOBLE_DUELISTS.find(({ id }) => !p.flags.nobleDuelWins?.[id]);
         if (!rival) {
           if (p.age < 250 || !worldFreed()) return null;
@@ -30499,7 +30499,7 @@
           key: "cel_duel_" + rival.id,
           title: rival.name + "의 결투",
           body: rival.body,
-          callbackValid: () => isHighNoble() && !p.flags.nobleDuelWins?.[rival.id],
+          callbackValid: () => isHighNoble() && p.age >= 200 && !p.flags.deathCause && !p.flags.nobleDuelWins?.[rival.id],
           choices: [{
             title: "결투를 받아들인다",
             desc: "패배하면 사망한다." + ` (예상 승률 ${Math.round(Math.min(0.20, winChance(rival.base)) * 100)}%)`,
