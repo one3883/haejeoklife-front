@@ -179,6 +179,15 @@
               log(n.name + wa(n.name) + (wasMarried ? " 이혼함" : " 헤어짐")); render();
             }}) },
       ] };
+    // NPC-initiated confession must obey exactly the same gates as player confession.
+    relationship.vnAllowed = () => single() || current() || married();
+    relationship.vnConfessReady = () => {
+      if (!single() || attemptReason()) return false;
+      const t=threshold();
+      const rel=Math.max(t.rel,d.separated || n.role === "전 배우자" ? 80 : 0);
+      const trust=Math.max(t.trust,d.separated || n.role === "전 배우자" ? 80 : 0);
+      return n.rel>=rel && d.trust>=trust && d.conflicts<=1 && elapsed()>=t.minYears;
+    };
     if (config.directMilestones) {
       relationship.direct = relationship.options.filter(o => o.id === "confess" || o.id === "propose");
       relationship.options = relationship.options.filter(o => !relationship.direct.includes(o));
@@ -368,6 +377,11 @@
     }
 
     if (profile?.relationship) menu.relationship = relationshipActions(context, profile.relationship);
+    const vn=window.RomanceConversations;
+    const vnEnabled=()=>!!(vn&&menu.relationship?.vnAllowed?.());
+    const vnRecall=vn?.recall(context,vnEnabled());
+    if(vnRecall)reply+="\n\n"+vnRecall;
+    let initiativeStarted=false;
     const rewardDelay = action => action.cooldown ?? profile?.rewardCooldown ?? 8;
     const active = () => !closed && p === player && !finished && n.alive &&
       p.age === n.lastSeen && p.place?.name === place;
@@ -447,9 +461,39 @@
       showMenu();
     }
 
+    // One branching scene counts as one of the existing three actions. No extra rewards per reply.
+    function startVn(topic){
+      if(!left||!vnEnabled()||used.has("vn:"+topic.id))return showMenu();
+      const confession=topic.id==="confession";
+      if(confession&&!menu.relationship.vnConfessReady())return showMenu();
+      if(!confession&&!vn.topics(context,true).some(t=>t.id===topic.id))return showMenu();
+      initiativeStarted=true;
+      const id="vn:"+topic.id;
+      const mark=()=>{(data.vnSeen||={})[topic.id]=p.age;used.add(id);};
+      const decline=()=>{mark();left--;notice=undefined;reply="오늘은 다른 이야기를 나누기로 했다.";showMenu();};
+      notice=undefined;reply=topic.prompt;
+      if(confession){
+        const milestone=menu.relationship.direct?.find(x=>x.id==="confess");
+        if(!milestone)return showMenu();
+        display([["나도 같은 마음이라고 답한다",()=>{if(!menu.relationship.vnConfessReady())return showMenu();mark();use("relationship:confess",menu.relationship,milestone);}],["조금 더 생각할 시간이 필요하다고 한다",()=>{used.add("relationship:confess");mark();left--;reply="…알겠어. 네 마음이 준비될 때까지 기다릴게.";showMenu();}]]);
+        return;
+      }
+      display([...topic.answers.map((first,i)=>[first[0],()=>{
+        reply=first[1]+"\n\n"+topic.follow;
+        display([...topic.second.map((second,j)=>[second[0],()=>{
+          mark();left--;n.rel=scale(n.rel+ (i===0?3:2)+(j===0?2:1));data.trust=scale(data.trust+ (j===0?3:2));
+          vn.remember(context,topic,first);recordRelationship(n,"추억",topic.label+" · "+first[0]+" / "+second[0]);
+          remember(n,{id:"vn_"+topic.id,text:topic.label+" · "+first[0]});
+          profile?.onDialogueUpdate?.(context);reply=second[1];notice="♥ "+topic.label+" — 추억을 나눔";showMenu();
+        }]),["오늘은 여기까지 이야기한다",decline]]);
+      }]),["다른 이야기를 나누자고 한다",decline]]);
+    }
+
     function showMenu() {
       const options = [];
       if (left) {
+        const topics=vn?.topics(context,vnEnabled()).filter(t=>!used.has("vn:"+t.id))||[];
+        if(topics.length)options.push(["둘만의 이야기",()=>display([...topics.map(t=>[t.label,()=>startVn(t)]),["다른 이야기를 고른다",showMenu]])]);
         // Milestones stay visible in the first menu, independently of the questions/repair submenu.
         for (const milestone of menu.relationship?.direct || []) {
           const id = "relationship:" + milestone.id;
@@ -483,7 +527,8 @@
       display(options);
     }
 
-    showMenu();
+    const initiative=vn?.initiative(context,vnEnabled(),menu.relationship?.vnConfessReady?.());
+    if(initiative&&!initiativeStarted)startVn(initiative);else showMenu();
   }
 
   function reunion() {
