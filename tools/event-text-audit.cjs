@@ -24,8 +24,8 @@ function detect(text,field){
  const add=(kind,rule,message,suggestion=null)=>{if(!out.some(x=>x.kind===kind&&x.rule===rule&&x.suggestion===suggestion))out.push({kind,rule,message,suggestion});};
  const corrected=polish.html(text);
  if(corrected!==text){
-   for(const x of polish.issues(text)) if(x.id!=="common"&&text.includes(x.before))add("known","curated:"+x.id,"등록된 개별 교정",x.after);
-   add("known","runtime","현재 게임에서 표시 교정되는 문장",corrected);
+   const ids=[...new Set(polish.issues(text).filter(x=>x.id!=="common"&&text.includes(x.before)).map(x=>x.id))];
+   add("known",ids.length?"curated:"+ids.join(","):"runtime","현재 게임에서 표시 교정되는 문장",corrected);
    if(polish.html(corrected)!==corrected)add("conflict","idempotence","교정 재적용 시 문장이 달라짐",polish.html(corrected));
  }
  // Newly suspected issues are tested AFTER current display corrections.
@@ -35,7 +35,7 @@ function detect(text,field){
    if(suggestion!==clean)add("suspect",id,message,suggestion);
  }
  if(/(?:이\(가\)|가\(이\)|은\(는\)|는\(은\)|을\(를\)|를\(을\)|과\(와\)|와\(과\)|\(으\)로)/.test(clean)){
-   if(/\$\{[^}]*\}/.test(clean)||/^(?:이\(가\)|은\(는\)|을\(를\)|과\(와\)|\(으\)로)/.test(clean))add("review","dynamic-particle","동적 값의 끝 글자가 한글이 아닐 때 조사 표기가 남을 수 있음");
+   if(/\$\{[^}]*\}/.test(clean)||/^['"\s]*(?:이\(가\)|은\(는\)|을\(를\)|과\(와\)|\(으\)로)/.test(clean))add("review","dynamic-particle","동적 값의 끝 글자가 한글이 아닐 때 조사 표기가 남을 수 있음");
    else add("suspect","unresolved-particle","교정 후에도 조사 후보 표기가 남음");
  }
  if(/(?:방울 벤 자국을 고른다|방울 벤 자국을 고름)/.test(clean))add("review","ambiguous-action","무엇을 어떻게 하는 선택인지 원문 맥락 검토 필요");
@@ -134,6 +134,19 @@ function extract(file,source){
 function localScripts(html){
  return [...new Set([...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)].map(m=>m[1].split(/[?#]/)[0]).filter(s=>! /^(?:[a-z]+:|\/\/|\/)/i.test(s)&&/\.m?js$/i.test(s)))];
 }
+function choiceResultClue(items,i){
+ const item=items[i];if(item.field!=="result"&&item.field!=="resultText")return null;
+ let choice=null;
+ for(let j=i-1;j>=0&&item.line-items[j].line<=5;j--){
+   if(["body","result","resultText","win","lose"].includes(items[j].field))break;
+   if(["title","label"].includes(items[j].field)){choice=items[j];break;}
+ }
+ if(!choice)return null;
+ const refused=/^(?:제안|권유|요청|부탁|초대)(?:을|를)?\s*거절한다[.!]?$/.test(choice.text);
+ const accepted=/^(?:제안|권유|요청|부탁|초대)(?:을|를)?\s*받아들인다[.!]?$/.test(choice.text);
+ if((refused&&/^당신은 (?:그 |상대의 )?(?:제안|권유|요청|부탁|초대)(?:을|를)? 받아들였/.test(item.text))||(accepted&&/^당신은 (?:그 |상대의 )?(?:제안|권유|요청|부탁|초대)(?:을|를)? 거절했/.test(item.text)))return {kind:"review",rule:"choice-result",message:"근접 선택지와 결과의 수락·거절 방향이 반대인지 검토",suggestion:null};
+ return null;
+}
 function audit(sources,inventory=false){
  const report={version:2,files:[],byRule:{},counts:{known:0,suspect:0,review:0,conflict:0},findings:[],...(inventory?{inventory:[]}:{})};
  for(const [file,source] of Object.entries(sources)){
@@ -145,7 +158,8 @@ function audit(sources,inventory=false){
      if(x.field==="unknown")f.unclassified++;
      if(!x.closed)f.unclosed++;
      if(inventory)report.inventory.push({file,...x});
-     for(const finding of detect(x.text,x.field)){
+     const findings=detect(x.text,x.field);const clue=choiceResultClue(items,i);if(clue)findings.push(clue);
+     for(const finding of findings){
        f[finding.kind]++;report.counts[finding.kind]++;
        const ruleKey=finding.kind+":"+finding.rule;report.byRule[ruleKey]=(report.byRule[ruleKey]||0)+1;
        // Neighbouring extracted strings are clues, not guaranteed to belong to the same event.
@@ -155,6 +169,8 @@ function audit(sources,inventory=false){
    }
    report.files.push(f);
  }
+ const priority={conflict:0,suspect:1,review:2,known:3};
+ report.findings.sort((a,b)=>priority[a.kind]-priority[b.kind]||Number(a.rule==="generic-description")-Number(b.rule==="generic-description")||a.file.localeCompare(b.file)||a.line-b.line);
  return report;
 }
 module.exports={detect,extract,localScripts,audit};
