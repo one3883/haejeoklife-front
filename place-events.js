@@ -7112,6 +7112,16 @@
   window.__cbFits = cbFits;
 
   // 점검용: 개발자 도구 콘솔에서 확인할 수 있게 노출
+  window.restoreElegiaScene=function(key){
+    if(p.place?.name!=="에레지아")return null;
+    const data=elegiaRuined()?DATA["에레지아"]:ELEGIA_PRE;
+    if(key==="pl_elegia"&&!elegiaRuined())return (PLACE_EVENTS["에레지아"]?.()||[]).find(s=>s.key===key)||null;
+    const event=(data.events||[]).find(e=>e.key===key&&fits(e));
+    if(event)return scene(event);
+    if(data.kid?.key===key&&fitsKid(data.kid))return scene(data.kid,"kid");
+    if(data.first?.key===key&&statusOk(data.first.when||{}))return scene(data.first,"first");
+    return null;
+  };
   window.__PLACE_EVENTS_DATA = DATA;
   window.__PLACE_EVENTS_GLOBAL = GLOBAL;
 })();
