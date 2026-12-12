@@ -13,7 +13,7 @@
   "use strict";
   const box = document.getElementById("sceneArt");
   if (!box || typeof showArtFor !== "function") return;
-  window.PIXEL_AVATAR_VERSION = "20261213-canon14";
+  window.PIXEL_AVATAR_VERSION = "20261213-zoan-cloud";
 
   /* ---------------- 공용 도구 ---------------- */
   const hash = (s) => {
@@ -816,7 +816,7 @@
   }
 
   const cache = new Map();
-  function sprite(a, blink, breath) {
+  function baseSprite(a, blink, breath) {
     if (a.canonId && window.CanonSD) {
       const canonical=window.CanonSD.render(a.canonId, blink, breath, a.canonVariant);
       if(canonical){
@@ -837,6 +837,62 @@
       cache.set(k, s);
     }
     return s;
+  }
+
+  /* ---------------- 동물계 각성 구름띠 (외형 전용) ---------------- */
+  // 원작에서 검은 구름띠가 확인된 열매만 명시적으로 허용한다.
+  const BLACK_ZOAN_CLOUD = new Set(["고양이고양이 열매 모델 표범","소소 열매 모델 기린"]);
+  // 기존 fruitType은 모델 없는 동물계 및 니카를 초인계로 분류하므로
+  // 여기서만 보완한다. 기존 전투/각성 판정은 변경하지 않는다.
+  const MODELLESS_ZOAN = new Set(["고무고무 열매","사람사람 열매","코끼리코끼리 열매","두더지두더지 열매","말말 열매"]);
+  function awakeningCloud(P) {
+    const fruit = P?.fruit;
+    if (!P?.flags?.awakened || !fruit) return null;
+    if (BLACK_ZOAN_CLOUD.has(fruit)) return "black";
+    if (MODELLESS_ZOAN.has(fruit) || (typeof fruitType === "function" && fruitType(fruit) === "동물계")) return "white";
+    // Standalone preview/test contexts may not have the game's classifier.
+    if (typeof fruitType !== "function" && / 열매 모델 /.test(fruit)) return "white";
+    return null;
+  }
+  const awakeningCloudCache = new WeakMap();
+  function cloudAnchor(a, breath) {
+    const up = breath ? 1 : 0;
+    if (a.canonId) {
+      if (a.canonId==="luffy" && /^child/.test(a.canonVariant||"")) return 30-up;
+      const canonY={luffy_gear2:24,luffy_gear3:22,luffy_boundman:19,luffy_snakeman:21,luffy_gear5:22};
+      return (canonY[a.canonId]||25)-up;
+    }
+    const d=dimFor(a.stage,a.gender);
+    return GH-1-d.lh-d.th-2-up;
+  }
+  function cloudSprite(base, color, y, breath) {
+    let byColor=awakeningCloudCache.get(base);
+    if(!byColor){byColor=new Map();awakeningCloudCache.set(base,byColor);}
+    const key=[color,y,+!!breath].join("|");
+    if(byColor.has(key))return byColor.get(key);
+    const c=document.createElement("canvas");c.width=base.c.width;c.height=base.c.height;
+    const g=c.getContext("2d");g.imageSmoothingEnabled=false;
+    const dark=color==="black";
+    const edge=dark?"#16141e":"#8993a5",shade=dark?"#34303f":"#c8d0de",fill=dark?"#25232e":"#f4f5f7",hi=dark?"#62586e":"#ffffff";
+    const P=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h);};
+    const E=(x,y,rx,ry,col)=>{for(let j=-ry;j<=ry;j++){const a=Math.floor(rx*Math.sqrt(Math.max(0,1-j*j/(ry*ry))));P(x-a,y+j,2*a+1,1,col);}};
+    const puff=(x,y,rx,ry)=>{E(x,y,rx,ry,edge);E(x,y,rx-1,ry-1,shade);E(x,y-1,rx-1,Math.max(1,ry-2),fill);P(x-1,y-1,2,1,hi);};
+    // A continuous floating sash behind the neck, rising in curls on both sides.
+    y=Math.max(12,Math.min(c.height-10,y));
+    E(16,y+3,10,4,edge);E(16,y+3,9,3,shade);E(16,y+2,8,2,fill);
+    const drift=breath?1:0;
+    puff(8,y+1,5,4);puff(23,y+1,5,4);
+    puff(5,y-3-drift,4,4);puff(26,y-3+drift,4,4);
+    puff(8,y-6-drift,3,3);puff(23,y-6+drift,3,3);
+    P(7,y-8-drift,3,1,edge);P(8,y-8-drift,2,1,fill);
+    P(22,y-8+drift,3,1,edge);P(22,y-8+drift,2,1,fill);
+    // The original head, eyes, outfit and weapons remain in front of the sash.
+    g.drawImage(base.c,0,0);
+    const sp={...base,c};byColor.set(key,sp);return sp;
+  }
+  function sprite(a,blink,breath) {
+    const base=baseSprite(a,blink,breath);
+    return a.player&&a.awakeningCloud?cloudSprite(base,a.awakeningCloud,cloudAnchor(a,breath),breath):base;
   }
 
   /* ---------------- 장면 판단 ---------------- */
@@ -923,6 +979,7 @@
       player: true, weapon: resolveWeapon(P), imprisoned:!!P.flags?.impelDown,emperor:!!P.flags?.emperor,bestSword:!!P.flags?.bestSword,
     });
     if(storyLuffy(P)) { actor.canonId=(P.story?scenePlayerId:null)||"luffy"; actor.stage="adult"; if(!(P.story&&P.flags?.storySwordIF))actor.weapon=null; if(P.story?.prologueStep!==undefined){actor.canonId="luffy";actor.canonVariant=(P.age<13?"child":"teen")+(P.flags?.storyStrawHat?"":"-nohat");} }
+    actor.awakeningCloud = awakeningCloud(P);
     const gashaForm = gashaPlayerForm(P);
     if (gashaForm) {
       actor.canonId = gashaForm;
@@ -1230,7 +1287,7 @@
     return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel, storyLuffy(P)?"luffy":"", P.story?(P.npcs||[]).filter(n=>n.storyCrew&&!n.storyAway&&n.alive).map(n=>n.id).join(","):"",
       JSON.stringify(P.look?.custom||null),P.look?.battleScar||0,P.look?.lootEquipped||"",outfitSelection(P.look),!!f.impelDown,!!f.emperor,!!f.bestSword,
       f.ownCrew ? 1 : 0, f.warlord ? 1 : 0, f.pirateKingAchieved ? 1 : 0, P.place && P.place.name, P.ship ? 1 : 0,
-      sceneCtx, sceneCanonId, scenePlayerId, gashaPlayerForm(P), P.flags?.storyStrawHat?1:0, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
+      sceneCtx, sceneCanonId, scenePlayerId, gashaPlayerForm(P), awakeningCloud(P), P.flags?.storyStrawHat?1:0, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
   }
   function resize() {
     const r = box.getBoundingClientRect();
