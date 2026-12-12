@@ -204,7 +204,16 @@
     for(let i=0;i<count;i++)scenes.push(life(LIFE[(start+i)%LIFE.length]));
   }
   api.restore=function(key){
-    if(!isFuture())return null;
+    // Time-fruit offers can be pending in a save from before the jump.
+    if(!isFuture()){
+      if(key==="toki_practice"&&eligible(p)&&!ready(p))return train();
+      if(key==="toki_departure"&&ready(p)&&p.age>=(p.flags.tokiOfferAfter||0))return offer();
+      return null;
+    }
+    if(key==="toki_future_personal"||key==="toki_future_family"){
+      const x=personal();
+      return x?.key===key?x:null;
+    }
     if(key.startsWith("toki_future_reuse_"))return root.FutureEventFilter?.restore(key)||null;
     if(key.startsWith("toki_future_cast_"))return root.FutureCharacters?.restore(key)||null;
     if(key==="toki_future_arrival")return arrival();
