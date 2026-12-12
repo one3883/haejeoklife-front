@@ -10950,6 +10950,43 @@
         ensureCanonTimeline();
         return CANON_EVENTS.find(ev => p.canonSeen[ev.id] === undefined) || null;
       }
+      // The disaster occurs once, immediately after the Red-Hair news is actually shown.
+      // A historical canon flag alone must never kill a later visitor or an old save.
+      function elegiaDisasterEligible(player=p) {
+        return !!player && !player.story && !player.flags?.storyFinale?.completed &&
+          !player.flags?.tokiFuture && !player.flags?.impelDown &&
+          player.place?.name==="에레지아" && !player.worldMap?.voyage &&
+          player.health>0 && !player.flags?.pendingDeath &&
+          player.canonSeen?.shanks_foosha===player.age &&
+          player.flags?.elegiaDisasterPending===player.age &&
+          !player.flags?.elegiaDisasterShown;
+      }
+      function elegiaDestructionScene() {
+        if(!elegiaDisasterEligible())return null;
+        return {
+          key:"tragedy_elegia", essential:true, major:true,
+          title:"에레지아의 멸망",
+          body:"음악의 나라 에레지아에 아름다운 노랫소리가 울려 퍼집니다. 그러나 갑자기 악보에 봉인되어 있던 토트 무지카가 모습을 드러냅니다. 음악으로 가득했던 도시가 무너지고, 섬은 한순간에 폐허로 변합니다. 당신은 끝내 이 재앙에서 벗어나지 못했습니다.",
+          choices:null, tags:["Elegia","Tot Musica"],
+          callbackValid:()=>elegiaDisasterEligible(),
+          effect:()=>{
+            if(!elegiaDisasterEligible())return;
+            p.flags.elegiaDisasterShown=true;
+            delete p.flags.elegiaDisasterPending;
+            p.flags.deathCause={type:"에레지아 멸망",detail:"토트 무지카가 일으킨 재앙으로 음악의 나라 에레지아에서 목숨을 잃었습니다.",unavoidable:true,noRevive:true};
+            p.health=0;
+          },
+          summary:"에레지아의 멸망에 휘말림",
+        };
+      }
+      function queueElegiaAfterNews(ev) {
+        if(ev.id!=="shanks_foosha" || p.story || p.flags?.storyFinale?.completed ||
+          p.flags?.tokiFuture || p.flags?.impelDown || p.place?.name!=="에레지아" ||
+          p.worldMap?.voyage || p.flags?.elegiaDisasterShown || p.health<=0 || p.flags?.pendingDeath)return;
+        p.flags.elegiaDisasterPending=p.age;
+        const sc=elegiaDestructionScene();
+        if(sc&&!scenes.slice(sceneIndex+1).some(s=>s?.key===sc.key))scenes.splice(sceneIndex+1,0,sc);
+      }
       function applyCanonMilestone(ev) {
         if (seenCanon(ev.id)) return;
         // 이 함수는 실제 뉴스 화면의 자동 효과에서만 호출한다.
@@ -10967,6 +11004,7 @@
         }
         delete p.flags.canonNewsPending[ev.id];
         window.RomanceRoute?.onCanonMilestone(ev.id);
+        queueElegiaAfterNews(ev);
       }
       function canonNewsText(ev) {
         if(ev.id==="marineford"&&window.AceRoute?.saved())return {title:"정상전쟁 발발 — 포트거스 D. 에이스 생존",body:"흰수염 해적단과 해군 본부가 마린포드에서 충돌했습니다. 당신의 구출 작전으로 에이스와 루피는 전장을 벗어났습니다. 흰수염 에드워드 뉴게이트는 전장에서 최후를 맞았고, 에이스는 부상을 치료하며 살아남은 가족과 동료들을 돌보기로 했습니다. 원작과 다른 미래가 시작되었습니다."};
@@ -22787,6 +22825,7 @@
             if(!x) {
               // 자주 발생하는 동적 후속 사건은 현재 상태에서 실행 가능한 팩토리를 재연결한다.
               const factories = {
+                tragedy_elegia:()=>elegiaDestructionScene(),
                 ship_job:()=>shipJobScene(),
                 fruit_crew:()=>fruitCrewScene(),
                 crew_policy_found:()=>CrewPolicy.selection(),
@@ -22969,7 +23008,7 @@
         document.body.classList.toggle("story-forced",!!p.story);
         render();
         if(!p.story&&typeof NativeLuffyStory!=="undefined"&&NativeLuffyStory.resumePostWar(p)){document.body.classList.add("story-forced");render();saveGame(false);}
-        if(p.flags?.revivalPending){die();return;}
+        if(p.flags?.revivalPending||p.flags?.deathCause?.type==="에레지아 멸망"){die();return;}
         if (p.story) { storyPresent(false); return; }
         if(p.flags?.storyFinale?.completed)p.canonId="luffy";
         if(p.flags?.storyFinale?.earlyAce&&p.flags.storyFinale.earlyAceOutcome==="victory")p.flags.storyFinale.terminal=true;
@@ -22977,8 +23016,12 @@
         if(d.yearResume){
           if(restoreYearQueue(d.yearResume)){showScene();return;}
           if(window.FutureTimeRoute?.active(p)&&restoreYearQueue(d.yearResume,true)){showScene();return;}
+          const elegia=elegiaDestructionScene();
+          if(elegia){scenes=[elegia];sceneIndex=0;showScene();return;}
           if(d.yearResume.start&&d.yearResume.age===p.age){showYearResumeFallback(d.yearResume);return;}
         }
+        const elegia=elegiaDestructionScene();
+        if(elegia){scenes=[elegia];sceneIndex=0;showScene();return;}
         if(showPostStoryFirstVoyage())return;
         setEvent(
           "저장된 인생을 이어갑니다",
@@ -30146,6 +30189,7 @@
         // 유년기 확정 뉴스 자체는 지역·신분 필터로 탈락하지 않는다. 개입 장면의 필터는 유지한다.
         if (p.age < 16 && s._canonReserved && isCanonNewsScene(s) && Object.hasOwn(CHILDHOOD_CANON_AGE,s._canonMilestone)) return s;
         const k = String(sceneKey(s));
+        if(k==="tragedy_elegia")return elegiaDisasterEligible()?s:null;
         if (/^fam_(court_|meet$)/.test(k) && window.NpcDialogue?.exclusiveLover()) return null;
         if (!currentSceneEligibility(s) || !statusFits(s)) return null;
         if (
@@ -33300,7 +33344,7 @@
           }
         }
         // 전투 중 이탈하면 직전 안정 장면을 유지하며, 선택/자동 효과가 확정된 뒤 저장한다.
-        if(!p.story && lifeYearReplay?.owner===p)saveGame(false);
+        if(!p.story && (lifeYearReplay?.owner===p || x.key==="tragedy_elegia"))saveGame(false);
       }
       function finishScene() {
         if (p?.story) { storyFinish(); return; }
@@ -33898,7 +33942,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         return options[0];
       }
       function canReviveLife(q=p) {
-        return !!q && !q.story && !q.flags?.revivalUsed && (q.fruit==="부활부활 열매" || q.extraFruits?.includes("부활부활 열매"));
+        return !!q && !q.story && !q.flags?.revivalUsed && !q.flags?.deathCause?.noRevive && !q.flags?.revivalPending?.noRevive && (q.fruit==="부활부활 열매" || q.extraFruits?.includes("부활부활 열매"));
       }
       // Keep the death decision in the save; reloading cannot bypass death or regain the charge.
       function saveRevivalDecision() {
