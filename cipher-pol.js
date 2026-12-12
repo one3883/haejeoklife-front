@@ -223,7 +223,7 @@ return out;
 }
 function progress(){return !cp(p())?(f().cpInterest===true ? .05 : 0):Math.min(1,rank()/6*.55+Math.min(1,p().combat/100)*.15+Math.min(1,p().knowledge/85)*.10+Math.min(1,loyalty()/90)*.10+(f().cpFinalWon ? .10 : 0));}
 const done=()=>cp(p())&&rank()===6&&p().combat>=100&&p().knowledge>=85&&loyalty()>=90&&!!f().cpFinalWon;
-return {next,requirements,active,cp,loyalty,missions,progress,done,RANKS,qualified};
+return {next,requirements,active,cp,loyalty,missions,progress,done,RANKS,qualified,defect:revo=>{if(active())api.defect(revo);}};
 });
 
 if(typeof window!=="undefined"&&window.createCipherPol){

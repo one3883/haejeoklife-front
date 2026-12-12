@@ -2459,6 +2459,7 @@
     </div>
     <script src="event-text-polish.js?v=1"></script>
     <script src="devil-fruits.js?v=20261212hanaB"></script>
+    <script src="faction-enemies.js?v=1"></script>
     <script src="fruit-avatar.js?v=20261212tiers"></script>
     <script src="fruit-utility.js?v=5ageFruit"></script>
     <script src="life-score.js?v=3"></script>
@@ -5205,6 +5206,7 @@
       }
       function darkDarkSagaScene() {
         const stage = p.flags.darkdarkSagaStage || 0;
+        if(FactionEnemies.servingCP(p))return cpConflictScene("darkdark","어둠의 야망","어둠어둠 열매의 야망을 좇으려면 세계정부에서 벗어나야 합니다.",()=>p.fruit==="어둠어둠 열매");
         if (stage === 0)
           return {
             essential: true,
@@ -5405,6 +5407,7 @@
 
       function nidhoggSagaScene() {
         const stage = p.flags.nidhoggSagaStage || 0;
+        if(FactionEnemies.servingCP(p)&&stage>=1)return cpConflictScene("nidhogg","철뢰와 세계정부","라그니르의 힘을 독자적으로 좇으려면 조직과 결별해야 합니다.",()=>p.fruit==="용용 열매 모델 니드호그"&&p.flags.nidhoggSagaStage===stage);
         if (stage === 0)
           return {
             essential: true,
@@ -6189,11 +6192,17 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
-        return key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
+        return key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
       }
       function currentSceneEligibility(s) {
         const key=String(sceneKey(s));
+        if(sceneNeedsCurrentEligibility(s) && !statusFits(s))return false;
+        if(sceneNeedsCurrentEligibility(s) && s.callbackValid && !s.callbackValid())return false;
+        if(FactionEnemies.servingCP(p)){
+          if(/^darkdark_|^nidhogg_|^dream_revenge_/.test(key)||key==="pika_mission")return false;
+          if(key.startsWith("sroute_") && FactionEnemies.routeConflict(key.slice(7,key.lastIndexOf("_")),Number(key.slice(key.lastIndexOf("_")+1))))return false;
+        }
         if(key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다")return initialCareerPending();
         if(key==="intervention_dress" || key==="드레스로자를 덮은 '새장'")return p.place?.name==="드레스로자 왕도" && !p.flags?.impelDown && p.job!=="노예";
         return true;
@@ -8285,7 +8294,7 @@
         return !!(player?.bountyIssued && Number(player.bounty) > 0 && !player.flags?.impelDown);
       }
       function canBePursued() {
-        return hasIssuedBounty() && !worldFreed() && !window.Warlord?.active() &&
+        return hasIssuedBounty() && !FactionEnemies.servingCP(p) && !worldFreed() && !window.Warlord?.active() &&
           !p.story && p.status !== "천룡인" && p.job !== "노예";
       }
       function pursuitRoster(b, seen, serving = () => false) {
@@ -16575,16 +16584,12 @@
       function myAff() {
         return p.job === "현상금 사냥꾼"
           ? "현상금 사냥꾼"
-          : ["해적", "해군", "혁명군"].includes(p.status)
+          : ["해적", "해군", "혁명군","사이퍼 폴"].includes(p.status)
             ? p.status
             : "민간인";
       }
       function opposed(a, b) {
-        const s = new Set([a, b]);
-        return (
-          (s.has("해군") && (s.has("해적") || s.has("혁명군"))) ||
-          (s.has("현상금 사냥꾼") && s.has("해적"))
-        );
+        return FactionEnemies.opposed(a,b);
       }
       function npcBase(n) {
         return 0.55 - n.power / 100;
@@ -17448,7 +17453,7 @@
                   if (
                     battle({
                       foe: canonFoe(
-                        myAff() === "해군"
+                        FactionEnemies.governmentSide(p)
                           ? "pirate"
                           : myAff() === "해적"
                             ? "navy"
@@ -21221,6 +21226,7 @@
         };
       }
       function strongFoeScene() {
+        const government = FactionEnemies.governmentSide(p), cp = FactionEnemies.servingCP(p);
         const sp = specialPower(),
           sd = standing(),
           strongFruit = ["SS", "S", "A"].includes(p.fruitGrade);
@@ -21233,7 +21239,7 @@
           return null;
         let [foe, base, why] =
           p.flags.wgHunt &&
-          p.status !== "해군" &&
+          !government &&
           !worldFreed() &&
           Math.random() < 0.5
             ? [
@@ -21253,7 +21259,7 @@
                     -0.2,
                     "세계정부 최고 첩보 기관이 당신을 '제거 대상'으로 지정했습니다.",
                   ]
-                : p.status === "해군"
+                : government
                   ? [
                       "대해적",
                       -0.2,
@@ -21272,6 +21278,7 @@
                       ];
         {
           const F =
+            government ? canonFoe("pirate", 3, 4) :
             p.flags.wgHunt || p.status === "혁명군" || strongFruit
               ? canonFoe("cp", 3, 4)
               : p.status === "해적"
@@ -21281,10 +21288,17 @@
                   : canonFoe("pirate", 2, 3);
           foe = F.label;
           base = Math.min(base, F.base);
+          if(cp){
+            const targets=["혁명군 비밀 공작조","기밀 문서를 탈취한 무장 세력","사이퍼 폴 탈주 요원","정부가 추적하는 능력자"];
+            if(Math.random()<.45){foe=rand(targets);base=-.15;}
+            why="세계정부의 기밀 임무 중 "+foe+"의 저항에 부딪혔습니다.";
+          } else if(government)why="정부의 임무 중 "+foe+"의 저항에 부딪혔습니다.";
         }
+        const originalStatus=p.status;
         return {
           essential: true,
           key: "strong_foe",
+          callbackValid:()=>p.status===originalStatus&&FactionEnemies.normalEnemyAllowed(p,foe),
           sdFoeName: foe,
           cooldown: 4,
           title: `강자의 표적 — ${foe}`,
@@ -21677,9 +21691,9 @@
         if (stage === 1 || stage === 2) need("건강", player.health || 0, 35);
         return missing;
       }
-      function revengeAvailable(stage) {
+      function revengeAvailable(stage,allowCP=false) {
         return !!p && p.alive !== false && p.health > 0 &&
-          p.dream?.id === "revenge" && p.dream.status === "진행" &&
+          (allowCP||!FactionEnemies.servingCP(p)) && p.dream?.id === "revenge" && p.dream.status === "진행" &&
           !!(p.flags.capturedByNobles || p.flags.slaveMark) &&
           !p.flags.revengeDone && revengeStage(p) === stage &&
           p.job !== "노예" && p.status !== "천룡인 소유 노예" && p.status !== "천룡인" &&
@@ -21706,6 +21720,7 @@
       }
       function celestialRevengeScene(urgent = false) {
         const stage = revengeStage(p);
+        if(FactionEnemies.servingCP(p)&&revengeAvailable(stage,true)&&!revengeRequirements(p,stage).length&&p.age>=(p.flags.revengeNext||0))return cpConflictScene("revenge","복수와 조직 사이","천룡인에 대한 복수를 실행하려면 세계정부와 결별해야 합니다.",()=>revengeAvailable(stage,true));
         if (!revengeAvailable(stage)) return null;
         if (revengeRequirements(p, stage).length) return null;
         if (p.age < (p.flags.revengeNext || 0)) return null;
@@ -24643,6 +24658,14 @@
             ),
         ],
       };
+      function cpConflictScene(id,title,body,valid=()=>true){
+        const ready=()=>FactionEnemies.servingCP(p)&&valid()&&p.age>=(p.flags["cpConflictNext_"+id]??0);
+        if(!ready())return null;
+        return {key:"cp_conflict_"+id,essential:true,major:true,title,body,callbackValid:ready,choices:[
+          {title:"사이퍼 폴을 떠나 자신의 길을 간다",desc:"조직 탈퇴 · 세계정부 수배 · 전용 루트 이후 재개",run:()=>{if(ready())window.CipherPol?.defect(false);}},
+          {title:"조직에 남는다",desc:"현재 직업 유지 · 전용 루트 5년 보류",run:()=>{if(ready()){p.flags["cpConflictNext_"+id]=p.age+5;log("사이퍼 폴에 남아 개인적인 계획을 보류함");}}}
+        ]};
+      }
       function sRouteScene() {
         const r = p.sRoute;
         if (
@@ -24667,6 +24690,10 @@
           r.stage++;
         }
         if (r.stage >= S_ROUTES[r.id].length) return null;
+        if(FactionEnemies.servingCP(p)&&FactionEnemies.routeConflict(r.id,r.stage)){
+          const id=r.id,stage=r.stage;
+          return cpConflictScene("fruit_"+id,"열매의 힘과 조직의 명령","열매의 독자적인 길을 계속 걸으려면 사이퍼 폴에서 벗어나야 합니다.",()=>p.sRoute?.id===id&&p.sRoute.stage===stage);
+        }
         const sc = S_ROUTES[r.id][r.stage]();
         r.stage++;
         r.next = p.age + ri(3, 5);
@@ -29400,7 +29427,7 @@
         return x.f<=y && y<=x.t2;
       }
       function canonFoe(kind, minT, maxT) {
-        if (kind === "cp" && p.status === "해군") kind = "pirate";
+        kind = FactionEnemies.enemyKind(p,kind);
         if (worldFreed() && (kind === "cp" || kind === "navy")) kind = "pirate";
         const ok = (x) =>
             x.k === kind &&
@@ -34177,10 +34204,15 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           seenCanon("egghead") ||
           p.age < 18 ||
           canonYear() < 1523 ||
-          Math.random() >= 0.5
+          (!p.flags.cpVegaRescuePending && Math.random() >= 0.5)
         )
           return null;
+        if(FactionEnemies.servingCP(p))return {key:"cp_pika_mission",essential:true,major:true,title:"오로성의 명령 — 베가펑크",body:"상부에서 친구 베가펑크의 처단 명령이 내려왔습니다. 조직의 명령과 우정 사이에서 선택해야 합니다.",callbackValid:()=>FactionEnemies.servingCP(p)&&!p.flags.pikaMissionDone&&n.alive&&!seenCanon("egghead"),choices:[
+          {title:"명령대로 임무를 수행한다",desc:"공적 +10 · 행복 -25 · 친구 사망",run:()=>{p.flags.pikaMissionDone=true;n.alive=false;n.deathAge=n.age;n.deathCause="세계정부의 처단";p.flags.killedFriend=true;gainStanding(10);p.happiness-=25;log("사이퍼 폴의 명령에 따라 베가펑크를 처단함");}},
+          {title:"조직을 떠나 베가펑크를 돕는다",desc:"사이퍼 폴 탈퇴 · 세계정부 수배 · 친구 구출 기회",run:()=>{window.CipherPol?.defect(false);if(FactionEnemies.servingCP(p))return;p.flags.wgHunt=true;p.flags.cpVegaRescuePending=true;log("베가펑크를 돕기 위해 조직을 떠남");}}
+        ]};
         p.flags.pikaMissionDone = true;
+        delete p.flags.cpVegaRescuePending;
         if (p.status === "해군")
           return {
             essential: true,
@@ -50033,7 +50065,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="pixel-avatar.js?v=20261212gasha" defer></script>
     <script src="companion-battle.js?v=20261208duelitems" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
-    <script src="canon-intervention.js?v=20261209newsWindow" defer></script>
+    <script src="canon-intervention.js?v=20261212factions" defer></script>
     <script src="impel-down.js?v=20261206wanted" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
     <script src="companion-events.js?v=20261210companionManagement" defer></script>
@@ -50053,7 +50085,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="romance-route.js?v=20261210focus" defer></script>
     <script src="fan-letter.js?v=7fanTitle" defer></script>
     <script src="family-route.js?v=20261210nami" defer></script>
-    <script src="cipher-pol.js?v=20261212trust" defer></script>
+    <script src="cipher-pol.js?v=20261212factions" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="world-map.js?v=20261210companionManagement" defer></script>
