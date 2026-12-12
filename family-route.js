@@ -111,7 +111,7 @@ if(typeof window!=="undefined" && window.createFamilyRoute) {
    const child=makeNpc({role:"자녀",age:0,rel:80});
    child.title=child.gender==="남성"?"아들":"딸";child.adopted=true;
    child.birthOtherParent={...childParentIdentity(n),adopted:true};
-   child.bornPlace=p.place.name;child.bornYear=lifeCalendarYear();
+   child.bornPlace=recordedRaceBirthPlace(p.place,child.race).name;child.bornYear=lifeCalendarYear();
    p.children=(p.npcs||[]).filter(x=>x.role==="자녀"&&x.alive).length;
    p.flags.lastChildBirthAge=p.age;p.happiness=Math.min(100,p.happiness+8);
    achieve("부모가 됨");log(n.name+"와 아이를 입양해 가족으로 맞이함");
