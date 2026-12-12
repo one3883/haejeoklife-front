@@ -409,7 +409,7 @@ function createAdapter(E,A){
   ];
   const child=(id,age,place,title,body,extra={})=>({id:"child_"+id,chapter:0,childAge:age,childPlace:place,title,body,...extra});
   const F="후샤 마을",M="콜보산",G="그레이 터미널";
-  const utaChild=child("uta",7,F,"샹크스의 딸 우타","붉은 머리 해적단의 음악가 우타가 노래를 들려준다. 당신과 달리기로 내기를 하며 각자의 꿈을 나눈다. 우타는 언젠가 모두를 행복하게 하는 노래를 부르겠다고 말한다.",{tags:["Uta","Film Red"],choices:[{label:"언젠가 다시 만나 서로의 꿈을 들려주자",utaMemory:true,effect:{happiness:3}},{label:"다음 내기에서는 반드시 이기겠다고 한다",effect:{happiness:1}}]});
+  const utaChild=child("uta",7,F,"샹크스의 딸 우타","붉은 머리 해적단의 음악가 우타가 노래를 들려준다. 당신과 달리기로 내기를 하며 각자의 꿈을 나눈다. 우타는 언젠가 모두를 행복하게 하는 노래를 부르겠다고 말한다.",{tags:["child Uta","Uta","Film Red"],choices:[{label:"언젠가 다시 만나 서로의 꿈을 들려주자",utaMemory:true,effect:{happiness:3}},{label:"다음 내기에서는 반드시 이기겠다고 한다",effect:{happiness:1}}]});
   const prologue=[
     child("shanks",7,F,"빨간 머리 해적단","후샤 마을의 술집에 샹크스와 동료들이 찾아왔다. 바다 이야기를 듣자 마음이 들떴다.",{tags:["shanks"],meet:["shanks"],choices:[childhoodChoice("모험 이야기를 더 들려달라고 한다",{happiness:2},["shanks",2]),childhoodChoice("해적단의 깃발을 바라본다",{knowledge:1})]}),
     child("request",7,F,"나도 해적이 될 거야","샹크스에게 배에 태워 달라고 부탁하지만 아직 너무 어리다는 답이 돌아왔다. 언젠가 바다로 나가겠다고 다짐한다.",{tags:["shanks"],effect:{happiness:1}}),
