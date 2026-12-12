@@ -6229,13 +6229,13 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
-        if(tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
+        if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
         return key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
       }
       function currentSceneEligibility(s) {
         const key=String(sceneKey(s));
-        if(tokiIncompatibleScene(key))return false;
+        if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key))return false;
         if(sceneNeedsCurrentEligibility(s) && !statusFits(s))return false;
         if(sceneNeedsCurrentEligibility(s) && s.callbackValid && !s.callbackValid())return false;
         if(FactionEnemies.servingCP(p)){
@@ -10952,6 +10952,21 @@
       }
       // The disaster occurs once, immediately after the Red-Hair news is actually shown.
       // A historical canon flag alone must never kill a later visitor or an old save.
+      // Same world-news boundary as the fatal event; old saves and the far future
+      // already past this point see ruins, not a second catastrophe.
+      function elegiaRuined(player=typeof p==="undefined"?null:p) {
+        return !!player && (player.canonSeen?.shanks_foosha!==undefined ||
+          !!player.flags?.tokiFuture || !!player.flags?.storyFinale?.completed || !!player.story);
+      }
+      function elegiaLocalAllowed(s,player=p) {
+        const k=String(sceneKey(s));
+        if(/^elegia_pre_|^elegia_post_|^(pe|pk|pf)_p57(?:_|$)|^pl_elegia$/.test(k)){
+          if(player.place?.name!=="에레지아")return false;
+          return elegiaRuined(player) ? !/^elegia_pre_/.test(k) && k!=="pl_elegia" : /^elegia_pre_|^pl_elegia$/.test(k);
+        }
+        if(player.place?.name!=="에레지아"||!elegiaRuined(player)||player.worldMap?.voyage)return true;
+        return !/^(?:pe_|pk_|pf_|pl_|sea_|arr_|isle_|kid_p_|sd58\d{2}$|annual_extra_local_help$|annual_extra_work$)/.test(k);
+      }
       function elegiaDisasterEligible(player=p) {
         return !!player && !player.story && !player.flags?.storyFinale?.completed &&
           !player.flags?.tokiFuture && !player.flags?.impelDown &&
@@ -13161,7 +13176,7 @@
         바르티고:
           "바르티고는 하얀 흙과 바위로 뒤덮인 황량한 섬입니다. 세계정부에 맞서는 혁명군의 본거지가 숨어 있다는 소문이 있습니다.",
         에레지아:
-          "에레지아는 음악의 섬으로 불리는 곳입니다. 한때 노래와 음악으로 번영했지만 어느 날 하룻밤 사이에 몰락했다는 이야기가 전해집니다.",
+          "에레지아는 음악으로 이름난 나라입니다.",
         "델타 섬":
           "델타 섬은 해적들을 위한 거대한 축제 '해적 만국박람회'가 열렸다는 섬입니다. 축제가 열릴 때면 전 세계의 해적들이 몰려든다고 합니다.",
         메르베유:
@@ -13176,6 +13191,7 @@
           "워십 아일랜드는 이스트 블루의 작은 섬입니다. 천 년을 산다는 전설의 용이 이 바다 어딘가에 있다는 이야기가 전해집니다.",
       };
       function placeInfo(pl) {
+        if(pl.name==="에레지아")return elegiaRuined()?"한때 음악으로 번영했으나 하룻밤 사이에 멸망한 나라입니다. 무너진 공연장과 텅 빈 거리에 그날의 흔적이 남아 있습니다.":"음악의 나라 에레지아입니다. 곳곳에 공연장과 음악 학교가 있으며, 항구와 광장에는 연주자들의 노래가 울려 퍼집니다.";
         return (
           PLACE_INFO[pl.name] ||
           `${pl.name}${eun(pl.name)} ${pl.sea}의 ${pl.country}에 속한 곳입니다. ${pl.canon === "본편" ? "원작에서는 짧게 등장하거나 이름 정도만 알려진 곳입니다." : `${pl.canon}에 등장한 곳입니다.`} 바다를 오가는 배와 그곳에 뿌리내린 사람들의 이야기가 이어지는 곳입니다.`
@@ -14265,11 +14281,11 @@
             "바르티고의 수상한 배들을 목격함",
           ),
         ],
-        에레지아: () => [
+        에레지아: () => elegiaRuined()?[]:[
           PA(
             "pl_elegia",
             "음악 축제",
-            "폐허 사이로 다시 노랫소리가 울려 퍼지는 작은 음악 축제가 열렸습니다.",
+            "광장과 공연장마다 연주가 이어지는 음악 축제가 열렸습니다. 사람들은 좋아하는 곡을 따라 부르며 밤늦도록 축제를 즐겼습니다.",
             () => {
               p.happiness += 4;
               p.flags.hobbySkill = (p.flags.hobbySkill || 0) + 1;
@@ -14428,7 +14444,7 @@
         const guarded=(s,valid)=>{const prior=s.callbackValid;return {...s,callbackValid:()=>valid()&&(!prior||prior.call(s))};};
         const list = [
           ...(PLACE_EVENTS[here] || (() => []))().filter(Boolean).map(s=>guarded(s,()=>p.place?.name===here)),
-          ...(SEA_EVENTS[sea] || (() => []))().filter(Boolean).map(s=>guarded(s,()=>p.sea===sea)),
+          ...(here==="에레지아"&&elegiaRuined()&&!p.worldMap?.voyage?[]:(SEA_EVENTS[sea] || (() => []))()).filter(Boolean).map(s=>guarded(s,()=>p.sea===sea)),
         ];
         if (!list.length) return null;
         return p.age>=16 ? pickEligibleAnnual(list,5) : pickFresh(list,5);
@@ -49375,6 +49391,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             x.title = `${dest.name} — ${x.title}`;
             return x;
           }
+          if(dest.name==="에레지아"&&elegiaRuined())return null;
           return arrivalKindScene(dest);
         }
         if (typeof arrive === "function") {
@@ -50184,7 +50201,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
       })();
     </script>
-    <script src="place-events.js?v=20261211nobleStatus" defer></script>
+    <script src="place-events.js?v=20261212elegiaEra" defer></script>
     <!-- 회수 사건: 어린 시절 선택이 남긴 플래그(f_*)가 몇 년 뒤 돌아온다. place-events.js의 CB()를 쓰므로 그 뒤에 불러온다 -->
     <script src="callback-events.js?v=20261126b" defer></script>
     <script src="seed-events.js?v=20261202newsEra" defer></script>
