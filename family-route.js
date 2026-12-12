@@ -3,7 +3,7 @@
  "use strict";
  const names={hancock:"보아 핸콕",zoro:"롤로노아 조로",law:"트라팔가 로",ace:"포트거스 D. 에이스",nami:"나미"};
  const P=api.player;
- const active=(q=P())=>!!q&&q.dream?.id==="family"&&q.dream.status==="진행"&&!q.story&&!q.flags?.storyFinale?.completed;
+ const active=(q=P())=>!!q&&!q.flags?.tokiFuture&&q.dream?.id==="family"&&q.dream.status==="진행"&&!q.story&&!q.flags?.storyFinale?.completed;
  const free=()=>active()&&P().age>=18&&P().health>0&&!P().flags?.pendingDeath&&!P().flags?.impelDown&&P().status!=="천룡인"&&!/노예|수감/.test(P().job||"");
  const spouse=()=>{const q=P(),n=api.npc(q?.spouseId);return n?.alive&&n.role==="배우자"?n:null;};
  const lover=()=>{const q=P(),n=api.npc(q?.saga?.loverId);return n?.alive&&n.role==="연인"?n:null;};

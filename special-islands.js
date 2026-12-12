@@ -151,6 +151,8 @@ function dedicated(){
  }
  return [visit,...(d[0]==="kurai"?kuraiScenes(valid):extraScenes(visitData[0],name,visitValid,d[0]==="amazon")),leave];
 }
+// Future mode draws only the approved subset, without the original timeline's named encounters.
+window.FutureSpecialIslands=()=>dedicated().filter(x=>!/^special_(?:kurai_mihawk|amazon_lover_|amazon_spouse_|thriller_)/.test(x.key));
 const oldBuild=buildYearScenes;
 buildYearScenes=function(){
  if(!current()||p.flags.impelDown)return oldBuild.apply(this,arguments);
@@ -163,7 +165,7 @@ buildYearScenes=function(){
 const oldArrive=arrive;
 arrive=function(dest){
  const r=oldArrive.apply(this,arguments);
- if(current()&&!p.story&&!p.flags.impelDown){
+ if(current()&&!p.story&&!p.flags.impelDown&&!p.flags.tokiFuture){
  const own=dedicated();
  const encounter=window.NpcDialogue?.encounter();
  if(encounter)own.splice(0,0,encounter);

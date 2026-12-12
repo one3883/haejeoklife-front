@@ -103,6 +103,10 @@
     delete p.flags.canonMarriage;
     delete p.flags.yonkoLord;delete p.flags.endingTitle;delete p.flags.slaveFrom;
     delete p.flags.cpInfiltration;delete p.flags.nation;delete p.flags.nationStage;
+    delete p.flags.nationAsked;delete p.flags.nationRoyalCareer;delete p.flags.nationNext;
+    delete p.flags.familyInterest;delete p.flags.familyChildPlan;
+    delete p.flags.retired;delete p.flags.retirementCareer;
+    if(p.worldMap){p.worldMap.residence=null;}
     if(p.worldMap){p.worldMap.voyage=null;}
     // 해방은 플레이어 자신의 이무 격파 업적과 구별한다. 기존 달성 업적은 보존한다.
     p.worldState={marineAlert:0,piratePower:0,unrest:0,trade:0,tech:0,epidemic:0};
@@ -192,13 +196,16 @@
     if(p.job==="구직 준비생")scenes.push(career());
     // 직업 심사는 기존 자격 검사와 승진 로직을 이용한다.
     if(p.job!=="구직 준비생" && p.age>=18 && promotionReady())scenes.push(promotion());
-    if(root.FutureCharacters)scenes.push(...root.FutureCharacters.yearly());
+    const cast=root.FutureCharacters?.yearly()||[];
+    if(root.FutureEventFilter){root.FutureEventFilter.addOrdinary(LIFE.map(life),cast);return;}
+    scenes.push(...cast);
     const start=((p.age-s.age)*3)%LIFE.length;
     const count=Math.max(annualMinimum(p),3);
     for(let i=0;i<count;i++)scenes.push(life(LIFE[(start+i)%LIFE.length]));
   }
   api.restore=function(key){
     if(!isFuture())return null;
+    if(key.startsWith("toki_future_reuse_"))return root.FutureEventFilter?.restore(key)||null;
     if(key.startsWith("toki_future_cast_"))return root.FutureCharacters?.restore(key)||null;
     if(key==="toki_future_arrival")return arrival();
     if(key==="toki_future_career")return career();
@@ -238,7 +245,7 @@
   const oldMod=canonModActive;
   canonModActive=function(){return !isFuture()&&oldMod.apply(this,arguments);};
   const oldFit=fitScene;
-  fitScene=function(x){return isFuture()?(futureKey(x)&&(!x.callbackValid||x.callbackValid())?x:null):oldFit.apply(this,arguments);};
+  fitScene=function(x){return isFuture()?(root.FutureEventFilter?root.FutureEventFilter.fit(x):(futureKey(x)&&(!x.callbackValid||x.callbackValid())?x:null)):oldFit.apply(this,arguments);};
   const oldSupplement=nextAnnualSupplement;
-  nextAnnualSupplement=function(){if(!isFuture())return oldSupplement.apply(this,arguments);const row=LIFE.find(r=>!scenes.some(x=>x?.key==="toki_future_life_"+r[0]));return row?life(row):null;};
+  nextAnnualSupplement=function(){if(!isFuture())return oldSupplement.apply(this,arguments);if(root.FutureEventFilter)return root.FutureEventFilter.supplement(LIFE.map(life));const row=LIFE.find(r=>!scenes.some(x=>x?.key==="toki_future_life_"+r[0]));return row?life(row):null;};
 })(typeof globalThis!=="undefined"?globalThis:this);
