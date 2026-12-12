@@ -1143,12 +1143,35 @@ function createAdapter(E,A){
     {id:"film_red_last",title:"마지막 노래",body:"토트 무지카는 쓰러졌지만 관객은 여전히 우타 월드에 갇혀 있다. 우타는 자신의 남은 힘으로 마지막 노래를 부르려 한다. 현실에서는 샹크스가 우타를 지키고 있다.",tags:["Uta","Film Red"],redLast:true},
     {id:"film_red_end",title:"새로운 시대를 향해",body:"",tags:["Uta","Film Red"],redEnd:true}
   ].map(n=>({chapter:33,tags:["Film Red"],...n}));
-  const redCanSave=P=>state(P).redTrust>=(state(P).worldState?.events?.utaChildMemory?1:2);
+  // Same saved redStep as the legacy minigame; migrate partial clears without replaying them.
+  const RED_PATTERNS=[
+    {id:"roar",name:"마왕의 포효",hint:"강력한 포효가 온다. 방어로 견디면 현실 측이 공격을 준비한다."},
+    {id:"notes",name:"음표의 폭격",hint:"연속 공격 사이에 빈틈이 보인다. 공격으로 압박하거나 방어하자."},
+    {id:"melody",name:"악몽의 선율",hint:"두 세계의 신호가 흐려진다. 견문색으로 공명을 복구하자."},
+    {id:"regen",name:"마왕의 재생",hint:"재생을 시작한다. 공격으로 끊어야 한다."},
+    {id:"collapse",name:"두 세계의 붕괴",hint:"전장이 흔들린다. 방어하지 않으면 큰 피해를 입는다."}
+  ];
+  function redFinalState(P){
+    const s=state(P);
+    if(s.redFinal?.version===1)return s.redFinal;
+    const hits=Math.max(0,Math.min(3,Number(s.redHits)||0));
+    return s.redFinal={version:1,phase:hits>=2?3:hits>0?2:1,shield:hits>=2?0:hits===1?50:100,sync:hits?65:0,turn:0,failures:0,misses:0,perfect:false,last:""};
+  }
+  const redPattern=f=>RED_PATTERNS[f.turn>=9&&f.turn%3===0?4:[0,2,1,3,1,0,2,3][f.turn%8]];
+  const redReady=f=>f.sync>=60;
+  const redCanSave=P=>state(P).redTrust>=Math.max(1,(state(P).worldState?.events?.utaChildMemory?1:2)-(state(P).redFinal?.perfect?1:0));
   function redNode(P){
     const s=state(P),n=redNodes[s.redStep];if(!n)return n;
     if(n.redSync){
-      const ready=s.redTurn%2===1,hp=100-Math.floor(s.redHits*100/3);
-      return {...n,body:"토트 무지카의 체력: "+hp+"% · 공명 성공 "+s.redHits+"/3\n\n우타 월드 — 당신과 밀짚모자 일당: 공격 준비 완료\n현실 세계 — 샹크스 해적단: "+(ready?"공격 준비 완료!":"공격 준비 중")+"\n\n"+(ready?"야솝의 신호가 전해졌다. 지금 두 세계에서 동시에 공격할 수 있다!":"아직 현실 세계의 공격 준비가 끝나지 않았다. 견문색으로 신호를 기다리자."),choices:[{label:s.redHits===2?"합동 필살기":"두 세계의 합동 공격",desc:"현실 세계의 공격 준비가 완료됐을 때 사용",redAttack:true},{label:"견문색으로 신호를 기다린다",desc:"공격 준비 중일 때 타이밍을 조율한다"}]};
+      const f=redFinalState(P),pattern=redPattern(f),signal=state(P).worldState?.events?.usoppAbandoned?"프랑키":"우솝";
+      if(f.phase===1)return {...n,title:"토트 무지카 — 1단계: 마왕의 압도",body:"두 세계에 걸쳐 존재하는 마왕의 분신이 밀짚모자 일당을 덮친다. 기존 전투 기술로 공격을 버티고 공명의 실마리를 확보하자. 현실에서는 샹크스가 또 하나의 분신을 상대하고 있다."+ (f.last?"\n\n"+f.last:""),battle:{foe:"토트 무지카의 분신",level:98,target:.67,nonlethal:true,powerAdjustment:Math.min(24,f.failures*8),win:"마왕의 공격을 버티며 두 세계의 공명에 성공했다."}};
+      if(f.phase===3)return {...n,title:"토트 무지카 — 3단계: 두 세계의 마지막 일격",body:"방어막이 무너졌다. "+signal+"와 야솝이 두 세계의 공격 순간을 연결한다. 샹크스와 동시에 마지막 필살기를 날려야 한다."+(f.last?"\n\n"+f.last:""),choices:[{label:"합동 필살기를 발동한다",desc:"움직이는 게이지를 공명 구간에서 멈춘다.",redFinish:true}]};
+      return {...n,title:"토트 무지카 — 2단계: 두 세계의 협공",body:"다음 공격: "+pattern.name+"\n"+pattern.hint+"\n\n"+(redReady(f)?"야솝의 신호가 도착했다. 지금 합동 공격을 할 수 있다!":"현실 세계의 공격 준비가 진행 중이다.")+(f.last?"\n\n지난 턴: "+f.last:""),choices:[
+        {label:"전력으로 공격한다",desc:"재생을 끊거나 공격의 빈틈을 노린다",redAction:"attack"},
+        {label:"동료들과 방어한다",desc:"강한 공격을 견디고 현실 측의 준비 시간을 번다",redAction:"guard"},
+        {label:"견문색으로 신호를 맞춘다",desc:"공명 게이지를 빠르게 충전한다",redAction:"observe"},
+        ...(redReady(f)?[{label:"두 세계의 합동 공격",desc:"방어막에 50 피해 · 공명 60 소모",redAction:"sync"}]:[])
+      ]};
     }
     if(n.redLast)return {...n,choices:[{label:"우타의 마지막 노래를 지켜본다",desc:"극장판의 결말을 따른다"},...(redCanSave(P)?[{label:"[IF] 우타의 손을 붙잡는다",desc:"쵸파와 샹크스의 도움으로 우타도 구한다",redRescue:true}]:[])]};
     if(n.redEnd){
@@ -1367,17 +1390,53 @@ function createAdapter(E,A){
     if(node.id==="film_red_offer"){
       const o=node.choices?.[i];if(!o)return false;
       s.redDecided=true;
-      if(o.filmRed){s.redStep=0;s.redTrust=0;s.redHits=0;s.redTurn=0;A.place(P,"에레지아");worldPatch(P,{events:{filmRedVisited:true}});A.log("특수 루트 — 에레지아로 향함");}
+      if(o.filmRed){s.redStep=0;s.redTrust=0;s.redHits=0;s.redTurn=0;delete s.redFinal;A.place(P,"에레지아");worldPatch(P,{events:{filmRedVisited:true}});A.log("특수 루트 — 에레지아로 향함");}
       return true;
     }
     if(node.redSync){
-      const o=node.choices?.[i];if(!o)return false;
-      const ready=s.redTurn%2===1;
-      if(ready&&o.redAttack){s.redHits++;A.log(s.redHits===3?"샹크스와 동시에 최후의 일격을 날림 — 토트 무지카 격파":"두 세계의 합동 공격 성공 ("+s.redHits+"/3)");}
-      else if(ready||o.redAttack){effects(P,{health:-3});P.health=Math.max(25,P.health);A.log("공격 타이밍을 놓쳤다. 다시 공명을 맞춘다.");}
-      else A.log("견문색으로 샹크스 해적단의 신호를 기다림");
-      s.redTurn++;
-      if(s.redHits===3){redAchievement(P,"마왕 토트 무지카 격파");redAchievement(P,"두 사황과 함께한 전투");worldPatch(P,{events:{totMusicaDefeated:true}});s.redStep++;effects(P,{combat:2,happiness:3});clampGrowth(P);}
+      const f=redFinalState(P);
+      if(f.phase===1){
+        if(i!==0)return false;
+        const won=A.battle(P,node.battle);
+        if(P.health<=0||P.flags.deathCause?.unavoidable)return true;
+        if(!won){f.failures++;f.last="분신의 공격에 밀렸다. 동료들의 지원으로 다시 도전한다.";effects(P,{health:5});delete P.flags.injuredUntil;A.log(f.last);}
+        else{f.phase=2;f.sync=30;f.last="분신을 물리쳤다. 이제 현실 세계와 힘을 합쳐 방어막을 파괴해야 한다.";A.log(f.last);}
+      }else if(f.phase===2){
+        const action=node.choices?.[i]?.redAction;if(!action)return false;
+        const pattern=redPattern(f).id;let gain=0,damage=0;
+        if(action==="sync"){
+          if(!redReady(f))return false;
+          f.sync-=60;f.shield=Math.max(0,f.shield-50);damage=pattern==="collapse"?4:0;
+          f.last="두 세계의 합동 공격! 방어막 50 감소.";
+        }else if(action==="guard"){
+          gain=pattern==="roar"||pattern==="collapse"?35:18;
+          f.last="동료들과 공격을 막아냈다. 공명 +"+gain;
+        }else if(action==="observe"){
+          gain=pattern==="melody"?48:32;damage=pattern==="roar"?7:pattern==="collapse"?10:pattern==="notes"?4:0;
+          f.last="야솝의 신호를 포착했다. 공명 +"+gain;
+        }else if(action==="attack"){
+          gain=pattern==="regen"?36:pattern==="notes"?30:15;
+          damage=pattern==="roar"?8:pattern==="collapse"?11:pattern==="melody"?4:0;
+          f.last=pattern==="regen"?"재생을 저지했다. 공명 +"+gain:"마왕의 빈틈을 노렸다. 공명 +"+gain;
+        }else return false;
+        if(pattern==="regen"&&action!=="attack"&&action!=="sync"){f.shield=Math.min(100,f.shield+15);f.last+=" · 방어막 15 재생";}
+        if(pattern==="melody"&&action!=="observe"&&action!=="sync"){gain=Math.max(0,gain-10);f.last+=" · 선율로 공명 저하";}
+        f.sync=Math.max(0,Math.min(100,f.sync+gain));
+        if(damage){const before=P.health;P.health=Math.max(Math.min(P.health,25),P.health-damage);const taken=before-P.health;if(taken)f.last+=" · 건강 -"+taken;}
+        f.turn++;A.log(f.last);
+        if(f.shield===0){f.phase=3;f.last="두 세계의 방어막이 완전히 무너졌다!";}
+      }else if(f.phase===3){
+        if(i!==0)return false;
+        const verdict=A.redClash?.(P);
+        if(!["miss","good","perfect"].includes(verdict))return false;
+        if(verdict==="miss"){f.misses++;P.health=Math.max(Math.min(P.health,25),P.health-5);f.last="공명이 어긋났다. 신호를 다시 맞춘다. 다음 시도의 성공 구간이 넓어진다.";A.log(f.last);}
+        else{f.perfect=verdict==="perfect";f.phase=4;s.redHits=3;
+          redAchievement(P,"마왕 토트 무지카 격파");redAchievement(P,"두 사황과 함께한 전투");
+          worldPatch(P,{events:{totMusicaDefeated:true,totMusicaPerfect:f.perfect}});
+          A.log(f.perfect?"완벽한 공명 — 샹크스와 동시에 최후의 일격을 날려 토트 무지카 격파":"합동 필살기 — 토트 무지카 격파");
+          s.redStep++;effects(P,{combat:2,happiness:3});clampGrowth(P);}
+      }else return false;
+      s.redTurn=(Number(s.redTurn)||0)+1;
       return true;
     }
     if(node.id==="nw_dress_depart"&&node.choices?.[i]?.filmGold){
@@ -1526,7 +1585,7 @@ function createAdapter(E,A){
       const route=rule.character==="ace"?"ace_rescue":rule.character==="vivi"?"vivi_boarding":"world_followup";
       recordIF(P,route,node.id,selected?.label||node.title,"followup",{}, {},false,{unlocks:{[node.id]:true}});
     }
-    if(s.redStep!==undefined){if(++s.redStep>=redNodes.length){worldPatch(P,{events:{filmRedCompleted:true}});delete s.redStep;delete s.redTrust;delete s.redHits;delete s.redTurn;}}
+    if(s.redStep!==undefined){if(++s.redStep>=redNodes.length){worldPatch(P,{events:{filmRedCompleted:true}});delete s.redStep;delete s.redTrust;delete s.redHits;delete s.redTurn;delete s.redFinal;}}
     else if(s.goldStep!==undefined){if(++s.goldStep>=goldNodes.length){syncCrew(P,{id:"film_gold_escape",away:s.goldAway,awayHome:"조우"});delete s.goldStep;delete s.goldAway;delete s.goldAttempts;delete s.goldVersion;s.index++;}}
     else if(s.viviStep!==undefined){if(++s.viviStep>=E.viviSail.length)delete s.viviStep;}
     else if(s.aceStep!==undefined){if(++s.aceStep>=E.aceAfter.length)delete s.aceStep;}
@@ -1573,7 +1632,7 @@ function createAdapter(E,A){
     // SD-only metadata: never change scene image tags, encounter names, state or stats.
     const sdScenes={"nw_toys":"sugar","eb_loki":"loki","eb_nidhogg":"loki_nidhogg","eb_truth":"loki","eb_if_depart":"loki","fw_loki_support":"loki","ep_loki":"loki","early_ace_deuce":"deuce","early_ace_haki":"vista","film_gold_arrive":"baccarat","film_red_offer":"uta","film_red_arrive":"uta","film_red_dream":"uta","film_red_world":"uta","film_red_truth":"uta","film_red_tot":"tot_musica","film_red_sync":"tot_musica","film_red_last":"uta","film_red_end":"uta","barrel":"alvida","coby":"koby","coby_farewell":"koby","nami_meet":"nami","buggy_cage":"buggy","nami_temp":"nami","usopp":"usopp","kuro_plan":"kuro","protect_slope":"usopp","merry":"usopp","krieg_arrives":"krieg","nami_leaves":"nami","cocoyashi":"nami","hat":"nami","nami_joins":"nami","scaffold":"buggy","smoker":"smoker","gl_mountain":"nami","gl_vivi":"vivi","gl_robin_warning":"robin","gl_giant_trap":"mr3","gl_nami_fever":"nami","gl_doctor":"chopper","gl_chopper":"chopper","gl_desert":"vivi","gl_vivi_argument":"vivi","gl_water_weakness":"robin","gl_alabasta_feast":"vivi","gl_robin_join":"robin","gl_bellamy_mock":"bellamy","gl_foxy":"foxy","gl_franky_family":"franky","gl_usopp_duel":"usopp","gl_robin_depart":"robin","gl_flag":"robin","gl_sunny":"franky","gl_brook":"brook","gl_zombies":"oars","gl_brook_join":"brook","gl_brothers":"sabo","nw_shirahoshi":"shirahoshi","nw_hody_rebellion":"hody","nw_noah":"shirahoshi","nw_kinemon":"kinemon","nw_children":"chopper","nw_caesar_trap":"caesar","nw_momonosuke":"momonosuke","nw_shinokuni":"caesar","nw_punk_depart":"smoker","nw_sugar":"usopp","nw_grand_fleet":"bartolomeo","nw_dress_depart":"bartolomeo","nw_road_poneglyph":"robin","nw_zou_depart":"carrot","nw_wedding":"brook","nw_wano_reunite":"kinemon","nw_udon":"kid","nw_oden":"kinemon","nw_yamato":"yamato","nw_wano_free":"momonosuke","nw_egghead_arrive":"bonney","nw_bonney":"bonney","nw_vegapunk":"vegapunk","nw_broadcast":"vegapunk","eb_knights_arrive":"shamrock","eb_children":"killingham","eb_gunko":"gunko","early_ace_isuka":"isuka"};
     const sdPlayers={"gl_gear2":"luffy_gear2","gl_blueno":"luffy_gear2","gl_gear3":"luffy_gear3","gl_lucci":"luffy_gear3","nw_boundman":"luffy_boundman","nw_doffy":"luffy_boundman","nw_cracker":"luffy_boundman","nw_snakeman":"luffy_snakeman","nw_katakuri":"luffy_snakeman","nw_nika":"luffy_gear5","nw_kaido_final":"luffy_gear5","nw_egg_lucci":"luffy_gear5","nw_kizaru":"luffy_gear5"};
-    const sdFoes={"film_gold_tesoro":"tesoro_giant","nw_wano_ruin":"kaido_dragon","nw_rooftop":"kaido_hybrid","nw_kaido_fall":"kaido_hybrid","nw_kaido_final":"kaido_hybrid","nw_egg_lucci":"lucci_awakened","nw_gorosei":"saturn_gyuki","fw_gorosei":"warcury_hoki","eb_knights":"sommers","fw_knights":"shamrock","eb_reversi":"dorry_brogy_demon"};
+    const sdFoes={"film_red_sync":"tot_musica","film_gold_tesoro":"tesoro_giant","nw_wano_ruin":"kaido_dragon","nw_rooftop":"kaido_hybrid","nw_kaido_fall":"kaido_hybrid","nw_kaido_final":"kaido_hybrid","nw_egg_lucci":"lucci_awakened","nw_gorosei":"saturn_gyuki","fw_gorosei":"warcury_hoki","eb_knights":"sommers","fw_knights":"shamrock","eb_reversi":"dorry_brogy_demon"};
     const SD=globalThis.CanonSD;
     const sdFoe=node.battle?.foe?(sdFoes[node.id]||SD?.resolve(node.battle.foe)):node.altFruitDeath?"imu":null;
     const sdId=sdFoe||node.sdId||sdScenes[node.id]||SD?.resolve(node.join)||(node.chapter>=35?tags.map(tag=>SD?.resolve(tag)).find(Boolean):null)||null;
@@ -1582,7 +1641,7 @@ function createAdapter(E,A){
     const battleTag=node.battle?(node.battle.foe==="해왕류"?"seaking":"battle"):null;
     const artTags=battleTag?[...new Set([...tags,battleTag])]:tags;
     const sceneTags=node.chapter===24||node.id==="gl_message"?["summit-war",...artTags.filter(t=>t!=="summit-war"&&t!=="Summit War")]:node.chapter===18?["Enies Lobby",...artTags.filter(t=>t!=="Enies Lobby")]:artTags;
-    return {key:"story_"+node.id,essential:true,goldClash:node.id==="film_gold_clash",redSync:node.redSync?{hits:s.redHits,ready:s.redTurn%2===1}:null,tags:sceneTags,fruitAvatar:node.fruitAvatar||null,sdId,sdPlayerId:altRoute(P)?null:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||(node.altFruitDeath?"이무":null),title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
+    return {key:"story_"+node.id,essential:true,goldClash:node.id==="film_gold_clash",redSync:node.redSync?{...redFinalState(P),ready:redReady(redFinalState(P)),pattern:redPattern(redFinalState(P)).name}:null,tags:sceneTags,fruitAvatar:node.fruitAvatar||null,sdId,sdPlayerId:altRoute(P)?null:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||(node.altFruitDeath?"이무":null),title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
   }
   function finishStory(P){
     const s=state(P);if(s?.earlyAceEnding)return finishEarlyAce(P);
@@ -1614,7 +1673,7 @@ function createAdapter(E,A){
   return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets,battleGrowth,defeatInsight,fatalDefeat,limits,clampGrowth,finishStory,resumePostWar,prepare:ensureIF};
 
 }
-let filmGoldVerdict=null;
+let filmGoldVerdict=null,filmRedVerdict=null;
 const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
 for(const name of ["스핑크스","펑크 해저드","에그헤드","엘바프","엘바프 항구","라프텔","성지 마리조아","에레지아"])STORY_ONLY_PLACES[name]={name,country:name,sea:"신세계",canon:"본편",storyOnly:true};
 for(const [name,sea] of [["식시스","이스트 블루"],["바나로섬","그랜드 라인 전반부"],["모비 딕호 근해","신세계"],["신세계 근해","신세계"],["오니가시마","신세계"]])STORY_ONLY_PLACES[name]={name,country:name,sea,canon:"IF",storyOnly:true};
@@ -1682,6 +1741,7 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
     return true;
   },
   finish:(P,ending)=>{for(const ev of CANON_EVENTS)if(P.canonSeen[ev.id]===undefined)P.canonSeen[ev.id]=P.age;P.flags.canonNewsPending={};P.flags.gomuSagaStage=99;P.flags.storyFinale.completed=true;if(ending==="mentor"){const n=makeNpc({role:"제자",age:15,job:"해적 견습",rel:75,power:20});n.discArt="무예";}document.body.classList.remove("story-forced");},
+  redClash:P=>{const v=filmRedVerdict;filmRedVerdict=null;return v?.player===P&&v.step===P.story?.redStep&&v.turn===P.story?.redTurn?v.result:null;},
   goldClash:P=>{const v=filmGoldVerdict;filmGoldVerdict=null;return v?.player===P&&v.step===P.story?.goldStep?v.won:null;},
   odds:b=>{const {base,minChance,maxChance=1,storyChanceBonus,storyPowerAdjustment=0,storyFruitFactor=1}=storyBattleRules(b,p,NativeLuffyStory.current(p)?.id);const chance=Math.max(winChance(base,{storyPowerAdjustment,storyFruitFactor}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round(emperorWinChance(Math.min(maxChance,storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance),b.foe,p)*100)+"%";},
   battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P,NativeLuffyStory.current(P)?.id),nonFatal:true,loseHp:[5,12]})
@@ -1838,6 +1898,53 @@ function playFilmGoldClash(button,proceed){
   overlay.addEventListener("keydown",e=>{if(e.key==="Escape")cancel();});
   paint(start);frame=requestAnimationFrame(tick);
 }
+/* Film Red: two simultaneous pixel stages, independent of the choice/clock system. */
+function filmRedArena(f){
+  const root=document.createElement("div");root.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:6px;color:white";
+  for(const side of [0,1]){
+    const pane=document.createElement("div");pane.style.cssText="position:relative;overflow:hidden;min-width:0;border:1px solid #84739c;border-radius:8px;text-align:center;background:"+(side?"linear-gradient(#172b47,#567681)":"linear-gradient(#30203e,#774567)");
+    const title=document.createElement("b");title.textContent=side?"현실 세계":"우타 월드";title.style.cssText="display:block;font-size:12px;padding:5px";
+    const art=document.createElement("div");art.style.cssText="position:relative;height:clamp(85px,20vw,150px);display:flex;justify-content:center;align-items:flex-end;gap:0";
+    const boss=window.CanonSD?.copy("tot_musica"),hero=side?window.CanonSD?.copy("shanks"):window.drawBattleSD?.(p.name,true);
+    const ally=side?null:window.CanonSD?.copy(p.story?.worldState?.events?.usoppAbandoned?"franky":"usopp");
+    if(boss){boss.dataset.redBoss="";boss.style.cssText="position:absolute;left:50%;top:0;transform:translateX(-50%);width:65%;height:78%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 5px #bb78cc)";art.append(boss);}
+    if(hero){hero.dataset.redHero="";hero.style.cssText="position:relative;width:47%;height:55%;object-fit:contain;image-rendering:pixelated;z-index:1";art.append(hero);}
+    if(!side&&ally){ally.style.cssText="position:relative;width:34%;height:45%;object-fit:contain;image-rendering:pixelated";art.append(ally);}
+    const sub=document.createElement("small");sub.style.cssText="display:block;padding:4px;font-size:11px";sub.textContent=side?(f.ready||f.phase===3?"붉은 머리 · 공격 준비 완료":"붉은 머리 · 공격 준비 중"):"밀짚모자 일당";
+    pane.append(title,art,sub);root.append(pane);
+  }
+  return root;
+}
+function playFilmRedFinal(button,proceed){
+  if(document.getElementById("filmRedFinalOverlay")||!p?.story||p.story.redFinal?.phase!==3)return;
+  const player=p,story=p.story,step=story.redStep,turn=story.redTurn,misses=story.redFinal.misses||0;
+  const overlay=document.createElement("div");overlay.id="filmRedFinalOverlay";
+  overlay.style.cssText="position:fixed;inset:0;z-index:2147483000;background:#0d0a18ef;display:grid;place-items:center;padding:12px;box-sizing:border-box";
+  overlay.innerHTML='<section role="dialog" aria-modal="true" aria-label="두 세계의 마지막 일격" style="width:min(100%,490px);max-height:95vh;overflow:auto;box-sizing:border-box;background:#20192d;border:1px solid #b78bd5;border-radius:14px;padding:14px;color:white;text-align:center"><div style="font-size:11px;letter-spacing:.14em;color:#d9b5f3">FILM RED · FINAL RESONANCE</div><h2 style="font-size:22px;margin:8px 0">두 세계의 마지막 일격</h2><div data-arena></div><p data-status aria-live="polite">금색 구간에서 공격! 중앙 초록 구간은 완벽한 공명.</p><div data-track style="position:relative;height:24px;background:#51465d;border-radius:6px;overflow:hidden"><div data-good style="position:absolute;top:0;height:100%;background:#be9650"></div><div style="position:absolute;left:45%;width:10%;height:100%;background:#61b788"></div><div data-needle style="position:absolute;top:0;height:100%;width:4px;background:white;box-shadow:0 0 6px white"></div></div><button data-hit type="button" style="font:inherit;font-weight:bold;margin:16px 0 6px;width:100%;min-height:48px;color:white;background:#8a3c70;border:1px solid #d89bd0;border-radius:8px">합동 필살기!</button><button data-cancel type="button" style="font:inherit;color:#ddd;background:transparent;border:0;padding:8px">돌아가기</button></section>';
+  const arena=overlay.querySelector("[data-arena]");arena.append(filmRedArena({phase:3,ready:true}));
+  const hit=overlay.querySelector("[data-hit]"),cancel=overlay.querySelector("[data-cancel]"),needle=overlay.querySelector("[data-needle]"),status=overlay.querySelector("[data-status]"),good=overlay.querySelector("[data-good]");
+  const half=Math.min(35,13+misses*5),period=Math.min(2800,1450+misses*220);good.style.left=(50-half)+"%";good.style.width=2*half+"%";
+  let raf=0,done=false,committed=false;const start=performance.now();
+  const active=()=>p===player&&p.story===story&&story.redStep===step&&story.redTurn===turn&&button.isConnected&&awaiting;
+  const position=now=>{const q=((now-start)/period)%2;return (q<=1?q:2-q)*100;};
+  const cleanup=()=>{cancelAnimationFrame(raf);overlay.remove();if(button.isConnected)button.disabled=false;};
+  const abort=()=>{if(done)return;done=true;cleanup();};
+  const tick=now=>{if(!active()){abort();return;}needle.style.left="calc("+position(now)+"% - 2px)";raf=requestAnimationFrame(tick);};
+  const finish=()=>{if(done||!active())return;done=true;cancelAnimationFrame(raf);hit.disabled=true;cancel.disabled=true;
+    const distance=Math.abs(position(performance.now())-50),result=distance<=5?"perfect":distance<=half?"good":"miss";
+    status.textContent=result==="perfect"?"PERFECT! 두 세계의 완벽한 공명":result==="good"?"GOOD! 합동 필살기 성공":"MISS! 공격 타이밍이 어긋났다";
+    needle.style.left="calc("+position(performance.now())+"% - 2px)";
+    if(result!=="miss"){
+      for(const c of arena.querySelectorAll("[data-redHero]"))c.animate?.([{transform:"translateY(0)"},{transform:"translateY(-40%)"},{transform:"translateY(0)"}],{duration:480});
+      for(const c of arena.querySelectorAll("[data-redBoss]"))c.animate?.([{opacity:1},{opacity:.2,filter:"brightness(3)"},{opacity:0}],{duration:650,fill:"forwards"});
+      for(const [side,pane] of Array.from(arena.firstElementChild.children).entries()){window.CanonSD?.playEffect(pane,side?"haki":sideSword(player)?"slash":player.fruit==="고무고무 열매"?"rubber":"haki",1);}
+    }
+    setTimeout(()=>{if(committed)return;committed=true;const valid=active();cleanup();if(valid){filmRedVerdict={player,step,turn,result};proceed();}},result==="miss"?350:750);
+  };
+  function sideSword(P){return !!P.flags?.storySwordIF;}
+  hit.onclick=finish;cancel.onclick=abort;overlay.addEventListener("keydown",e=>{if(e.key==="Escape")abort();});
+  document.body.append(overlay);button.disabled=true;hit.focus();raf=requestAnimationFrame(tick);
+}
 /* 기존 setEvent, showArtFor, 선택 결과, 전투, 인생 정보, 지도, 저장을 사용한다. */
 function storyDraw(x,record=true){
   const info=NativeLuffyStory.progress(p);
@@ -1846,10 +1953,17 @@ function storyDraw(x,record=true){
   setEvent(ageLabel()+" — "+x.title,x.body,x.choices||null,"스토리 모드",record,meta,x.fruitAvatar||null);
   showArtFor(x);
   if(x.redSync){
-    const {hits,ready}=x.redSync, hp=100-Math.floor(hits*100/3), panel=document.createElement("div");
-    panel.style.cssText="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);white-space:normal";
-    panel.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;font-weight:800"><span>마왕 토트 무지카</span><span>HP '+hp+'%</span></div><progress aria-label="토트 무지카 체력" max="100" value="'+hp+'" style="width:100%;accent-color:var(--red)"></progress><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px"><div style="border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center"><b>우타 월드</b><div>밀짚모자 일당</div><small style="color:var(--green)">공격 준비 완료</small></div><div style="border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center"><b>현실 세계</b><div>붉은 머리 해적단</div><small style="color:var(--'+(ready?'green':'muted')+')">'+(ready?'공격 준비 완료':'공격 준비 중')+'</small></div></div><div style="margin-top:10px">공명 게이지 '+hits+'/3</div><progress aria-label="공명 게이지" max="3" value="'+hits+'" style="width:100%;accent-color:var(--sea)"></progress>';
+    const f=x.redSync,panel=document.createElement("div");
+    panel.style.cssText="margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);white-space:normal";
+    panel.appendChild(filmRedArena(f));
+    const label=document.createElement("div");label.style.cssText="font-weight:800;margin-top:8px";
+    label.textContent=f.phase===1?"1/3 · 분신 제압":f.phase===2?"2/3 · 방어막 파괴":"3/3 · 마지막 합동 필살기";panel.appendChild(label);
+    for(const [name,value,color] of [["방어막",f.shield,"#c15378"],["두 세계의 공명",f.sync,"#dfb862"]]){
+      const line=document.createElement("div");line.textContent=name+" "+value+"%";line.style.marginTop="5px";
+      const bar=document.createElement("progress");bar.max=100;bar.value=value;bar.setAttribute("aria-label",name);bar.style.cssText="width:100%;accent-color:"+color;panel.append(line,bar);
+    }
     $("scene").prepend(panel);
+    if(f.phase===3){const btn=$("choices")?.querySelector("button");if(btn){const proceed=btn.onclick;btn.onclick=()=>{if(awaiting&&!btn.disabled)playFilmRedFinal(btn,proceed);};}}
   }
   if(x.goldClash){
     const btn=$("choices")?.querySelector("button");

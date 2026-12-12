@@ -3,7 +3,7 @@
 const D=[
 ["uta","우타",["Uta","세계 최고의 가희 우타","가희 우타"],"노래의 힘","wave"],
 ["uta_child","어린 우타",["child Uta","Uta child","샹크스의 딸 우타","유년기 우타"],"노래","wave"],
-["tot_musica","토트 무지카",["Tot Musica","마왕 토트 무지카"],"마왕의 파동","shadow"],
+["tot_musica","토트 무지카",["Tot Musica","마왕 토트 무지카","토트 무지카의 분신"],"마왕의 파동","shadow"],
 ["loki","로키",["Loki","저주받은 왕자 로키","엘바프의 왕자 로키"],"라그니르","clubthunder"],
 ["loki_nidhogg","로키 니드호그 형태",["Loki Nidhogg","로키 용 형태","로키 니드호그","니드호그 로키","로키의 용 형태","니드호그의 등장"],"검은 뇌격","clubthunder"],
 ["baccarat","바카라",["Baccarat","럭키럭키 열매 — 바카라"],"행운 빼앗기","shock"],
@@ -823,6 +823,7 @@ function renderExtra(id,blink,breath,variant){
 function copy(id,variant=""){const sp=render(id,false,false,variant);if(!sp)return null;const c=document.createElement("canvas");c.width=sp.c.width;c.height=sp.c.height;c.getContext("2d").drawImage(sp.c,0,0);c.setAttribute("aria-label",ids.get(id).name);return c;}
 function variantFor(id,name){return id==="lucci"&&/CP9/i.test(String(name))?"cp9":id==="seaking"?"snake":"";}
 const rules={
+ tot_musica:[[/포효|선율|재생|붕괴/,"shadow"],[/음표/,"wave"]],
  loki:[[/라그니르|철뢰|뇌격|번개/,"clubthunder"]],loki_nidhogg:[[/뇌격|번개|포효/,"clubthunder"]],vista:[[/쌍검|참격|검술/,"dual"]],burgess:[[/주먹|엘보|파동/,"shock"]],kaku:[[/람각|참격|검술/,"slash"]],sentomaru:[[/아시가라|충격|패기/,"shock"]],drake:[[/참격|쌍무기/,"dual"]],tashigi:[[/시구레|참격|검술/,"slash"]],
  luffy:[[/고무고무|바즈랑건|니카|개틀링|피스톨/,"rubber"]],
  zoro:[[/삼도류|귀기|아수라|오니기리/,"triple"]],
