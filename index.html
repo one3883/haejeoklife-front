@@ -6196,7 +6196,7 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
-        if(tokiIncompatibleScene(key))return true;
+        if(tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
         return key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
       }
@@ -22717,7 +22717,7 @@
             if(d.key.startsWith("imu_trust_")) {const candidate=imuPurgeScene();x=candidate?.key===d.key?candidate:null;}
             if(d.key==="imu_exile_future") x=imuExileScene();
             if(d.key==="imu_trust_rebellion_final") x=imuTrustRebellionFinal();
-            if(!x && /^toki_future_cast_result_/.test(d.key) && d.choices===null) x={key:d.key,title:d.title,body:d.body,choices:null,essential:true,sdId:d.sdId,sdFoe:d.sdFoe,sdFoeName:d.sdFoeName};
+            if(!x && /^toki_future_(?:cast|reuse)_result_/.test(d.key) && d.choices===null) x={key:d.key,title:d.title,body:d.body,choices:null,essential:true,sdId:d.sdId,sdFoe:d.sdFoe,sdFoeName:d.sdFoeName};
             if(!x && /^(toki_future_|canon_future_)/.test(d.key))x=window.FutureTimeRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
@@ -50085,7 +50085,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=20261210weatheriaArt" defer></script>
+    <script src="special-islands.js?v=20261212future" defer></script>
     <script src="romance-conversations.js?v=1" defer></script>
     <script src="npc-dialogue.js?v=20261212future" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -50096,7 +50096,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-nami.js?v=20261210earlyKokoyashi" defer></script>
     <script src="romance-route.js?v=20261210focus" defer></script>
     <script src="fan-letter.js?v=7fanTitle" defer></script>
-    <script src="family-route.js?v=20261210nami" defer></script>
+    <script src="family-route.js?v=20261212future" defer></script>
     <script src="cipher-pol.js?v=20261212factions" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
@@ -50106,8 +50106,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="story-mode.js?v=20261212toki" defer></script>
     <script src="goro-route.js?v=2" defer></script>
     <script src="companion-management.js?v=2relations" defer></script>
-    <script src="toki-future.js?v=3" defer></script>
-    <script src="future-characters.js?v=2" defer></script>
+    <script src="toki-future.js?v=4" defer></script>
+    <script src="future-characters.js?v=3" defer></script>
+    <script src="future-event-filter.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

@@ -34,6 +34,7 @@ function fit(s){
  if(s.specialPlace&&s.specialPlace!==p.place?.name)return null;
  if(s.callbackValid&&!s.callbackValid())return null;
  if(s.valid&&!s.valid())return null;
+ if(root.WorldMap?.isSettled()&&/^(special_.*_leave|toki_future_cast_sail|toki_future_reuse_travel|toki_future_reuse_hazard)$/.test(k))return null;
  if(/^toki_future_|^canon_future_/.test(k))return s;
  if(!free()||!statusFits(s)||!currentSceneEligibility(s))return null;
  if(s.choices&&p.age<(s.minAge??MIN_AGE[k]??13)&&!s.essential)return null;
@@ -124,7 +125,7 @@ function travel(){
 }
 function hazard(){
  if(!p.vessel||root.WorldMap?.isSettled())return null;
- return scene("hazard","바다에서의 예기치 못한 일","항해 도중 바람이 거세지고 낯선 물체가 수면 위로 떠오릅니다.",[
+ return scene("hazard","바다에서의 예기치 못한 일","배를 타고 주변 해역을 돌아보던 중 바람이 거세지고 낯선 물체가 수면 위로 떠오릅니다.",[
  ch("폭풍에 대비한다","항해술 +2 · 선체 손상 위험",()=>{if(!p.vessel)return;if(Math.random()<.35)hullHit(ri(5,20));else sk("항해술",2);}),
  ch("해왕류의 움직임을 살핀다","전투 또는 무사 통과",()=>{if(!p.vessel)return;if(Math.random()<.3)battle({foe:"해왕류",base:.25,loseHp:[5,15]});else p.knowledge+=2;}),
  ch("안개 속의 버려진 배를 조사한다","보물 발견 가능성",()=>{if(Math.random()<.45)p.money+=ri(100000,500000);else p.health-=2;})],{callbackValid:()=>free()&&!!p.vessel&&!root.WorldMap?.isSettled()});
@@ -146,9 +147,9 @@ function general(){
  add(travel,()=>!root.WorldMap?.isSettled());
  // 시간시간 열매 자체의 비전투 제약과 한 인생 한 번 이동은 유지한다.
  add(fruitScene,()=>!!p.fruit&&!["시간시간 열매","부활부활 열매"].includes(p.fruit));
- if(!p.flags.hiddenFruit&&Math.random()<.07)add(devilFruitScene,()=>!p.flags.hiddenFruit);
+ if(!p.flags.hiddenFruit&&Math.random()<fruitFindRate())add(devilFruitScene,()=>!p.flags.hiddenFruit);
  const cb=(root.__CALLBACKS||[]).filter(d=>d.pool==="companion"&&COMPANION_TITLES.has(d.title)&&root.__cbFits?.(d));
- if(cb.length){const s=tryScene(()=>root.__cbScene(rand(cb)));if(s&&safeText(s))out.push({...s,key:"toki_future_reuse_companion_event_"+s.key});}
+ if(cb.length){const s=tryScene(()=>root.__cbScene(rand(cb)));if(s&&safeText(s))out.push({...attach(s,()=>!!root.__cbFits?.(cb.find(d=>d.key===s.key))),key:"toki_future_reuse_companion_event_"+s.key});}
  return out.filter(Boolean);
 }
 function specialProgress(){
@@ -163,10 +164,15 @@ function addOrdinary(life,cast){
  const s=state();
  const necessary=cast.filter(x=>/toki_future_cast_(?:dream(?:_done)?$|pirate_final$|pirate_career$|fight_(?:pirate|sword)_|train_(?:pirate|sword)$|blade_)/.test(key(x))||(key(x)==="toki_future_cast_sail"&&["future_pirate","world_tour"].includes(p.dream?.id)));
  const optional=cast.filter(x=>!necessary.includes(x));
+ const priority=specialProgress();
+ // Keep rare irreversible progression offers available independently of the ordinary mix.
+ const milestones=priority.filter(x=>/^toki_future_reuse_nation/.test(key(x)));
+ scenes.push(...milestones.filter(x=>fit(x)));
  // Birth and goal completion are mandatory progression, not quota events.
  const birth=tryScene(annualChildBirthScene);if(birth&&fit(birth))scenes.push(birth);
+ if(p.age>=20&&p.age<=45&&!p.spouseId&&p.dream?.id==="family"&&p.age%2===0){const x=tryScene(courtshipScene);if(x&&fit(x))scenes.push(x);}
  scenes.push(...necessary.filter(x=>fit(x)));
- const buckets={general:general(),island:local(),life,character:[...optional,...specialProgress()]};
+ const buckets={general:general(),island:local(),life,character:[...optional,...priority.filter(x=>!milestones.includes(x))]};
  const count=Math.max(annualMinimum(p),3);
  let cursor=Number(s.eventMixCursor)||0;
  for(let i=0;i<count;i++){
@@ -179,6 +185,7 @@ function addOrdinary(life,cast){
  s.eventMixCursor=cursor;
 }
 api.addOrdinary=addOrdinary;
+api.supplement=function(life){return choose([...general(),...local(),...life]);};
 api.restore=function(k){
  if(!active())return null;
  if(k==="toki_future_reuse_friend")return friend();
@@ -194,11 +201,22 @@ api.restore=function(k){
  return null;
 };
 // Existing battle() queues an immediate result scene; it is safe only for a battle actually played in this era.
+// Any reused encounter that asks the shared opponent selector receives only this era's cast.
+const oldFoe=canonFoe;
+canonFoe=function(kind,minT,maxT){
+ if(!active())return oldFoe.apply(this,arguments);
+ const cast=root.FutureCharacters?.CAST||[];
+ const roles=kind==="navy"?["navy"]:kind==="hunter"?["hunter"]:["criminal","pirate","emperor"];
+ const tier=c=>c.role==="emperor"||c.id==="future_marshal"?4:c.role==="navy"||c.role==="pirate"?3:2;
+ const pool=cast.filter(c=>roles.includes(c.role)&&tier(c)>=minT&&tier(c)<=maxT&&!(p.flags.tokiFuture.adventure?.wins?.[c.id]));
+ const c=pool.length?rand(pool):null;
+ return c?{label:c.name,group:c.group,name:c.name,tier:tier(c),base:c.base}:{label:"이 시대의 무법자",group:"무소속",name:"무법자",tier:1,base:.3};
+};
 const oldBattle=battle;
 battle=function(opts){
  const future=active(),from=sceneIndex;
  const result=oldBattle.apply(this,arguments);
- if(future){const sc=scenes.slice(from+1).find(x=>/^battle_/.test(key(x))&&x.sdFoeName===opts.foe);if(sc)sc.key="toki_future_reuse_result_"+sc.key;}
+ if(future){const sc=scenes.slice(from+1).find(x=>/^battle_/.test(key(x)));if(sc)sc.key="toki_future_reuse_result_"+sc.key;}
  return result;
 };
 })(typeof globalThis!=="undefined"?globalThis:this);

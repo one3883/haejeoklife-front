@@ -23,7 +23,7 @@ const CAST=[
 ].map(([id,name,title,group,move,effect,base,role,coat,hair,style,weapon])=>Object.freeze({id:"future_"+id,name,title,group,move,effect,base,role,coat,hair,style,weapon}));
 const byId=id=>CAST.find(c=>c.id===id||c.id==="future_"+id);
 const byName=name=>CAST.find(c=>c.name===String(name)||c.id===name);
-const DREAM_IDS=["future_pirate","future_sword","future_blades","navy_hero","rich","happy","world_tour"];
+const DREAM_IDS=["future_pirate","future_sword","future_blades","navy_hero","rich","happy","world_tour","family","doctor"];
 const SWORDS=["키코쿠","시구레","유바시리","명도•슈스이","화도 일문자","엔마","무라쿠모기리"];
 const PIRATE_STEPS=["vale","toto","beast","abyss","red"];
 const SWORD_STEPS=["steel","wander","storm","blade"];
@@ -97,7 +97,7 @@ function sail(){
  const d=data();const sea=seas.find(x=>!d.seas.includes(x))||seas[(p.age-state().age)%6];
  const choices=[choice(sea+"로 항해한다","새 시대 해역 방문 · 항해술 +3",()=>{
   const dest=places.find(x=>x.sea===sea&&x.name!=="성지 마리조아");if(!dest)return;
-  arrive(dest);if(!d.seas.includes(sea))d.seas.push(sea);sk("항해술",3);if(p.status==="해적")gainStanding(4);
+  if(root.WorldMap?.isSettled())return;arrive(dest);if(!d.seas.includes(sea))d.seas.push(sea);sk("항해술",3);if(p.status==="해적")gainStanding(4);
  }),choice("현재 섬에 남는다","건강 +2",()=>{p.health+=2;})];
  return scene("sail","이어진 바다의 항로","레드라인 붕괴 이후 개방된 항로를 통해 "+sea+"에 갈 수 있습니다.",choices);
 }
@@ -176,7 +176,7 @@ function yearly(){
   if(targets.length)out.push(fightScene(targets[0].id,"encounter"));
  }
  if(hasDream("future_pirate")&&p.status!=="해적"&&p.job!=="구직 준비생")out.push(scene("pirate_career","새로운 해적의 깃발","해적왕을 꿈꾸려면 먼저 자신의 해적단을 이끌어야 합니다.",[careerExtra(),choice("지금의 직업을 유지한다","현재 직업 유지",()=>{})]));
- if(p.age%2===0||hasDream("future_pirate")||hasDream("world_tour"))out.push(sail());
+ if(!root.WorldMap?.isSettled()&&(p.age%2===0||hasDream("future_pirate")||hasDream("world_tour")))out.push(sail());
  const memory=LEGACY.find(legacyAllowed);if(memory)out.push(legacy(memory));
  const pool=CAST.filter(c=>!d.met[c.id]);if(pool.length)out.push(meeting(pool[0]));
  return out.filter(Boolean);
@@ -207,6 +207,7 @@ dreamGuidance=function(){
  if(id==="future_pirate"){if(d.pirate>=6)return {missing:[],next:"꿈 달성 사건"};return {missing:missing("pirate",d.pirate),next:d.pirate===5?"라프텔로 출항":byId(PIRATE_STEPS[d.pirate]).name+"과의 경쟁"};}
  if(id==="future_sword"){if(d.sword>=4)return {missing:[],next:"꿈 달성 사건"};return {missing:missing("sword",d.sword),next:byId(SWORD_STEPS[d.sword]).name+"과 검술 결투"};}
  if(id==="future_blades")return {missing:SWORDS.filter(x=>!hasAbility(x)),next:"미래 명검 소유자에게 구매"};
+ if(id==="family"){const sp=npcById(p.spouseId);return {missing:[...(!sp?.alive?["살아 있는 배우자"]:[]),...(!(p.npcs||[]).some(n=>n.role==="자녀"&&n.alive)?["살아 있는 자녀"]:[]),...(p.age<55?["55세까지 가족과 함께 생활"]:[])],next:!sp?.alive?"일반 인연 및 결혼 사건을 진행하세요.":"배우자와 가족의 인연을 돌보세요."};}
  if(id==="world_tour")return {missing:d.seas.length>=6?[]:["미래에 방문한 해역 "+d.seas.length+"/6"],next:d.seas.length>=6?"꿈 달성 사건":"이어진 바다의 항로 사건에서 새로운 해역을 방문하세요."};
  return oldGuide.apply(this,arguments);
 };
