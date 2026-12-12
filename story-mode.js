@@ -1422,7 +1422,7 @@ function createAdapter(E,A){
         if(pattern==="regen"&&action!=="attack"&&action!=="sync"){f.shield=Math.min(100,f.shield+15);f.last+=" · 방어막 15 재생";}
         if(pattern==="melody"&&action!=="observe"&&action!=="sync"){gain=Math.max(0,gain-10);f.last+=" · 선율로 공명 저하";}
         f.sync=Math.max(0,Math.min(100,f.sync+gain));
-        if(damage){P.health=Math.max(Math.min(P.health,25),P.health-damage);f.last+=" · 건강 -"+damage;}
+        if(damage){const before=P.health;P.health=Math.max(Math.min(P.health,25),P.health-damage);const taken=before-P.health;if(taken)f.last+=" · 건강 -"+taken;}
         f.turn++;A.log(f.last);
         if(f.shield===0){f.phase=3;f.last="두 세계의 방어막이 완전히 무너졌다!";}
       }else if(f.phase===3){
@@ -1906,7 +1906,7 @@ function filmRedArena(f){
     const title=document.createElement("b");title.textContent=side?"현실 세계":"우타 월드";title.style.cssText="display:block;font-size:12px;padding:5px";
     const art=document.createElement("div");art.style.cssText="position:relative;height:clamp(85px,20vw,150px);display:flex;justify-content:center;align-items:flex-end;gap:0";
     const boss=window.CanonSD?.copy("tot_musica"),hero=side?window.CanonSD?.copy("shanks"):window.drawBattleSD?.(p.name,true);
-    const ally=window.CanonSD?.copy(side?"shanks":(p.story?.worldState?.events?.usoppAbandoned?"franky":"usopp"));
+    const ally=side?null:window.CanonSD?.copy(p.story?.worldState?.events?.usoppAbandoned?"franky":"usopp");
     if(boss){boss.dataset.redBoss="";boss.style.cssText="position:absolute;left:50%;top:0;transform:translateX(-50%);width:65%;height:78%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 5px #bb78cc)";art.append(boss);}
     if(hero){hero.dataset.redHero="";hero.style.cssText="position:relative;width:47%;height:55%;object-fit:contain;image-rendering:pixelated;z-index:1";art.append(hero);}
     if(!side&&ally){ally.style.cssText="position:relative;width:34%;height:45%;object-fit:contain;image-rendering:pixelated";art.append(ally);}
@@ -1937,7 +1937,7 @@ function playFilmRedFinal(button,proceed){
     if(result!=="miss"){
       for(const c of arena.querySelectorAll("[data-redHero]"))c.animate?.([{transform:"translateY(0)"},{transform:"translateY(-40%)"},{transform:"translateY(0)"}],{duration:480});
       for(const c of arena.querySelectorAll("[data-redBoss]"))c.animate?.([{opacity:1},{opacity:.2,filter:"brightness(3)"},{opacity:0}],{duration:650,fill:"forwards"});
-      for(const pane of arena.firstElementChild.children){window.CanonSD?.playEffect(pane,player.fruit==="고무고무 열매"&&!sideSword(player)?"rubber":"haki",1);}
+      for(const [side,pane] of Array.from(arena.firstElementChild.children).entries()){window.CanonSD?.playEffect(pane,side?"haki":sideSword(player)?"slash":player.fruit==="고무고무 열매"?"rubber":"haki",1);}
     }
     setTimeout(()=>{if(committed)return;committed=true;const valid=active();cleanup();if(valid){filmRedVerdict={player,step,turn,result};proceed();}},result==="miss"?350:750);
   };
