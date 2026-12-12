@@ -22671,21 +22671,40 @@
       function restoreYearQueue(data, allowPartial=false) {
         if (!data || data.v!==1 || data.age!==p.age || !data.start || !Array.isArray(data.rolls) || !Array.isArray(data.pending) || !data.pending.length) return false;
         const latest=p, random=Math.random, originalScenes=scenes, originalIndex=sceneIndex;
-        let pos=0, success=false, overrun=false;
+        // PR #302 changed the future scene recipe. Keep strict replay for ordinary saves,
+        // but allow a second, future-only migration pass without rolling back the player.
+        const migrating=allowPartial && !!window.FutureTimeRoute?.active(latest)
+          && !!window.FutureTimeRoute?.active(data.start);
+        const replayRolls=[];
+        let pos=0, success=false, overrun=false, missing=0;
         lifeResumeRestoring=true;
         try {
           // 시작 스냅샷에는 이미 연간 수입·성장 및 지도 상태가 반영되어 있다.
           p=lifeSaveClone(data.start);
           (p.mods||[]).forEach(restoreModYearly);
           relinkPlaces();
-          Math.random=()=>{if(pos>=data.rolls.length){overrun=true;return 0.5;}return data.rolls[pos++];};
+          Math.random=()=>{
+            let v;
+            if(pos>=data.rolls.length){overrun=true;v=random();}
+            else v=data.rolls[pos++];
+            replayRolls.push(v);
+            return v;
+          };
           const build=()=>buildYearScenes();
           if(window.WorldMap?.rebuildYear)window.WorldMap.rebuildYear(build);
           else build();
           Math.random=random;
-          if(overrun||pos!==data.rolls.length)throw Error("scene recipe changed");
+          if((overrun||pos!==data.rolls.length)&&!migrating)throw Error("scene recipe changed");
           const pool=scenes.filter(Boolean);
+          // These two fields are newly generated bookkeeping, not player rewards.
+          const futureCursor=p.flags?.tokiFuture?.eventMixCursor;
+          const futureAdventure=p.flags?.tokiFuture?.adventure;
           p=mergeResumeState(p,latest);
+          if(migrating){
+            const state=p.flags.tokiFuture;
+            if(state.eventMixCursor==null&&futureCursor!=null)state.eventMixCursor=futureCursor;
+            if(!state.adventure&&futureAdventure)state.adventure=futureAdventure;
+          }
           relinkPlaces();
           const queue=[];
           // 이미 표시된 자동 사건은 설명만 복원한다. 효과/보상은 최신 p에 들어 있다.
@@ -22719,7 +22738,7 @@
             if(d.key==="imu_exile_future") x=imuExileScene();
             if(d.key==="imu_trust_rebellion_final") x=imuTrustRebellionFinal();
             if(!x && /^toki_future_(?:cast|reuse)_result_/.test(d.key) && d.choices===null) x={key:d.key,title:d.title,body:d.body,choices:null,essential:true,sdId:d.sdId,sdFoe:d.sdFoe,sdFoeName:d.sdFoeName};
-            if(!x && /^(toki_future_|canon_future_)/.test(d.key))x=window.FutureTimeRoute?.restore(d.key)||null;
+            if(!x && /^(toki_future_|canon_future_|toki_practice$|toki_departure$)/.test(d.key))x=window.FutureTimeRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
             if(d.key==="fan_letter_sabaody") x=window.FanLetter?.restore(d.key)||null;
@@ -22748,18 +22767,37 @@
               if(Object.hasOwn(factories,d.key))x=factories[d.key]();
             }
             if(!x || String(sceneKey(x))!==d.key || (x.title!==d.title && !(d.reserved&&d.milestone==="marineford")) || !resumeSceneFromDescriptor(x,d)){
-              if(allowPartial)continue;
+              if(allowPartial){missing++;continue;}
               throw Error("unresolved scene "+d.key);
             }
-            // 현재 장면은 이미 출력된 상태이므로 효과·기록을 반복하지 않는다.
+            // A previously displayed automatic scene is history, not an effect to run again.
+            // Other migrated scenes still have to fit the latest job/location/NPC state.
+            if(migrating && !(i===0&&d.counted&&d.choices===null) && !fitScene(x)){
+              missing++;continue;
+            }
             if(i===0&&d.counted)x._resumeDisplayed=true;
             // 미표시 뉴스는 원래대로 개입 장면을 생성한다. 저장된 지역 장면이 앞에 있는 경우는 확장 유지.
             if(x._canonReserved&&!d.counted&&!queue.some(v=>v._canonLocal===x._canonMilestone))x._canonExpanded=false;
             queue.push(x);
           }
+          if(migrating && missing){
+            const keys=new Set(queue.map(s=>String(sceneKey(s))));
+            const pendingKeys=new Set(data.pending.map(d=>d.key));
+            const shownTitles=new Set((p.eventArchive||[]).filter(e=>e.age===realAge())
+              .map(e=>String(e.t).replace(/^.*? — /,"")));
+            // Only replace unresolved slots. Never replay an already displayed scene or
+            // silently substitute old-era events, and do not rerun income or aging.
+            for(const s of pool){
+              if(!missing)break;
+              const k=String(sceneKey(s));
+              if(keys.has(k)||pendingKeys.has(k)||p.seenScenes?.[k]===p.age||shownTitles.has(s.title))continue;
+              if(!annualCandidate(s,false))continue;
+              queue.push(s);keys.add(k);missing--;
+            }
+          }
           if(!queue.length)throw Error("no recoverable scenes");
           scenes=queue;sceneIndex=0;
-          lifeYearReplay={owner:p,age:p.age,start:data.start,rolls:data.rolls};
+          lifeYearReplay={owner:p,age:p.age,start:data.start,rolls:migrating?replayRolls:data.rolls};
           success=true;
         } catch(e) {
           console.warn("Saved scene reconstruction incomplete",e);
@@ -22904,6 +22942,7 @@
         if (p.flags?.storyFinale?.terminal && typeof showStoryEnding==="function") { showStoryEnding(); return; }
         if(d.yearResume){
           if(restoreYearQueue(d.yearResume)){showScene();return;}
+          if(window.FutureTimeRoute?.active(p)&&restoreYearQueue(d.yearResume,true)){showScene();return;}
           if(d.yearResume.start&&d.yearResume.age===p.age){showYearResumeFallback(d.yearResume);return;}
         }
         if(showPostStoryFirstVoyage())return;
@@ -50107,7 +50146,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="story-mode.js?v=20261212toki" defer></script>
     <script src="goro-route.js?v=2" defer></script>
     <script src="companion-management.js?v=2relations" defer></script>
-    <script src="toki-future.js?v=4" defer></script>
+    <script src="toki-future.js?v=5savecompat" defer></script>
     <script src="future-characters.js?v=3" defer></script>
     <script src="future-event-filter.js?v=2" defer></script>
     <script>
