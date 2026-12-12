@@ -20320,7 +20320,7 @@
         v.hull -= n;
         if (v.hull <= 0) shipwreck();
       }
-      function hazardScene(dest, dg) {
+      function hazardScene(dest, dg, futureSafeOnly=false) {
         const FP = canonFoe("pirate", 1, dg >= 3 ? 3 : 2),
           FN = canonFoe("navy", 1, dg >= 3 ? 3 : 2);
         const v = p.vessel,
@@ -20505,8 +20505,9 @@
           .filter(
             (h) => h.key !== "hz_seaking" || dg >= 2 || Math.random() < 0.3,
           );
-        const pursuit = CrewPolicy.heat() ? pool.filter(h => ["hz_navy", "hz_pirate"].includes(h.key)) : [];
-        const h = rand(pursuit.length && Math.random() < 0.45 ? pursuit : pool);
+        const eligible = futureSafeOnly || window.FutureTimeRoute?.active(p) ? pool.filter(h => ["hz_storm","hz_seaking","hz_fog"].includes(h.key)) : pool;
+        const pursuit = CrewPolicy.heat() ? eligible.filter(h => ["hz_navy", "hz_pirate"].includes(h.key)) : [];
+        const h = rand(pursuit.length && Math.random() < 0.45 ? pursuit : eligible);
         return { ...h, essential: true, key: h.key + "_" + Math.random() };
       }
       function desertIslandScene() {
@@ -50108,7 +50109,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="companion-management.js?v=2relations" defer></script>
     <script src="toki-future.js?v=4" defer></script>
     <script src="future-characters.js?v=3" defer></script>
-    <script src="future-event-filter.js?v=1" defer></script>
+    <script src="future-event-filter.js?v=2" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

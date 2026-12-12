@@ -17,7 +17,7 @@ const key=s=>String(sceneKey(s));
 const localDefs=()=>root.__PLACE_EVENTS_DATA?.[p.place?.name]?.events||[];
 const localKeys=()=>new Set(localDefs().filter(d=>LOCAL_TITLES.has(d.title)&&!(d.when?.afterCanon||d.when?.beforeCanon||d.when?.minYear!=null||d.when?.maxYear!=null)).map(d=>d.key));
 const goodSpecial=k=>/^special_(?:baratie|amazon(?:_daily)?|kurai|weatheria|egg|punk)_(?:visit|leave|baboon|\d+)$/.test(k);
-const normalKey=k=>/^(?:annual_extra_(?:study|health|training|local_help|work|pirate_plan|service|relationships|fruit)|npc_(?:newfriend|rival_new|stranger|duel_.+|reunion_.+|betray_.+|enemy_.+|help_.+)|fam_(?:conflict|ill_.+|sib_.+|spouse|anniv.*|court_.+|meet|child_.+|advice_.+|danger_.+)|hk_(?:train|ryuo|foresight|coat)|haki_learn|rokushiki_special_training|retire_income_.+|jobx_civ(?:arc)?_.+|job_king_.+|job_recruit|job_treasure|job_navytrain|ship_offer|ship_upgrade_.+|ship_job|crew_policy_.+|companion_offer_.+|fr_(?!logia).+|powerpower_(?:awaken|control|swim)|pl_weatheria_.+|hz_(?:storm|seaking|fog)_.+|desert_.+)$/.test(k);
+const normalKey=k=>/^(?:annual_extra_(?:study|health|training|local_help|work|pirate_plan|service|relationships|fruit)|npc_(?:newfriend|rival_new|stranger|duel_.+|reunion_.+|betray_.+|enemy_.+|help_.+)|fam_(?:conflict|ill_.+|sib_.+|spouse|anniv.*|court_.+|meet|child_.+|advice_.+|danger_.+)|hk_(?:train|ryuo|foresight|coat)|haki_learn|rokushiki_special_training|retire_income_.+|jobx_civ(?:arc)?_.+|job_king_.+|job_recruit|job_treasure|job_navytrain|ship_offer|ship_upgrade_.+|ship_job(?:_\d+)?|crew_policy_.+|companion_offer_.+|fr_(?!logia).+|powerpower_(?:awaken|control|swim)|pl_weatheria_.+|hz_(?:storm|seaking|fog)_.+|desert_.+)$/.test(k);
 const namedSafe=new Set(["일과 생활","긴 항해","선상 연회","폭풍 속의 항해","순찰 항해","기지의 하루","동기들과의 저녁","바쁜 계절","평범한 나날","이웃과의 정","지나온 세월","악마의 열매를 발견하다"]);
 function approved(s){
  if(!s)return false;const k=key(s);
@@ -125,10 +125,10 @@ function travel(){
 }
 function hazard(){
  if(!p.vessel||root.WorldMap?.isSettled())return null;
- return scene("hazard","바다에서의 예기치 못한 일","배를 타고 주변 해역을 돌아보던 중 바람이 거세지고 낯선 물체가 수면 위로 떠오릅니다.",[
- ch("폭풍에 대비한다","항해술 +2 · 선체 손상 위험",()=>{if(!p.vessel)return;if(Math.random()<.35)hullHit(ri(5,20));else sk("항해술",2);}),
- ch("해왕류의 움직임을 살핀다","전투 또는 무사 통과",()=>{if(!p.vessel)return;if(Math.random()<.3)battle({foe:"해왕류",base:.25,loseHp:[5,15]});else p.knowledge+=2;}),
- ch("안개 속의 버려진 배를 조사한다","보물 발견 가능성",()=>{if(Math.random()<.45)p.money+=ri(100000,500000);else p.health-=2;})],{callbackValid:()=>free()&&!!p.vessel&&!root.WorldMap?.isSettled()});
+ const original=hazardScene(p.place,2,true);
+ if(!original)return null;
+ const v=p.vessel,here=p.place?.name;
+ return {...original,essential:false,major:true,cooldown:3,callbackValid:()=>free()&&p.vessel===v&&p.place?.name===here&&!root.WorldMap?.isSettled()};
 }
 function general(){
  const out=annualSupplementPool().filter(s=>key(s).startsWith("annual_extra_"));
