@@ -1023,7 +1023,7 @@
     const c=document.createElement("canvas");c.width=sp.c.width;c.height=sp.c.height;c.getContext("2d").drawImage(sp.c,0,0);c.setAttribute("aria-label",n.name);return c;
   };
   // 검수 페이지도 본편과 동일한 플레이어·캐시·무기 판정을 이용한다.
-  window.PlayerWeaponSD = Object.freeze({ names: PREVIEW_WEAPONS, resolve: resolveWeapon,
+  window.PlayerWeaponSD = Object.freeze({ names: PREVIEW_WEAPONS, resolve: resolveWeapon, awakeningCloud,
     preview(P, blink = false, breath = false) { const sp = sprite(playerActor(P),blink,breath), c = document.createElement("canvas"); c.width=GW; c.height=GH; c.getContext("2d").drawImage(sp.c,0,0); return c; }
   });
 
