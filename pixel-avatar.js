@@ -13,7 +13,7 @@
   "use strict";
   const box = document.getElementById("sceneArt");
   if (!box || typeof showArtFor !== "function") return;
-  window.PIXEL_AVATAR_VERSION = "20261209-outfit";
+  window.PIXEL_AVATAR_VERSION = "20261213-canon14";
 
   /* ---------------- 공용 도구 ---------------- */
   const hash = (s) => {
@@ -958,7 +958,7 @@
       captain: n.aff === "해적" && /선장/.test(String(n.rank || "")),
     });
     const canonId = window.CanonSD?.npcId(n);
-    if (canonId) { a.canonId = canonId; a.canonVariant = window.CanonSD.variantFor(canonId, n.rank || n.name); a.size = ["magellan","katakuri","moria","oars","queen","shirahoshi","sbear","kaido_dragon","kaido_hybrid","chopper_monster"].includes(canonId) ? 1.12 : 1; a.stage = "adult"; }
+    if (canonId) { a.canonId = canonId; a.canonVariant = window.CanonSD.variantFor(canonId, n.rank || n.name); a.size = ["loki","loki_nidhogg","tot_musica"].includes(canonId) ? 1.3 : ["magellan","katakuri","moria","oars","queen","shirahoshi","sbear","kaido_dragon","kaido_hybrid","chopper_monster","burgess","sentomaru"].includes(canonId) ? 1.12 : 1; a.stage = canonId==="uta_child"||canonId==="sugar"?"child":"adult"; }
     return a;
   }
   window.drawCompanionSD = function(n) {
@@ -1373,7 +1373,7 @@
             const choices=[...new Set((x.choices||[]).map(c=>String(c.title||"").match(/^(?:밀짚모자 일행과 협력한다|동료들과 함께 싸운다|밀짚모자 측을 저지한다)\s*[—–-]\s*(.+)$/)?.[1]).filter(Boolean))];
             if(choices.length===1)sceneCanonId=A.resolve(choices[0]);
           }
-          if(!sceneCanonId&&!namedFoe)for(const tag of tags){const raw=String(tag).toLowerCase().split(" ")[0];if(valid(raw)){sceneCanonId=raw;break;}const id=A.resolve(tag);if(id){sceneCanonId=id;break;}}
+          if(!sceneCanonId&&!namedFoe)for(const tag of tags){const id=A.resolve(tag);if(id){sceneCanonId=id;break;}const raw=String(tag).toLowerCase().split(" ")[0];if(valid(raw)){sceneCanonId=raw;break;}}
         }
         if(!sceneCanonId&&!battleResult&&x.npc){sceneCanonId=A.npcId(x.npc);}
         if(!sceneCanonId&&!battleResult&&/보아 핸콕|핸콕과|핸콕의/.test(title))sceneCanonId="hancock";
