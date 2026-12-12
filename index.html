@@ -39507,6 +39507,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         // Legacy saves may still carry the old generic invader name.
         if (f==="흰수염의 영역을 습격한 해적"||f==="영역을 습격한 해적") return null;
         if (/S[-–]와니|S[-–]Crocodile|세라핌 크로커다일/i.test(f)) return "wani";
+        if (/^토트 무지카(?:의 분신)?$/.test(f)) return "tot_musica";
         if (/이무/.test(f)) return "imu";
         if (/카타쿠리/.test(f)) return "katakuri";
         if (/카이도/.test(f)) return "kaido";
@@ -39530,6 +39531,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         return null;
       }
       const TAC_BOSS_TITLE = {
+        tot_musica: "두 세계의 마왕",
         imu: "최종 보스",
         katakuri: "견문색의 달인",
         kaido: "사황",
@@ -39576,6 +39578,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       // ── 전투 등급 ──
       // 일반 적: 짧은 간단 전투(기본 행동 + 보유 능력) · 강적: 전략 행동까지 쓰는 전략 전투 · 사황·루피·이무: 고유 패턴 + 단계별 전투
       const TAC_BOSS_KINDS = [
+        "tot_musica",
         "kaido",
         "bigmom",
         "teach",
@@ -39611,6 +39614,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       };
       // 보스별 고유 특성 (대응 전략이 서로 다르다)
       const TAC_TRAIT = {
+        tot_musica: "마왕의 재생: 재생을 예고한 턴에 강한 공격으로 저지하자. 장기전에는 붕괴 공격을 조심.",
         katakuri: "미래 예지: 같은 공격을 반복하면 간파한다. 기술을 바꾸어 대응하자.",
         kaido: "용의 비늘: 방어 무시가 아닌 공격의 피해 -25% · 집중 중 강타를 조심",
         bigmom: "식탐: 2단계에서 3턴마다 공격력이 쌓인다 — 빨리 끝내야 한다",
@@ -39637,6 +39641,15 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (k === "teach") return tacI(st,"special","흡인 — 블랙 홀",{m:0.65,eff:{seal:1,strip:true},note:"강화 효과를 빨아들인다 · 지금 공격하거나 회피"});
           if (k === "shanks") return tacI(st,"special","패왕색 — 기세 견제",{m:0.8,eff:{disrupt:true},note:"공격으로 힘을 쓰거나 방어하여 집중을 지킨다"});
           if (k === "katakuri") return tacI(st,"block","미래 예지 — 공격 간파",{b:0.9,eff:{parry:0.45},note:"큰 공격을 간파한다 · 약한 공격이나 지속 피해로 대응"});
+        }
+        if(k==="tot_musica"){
+          if(st.turn>=8&&st.turn%3===0&&!noHeavy)return tacI(st,"heavy","두 세계의 붕괴",{m:2.1,eff:{halfBlock:true},note:"강력한 붕괴 공격 · 회피 또는 방어"});
+          return tacWeighted(rng,[
+            [4,tacI(st,"atk","음표의 폭격",{m:1.05,hits:3})],
+            [noHeavy?0:3,tacI(st,"heavy","마왕의 포효",{m:1.85,note:"강한 공격 후 빈틈"})],
+            [last==="special"?0:2,tacI(st,"special","악몽의 선율",{m:.65,eff:{weak:2},note:"회피하면 공격력 약화를 피할 수 있다"})],
+            [last==="buff"?0:2,tacI(st,"buff","마왕의 재생",{eff:{redRegen:true},note:"강한 공격으로 재생을 차단한다"})]
+          ]);
         }
         if (k === "katakuri") return tacWeighted(rng,[
           [4,tacI(st,"atk","떡 주먹 연타",{m:1.05,hits:3})],
@@ -40956,6 +40969,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               d: Math.max(1, Math.round(st.E * e.burn[0])),
               t: e.burn[1],
             });
+          if(e.redRegen&&st.ehp>0){if(st.lastActionDamage>=st.A0*.9)tacLog(st,"⚔️ 재생을 저지했습니다");else{const heal=Math.round(st.emax*.08);st.ehp=Math.min(st.emax,st.ehp+heal);tacLog(st,"♻️ 마왕의 재생 · "+heal+" 회복");}}
           if (e.drain && dmg > 0)
             st.ehp = Math.min(st.emax, st.ehp + Math.round(dmg * e.drain));
           if (mods.counter && it.hits) {
@@ -50254,7 +50268,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map.js?v=20261210companionManagement" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
-    <script src="story-mode.js?v=20261213canon14" defer></script>
+    <script src="story-mode.js?v=20261213redFinal" defer></script>
     <script src="goro-route.js?v=2" defer></script>
     <script src="companion-management.js?v=2relations" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
