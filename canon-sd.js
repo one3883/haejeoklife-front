@@ -1,6 +1,20 @@
 (function canonSD(){
 "use strict";
 const D=[
+["uta","우타",["Uta","세계 최고의 가희 우타","가희 우타"],"노래의 힘","wave"],
+["uta_child","어린 우타",["child Uta","Uta child","샹크스의 딸 우타","유년기 우타"],"노래","wave"],
+["tot_musica","토트 무지카",["Tot Musica","마왕 토트 무지카"],"마왕의 파동","shadow"],
+["loki","로키",["Loki","저주받은 왕자 로키","엘바프의 왕자 로키"],"라그니르","clubthunder"],
+["loki_nidhogg","로키 니드호그 형태",["Loki Nidhogg","로키 용 형태","로키 니드호그","니드호그 로키","로키의 용 형태","니드호그의 등장"],"검은 뇌격","clubthunder"],
+["baccarat","바카라",["Baccarat","럭키럭키 열매 — 바카라"],"행운 빼앗기","shock"],
+["vista","비스타",["Vista","화검 비스타","꽃검 비스타"],"쌍검 참격","dual"],
+["burgess","지저스 바제스",["Jesus Burgess","Burgess","바제스","지저스 버제스","챔피언 바제스"],"파동 엘보","shock"],
+["deuce","마스크드 듀스",["Masked Deuce","Deuce","듀스","마스크드 데우스"],"주먹","shock"],
+["sugar","슈거",["Sugar","슈가","돈키호테 슈거"],"장난감 변환","shock"],
+["kaku","카쿠",["Kaku","CP9 카쿠","CP0 카쿠","각성한 카쿠"],"람각","slash"],
+["sentomaru","센토마루",["Sentomaru","센토마루 부대장"],"아시가라 도코이","shock"],
+["drake","X 드레이크",["X Drake","엑스 드레이크","드레이크","디에스 드레이크","X·드레이크"],"쌍무기 참격","dual"],
+["tashigi","타시기",["Tashigi","타시기 대령","타시기 소위"],"시구레 참격","slash"],
 ["future_vale","벨 D. 카이런",[],"파도 가르기","slash"],
 ["future_red","레온 발렌",[],"홍련의 참격","haki"],
 ["future_beast","그롬 바르칸",[],"산맥 붕괴","clubthunder"],
@@ -294,7 +308,7 @@ function renderWave3(id,blink=false,breath=false,variant="",doc=document){
  return {c,headTop,hw:10,tw:16,aw:3};
 }
 // Wave 4: individually authored 32x44 story enemy sprites.
-const wave4=new Set(["bullet","bullet_armor","bullet_awakened","tesoro","tesoro_giant","pacifista","punk_dragon","isuka","saturn","mars","warcury","nusjuro","jupeter","saturn_gyuki","mars_itsumade","warcury_hoki","nusjuro_bakotsu","jupeter_worm","garling","shamrock","gunko","sommers","killingham","dorry","brogy","dorry_demon","brogy_demon","dorry_brogy_demon","giant_lion","nightmare","colbo_beast","humandrill"]);
+const wave4=new Set(["uta","uta_child","tot_musica","loki","loki_nidhogg","baccarat","vista","burgess","deuce","sugar","kaku","sentomaru","drake","tashigi","bullet","bullet_armor","bullet_awakened","tesoro","tesoro_giant","pacifista","punk_dragon","isuka","saturn","mars","warcury","nusjuro","jupeter","saturn_gyuki","mars_itsumade","warcury_hoki","nusjuro_bakotsu","jupeter_worm","garling","shamrock","gunko","sommers","killingham","dorry","brogy","dorry_demon","brogy_demon","dorry_brogy_demon","giant_lion","nightmare","colbo_beast","humandrill"]);
 function renderWave4(id,blink=false,breath=false){
  const c=document.createElement("canvas");c.width=32;c.height=44;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
  const I="#202027",B="#34323d",F="#efeadc",S="#edbc94",D="#a66c53",G="#d7a54a",M="#b7c6cc",R0="#b44245";
@@ -312,6 +326,111 @@ function renderWave4(id,blink=false,breath=false){
  const wings=(col,hi)=>{poly([[11,20],[2,10],[2,27],[6,24],[5,34],[12,28]],I);poly([[21,20],[30,10],[30,27],[26,24],[27,34],[20,28]],I);poly([[10,21],[3,13],[3,25],[7,23],[7,31],[11,27]],col);poly([[22,21],[29,13],[29,25],[25,23],[25,31],[21,27]],col);L(4,17,10,25,hi);L(28,17,22,25,hi);};
  const giant=(axe,demon)=>{if(demon)wings("#443240","#79505e");person(axe?"#d4a04e":"#774c35",axe?"#a34d39":"#4c7390","#604b3c",demon?"#98747a":S,true);P(7,24,18,2,"#a78b61");R(8,11,16,5,M);horns(16,demon?"#bd5960":F);P(10,21,12,5,axe?"#d4a04e":"#774c35");P(13,26,6,6,axe?"#d4a04e":"#774c35");if(demon){P(12,19,2,2,"#f16464");P(18,19,2,2,"#f16464");}if(axe){L(27,38,27,13,"#704e36",2);poly([[20,12],[29,9],[30,20],[23,21]],M);P(25,13,4,4,F);}else sword(26,36,28,8);};
  switch(id){
+
+ case "uta":case "uta_child":{
+   const child=id==="uta_child", red="#b83d58", light="#f3eae5", pink="#e98baa", dark="#64466d", y=child?22:15, top=y+10;
+   // Split red/white hair, looped high ponytails, large gold headphones.
+   for(const [x,col] of [[8,red],[23,light]]){L(x,y+2,x,y-9,I,3);L(x+1,y+1,x+1,y-8,col,2);E(x,y-8,3,3,I);E(x,y-8,2,2,col);L(x,y-7,x+(x<16?3:-3),y-3,col,2);}
+   R(11,37,4,5,child?"#aa657f":"#e6dbe8");R(17,37,4,5,child?"#aa657f":"#e6dbe8");
+   poly([[11,top],[21,top],[child?23:25,38],[child?9:7,38]],I);
+   poly([[12,top+1],[20,top+1],[child?21:23,37],[child?11:9,37]],child?pink:light);
+   R(8,top,3,Math.min(7,39-top),child?pink:"#e6dbe8");R(21,top,3,Math.min(7,39-top),child?pink:"#e6dbe8");
+   P(9,Math.min(top+6,38),2,2,S);P(22,Math.min(top+6,38),2,2,S);P(13,top+1,6,2,red);
+   if(!child){P(10,34,12,2,"#dca6ce");P(12,36,8,1,"#9c75b5");L(25,34,27,23,I,2);R(25,20,5,5,"#aab1c8");P(26,21,3,2,light);}
+   R(10,y,12,10,S);P(11,y-2,10,3,red);P(16,y-2,6,5,light);P(10,y,5,3,red);P(16,y,6,3,light);P(10,y+2,2,7,red);P(20,y+2,2,7,light);
+   P(13,y+4,2,blink?1:2,dark);P(18,y+4,2,blink?1:2,dark);P(15,y+7,3,1,"#b65e75");
+   R(7,y+1,4,7,G);R(21,y+1,4,7,G);P(8,y+3,2,3,dark);P(22,y+3,2,3,dark);
+   P(12,y-3,4,1,"#e87987");P(17,y-3,4,1,F);break;
+ }
+ case "tot_musica":{
+   // Three-part crown, skeletal mask, enormous asymmetric clawed arms and black musical robes.
+   const purple="#633a78", dark="#35263e", red="#a64656", pale="#e7d3a8";
+   poly([[13,19],[3,9],[2,25],[7,23],[4,34],[13,30]],I);poly([[19,19],[28,8],[30,25],[25,23],[28,34],[19,30]],I);
+   poly([[12,20],[4,12],[4,23],[9,21],[7,30],[12,27]],purple);poly([[20,20],[27,12],[28,23],[23,21],[25,30],[20,27]],purple);
+   poly([[10,23],[22,23],[25,41],[7,41]],I);poly([[12,24],[20,24],[23,40],[9,40]],dark);
+   for(const x of [10,15,20])L(x,28,x-2,39,red,2);
+   R(3,25,7,9,red);R(22,25,7,9,red);for(const x of [3,6,9,22,25,28])P(x,33,2,4,pale);
+   poly([[9,12],[7,5],[13,9],[16,3],[19,9],[25,5],[23,13]],I);poly([[10,11],[9,7],[14,10],[16,5],[18,10],[23,7],[22,11]],G);
+   E(16,17,8,7,I);E(16,17,7,6,pale);P(10,15,5,3,dark);P(17,15,5,3,dark);P(12,16,2,1,"#f75a68");P(18,16,2,1,"#f75a68");P(15,19,2,2,I);R(11,21,10,4,I);for(let x=12;x<21;x+=2)P(x,21,1,2,pale);
+   R(13,25,6,5,G);P(15,26,2,3,red);for(const [x,y] of [[3,5],[26,4],[4,38],[27,37]]){P(x,y,1,4,G);P(x+1,y,2,1,G);P(x-1,y+3,2,2,G);}break;
+ }
+ case "loki":{
+   const hair="#d6a94e", shadow="#98713d", fur="#bc9a6d";
+   poly([[9,13],[23,13],[25,33],[19,39],[9,34],[6,25]],I);poly([[10,14],[22,14],[23,32],[19,37],[10,33],[8,25]],shadow);
+   person(hair,"#534653","#705c45",S,true);P(7,24,18,3,fur);P(8,27,3,8,fur);P(21,27,3,8,fur);
+   R(9,10,14,5,"#6f747d");P(10,11,12,2,M);horns(15,"#e5d6b1");
+   P(9,15,3,12,hair);P(20,15,3,12,hair);P(10,15,1,10,"#f0cc73");P(21,16,1,11,"#f0cc73");
+   R(11,18,10,4,"#ded8c9");P(12,19,8,1,"#a59b90");P(13,23,6,2,D);P(15,25,2,4,hair);
+   P(12,27,8,6,S);L(11,27,20,33,"#8e6a51",2);P(8,34,16,2,"#a77d41");R(14,33,4,4,G);
+   L(26,39,26,9,I,3);L(27,39,27,9,"#8c7155");R(22,5,8,8,"#757881");P(23,6,6,2,M);P(24,9,4,2,G);break;
+ }
+ case "loki_nidhogg":{
+   const scale="#353849", hi="#68647d", belly="#9a8c9c", horn="#d6c4a1";
+   wings("#4b455b","#8b7697");L(11,32,4,38,I,5);L(11,32,4,38,scale,3);L(4,38,11,40,I,3);L(4,38,11,40,hi);
+   E(16,29,9,9,I);E(16,29,8,8,scale);E(17,30,5,7,belly);
+   for(let y=26;y<37;y+=3)P(14,y,6,1,hi);
+   for(const x of [8,20]){R(x,34,5,7,scale);P(x+1,39,3,2,horn);}
+   L(16,25,19,13,I,7);L(17,25,20,13,scale,5);E(19,14,7,6,I);E(19,14,6,5,scale);
+   poly([[13,13],[9,7],[12,8],[16,12]],horn);poly([[21,10],[25,3],[27,5],[24,13]],horn);
+   poly([[12,11],[11,5],[15,8],[17,11]],hi);R(19,15,11,5,scale);P(20,16,8,1,hi);P(23,18,6,1,I);P(23,19,1,2,horn);P(27,19,1,2,horn);
+   P(19,12,4,2,"#e5bb55");P(21,12,1,2,I);P(27,16,1,1,I);
+   for(const [x,y] of [[12,19],[11,22],[9,25]])P(x,y,3,1,hi);
+   L(3,12,7,17,"#b89acb",2);L(7,17,4,20,"#b89acb");L(27,24,25,28,"#b89acb",2);L(25,28,29,32,"#b89acb");break;
+ }
+ case "baccarat":{
+   const hair="#a73b4e", dress="#3e263e";poly([[9,12],[23,12],[25,32],[19,36],[8,30]],I);poly([[10,13],[22,13],[23,31],[19,34],[9,29]],hair);
+   person(hair,dress,"#302b38",S);P(9,14,4,12,hair);P(20,13,3,13,hair);P(11,12,9,2,"#ce6570");L(14,13,11,17,hair,2);P(12,19,2,1,"#5e7b75");P(18,19,2,1,"#5e7b75");P(15,22,3,1,"#a34255");
+   poly([[12,25],[20,25],[24,40],[8,40]],I);poly([[13,26],[19,26],[22,39],[10,39]],dress);poly([[17,32],[20,33],[20,39],[17,39]],S);P(12,25,8,2,S);P(15,27,2,2,G);P(10,30,2,6,"#75516b");P(21,30,2,6,"#75516b");P(10,23,1,2,G);P(21,23,1,2,G);
+   R(24,30,5,5,G);P(25,31,3,3,"#f0d280");P(26,32,1,1,"#a37839");break;
+ }
+ case "vista":{
+   coat("#30496c");person(B,"#4b6382","#33394a",S,true);R(9,8,14,8,B);P(7,15,18,2,I);P(10,13,12,2,"#aa694c");P(11,10,10,1,"#59606c");
+   L(15,22,9,20,I,2);L(17,22,23,20,I,2);P(14,23,4,2,I);P(12,25,8,8,S);P(8,25,4,2,G);P(20,25,4,2,G);P(8,34,16,2,"#9b4e48");
+   sword(6,35,3,10);sword(26,35,29,10);P(12,29,1,3,G);P(19,29,1,3,G);break;
+ }
+ case "burgess":{
+   const skin="#d0a078", mask="#704e60";
+   person("#714835","#80505f","#565669",skin,true);
+   R(2,24,7,13,skin);R(23,24,7,13,skin);R(3,31,6,6,"#8b573e");R(23,31,6,6,"#8b573e");
+   P(9,25,14,8,skin);P(13,27,6,1,D);P(15,28,2,5,D);
+   R(10,13,12,11,mask);P(11,14,10,2,"#bd925b");P(12,18,3,2,F);P(17,18,3,2,F);P(13,18,1,2,I);P(18,18,1,2,I);P(13,21,6,2,skin);P(14,22,4,1,I);
+   R(7,33,18,3,"#aa965c");R(13,32,6,5,G);P(15,34,2,1,I);P(9,39,5,2,B);P(18,39,5,2,B);break;
+ }
+ case "deuce":{
+   const hair="#4c80aa", mask="#34425d", coatCol="#7d6d50";
+   coat(coatCol);person(hair,"#e1cfab","#394959",S);poly([[9,15],[10,10],[13,12],[16,9],[19,12],[23,10],[22,16]],hair);P(11,13,9,1,"#7ca6c3");
+   R(10,18,12,5,mask);P(12,19,3,2,F);P(17,19,3,2,F);P(13,19,1,blink?1:2,I);P(18,19,1,blink?1:2,I);P(14,23,4,1,D);
+   P(9,25,3,10,coatCol);P(20,25,3,10,coatCol);L(12,25,19,32,"#655a48");P(12,33,8,2,"#9a694b");R(24,27,5,8,"#936c4f");P(25,28,3,6,F);P(25,29,2,1,"#797b76");break;
+ }
+ case "sugar":{
+   const hair="#74bcb6", hood="#a43d59", dress="#d994ab";
+   R(11,37,4,5,"#c48caa");R(17,37,4,5,"#c48caa");poly([[11,30],[21,30],[24,38],[8,38]],I);poly([[12,31],[20,31],[22,37],[10,37]],dress);R(8,30,3,6,hood);R(21,30,3,6,hood);
+   E(16,24,9,9,I);E(16,24,8,8,hood);R(10,21,12,10,S);P(10,20,12,3,hair);P(10,22,3,8,hair);P(19,22,3,8,hair);P(13,21,5,3,hair);eyes(12,25,6,"#344454");R(17,24,5,4,"#d7d9de");P(18,25,3,2,"#a2c8cb");P(19,25,1,1,I);P(15,29,2,1,D);P(12,32,8,2,F);
+   for(const [x,y] of [[25,32],[27,33],[24,34],[26,35]])E(x,y,1,1,"#8b466a");P(26,30,1,2,"#668a50");break;
+ }
+ case "kaku":{
+   person("#c9ae71","#383b42","#343740",S);R(10,10,12,6,"#e6e1d5");P(8,15,17,2,I);P(9,15,15,1,"#dad7ce");P(12,11,8,1,F);
+   R(15,20,11,3,S);P(17,21,8,1,D);P(12,19,2,blink?1:2,I);P(18,19,2,blink?1:2,I);
+   P(12,25,8,4,"#e6e4da");P(15,26,2,8,"#24252d");L(9,25,14,30,"#6d7480");L(22,25,18,30,"#6d7480");
+   sword(5,35,3,12);sword(26,35,29,11);break;
+ }
+ case "sentomaru":{
+   person(B,"#a64047","#eee4d3",S,true);P(9,12,14,6,B);P(9,17,3,6,B);P(20,17,3,6,B);P(12,15,8,1,"#56505a");
+   L(11,18,14,22,"#a15d53");P(12,20,2,blink?1:2,I);P(18,19,2,blink?1:2,I);
+   P(9,25,14,10,"#c54b4b");P(13,25,6,6,S);P(10,29,12,2,"#e5c9a5");P(8,33,16,2,"#ecdfc5");P(12,34,3,5,"#e8e1cb");P(17,34,3,5,"#e8e1cb");
+   L(26,39,26,8,I,3);L(27,39,27,8,"#8c6547");poly([[19,7],[29,5],[30,18],[22,19],[19,15]],I);poly([[20,8],[28,7],[29,17],[23,18],[20,14]],M);P(22,9,5,2,F);break;
+ }
+ case "drake":{
+   coat("#354b72");person("#a4483e","#45628a","#34415b",S,true);R(9,9,14,7,"#344760");P(7,15,18,2,I);P(10,13,12,2,"#aa6448");P(14,10,4,2,G);
+   R(11,18,10,3,"#343342");P(12,19,2,1,F);P(18,19,2,1,F);P(15,22,3,1,D);P(12,25,8,9,S);L(13,26,19,32,"#9c6254");L(19,26,13,32,"#9c6254");P(8,25,4,2,G);P(20,25,4,2,G);
+   sword(5,36,3,10);L(26,38,26,12,I,3);L(27,38,27,12,"#907352");poly([[23,10],[29,8],[30,15],[25,19],[23,15]],M);P(25,11,3,3,F);break;
+ }
+ case "tashigi":{
+   coat("#e4e6e5");person("#344353","#e6a4b4","#405673",S);P(9,12,14,5,"#344353");P(9,16,3,10,"#344353");P(20,16,3,10,"#344353");P(11,12,8,2,"#596c85");
+   R(10,18,6,5,"#b95060");R(16,18,6,5,"#b95060");P(11,19,4,3,"#e3d9d2");P(17,19,4,3,"#e3d9d2");P(12,20,2,blink?1:2,I);P(18,20,2,blink?1:2,I);P(15,20,2,1,"#b95060");
+   P(8,25,4,2,G);P(20,25,4,2,G);P(13,26,6,6,"#e2a0ab");P(15,26,2,6,F);P(9,30,2,9,F);P(21,30,2,9,F);sword(26,36,29,10);P(24,35,4,2,"#6b485c");break;
+ }
+
  // Stampede: base Bullet is resolved by the existing named foe. The two constructs
  // are independent render IDs, intentionally not wired to transformationFor.
  case "bullet":{
@@ -704,6 +823,7 @@ function renderExtra(id,blink,breath,variant){
 function copy(id,variant=""){const sp=render(id,false,false,variant);if(!sp)return null;const c=document.createElement("canvas");c.width=sp.c.width;c.height=sp.c.height;c.getContext("2d").drawImage(sp.c,0,0);c.setAttribute("aria-label",ids.get(id).name);return c;}
 function variantFor(id,name){return id==="lucci"&&/CP9/i.test(String(name))?"cp9":id==="seaking"?"snake":"";}
 const rules={
+ loki:[[/라그니르|철뢰|뇌격|번개/,"clubthunder"]],loki_nidhogg:[[/뇌격|번개|포효/,"clubthunder"]],vista:[[/쌍검|참격|검술/,"dual"]],burgess:[[/주먹|엘보|파동/,"shock"]],kaku:[[/람각|참격|검술/,"slash"]],sentomaru:[[/아시가라|충격|패기/,"shock"]],drake:[[/참격|쌍무기/,"dual"]],tashigi:[[/시구레|참격|검술/,"slash"]],
  luffy:[[/고무고무|바즈랑건|니카|개틀링|피스톨/,"rubber"]],
  zoro:[[/삼도류|귀기|아수라|오니기리/,"triple"]],
  shanks:[[/패왕색|카무사리|신피/,"haki"],[/신속의 검/,"slash"]],
