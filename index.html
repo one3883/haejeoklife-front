@@ -6190,13 +6190,19 @@
           player.status!=="해적" && player.status!=="해군" && player.status!=="혁명군" &&
           ["영아","유아","어린이","학생","가족 일을 돕는 아이","신생아","구직 준비생"].includes(player.job);
       }
+      // 시간시간 열매는 즉석 공격·물체 조작 능력이 없다. 기존 저장의 미완료 사건에도 적용한다.
+      function tokiIncompatibleScene(key, player=p) {
+        return player?.fruit==="시간시간 열매" && /^(?:kid_fruit_(?:bully|prank|showoff|stranger|practice|rescue)|fruit_crew|annual_extra_fruit)$/.test(String(key));
+      }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
+        if(tokiIncompatibleScene(key))return true;
         return key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
       }
       function currentSceneEligibility(s) {
         const key=String(sceneKey(s));
+        if(tokiIncompatibleScene(key))return false;
         if(sceneNeedsCurrentEligibility(s) && !statusFits(s))return false;
         if(sceneNeedsCurrentEligibility(s) && s.callbackValid && !s.callbackValid())return false;
         if(FactionEnemies.servingCP(p)){
@@ -8978,7 +8984,7 @@
             c("자료를 분석한다","지식 +2 · 명성 +1",()=>{p.knowledge+=2;p.reputation+=1;}),
             c("기초 전술을 복습한다","전투력 +1 · 지식 +1",()=>{p.combat+=1;p.knowledge+=1;})],4);
         }
-        if(p.fruit&&p.fruit!=="부활부활 열매")add("fruit","능력의 세밀한 조절","악마의 열매 능력을 작은 범위에서 안정적으로 다루는 연습을 합니다.",[
+        if(p.fruit&&!["부활부활 열매","시간시간 열매"].includes(p.fruit))add("fruit","능력의 세밀한 조절","악마의 열매 능력을 작은 범위에서 안정적으로 다루는 연습을 합니다.",[
           c("능력을 반복해서 연습한다","열매 숙련도 +2 · 건강 -1",()=>{p.fruitMastery=(p.fruitMastery||0)+2;p.health-=1;}),
           c("능력의 특성을 기록한다","지식 +2",()=>{p.knowledge+=2;})],5);
         add("relationships","사람들과 나누는 이야기","평소 교류하던 사람들과 서로의 생활과 고민을 이야기할 기회가 생겼습니다.",[
@@ -23794,7 +23800,7 @@
         }
         if (p.job === "노예") return;
         if (
-          p.fruit !== "어둠어둠 열매" &&
+          !["어둠어둠 열매","시간시간 열매"].includes(p.fruit) &&
           !p.flags.fruitCrewAsked &&
           p.status !== "해적"
         ) {
@@ -23807,7 +23813,7 @@
       DELAYED.fruit_crew = () =>
         !p.story && !p.flags?.storyMode && !p.flags?.storyFinale?.completed &&
         p.fruit &&
-        p.fruit !== "어둠어둠 열매" &&
+        !["어둠어둠 열매","시간시간 열매"].includes(p.fruit) &&
         !p.flags.fruitCrewAsked &&
         p.status !== "해적" &&
         p.job !== "노예"
@@ -38558,6 +38564,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       function kidFruitPool() {
         const f = p.fruit;
         if (!f || p.age < 6 || p.age > 15) return [];
+        if (f === "시간시간 열매") return [
+          KA("fruit_swimclass","혼자 남은 모래사장","여름이 되자 마을 아이들이 모두 바다로 뛰어들었습니다. 열매 능력자인 당신은 모래사장에서 모래성을 쌓으며 친구들이 돌아오기를 기다렸습니다.",()=>{p.happiness+=2;sk("제작",2);},"바다 대신 물가에서 모래성을 쌓으며 놂"),
+          KA("toki_practice","시간의 비밀","시간시간 열매의 힘은 다른 사람을 공격하거나 물건을 움직이는 능력이 아닙니다. 자신을 미래로 보낼 수 있다는 사실을 깨닫고, 실제로 능력을 발동하지 않은 채 그 원리를 연구했습니다.",()=>{p.fruitMastery=Math.min(40,(p.fruitMastery||0)+3);},"시간시간 열매의 원리를 연구함")
+        ];
         const t = fruitType(f),
           swim = p.flags.powerSwim;
         const power =
