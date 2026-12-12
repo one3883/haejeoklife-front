@@ -17,6 +17,14 @@ const style=document.createElement("style");style.textContent=`
 #tacArt .battle-enemy.seaking.battle-hurt{animation:bs-sea-recoil 360ms ease-out}
 #tacArt .battle-enemy.seaking.battle-ko{transform:translateY(25%);opacity:.5}
 #tacArt .battle-enemy.large-canon{height:96%;width:32%;right:5%}
+#tacArt.red-stage .battle-player{left:1%;width:23%;--dash:60%}
+#tacArt.red-stage .battle-enemy{left:24%;right:auto;width:25%;height:90%;--dash:-60%}
+#tacArt.red-stage .red-reality{position:absolute;inset:0 0 0 50%;overflow:hidden;border-left:2px solid #e2b2ec;background:linear-gradient(#152641,#3b5666);display:flex;align-items:flex-end;justify-content:space-around;padding:3px;box-sizing:border-box}
+#tacArt.red-stage .red-reality canvas{width:47%;height:82%;object-fit:contain;image-rendering:pixelated}
+#tacArt.red-stage .red-reality canvas:last-of-type{height:95%;transform:scaleX(-1)}
+#tacArt.red-stage .red-world-label{position:absolute;top:2px;left:4px;color:#fff;font-size:10px;font-weight:bold;z-index:3;background:#130d2299;padding:1px 4px;border-radius:3px}
+#tacArt.red-stage .red-reality.red-impact{animation:bs-hurt 320ms ease-out}
+@media(prefers-reduced-motion:reduce){#tacArt.red-stage .red-reality{animation:none!important}}
 #tacArt .battle-evade{animation:bs-evade 320ms ease-out}
 @keyframes bs-sea-lunge{0%,100%{transform:translateY(0)}42%{transform:translateX(-13%) translateY(-9%) rotate(-4deg)}}
 @keyframes bs-sea-recoil{0%,100%{transform:translateY(0)}30%{transform:translateX(8%) rotate(4deg) translateY(4%)}70%{transform:translateX(3%) rotate(-2deg)}}
@@ -53,10 +61,15 @@ function setup(st){
  const me=actor(window.drawBattleSD(p.name,true),"battle-player",p.name),foe=actor(window.drawBattleSD(st.foe,false,variant),"battle-enemy",st.foe);
  if(id==="seaking")foe.classList.add("seaking");
  if(["magellan","katakuri","moria","oars","queen","shirahoshi","sbear","kaido_dragon","kaido_hybrid","chopper_monster"].includes(id))foe.classList.add("large-canon");
- dst.replaceChildren();dst.classList.add("battle-stage");dst.classList.toggle("sea-stage",id==="seaking");
+ dst.replaceChildren();dst.classList.add("battle-stage");dst.classList.toggle("sea-stage",id==="seaking");dst.classList.toggle("red-stage",id==="tot_musica");
  if(bg){bg.className="battle-bg";bg.removeAttribute("style");bg.alt="";dst.append(bg);}
  else if(showArt&&src){const b=getComputedStyle(src).backgroundImage;if(b!=="none"){const el=document.createElement("div");el.className="battle-bg";el.style.backgroundImage=b;el.style.backgroundSize="cover";dst.append(el);}}
  const floor=document.createElement("div");floor.className="battle-floor";dst.append(floor,me,foe);stage={st,dst,me,foe,id,variant,weapon:window.PlayerWeaponSD?.resolve(p)};
+ if(id==="tot_musica"){
+   const dream=document.createElement("span");dream.className="red-world-label";dream.textContent="우타 월드";dst.append(dream);
+   const reality=document.createElement("div");reality.className="red-reality";const label=document.createElement("span");label.className="red-world-label";label.textContent="현실 세계 · 샹크스";
+   const red=A?.copy("shanks"),demon=A?.copy("tot_musica");if(red)reality.append(red);if(demon)reality.append(demon);reality.append(label);dst.append(reality);stage.reality=reality;
+ }
 }
 function pulse(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);const token=Symbol();el[cls]=token;setTimeout(()=>{if(el[cls]===token)el.classList.remove(cls)},430);}
 const open=tacOpenFight;tacOpenFight=function(){const r=open.apply(this,arguments);try{if(tacCur)setup(tacCur);}catch(e){console.warn("Battle art",e);}return r;};
@@ -86,7 +99,7 @@ const fx=tacFx;tacFx=function(st){
    if(intent?.block)pulse(stage.foe,"battle-guard");
    if(f.some(x=>["guard","haki"].includes(x)))pulse(stage.me,"battle-guard");
    if(f.includes("evade"))pulse(stage.me,"battle-evade");
-   const id=stage.id,A=window.CanonSD;
+   const id=stage.id,A=window.CanonSD;if(stage.reality&&(intent?.hits||f.some(x=>["hit","slash","crit"].includes(x))))pulse(stage.reality,"red-impact");
    // The existing generic Sea King attacks are depicted as physical bite/tail attacks, never added as new skills.
    const effect=intent&&(A?.effectFor(id,intent)||(id==="seaking"&&intent.hits?(intent.kind==="heavy"?"tail":"bite"):null));
    if(effect){
