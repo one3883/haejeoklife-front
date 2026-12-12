@@ -5,7 +5,7 @@ const CAST=[
 ["vale","벨 D. 카이런","자유를 좇는 신예 해적","새벽 해적단","파도 가르기","slash",-.22,"pirate","#994f44","#d2b479","scarf","검"],
 ["red","레온 발렌","사황 · 붉은 돛의 계승자","붉은 돛 해적단","홍련의 참격","haki",-.39,"emperor","#923e48","#c64e38","cape","검"],
 ["beast","그롬 바르칸","사황 · 철산의 거인","철산 해적단","산맥 붕괴","clubthunder",-.44,"emperor","#665d73","#514451","horn","곤봉"],
-["toto","마들렌 로제","사황 · 토트랜드의 수호자","설탕왕국 해적단","사탕폭풍","blast",-.35,"emperor","#aa75a0","#eed1c1","crown","지팡이"],
+["toto","마들렌 로제","사황 · 토트랜드의 수호자","설탕왕국 해적단","사탕폭풍","thunder",-.35,"emperor","#aa75a0","#eed1c1","crown","지팡이"],
 ["abyss","노크 드레이븐","사황 · 심연의 야심가","검은 조류 해적단","심해의 압력","dark",-.42,"emperor","#343c57","#292733","coat","갈고리"],
 ["blade","이사라 렌","세계 최고의 검사","무소속","백야 일섬","greatslash",-.45,"sword","#e5dcca","#b8c0cc","long","대검"],
 ["steel","카르도 벤","철갑의 검호","무소속","철벽 절단","blade",-.10,"sword","#717b80","#463d32","armor","검"],
@@ -137,7 +137,9 @@ function legacy(row){
  const [id,title,body,action,sd]=row;
  return scene("legacy_"+id,title,body,[choice(action,"지식 +4 · 행복 +3",()=>{data().legacy[id]=true;p.knowledge+=4;p.happiness+=3;if(id==="swords")sk("검술",3);}),choice("기억에 남겨 둔다","행복 +1",()=>{data().legacy[id]=true;p.happiness+=1;})],{callbackValid:()=>valid()&&!data().legacy[id],...(sd?{sdId:sd}:{})});
 }
-function legacyAllowed(row){const id=row[0];if(data().legacy[id])return false;if(["dorry","brogy","hajrudin","loki"].includes(id))return /엘바프/.test(p.place?.name||"")||/엘바프/.test(p.place?.country||"");return true;}
+function legacyAllowed(row){const id=row[0];if(data().legacy[id])return false;
+ const names={brook:"브룩",dorry:"도리",brogy:"브로기",hajrudin:"하이루딘",loki:"로키"};
+ if(names[id]&&(p.npcs||[]).some(n=>(n.dialogueCanonical||n.canonId||n.canonical)&&String(n.name).includes(names[id])&&!n.alive))return false;if(["dorry","brogy","hajrudin","loki"].includes(id))return /엘바프/.test(p.place?.name||"")||/엘바프/.test(p.place?.country||"");return true;}
 function meeting(c){
  return scene("meet_"+c.id,c.title+" — "+c.name,c.name+"은 "+c.group+"에서 활동하고 있습니다. "+(c.role==="mentor"?"오랜 항해 경험을 이야기하며 젊은 모험가에게 조언을 건넵니다.":"지금의 바다에서 자신이 지키고 싶은 것이 무엇인지 이야기합니다."),[
   choice("이야기를 나눈다","지식 +3 · 관계 +3",()=>{data().met[c.id]=true;p.knowledge+=3;p.relationship+=3;}),
@@ -173,6 +175,7 @@ function yearly(){
   const targets=CAST.filter(c=>["emperor","pirate","navy","hunter","criminal"].includes(c.role)&&!d.wins[c.id]&&(d.next[c.id]||0)<=p.age&&p.combat>=Math.max(35,55-c.base*60));
   if(targets.length)out.push(fightScene(targets[0].id,"encounter"));
  }
+ if(hasDream("future_pirate")&&p.status!=="해적"&&p.job!=="구직 준비생")out.push(scene("pirate_career","새로운 해적의 깃발","해적왕을 꿈꾸려면 먼저 자신의 해적단을 이끌어야 합니다.",[careerExtra(),choice("지금의 직업을 유지한다","현재 직업 유지",()=>{})]));
  if(p.age%2===0||hasDream("future_pirate")||hasDream("world_tour"))out.push(sail());
  const memory=LEGACY.find(legacyAllowed);if(memory)out.push(legacy(memory));
  const pool=CAST.filter(c=>!d.met[c.id]);if(pool.length)out.push(meeting(pool[0]));
@@ -183,6 +186,7 @@ api.restore=function(key){
  const k=key.replace(/^toki_future_cast_/,"");
  if(k==="dream")return dreamOffer();if(k==="dream_done"&&p.dream&&DREAMS[p.dream.id])return dreamDone();
  if(k==="sail")return sail();if(k==="pirate_final")return finishPirate();
+ if(k==="pirate_career")return scene("pirate_career","새로운 해적의 깃발","해적왕을 꿈꾸려면 먼저 자신의 해적단을 이끌어야 합니다.",[careerExtra(),choice("지금의 직업을 유지한다","현재 직업 유지",()=>{})]);
  if(k.startsWith("train_"))return training(k.slice(6));
  if(k.startsWith("blade_"))return swordFind();
  if(k.startsWith("legacy_")){const r=LEGACY.find(x=>x[0]===k.slice(7));return r?legacy(r):null;}
@@ -203,10 +207,35 @@ dreamGuidance=function(){
  if(id==="future_pirate"){if(d.pirate>=6)return {missing:[],next:"꿈 달성 사건"};return {missing:missing("pirate",d.pirate),next:d.pirate===5?"라프텔로 출항":byId(PIRATE_STEPS[d.pirate]).name+"과의 경쟁"};}
  if(id==="future_sword"){if(d.sword>=4)return {missing:[],next:"꿈 달성 사건"};return {missing:missing("sword",d.sword),next:byId(SWORD_STEPS[d.sword]).name+"과 검술 결투"};}
  if(id==="future_blades")return {missing:SWORDS.filter(x=>!hasAbility(x)),next:"미래 명검 소유자에게 구매"};
+ if(id==="world_tour")return {missing:["미래에 방문한 해역 "+d.seas.length+"/6"],next:"이어진 바다의 항로 사건에서 새로운 해역을 방문하세요."};
  return oldGuide.apply(this,arguments);
 };
+const oldWorldTourProgress=DREAMS.world_tour.progress,oldWorldTourDone=DREAMS.world_tour.done;
+DREAMS.world_tour.progress=()=>active()?data().seas.length/6:oldWorldTourProgress();
+DREAMS.world_tour.done=()=>active()?data().seas.length>=6:oldWorldTourDone();
 const oldEmperor=isEmperorFoe;isEmperorFoe=function(foe){return active()?byName(foe)?.role==="emperor":oldEmperor.apply(this,arguments);};
 const oldEmperorBattle=isEmperorBattleFoe;isEmperorBattleFoe=function(foe,player=p){return root.FutureTimeRoute?.active(player)?byName(foe)?.role==="emperor":oldEmperorBattle.apply(this,arguments);};
 const oldPromotion=currentPromotionRequirements;
 currentPromotionRequirements=function(){const q=oldPromotion.apply(this,arguments);if(active()&&q)q.missing=q.missing.filter(x=>x!=="신시대의 시작 소식 이후");return q;};
+// 고유 기술은 적 의도 예고와 실제 피해가 동일한 기존 전투 엔진의 객체를 사용한다.
+for(const c of CAST.filter(x=>x.role==="emperor"||x.id==="future_blade"||x.id==="future_marshal")){
+ TAC_BOSS_KINDS.push(c.id);TAC_PHASES[c.id]=["1단계 — "+c.name,"2단계 — "+c.move+" 해방"];
+ TAC_BOSS_TITLE[c.id]=c.role==="emperor"?"사황":c.id==="future_blade"?"세계 최고의 검사":"독립 해군 원수";
+ TAC_TRAIT[c.id]="고유 기술은 예고된 뒤 발동합니다. 연속 강타는 하지 않습니다.";
+}
+const oldKind=tacBossKind;
+tacBossKind=function(foe){const c=byName(foe);return c?c.id:oldKind.apply(this,arguments);};
+const oldIntent=tacNextIntent;
+tacNextIntent=function(st,rng){
+ const c=byName(st.foe);if(!c)return oldIntent.apply(this,arguments);
+ st.step++;
+ const last=st.lastIntentKind,heavy=last==="heavy"||last==="special",phase=st.phase||0;
+ const effects={haki:{disrupt:true},dark:{strip:true,seal:1},clubthunder:{guardPierce:.35},thunder:{burn:[.22,2]},laser:{guardPierce:.25},greatslash:{halfBlock:true},wave:{weak:1},blade:{halfBlock:true},dual:{weak:1},shock:{disrupt:true}};
+ return tacWeighted(rng,[
+ [4,tacI(st,"atk",c.weapon+" 공격",{m:1.0,hits:c.effect==="dual"?2:1})],
+ [heavy?0:3,tacI(st,"special",c.move,{m:phase?1.8:1.4,hits:c.effect==="dual"?2:1,eff:effects[c.effect]||{}})],
+ [heavy?0:2,tacI(st,"heavy","강력한 "+c.weapon+" 공격",{m:phase?2.05:1.8})],
+ [last==="block"?0:2,tacI(st,"block","방어 태세",{b:1.1})]
+ ]);
+};
 })(typeof globalThis!=="undefined"?globalThis:this);

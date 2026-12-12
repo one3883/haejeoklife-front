@@ -15189,7 +15189,7 @@
         if (ok && !p.story && !swordDuel && (crewCombat || crewGrowth) && p.health > 0) {
           CompanionGrowth.battle(p, (n,line)=>{ companionGrowthNotice(n,line); extra += "\n\n" + n.name + " · " + line; }, companionPresent);
         }
-        if (p.age >= 16 && !p.flags.impelDown && p.health > 0) {
+        if (!window.FutureTimeRoute?.active(p) && p.age >= 16 && !p.flags.impelDown && p.health > 0) {
           if (ok) {
             p.flags.arcVictoryPort = p.place?.name;
             window.queueTriggeredArc?.("duelist");
@@ -22603,7 +22603,7 @@
       function lifeSceneDescriptor(x) {
         return {
           key:String(sceneKey(x)), title:x.title, body:x._mapOriginalBody??x.body, tags:x.tags,
-          summary:x.summary, id:x.id, essential:x.essential,
+          summary:x.summary, id:x.id, essential:x.essential, sdId:x.sdId,sdFoe:x.sdFoe,sdFoeName:x.sdFoeName,
           choices:Array.isArray(x.choices)?x.choices.filter(c=>!c._mapInjected).map(c=>c.title):null,
           applied:!!x.applied, chips:x._chips, counted:!!x._canonGapCounted,
           offerTried:!!x._canonOfferTried, annualRecorded:!!x._annualRecorded,
@@ -22686,7 +22686,7 @@
             const d=data.pending[i];
             let x=null;
             if(i===0 && d.counted && d.choices===null){
-              x={key:d.key,title:d.title,body:d.body,tags:d.tags,summary:d.summary,id:d.id,essential:d.essential,choices:null};
+              x={key:d.key,title:d.title,body:d.body,tags:d.tags,summary:d.summary,id:d.id,essential:d.essential,choices:null,sdId:d.sdId,sdFoe:d.sdFoe,sdFoeName:d.sdFoeName};
             } else {
               const j=pool.findIndex(v=>String(sceneKey(v))===d.key && v.title===d.title
                 && (d.choices===null? !v.choices : Array.isArray(v.choices)&&d.choices.every(t=>v.choices.some(c=>c.title===t))));
@@ -22711,6 +22711,7 @@
             if(d.key.startsWith("imu_trust_")) {const candidate=imuPurgeScene();x=candidate?.key===d.key?candidate:null;}
             if(d.key==="imu_exile_future") x=imuExileScene();
             if(d.key==="imu_trust_rebellion_final") x=imuTrustRebellionFinal();
+            if(!x && /^toki_future_cast_result_/.test(d.key) && d.choices===null) x={key:d.key,title:d.title,body:d.body,choices:null,essential:true,sdId:d.sdId,sdFoe:d.sdFoe,sdFoeName:d.sdFoeName};
             if(!x && /^(toki_future_|canon_future_)/.test(d.key))x=window.FutureTimeRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
@@ -50062,7 +50063,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="seed-sequels.js?v=1" defer></script>
     <script src="ranking.js?v=score3" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
-    <script src="canon-sd.js?v=20261212bullet" defer></script>
+    <script src="canon-sd.js?v=20261212future" defer></script>
     <script src="pixel-avatar.js?v=20261212gasha" defer></script>
     <script src="companion-battle.js?v=20261208duelitems" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
@@ -50095,7 +50096,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="story-mode.js?v=20261212toki" defer></script>
     <script src="goro-route.js?v=2" defer></script>
     <script src="companion-management.js?v=2relations" defer></script>
-    <script src="toki-future.js?v=1" defer></script>
+    <script src="toki-future.js?v=2" defer></script>
+    <script src="future-characters.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

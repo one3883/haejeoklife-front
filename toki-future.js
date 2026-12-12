@@ -92,6 +92,11 @@
     p.focus="휴식";
     p.flags.ownCrew=false;p.flags.yonkoUnder=false;p.flags.warlord=false;
     p.flags.alliance=false;p.flags.pirateKingAchieved=false;p.flags.pirateKingEndingQueued=false;
+    p.flags.raftel=false;p.flags.onePiece=false;p.flags.emperor=false;p.flags.bestSword=false;
+    p.flags.navyCommandVictories=0;
+    p.flags.crewCompanions=[];for(const n of p.npcs||[]){n.isCrewCompanion=false;delete n.partyName;}
+    if(p.dream?.status==="달성"){(p.completedDreams||=[]).push({...p.dream});p.dream=null;}
+    delete p.flags.canonMarriage;
     delete p.flags.yonkoLord;delete p.flags.endingTitle;delete p.flags.slaveFrom;
     delete p.flags.cpInfiltration;delete p.flags.nation;delete p.flags.nationStage;
     if(p.worldMap){p.worldMap.voyage=null;}
@@ -152,6 +157,7 @@
       opt("독립 해군에 지원한다","해군 신입으로 시작",()=>{setCareer("해군","해군");log("독립 해군에 입대함");}),
       opt("모험가로 살아간다","민간 모험가로 시작",()=>{setCareer("모험가","민간인");}),
       opt("상인으로 살아간다","민간 상인으로 시작",()=>{setCareer("상인","민간인");}),
+      ...(root.FutureCharacters?[root.FutureCharacters.careerExtra()]:[]),
       opt("아직 결정하지 않는다","내년에도 진로를 선택할 수 있다",()=>{})
     ]);
   }
@@ -182,12 +188,14 @@
     if(p.job==="구직 준비생")scenes.push(career());
     // 직업 심사는 기존 자격 검사와 승진 로직을 이용한다.
     if(p.job!=="구직 준비생" && p.age>=18 && promotionReady())scenes.push(promotion());
+    if(root.FutureCharacters)scenes.push(...root.FutureCharacters.yearly());
     const start=((p.age-s.age)*3)%LIFE.length;
     const count=Math.max(annualMinimum(p),3);
     for(let i=0;i<count;i++)scenes.push(life(LIFE[(start+i)%LIFE.length]));
   }
   api.restore=function(key){
     if(!isFuture())return null;
+    if(key.startsWith("toki_future_cast_"))return root.FutureCharacters?.restore(key)||null;
     if(key==="toki_future_arrival")return arrival();
     if(key==="toki_future_career")return career();
     if(key==="toki_future_promotion")return promotion();
