@@ -2901,6 +2901,26 @@
     }
   });
   
+  // The intact city and ruined island must never share an event pool.
+  const ELEGIA_PRE = {
+    events: [
+      {key:"elegia_pre_choir",title:"광장에 울려 퍼지는 합창",body:"광장에서 음악제 합창단이 리허설을 합니다. 지휘자는 지나가는 당신에게도 목소리를 보태 달라고 부탁합니다.",choices:[
+        {title:"합창에 참여한다",desc:"행복과 인연을 쌓는다",effect:{happiness:4,relationship:2,log:"에레지아의 합창에 참여함"}},
+        {title:"객석에서 연습을 듣는다",desc:"음악을 배운다",effect:{knowledge:2,happiness:2,log:"합창단의 연습을 감상함"}}
+      ]},
+      {key:"elegia_pre_instrument",title:"악기 장인의 작업실",body:"음악 학교에 납품할 바이올린을 만드는 장인이 나무를 다듬고 있습니다. 주문이 밀려 손을 빌리고 싶다고 합니다.",choices:[
+        {title:"악기 제작을 돕는다",desc:"제작 경험과 품삯",effect:{skills:{"제작":2},money:30000,log:"악기 장인의 작업을 도왔다"}},
+        {title:"완성된 악기의 연주를 듣는다",desc:"음악 감상",effect:{happiness:3,knowledge:1,log:"새 악기의 첫 연주를 들었다"}}
+      ]},
+      {key:"elegia_pre_school",title:"음악 학교의 공개 수업",body:"음악 학교가 주민들에게 공개 수업을 엽니다. 학생들은 악보를 읽고 서로 다른 악기의 소리를 맞추는 법을 연습합니다.",effect:{knowledge:3,happiness:2,log:"음악 학교의 공개 수업에 참석함"}},
+      {key:"elegia_pre_concert",title:"왕립 공연장의 저녁",body:"객석이 가득 찬 왕립 공연장에 악단이 등장합니다. 마지막 곡이 끝나자 박수가 한참 동안 이어집니다.",effect:{happiness:4,log:"에레지아의 왕립 공연을 관람함"}}
+    ],
+    kid:{key:"elegia_pre_kid",title:"골목의 작은 연주회",body:"동네 아이들이 빈 통과 나무 막대로 악기를 만들어 작은 연주회를 열었습니다.",choices:[
+      {title:"함께 연주한다",desc:"즐거운 추억",effect:{happiness:4,relationship:2,memory:"골목의 작은 연주회",log:"친구들과 골목에서 연주함"}},
+      {title:"친구들의 연주를 듣는다",desc:"리듬과 화음을 배운다",effect:{knowledge:2,happiness:2,log:"친구들의 연주를 들었다"}}
+    ]},
+    first:{key:"elegia_pre_first",title:"노래가 맞이하는 항구",body:"항구에 도착하자 거리 악단의 연주와 극장에서 흘러나오는 노랫소리가 들립니다. 음악을 배우러 온 여행객들도 눈에 띕니다.",effect:{happiness:2,knowledge:1,log:"음악의 나라 에레지아에 도착함"}}
+  };
   P("에레지아", {
     events: [
       {
@@ -5706,11 +5726,18 @@
   ]);
   
   X("에레지아", [
+    {key:"elegia_post_uta_record",title:"어린 가수 우타의 이름",body:"무너진 공연장에 남은 옛 공연 기록에서 우타라는 어린 가수의 이름을 발견합니다. 그녀의 노래를 기억하는 기록은 남았지만, 그날 무슨 일이 있었는지는 분명하지 않습니다.",choices:[
+      {title:"공연 기록을 보존한다",desc:"사라진 나라의 기록을 남긴다",effect:{knowledge:3,reputation:2,log:"우타의 옛 공연 기록을 보존함"}},
+      {title:"잠시 묵념한다",desc:"희생자들을 추모한다",effect:{happiness:1,log:"에레지아의 희생자들을 추모함"}}
+    ]},
+    {key:"elegia_post_tot_musica",title:"봉인된 악보의 전설",body:"폐허를 조사하던 방문객에게 악보에 봉인되었다는 마왕 토트 무지카의 전설을 듣습니다. 에레지아를 삼킨 재앙이 그 음악과 관련되었다는 이야기도 전해집니다.",effect:{knowledge:3,log:"토트 무지카와 에레지아의 재앙에 관한 전설을 들음"}},
+    {key:"elegia_post_red_hair",title:"붉은 머리 해적단에 관한 소문",body:"에레지아를 찾은 여행객이 오래된 소문을 들려줍니다. 당시 붉은 머리 해적단이 섬에 있었다고 하지만, 정작 누가 나라를 멸망시켰는지 확실히 아는 사람은 드뭅니다.",effect:{knowledge:2,log:"에레지아 멸망과 붉은 머리 해적단에 관한 소문을 들음"}},
+    {key:"elegia_post_memorial",title:"아무도 없는 광장의 꽃",body:"무너진 광장 한쪽에 누군가 희생자들을 위해 놓은 꽃이 보입니다. 당신은 쓰러진 돌을 치우고 꽃이 바람에 날아가지 않도록 자리를 정돈합니다.",effect:{happiness:2,log:"에레지아 희생자들의 추모 자리를 돌봄"}},
     {
       key: "pe_p57_d",
       when: { status: ["해적"] },
       title: "해적 깃발을 보고 숨은 사람들",
-      body: "에레지아 폐허에 배를 대자 몇 안 되는 섬 사람들이 해골 깃발을 보고 돌담 뒤로 숨었습니다. 이 섬이 무너진 것이 해적 탓이라는 이야기가 아직도 그들 사이에 남아 있었습니다.",
+      body: "에레지아 폐허에 배를 대자 희생자를 추모하러 온 방문객들이 해골 깃발을 보고 돌담 뒤로 숨었습니다. 이 섬이 무너진 것이 해적 탓이라는 이야기가 아직도 남아 있었습니다.",
       img: "무너진 석조 거리 끝에 해골 깃발을 단 작은 배가 정박해 있고, 돌담 틈으로 주민들의 눈만 보이는 장면",
       choices: [
         { title: "깃발을 내리고 식량을 나눠 준다", desc: "손해지만 의심이 조금 풀린다", effect: { money: -30000, relationship: 3, happiness: 2, log: "에레지아 주민에게 깃발을 내리고 식량을 나눴다" } },
@@ -5734,7 +5761,7 @@
       key: "pe_p57_f",
       when: { minAge: 55 },
       title: "젊은 날의 음악제",
-      body: "나이가 들어 다시 찾은 에레지아에서, 젊은 시절 이곳 음악제에 왔던 날이 떠올랐습니다. 그때 광장을 가득 채웠던 합창의 한 소절이 아직 입안에 맴돌았습니다.",
+      body: "에레지아를 찾은 당신은 오래된 음악제 기록을 읽었습니다. 한때 광장을 가득 채웠을 합창을 떠올리며, 남겨진 악보의 한 소절을 조용히 흥얼거렸습니다.",
       img: "무너진 광장 계단에 홀로 앉은 백발의 노인이 빈 광장을 바라보며 나직이 입술을 달싹이는 장면",
       choices: [
         { title: "빈 광장에서 그 소절을 불러 본다", desc: "가슴이 먹먹하지만 후련하다", effect: { happiness: 5, log: "에레지아 광장에서 옛 합창을 홀로 불렀다" } },
@@ -6372,9 +6399,11 @@
 
   // 1) 사는 동안·배로 들렀을 때: 기존 PLACE_EVENTS에 새 사건을 더한다
   if (typeof PLACE_EVENTS === "object") {
-    for (const [name, d] of Object.entries(DATA)) {
+    for (const [name, data] of Object.entries(DATA)) {
       const old = PLACE_EVENTS[name];
       PLACE_EVENTS[name] = function () {
+        const ruined=name==="에레지아"&&elegiaRuined();
+        const d=name==="에레지아"&&!ruined?ELEGIA_PRE:data;
         if (arrivingFirst === name && d.first && statusOk(d.first.when || {})) return [scene(d.first, "first")];
         let base = [];
         try {
@@ -6383,7 +6412,7 @@
           base = [];
         }
         const extra = [];
-        for (const e of [...(d.events || []), ...(arriving ? [] : GLOBAL.events)]) {
+        for (const e of [...(d.events || []), ...(arriving || ruined ? [] : GLOBAL.events)]) {
           if (!fits(e)) continue;
           const s = scene(e);
           extra.push(s);
@@ -6401,9 +6430,10 @@
     kidPlacePool = function () {
       const r = _kpp.apply(this, arguments) || [];
       try {
-        const d = p && p.place && DATA[p.place.name];
+        const elegia=p?.place?.name==="에레지아",ruined=elegia&&elegiaRuined();
+        const d=elegia&&!ruined?ELEGIA_PRE:p&&p.place&&DATA[p.place.name];
         if (d && d.kid && fitsKid(d.kid)) r.push(scene(d.kid, "kid"));
-        for (const k of GLOBAL.kid) if (fitsKid(k)) r.push(scene(k, "kid"));
+        if(!ruined)for (const k of GLOBAL.kid) if (fitsKid(k)) r.push(scene(k, "kid"));
       } catch (e) {}
       return r;
     };
@@ -6482,7 +6512,7 @@
   // seed: 장소 씨앗 사건(SEED)의 회수. 나올 나이가 정해져 있어 다른 회수와 따로, 더 자주 뽑는다
   const CB_POOLS = { cb: { chance: CB_YEAR_CHANCE, gap: CB_GAP }, companion: { chance: 0.3, gap: 2, injured: 0.75 }, seed: { chance: 0.7, gap: 1 } };
   // 고향(home)에 있는지: 씨앗을 겪은 장소에 지금 살거나 머무는지
-  const cbAtHome = (d) => !!(p && p.place && p.place.name === d.home);
+  const cbAtHome = (d) => !!(p && p.place && p.place.name === d.home && !(d.home==="에레지아"&&elegiaRuined()));
   let cbCompanion = null; // 지금 만드는 동료 사건의 동료 (토큰·효과에 씀)
   let cbRunNpc = null; // 지금 실행 중인 동료 사건 선택지의 동료 (apply()가 npcRel·npcStory를 적용)
   const isInjured = () => !!(p && p.flags && p.flags.injuredUntil >= p.age);
@@ -6843,6 +6873,7 @@
   function appendChildSeed(into) {
     if (!p || p.age < 2 || p.age > 15) return;
     const place = p.place?.name, list = SEEDS[place];
+    if (place==="에레지아"&&elegiaRuined())return;
     if (!list || Object.keys(p.seeds || {}).length >= SEED_MAX_PER_LIFE || Math.random() >= SEED_YEAR_CHANCE) return;
     const ok = list.filter(seedFits);
     if (!ok.length) return;
@@ -7081,6 +7112,16 @@
   window.__cbFits = cbFits;
 
   // 점검용: 개발자 도구 콘솔에서 확인할 수 있게 노출
+  window.restoreElegiaScene=function(key){
+    if(p.place?.name!=="에레지아")return null;
+    const data=elegiaRuined()?DATA["에레지아"]:ELEGIA_PRE;
+    if(key==="pl_elegia"&&!elegiaRuined())return (PLACE_EVENTS["에레지아"]?.()||[]).find(s=>s.key===key)||null;
+    const event=(data.events||[]).find(e=>e.key===key&&fits(e));
+    if(event)return scene(event);
+    if(data.kid?.key===key&&fitsKid(data.kid))return scene(data.kid,"kid");
+    if(data.first?.key===key&&statusOk(data.first.when||{}))return scene(data.first,"first");
+    return null;
+  };
   window.__PLACE_EVENTS_DATA = DATA;
   window.__PLACE_EVENTS_GLOBAL = GLOBAL;
 })();

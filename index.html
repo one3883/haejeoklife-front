@@ -6229,13 +6229,13 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
-        if(tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
+        if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
         return key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
       }
       function currentSceneEligibility(s) {
         const key=String(sceneKey(s));
-        if(tokiIncompatibleScene(key))return false;
+        if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key))return false;
         if(sceneNeedsCurrentEligibility(s) && !statusFits(s))return false;
         if(sceneNeedsCurrentEligibility(s) && s.callbackValid && !s.callbackValid())return false;
         if(FactionEnemies.servingCP(p)){
@@ -10950,6 +10950,58 @@
         ensureCanonTimeline();
         return CANON_EVENTS.find(ev => p.canonSeen[ev.id] === undefined) || null;
       }
+      // The disaster occurs once, immediately after the Red-Hair news is actually shown.
+      // A historical canon flag alone must never kill a later visitor or an old save.
+      // Same world-news boundary as the fatal event; old saves and the far future
+      // already past this point see ruins, not a second catastrophe.
+      function elegiaRuined(player=typeof p==="undefined"?null:p) {
+        return !!player && (player.canonSeen?.shanks_foosha!==undefined ||
+          !!player.flags?.tokiFuture || !!player.flags?.storyFinale?.completed || !!player.story);
+      }
+      function elegiaLocalAllowed(s,player=p) {
+        const k=String(sceneKey(s));
+        if(/^elegia_pre_|^elegia_post_|^(pe|pk|pf)_p57(?:_|$)|^pl_elegia$/.test(k)){
+          if(player.place?.name!=="에레지아")return false;
+          return elegiaRuined(player) ? !/^elegia_pre_/.test(k) && k!=="pl_elegia" : /^elegia_pre_|^pl_elegia$/.test(k);
+        }
+        if(player.place?.name!=="에레지아"||!elegiaRuined(player)||player.worldMap?.voyage)return true;
+        return !/^(?:pe_|pk_|pf_|pl_|sea_|arr_|isle_|kid_p_|sd58\d{2}$|annual_extra_local_help$|annual_extra_work$)/.test(k);
+      }
+      function elegiaDisasterEligible(player=p) {
+        return !!player && !player.story && !player.flags?.storyFinale?.completed &&
+          !player.flags?.tokiFuture && !player.flags?.impelDown &&
+          player.place?.name==="에레지아" && !player.worldMap?.voyage &&
+          player.health>0 && !player.flags?.pendingDeath &&
+          player.canonSeen?.shanks_foosha===player.age &&
+          player.flags?.elegiaDisasterPending===player.age &&
+          !player.flags?.elegiaDisasterShown;
+      }
+      function elegiaDestructionScene() {
+        if(!elegiaDisasterEligible())return null;
+        return {
+          key:"tragedy_elegia", essential:true, major:true,
+          title:"에레지아의 멸망",
+          body:"음악의 나라 에레지아에 아름다운 노랫소리가 울려 퍼집니다. 그러나 갑자기 악보에 봉인되어 있던 토트 무지카가 모습을 드러냅니다. 음악으로 가득했던 도시가 무너지고, 섬은 한순간에 폐허로 변합니다. 당신은 끝내 이 재앙에서 벗어나지 못했습니다.",
+          choices:null, tags:["Elegia","Tot Musica"],
+          callbackValid:()=>elegiaDisasterEligible(),
+          effect:()=>{
+            if(!elegiaDisasterEligible())return;
+            p.flags.elegiaDisasterShown=true;
+            delete p.flags.elegiaDisasterPending;
+            p.flags.deathCause={type:"에레지아 멸망",detail:"토트 무지카가 일으킨 재앙으로 음악의 나라 에레지아에서 목숨을 잃었습니다.",unavoidable:true,noRevive:true};
+            p.health=0;
+          },
+          summary:"에레지아의 멸망에 휘말림",
+        };
+      }
+      function queueElegiaAfterNews(ev) {
+        if(ev.id!=="shanks_foosha" || p.story || p.flags?.storyFinale?.completed ||
+          p.flags?.tokiFuture || p.flags?.impelDown || p.place?.name!=="에레지아" ||
+          p.worldMap?.voyage || p.flags?.elegiaDisasterShown || p.health<=0 || p.flags?.pendingDeath)return;
+        p.flags.elegiaDisasterPending=p.age;
+        const sc=elegiaDestructionScene();
+        if(sc&&!scenes.slice(sceneIndex+1).some(s=>s?.key===sc.key))scenes.splice(sceneIndex+1,0,sc);
+      }
       function applyCanonMilestone(ev) {
         if (seenCanon(ev.id)) return;
         // 이 함수는 실제 뉴스 화면의 자동 효과에서만 호출한다.
@@ -10967,6 +11019,7 @@
         }
         delete p.flags.canonNewsPending[ev.id];
         window.RomanceRoute?.onCanonMilestone(ev.id);
+        queueElegiaAfterNews(ev);
       }
       function canonNewsText(ev) {
         if(ev.id==="marineford"&&window.AceRoute?.saved())return {title:"정상전쟁 발발 — 포트거스 D. 에이스 생존",body:"흰수염 해적단과 해군 본부가 마린포드에서 충돌했습니다. 당신의 구출 작전으로 에이스와 루피는 전장을 벗어났습니다. 흰수염 에드워드 뉴게이트는 전장에서 최후를 맞았고, 에이스는 부상을 치료하며 살아남은 가족과 동료들을 돌보기로 했습니다. 원작과 다른 미래가 시작되었습니다."};
@@ -13123,7 +13176,7 @@
         바르티고:
           "바르티고는 하얀 흙과 바위로 뒤덮인 황량한 섬입니다. 세계정부에 맞서는 혁명군의 본거지가 숨어 있다는 소문이 있습니다.",
         에레지아:
-          "에레지아는 음악의 섬으로 불리는 곳입니다. 한때 노래와 음악으로 번영했지만 어느 날 하룻밤 사이에 몰락했다는 이야기가 전해집니다.",
+          "에레지아는 음악으로 이름난 나라입니다.",
         "델타 섬":
           "델타 섬은 해적들을 위한 거대한 축제 '해적 만국박람회'가 열렸다는 섬입니다. 축제가 열릴 때면 전 세계의 해적들이 몰려든다고 합니다.",
         메르베유:
@@ -13138,6 +13191,7 @@
           "워십 아일랜드는 이스트 블루의 작은 섬입니다. 천 년을 산다는 전설의 용이 이 바다 어딘가에 있다는 이야기가 전해집니다.",
       };
       function placeInfo(pl) {
+        if(pl.name==="에레지아")return elegiaRuined()?"한때 음악으로 번영했으나 하룻밤 사이에 멸망한 나라입니다. 무너진 공연장과 텅 빈 거리에 그날의 흔적이 남아 있습니다.":"음악의 나라 에레지아입니다. 곳곳에 공연장과 음악 학교가 있으며, 항구와 광장에는 연주자들의 노래가 울려 퍼집니다.";
         return (
           PLACE_INFO[pl.name] ||
           `${pl.name}${eun(pl.name)} ${pl.sea}의 ${pl.country}에 속한 곳입니다. ${pl.canon === "본편" ? "원작에서는 짧게 등장하거나 이름 정도만 알려진 곳입니다." : `${pl.canon}에 등장한 곳입니다.`} 바다를 오가는 배와 그곳에 뿌리내린 사람들의 이야기가 이어지는 곳입니다.`
@@ -14227,11 +14281,11 @@
             "바르티고의 수상한 배들을 목격함",
           ),
         ],
-        에레지아: () => [
+        에레지아: () => elegiaRuined()?[]:[
           PA(
             "pl_elegia",
             "음악 축제",
-            "폐허 사이로 다시 노랫소리가 울려 퍼지는 작은 음악 축제가 열렸습니다.",
+            "광장과 공연장마다 연주가 이어지는 음악 축제가 열렸습니다. 사람들은 좋아하는 곡을 따라 부르며 밤늦도록 축제를 즐겼습니다.",
             () => {
               p.happiness += 4;
               p.flags.hobbySkill = (p.flags.hobbySkill || 0) + 1;
@@ -14390,7 +14444,7 @@
         const guarded=(s,valid)=>{const prior=s.callbackValid;return {...s,callbackValid:()=>valid()&&(!prior||prior.call(s))};};
         const list = [
           ...(PLACE_EVENTS[here] || (() => []))().filter(Boolean).map(s=>guarded(s,()=>p.place?.name===here)),
-          ...(SEA_EVENTS[sea] || (() => []))().filter(Boolean).map(s=>guarded(s,()=>p.sea===sea)),
+          ...(here==="에레지아"&&elegiaRuined()&&!p.worldMap?.voyage?[]:(SEA_EVENTS[sea] || (() => []))()).filter(Boolean).map(s=>guarded(s,()=>p.sea===sea)),
         ];
         if (!list.length) return null;
         return p.age>=16 ? pickEligibleAnnual(list,5) : pickFresh(list,5);
@@ -22764,6 +22818,10 @@
                 }
               }
             }
+            if(!x && /^(?:elegia_(?:pre|post)_|(?:pe|pk|pf)_p57(?:_|$)|pl_elegia$)/.test(d.key)){
+              x=window.restoreElegiaScene?.(d.key)||null;
+              if(x&&d.title==="에레지아 — "+x.title)x.title=d.title;
+            }
             if(!x && /^(annual_extra_|pl_weatheria_)/.test(d.key)){
               x=annualSupplementPool().find(s=>s.key===d.key)||null;
               if(x){x._annualQueued=true;if(d.title==="웨더리아 — "+x.title)x.title=d.title;}
@@ -22787,6 +22845,7 @@
             if(!x) {
               // 자주 발생하는 동적 후속 사건은 현재 상태에서 실행 가능한 팩토리를 재연결한다.
               const factories = {
+                tragedy_elegia:()=>elegiaDestructionScene(),
                 ship_job:()=>shipJobScene(),
                 fruit_crew:()=>fruitCrewScene(),
                 crew_policy_found:()=>CrewPolicy.selection(),
@@ -22969,7 +23028,7 @@
         document.body.classList.toggle("story-forced",!!p.story);
         render();
         if(!p.story&&typeof NativeLuffyStory!=="undefined"&&NativeLuffyStory.resumePostWar(p)){document.body.classList.add("story-forced");render();saveGame(false);}
-        if(p.flags?.revivalPending){die();return;}
+        if(p.flags?.revivalPending||p.flags?.deathCause?.type==="에레지아 멸망"){die();return;}
         if (p.story) { storyPresent(false); return; }
         if(p.flags?.storyFinale?.completed)p.canonId="luffy";
         if(p.flags?.storyFinale?.earlyAce&&p.flags.storyFinale.earlyAceOutcome==="victory")p.flags.storyFinale.terminal=true;
@@ -22977,8 +23036,12 @@
         if(d.yearResume){
           if(restoreYearQueue(d.yearResume)){showScene();return;}
           if(window.FutureTimeRoute?.active(p)&&restoreYearQueue(d.yearResume,true)){showScene();return;}
+          const elegia=elegiaDestructionScene();
+          if(elegia){scenes=[elegia];sceneIndex=0;showScene();return;}
           if(d.yearResume.start&&d.yearResume.age===p.age){showYearResumeFallback(d.yearResume);return;}
         }
+        const elegia=elegiaDestructionScene();
+        if(elegia){scenes=[elegia];sceneIndex=0;showScene();return;}
         if(showPostStoryFirstVoyage())return;
         setEvent(
           "저장된 인생을 이어갑니다",
@@ -30146,6 +30209,7 @@
         // 유년기 확정 뉴스 자체는 지역·신분 필터로 탈락하지 않는다. 개입 장면의 필터는 유지한다.
         if (p.age < 16 && s._canonReserved && isCanonNewsScene(s) && Object.hasOwn(CHILDHOOD_CANON_AGE,s._canonMilestone)) return s;
         const k = String(sceneKey(s));
+        if(k==="tragedy_elegia")return elegiaDisasterEligible()?s:null;
         if (/^fam_(court_|meet$)/.test(k) && window.NpcDialogue?.exclusiveLover()) return null;
         if (!currentSceneEligibility(s) || !statusFits(s)) return null;
         if (
@@ -33300,7 +33364,7 @@
           }
         }
         // 전투 중 이탈하면 직전 안정 장면을 유지하며, 선택/자동 효과가 확정된 뒤 저장한다.
-        if(!p.story && lifeYearReplay?.owner===p)saveGame(false);
+        if(!p.story && (lifeYearReplay?.owner===p || x.key==="tragedy_elegia"))saveGame(false);
       }
       function finishScene() {
         if (p?.story) { storyFinish(); return; }
@@ -33898,7 +33962,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         return options[0];
       }
       function canReviveLife(q=p) {
-        return !!q && !q.story && !q.flags?.revivalUsed && (q.fruit==="부활부활 열매" || q.extraFruits?.includes("부활부활 열매"));
+        return !!q && !q.story && !q.flags?.revivalUsed && !q.flags?.deathCause?.noRevive && !q.flags?.revivalPending?.noRevive && (q.fruit==="부활부활 열매" || q.extraFruits?.includes("부활부활 열매"));
       }
       // Keep the death decision in the save; reloading cannot bypass death or regain the charge.
       function saveRevivalDecision() {
@@ -49331,6 +49395,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             x.title = `${dest.name} — ${x.title}`;
             return x;
           }
+          if(dest.name==="에레지아"&&elegiaRuined())return null;
           return arrivalKindScene(dest);
         }
         if (typeof arrive === "function") {
@@ -50140,7 +50205,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
       })();
     </script>
-    <script src="place-events.js?v=20261211nobleStatus" defer></script>
+    <script src="place-events.js?v=20261212elegiaEra" defer></script>
     <!-- 회수 사건: 어린 시절 선택이 남긴 플래그(f_*)가 몇 년 뒤 돌아온다. place-events.js의 CB()를 쓰므로 그 뒤에 불러온다 -->
     <script src="callback-events.js?v=20261126b" defer></script>
     <script src="seed-events.js?v=20261202newsEra" defer></script>
@@ -50182,7 +50247,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="companion-management.js?v=2relations" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
     <script src="future-characters.js?v=3" defer></script>
-    <script src="future-event-filter.js?v=2" defer></script>
+    <script src="future-event-filter.js?v=3elegia" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
