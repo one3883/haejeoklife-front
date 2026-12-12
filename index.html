@@ -22818,6 +22818,10 @@
                 }
               }
             }
+            if(!x && /^(?:elegia_(?:pre|post)_|(?:pe|pk|pf)_p57(?:_|$)|pl_elegia$)/.test(d.key)){
+              x=window.restoreElegiaScene?.(d.key)||null;
+              if(x&&d.title==="에레지아 — "+x.title)x.title=d.title;
+            }
             if(!x && /^(annual_extra_|pl_weatheria_)/.test(d.key)){
               x=annualSupplementPool().find(s=>s.key===d.key)||null;
               if(x){x._annualQueued=true;if(d.title==="웨더리아 — "+x.title)x.title=d.title;}
@@ -50243,7 +50247,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="companion-management.js?v=2relations" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
     <script src="future-characters.js?v=3" defer></script>
-    <script src="future-event-filter.js?v=2" defer></script>
+    <script src="future-event-filter.js?v=3elegia" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
