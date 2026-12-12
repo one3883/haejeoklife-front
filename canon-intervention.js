@@ -70,17 +70,20 @@ function scene(a){
  const [id,milestone,loc,title,body,minor,major,ally,rescue,loot,enemy]=a;
  const cs=[];const adult=p.age>=16;const fighter=adult&&p.combat>=15;
  const foe=p.combat>=65&&alive(major)?major:alive(minor)?minor:null;
- if(fighter&&foe&&p.status!=="해군"&&alive(ally)){
+ const government=FactionEnemies.governmentSide(p),governmentOperation=FactionEnemies.interventionSide(p,foe)==="government";
+ const originalStatus=p.status;
+ if(fighter&&foe&&p.status!=="해군"&&!governmentOperation&&alive(ally)){
  cs.push(choice("밀짚모자 일행과 협력한다 — "+foe,"국지전 · 승리 시 명성 및 보상 · 패배 시 부상 또는 사망",()=>fight(a,foe,ally,false,false)));
  if(npcsBy(n=>window.canBattleSupport?window.canBattleSupport(n):n.role==="동료"&&n.aff===myAff()&&n.age>=16).length)cs.push(choice("동료들과 함께 싸운다 — "+foe,"동료 지원 · 동료도 부상이나 사망 위험",()=>fight(a,foe,ally,true,false)));
  }
- if(fighter&&enemy&&alive(enemy)&&["해군","해적","현상금 사냥꾼"].includes(myAff())&&id!=="amazon")
- cs.push(choice("밀짚모자 측을 저지한다 — "+enemy,"적대 세력 협력 · 원작 결말은 유지",()=>fight(a,enemy,foe,false,true)));
- if(p.age>=13)cs.push(choice(rescue,"건강 감소 · 주민과 인연 및 명성 증가",()=>{p.health-=ri(2,7);p.relationship+=3;gainStanding(1);tie(ally,8,a);befriendLuffy();log(rescue);}));
+ if(fighter&&enemy&&alive(enemy)&&(governmentOperation||(!government&&["해적","현상금 사냥꾼"].includes(myAff()))||p.status==="해군"&&!governmentOperation)&&id!=="amazon")
+ cs.push(choice((governmentOperation?"세계정부의 작전을 지원한다 — ":"밀짚모자 측을 저지한다 — ")+enemy,"국지전 · 원작 결말은 유지",()=>fight(a,enemy,foe,false,true)));
+ if(p.age>=13&&!governmentOperation)cs.push(choice(rescue,"건강 감소 · 주민과 인연 및 명성 증가",()=>{p.health-=ri(2,7);p.relationship+=3;gainStanding(1);tie(ally,8,a);befriendLuffy();log(rescue);}));
  if(adult&&loot&&wanted())cs.push(choice("혼란을 틈타 "+loot+"을 확보한다","재산과 현상금 증가 · 주민 관계 감소",()=>{reward(ri(100000,400000),true);p.relationship-=5;p.health-=ri(1,8);tie(ally,-8,a);}));
+ if(governmentOperation)cs.push(choice("현장 상황을 상부에 보고한다","공적 +1 · 지식 +2",()=>{gainStanding(1);p.knowledge=clamp(p.knowledge+2);log(title+"의 상황을 상부에 보고함");}));
  cs.push(choice("관여하지 않고 몸을 숨긴다","전투 위험 회피 · 개입 기회 포기",()=>{p.happiness-=1;log(title+"을 멀리서 지켜봄");}));
- for(const c of cs){const run=c.run;c.run=()=>{state().done[id]=true;run();};}
- return {key:"intervention_"+id,essential:true,tags:["Luffy Battle"],title,body:body+" 당신은 이 사건에 직접 개입할 수 있습니다. 원작의 큰 결말은 바뀌지 않습니다.",choices:cs,callbackValid:()=>!blocked()&&eligible(a)&&here(a)&&!state().done[id]};
+ for(const c of cs){const run=c.run;c.run=()=>{if(p.status!==originalStatus||blocked()||!eligible(a)||!here(a)||state().done[id])return;state().done[id]=true;run();};}
+ return {key:"intervention_"+id,essential:true,tags:["Luffy Battle"],title,body:body+" 당신은 이 사건에 직접 개입할 수 있습니다. 원작의 큰 결말은 바뀌지 않습니다.",choices:cs,callbackValid:()=>p.status===originalStatus&&!blocked()&&eligible(a)&&here(a)&&!state().done[id]};
 }
 window.CanonIntervention={
  hasMilestone:id=>arcs.some(a=>a[1]===id),
