@@ -207,7 +207,7 @@
   }
 
   function free() {
-    return p && p.age >= 16 && p.job !== "노예" && p.job !== "수감자" &&
+    return p && !p.flags?.tokiFuture && p.age >= 16 && p.job !== "노예" && p.job !== "수감자" &&
       !p.flags.impelDown && !p.flags.pendingDeath && !finished;
   }
 
@@ -612,7 +612,7 @@
       ? { stage: relationshipStage(n), trust: Math.round(n.dialogue.trust ?? 50), rel: Math.round(n.rel ?? 50) } : null,
     noteConflict, separated,
     syncCanonicalAges() {
-      if (!p) return;
+      if (!p || p.flags?.tokiFuture) return;
       for (const n of p.npcs || []) {
         const profile = profiles.get(n.dialogueProfile);
         if (n.alive && n.dialogueCanonical && profile?.relationship && profile.age) n.age = profile.age({ p });

@@ -139,7 +139,7 @@ function legacy(row){
 }
 function legacyAllowed(row){const id=row[0];if(data().legacy[id])return false;
  const names={brook:"브룩",dorry:"도리",brogy:"브로기",hajrudin:"하이루딘",loki:"로키"};
- if(names[id]&&(p.npcs||[]).some(n=>(n.dialogueCanonical||n.canonId||n.canonical)&&String(n.name).includes(names[id])&&!n.alive))return false;if(["dorry","brogy","hajrudin","loki"].includes(id))return /엘바프/.test(p.place?.name||"")||/엘바프/.test(p.place?.country||"");return true;}
+ if(names[id]&&(p.npcs||[]).some(n=>(n.dialogueCanonical||n.canonId||n.canonicalId||n.canonical)&&String(n.name).includes(names[id])&&!n.alive))return false;if(["dorry","brogy","hajrudin","loki"].includes(id))return /엘바프/.test(p.place?.name||"")||/엘바프/.test(p.place?.country||"");return true;}
 function meeting(c){
  return scene("meet_"+c.id,c.title+" — "+c.name,c.name+"은 "+c.group+"에서 활동하고 있습니다. "+(c.role==="mentor"?"오랜 항해 경험을 이야기하며 젊은 모험가에게 조언을 건넵니다.":"지금의 바다에서 자신이 지키고 싶은 것이 무엇인지 이야기합니다."),[
   choice("이야기를 나눈다","지식 +3 · 관계 +3",()=>{data().met[c.id]=true;p.knowledge+=3;p.relationship+=3;}),
@@ -207,7 +207,7 @@ dreamGuidance=function(){
  if(id==="future_pirate"){if(d.pirate>=6)return {missing:[],next:"꿈 달성 사건"};return {missing:missing("pirate",d.pirate),next:d.pirate===5?"라프텔로 출항":byId(PIRATE_STEPS[d.pirate]).name+"과의 경쟁"};}
  if(id==="future_sword"){if(d.sword>=4)return {missing:[],next:"꿈 달성 사건"};return {missing:missing("sword",d.sword),next:byId(SWORD_STEPS[d.sword]).name+"과 검술 결투"};}
  if(id==="future_blades")return {missing:SWORDS.filter(x=>!hasAbility(x)),next:"미래 명검 소유자에게 구매"};
- if(id==="world_tour")return {missing:["미래에 방문한 해역 "+d.seas.length+"/6"],next:"이어진 바다의 항로 사건에서 새로운 해역을 방문하세요."};
+ if(id==="world_tour")return {missing:d.seas.length>=6?[]:["미래에 방문한 해역 "+d.seas.length+"/6"],next:d.seas.length>=6?"꿈 달성 사건":"이어진 바다의 항로 사건에서 새로운 해역을 방문하세요."};
  return oldGuide.apply(this,arguments);
 };
 const oldWorldTourProgress=DREAMS.world_tour.progress,oldWorldTourDone=DREAMS.world_tour.done;

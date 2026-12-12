@@ -75,8 +75,12 @@
     for(const n of p.npcs||[]){
       if(!n.alive)continue;
       n.age=(Number(n.age)||0)+YEARS;
-      const brook=/브룩/.test(n.name||"")&&n.dialogueCanonical;
-      if(!brook && (n.age/Math.max(1,Number(n.scale)||1)>=90 || (n.dialogueCanonical && (Number(n.scale)||1)<=1))){
+      const canonical=!!(n.dialogueCanonical||n.canonId||n.canonicalId||n.canonical);
+      const brook=canonical&&/브룩/.test(n.name||"");
+      const giant=n.race==="거인족"||(canonical&&/도리|브로기|하이루딘|로키/.test(n.name||""));
+      const scale=giant?Math.max(3,Number(n.scale)||1):Math.max(1,Number(n.scale)||1);
+      if(giant)n.scale=scale;
+      if(!brook && (n.age/scale>=90 || (canonical && scale<=1))){
         n.alive=false;n.deathAge=n.age;n.deathCause="100년의 세월";
       }
       // 살아남은 장수 종족도 옛 조직 소속 그대로 자동 복귀하지 않는다.
