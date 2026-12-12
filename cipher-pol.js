@@ -10,13 +10,18 @@ const eligible=()=>free()&&["민간인","해군"].includes(p().status)&&!["왕",
 const clamp=x=>Math.max(0,Math.min(100,x));
 const loyalty=()=>f().cpLoyalty??50;
 const missions=()=>f().cpMissionWins||0;
+// Old saves have lifetime failures only; they cannot establish a recent streak.
+const streak=()=>Math.max(0,f().cpFailureStreak||0);
+const trustCrisis=()=>loyalty()<35||(streak()>=3&&loyalty()<60);
+const trustedSenior=()=>rank()>=5&&loyalty()>=75&&!trustCrisis();
+const crisisReady=()=>active()&&p().age>=18&&trustCrisis()&&gap("cpTrustReviewAge",5);
 const change=(k,n)=>p()[k]=clamp((p()[k]||0)+n);
 const loyal=n=>f().cpLoyalty=clamp(loyalty()+n);
 const gap=(k,n)=>p().age-(f()[k]??-999)>=n;
 const mark=k=>f()[k]=p().age;
 const years=q=>q.age-(q.careerStartAge??q.age);
 function scene(key,title,body,ready,options,minAge=18){
-const sdIds={witness:"cp_agent",scout:"cp_agent",promotion:"cp_agent",training:"cp_instructor",mission_contact:"cp_agent",mission_traitor:"cp_defector",mission_guard:"cp_masked",mission_fruit:"cp_fruit_target",final:"cp_masked",infiltration_0:"cp_agent",infiltration_3:"cp_agent",exit:"cp_agent",canon_enies:"cp_raider",canon_egghead:"cp_armed"};
+const sdIds={witness:"cp_agent",scout:"cp_agent",promotion:"cp_agent",training:"cp_instructor",mission_contact:"cp_agent",mission_traitor:"cp_defector",mission_guard:"cp_masked",mission_fruit:"cp_fruit_target",final:"cp_masked",infiltration_0:"cp_agent",infiltration_3:"cp_agent",exit:"cp_agent",trust_recovery:"cp_agent",mission_classified:"cp_masked",mission_mentor:"cp_instructor",canon_enies:"cp_raider",canon_egghead:"cp_armed"};
 const sdId=key==="canon_training"?(globalThis.CanonSD?.resolve(title.replace(/의 실전 지도$/,""))||"cp_instructor"):sdIds[key];
 return {key:"cp_"+key,title,body,tags:["cp_art_"+key],...(sdId?{sdId}:{}),essential:true,major:true,minAge,specialPlace:p().place.name,callbackValid:ready,choices:options.map(([title,desc,run])=>({title,desc,run:()=>{if(ready())run();}}))};
 }
@@ -35,7 +40,7 @@ return q.combat>=35||q.knowledge>=60||(q.status==="해군"&&years(q)>=5&&api.mer
 function scout(){
 const ready=()=>eligible()&&f().cpInterest===true&&gap("cpWitnessAge",1)&&gap("cpScoutAge",2)&&qualified();
 return scene("scout","세계정부의 비밀 제안","검은 정장을 입은 사람이 접근합니다. 당신이 비밀 요원에 관심을 보였고 자질도 갖추었다는 이야기를 들었다고 합니다. 신분을 숨기고 세계정부를 위해 일할 것인지 묻습니다.",ready,[
-["사이퍼 폴의 제안을 받아들인다","기존 직업을 떠나 후보생으로 입문한다.",()=>{mark("cpScoutAge");api.join();f().cpLoyalty=60;f().cpMissionWins=0;f().cpFailures=0;api.log("사이퍼 폴 후보생으로 영입됨");api.achieve("사이퍼 폴에 입문함");}],
+["사이퍼 폴의 제안을 받아들인다","기존 직업을 떠나 후보생으로 입문한다.",()=>{mark("cpScoutAge");api.join();f().cpLoyalty=60;f().cpMissionWins=0;f().cpFailures=0;f().cpFailureStreak=0;api.log("사이퍼 폴 후보생으로 영입됨");api.achieve("사이퍼 폴에 입문함");}],
 ["지금은 거절한다","2년 뒤 다시 영입 제안 가능",()=>mark("cpScoutAge")],
 ["그 길은 포기한다","이후 스카우트 차단",()=>{f().cpInterest=false;mark("cpScoutAge");}]
 ],12);
@@ -72,15 +77,22 @@ const pool=[
 ["fruit","악마의 열매 회수","정부가 찾고 있는 능력자와 충돌할 가능성이 있다.","능력자를 추적하는 작전에 참여한다",3,true],
 ["traitor","배신자의 최후","조직을 떠난 무장 요원과 마주쳤다.","상부의 체포 명령을 수행한다",4,true],
 ["guard","천룡인 호위","세계귀족의 호위 임무가 내려왔다.","호위 임무를 수행한다",5,true],
-["elders","오로성의 명령","오로성 직속 기밀 임무의 명령서가 도착했다.","기밀 임무를 수행한다",5,true]];
-function reward(n=1){f().cpMissionWins=missions()+n;loyal(5);api.gainMerit(5);p().money+=70000+rank()*40000;change("knowledge",2);api.log("비밀 임무 성공");}
-function fail(){f().cpFailures=(f().cpFailures||0)+1;loyal(-8);api.log("비밀 임무 실패");}
+["elders","오로성의 명령","오로성 직속 기밀 임무의 명령서가 도착했다.","기밀 임무를 수행한다",5,true],
+["classified","봉인된 기밀 문서","상부가 오직 신뢰받는 요원에게만 맡기는 기밀 보고서의 검토를 요청했습니다.","보고서를 검토하고 봉인한다",5,false],
+["mentor","후배 요원 교육","새로 배치된 요원들이 당신의 경험을 배우기 위해 모였습니다.","임무 수행과 정보 판단을 가르친다",5,false]];
+const seniorIds=new Set(["guard","elders","classified","mentor"]);
+const missionAllowed=row=>rank()>=Math.max(1,row[4])&&(!["classified","mentor"].includes(row[0])||trustedSenior());
+const missionChance=()=>Math.min(.97,.45+(p().knowledge||0)*.005+(rank()>=5?.07:rank()>=4?.03:0));
+const missionBattleBonus=()=>rank()>=5?Math.min(.12,.05+(p().combat||0)*.0005+(p().knowledge||0)*.00025):0;
+function reward(n=1){f().cpMissionWins=missions()+n;f().cpFailureStreak=0;loyal(5);api.gainMerit(5);p().money+=70000+rank()*40000;change("knowledge",2);api.log("비밀 임무 성공");}
+function fail(){f().cpFailures=(f().cpFailures||0)+1;f().cpFailureStreak=streak()+1;loyal(-8);api.log("비밀 임무 실패");}
 function mission(row){
-const [id,title,body,action,min,fight]=row,ready=()=>active()&&p().age>=18&&rank()>=Math.max(1,min)&&gap("cpMissionAge",1)&&gap("cpMission_"+id,3);
-return scene("mission_"+id,title,body,ready,[
-[action,"성공 시 공적·충성도·임무 실적",()=>{let won=fight?api.battle({foe:id==="traitor"?"사이퍼 폴 탈주 요원":id==="fruit"?"정부가 추적하는 능력자":"정부 임무 방해 세력",base:rank()>=5?-.18:.12,loseHp:[8,22],nonFatal:true}):api.random()<Math.min(.95,.45+p().knowledge*.005);mark("cpMissionAge");mark("cpMission_"+id);if(won)reward();else fail();}],
+const [id,title,body,action,min,fight]=row,ready=()=>active()&&p().age>=18&&missionAllowed(row)&&gap("cpMissionAge",1)&&gap("cpMission_"+id,3);
+const sc=scene("mission_"+id,title,body,ready,[
+[action,"성공 시 공적·충성도·임무 실적",()=>{let won=fight?api.battle({foe:id==="traitor"?"사이퍼 폴 탈주 요원":id==="fruit"?"정부가 추적하는 능력자":"정부 임무 방해 세력",base:rank()>=5?-.18:.12,extra:missionBattleBonus(),loseHp:[8,22],nonFatal:true}):api.random()<missionChance();mark("cpMissionAge");mark("cpMission_"+id);if(won)reward();else fail();}],
 ["명령의 정당성을 의심하고 거부한다","충성도 -10",()=>{mark("cpMissionAge");mark("cpMission_"+id);loyal(-10);change("happiness",2);api.log("비밀 임무를 거부함");}]
 ]);
+if(id==="classified")sc.tags=["cp_art_mission_elders"];if(id==="mentor")sc.tags=["cp_art_training"];return sc;
 }
 function infiltration(){
 const arc=f().cpInfiltration;const stage=arc?.stage||0;
@@ -134,12 +146,30 @@ function shipwrightReunion(){
  ]);
  sc.tags=["cp_art_infiltration_return"];return sc;
 }
+function recoveryScene(){
+ const ready=crisisReady;
+ const failed=streak()>=3;
+ const sc=scene("trust_recovery","상부가 내린 마지막 기회",failed?"연이은 임무 실패로 상부의 평가가 나빠졌습니다. 지금까지의 공적을 고려한 상부는 실력을 다시 증명할 기회를 주기로 했습니다.":"최근 당신의 충성도에 대한 상부의 우려가 커졌습니다. 조직은 신뢰를 회복할 기회를 제안합니다.",ready,[
+ ["특별 임무를 수행한다","성공 시 충성도 +20 · 연속 실패 초기화 · 공적 +5 / 실패 시 충성도 -8",()=>{
+  mark("cpTrustReviewAge");mark("cpExitOfferAge");mark("cpMissionAge");
+  const chance=Math.min(.95,.50+(p().knowledge||0)*.003+(p().combat||0)*.0015+(rank()>=5?.05:0));
+  if(api.random()<chance){reward();loyal(15);api.log("특별 임무를 완수해 조직의 신뢰를 회복함");}
+  else{fail();api.log("신뢰 회복 임무에 실패함. 향후 다시 평가받을 수 있음");}
+ }],
+ ["재교육을 받는다","전투력 +3 · 지식 +5 · 충성도 +10 · 연속 실패 초기화",()=>{
+  mark("cpTrustReviewAge");mark("cpExitOfferAge");mark("cpTrainingAge");change("combat",3);change("knowledge",5);loyal(10);f().cpFailureStreak=0;api.log("재교육을 받아 다시 임무에 복귀함");
+ }],
+ ["조직을 떠나 민간인이 된다","세계정부 수배",()=>api.defect(false)],
+ ["혁명군으로 전향한다","세계정부 수배 · 혁명군 합류",()=>api.defect(true)]
+ ]);
+ sc.tags=["cp_art_exit"];return sc;
+}
 function exitScene(){
-const ready=()=>active()&&gap("cpExitOfferAge",3);
-return scene("exit",f().cpFailures>=3?"버려진 요원":"정의에 대한 의문",f().cpFailures>=3?"반복된 임무 실패로 조직의 신뢰를 잃었다. 상부가 당신을 버릴 수도 있다는 소문이 돌고 있다. 계속 복무할지, 조직을 떠날지 결정해야 한다.":"당신은 세계정부의 명령과 자신의 신념 사이에서 갈등한다. 조직을 떠난다면 추격을 받을 수 있다.",ready,[
-["명령을 수행하며 조직에 남는다","충성도 +5",()=>{mark("cpExitOfferAge");loyal(5);}],
-["조직을 떠나 민간인이 된다","세계정부 수배",()=>api.defect(false)],
-["혁명군으로 전향한다","세계정부 수배 · 혁명군 합류",()=>api.defect(true)]]);
+ const ready=()=>active()&&p().age>=18&&!trustCrisis()&&!trustedSenior()&&gap("cpExitOfferAge",8);
+ return scene("exit","정의에 대한 의문","당신은 세계정부의 명령과 자신의 신념 사이에서 갈등합니다. 조직을 떠난다면 추격을 받을 수 있습니다.",ready,[
+ ["명령을 수행하며 조직에 남는다","충성도 +5",()=>{mark("cpExitOfferAge");loyal(5);}],
+ ["조직을 떠나 민간인이 된다","세계정부 수배",()=>api.defect(false)],
+ ["혁명군으로 전향한다","세계정부 수배 · 혁명군 합류",()=>api.defect(true)]]);
 }
 function finalMission(){
 const ready=()=>active()&&rank()===6&&p().combat>=100&&p().knowledge>=85&&loyalty()>=90&&!f().cpFinalWon&&gap("cpFinalAge",3);
@@ -159,7 +189,10 @@ if(!cp(p())){
 const out=[],pr=promotion();if(pr)out.push(pr);
 if(gap("cpTrainingAge",1)&&rank()<6)out.push(training());
 if(rank()>=1&&p().age>=18&&gap("cpMissionAge",1)){
-const rows=pool.filter(r=>rank()>=r[4]&&gap("cpMission_"+r[0],3));if(rows.length)out.push(mission(rows[Math.floor(api.random()*rows.length)]));
+const rows=pool.filter(r=>missionAllowed(r)&&gap("cpMission_"+r[0],3));
+const senior=trustedSenior()?rows.filter(r=>seniorIds.has(r[0])):[];
+const choices=senior.length&&api.random()<.7?senior:rows;
+if(choices.length)out.push(mission(choices[Math.floor(api.random()*choices.length)]));
 }
 if(f().cpInfiltration&&p().place.name!=="워터 세븐"&&gap("cpInfiltrationAge",1)&&!api.settled()){
  const ready=()=>active()&&!!f().cpInfiltration&&p().place.name!=="워터 세븐"&&!api.settled();
@@ -175,7 +208,8 @@ if(rank()>=3&&p().age>=18&&gap("cpCanonTrainingAge",4)&&api.random()<.35){
  ["임무 경험을 듣는다","지식 +4",()=>{mark("cpCanonTrainingAge");change("knowledge",4);}]
  ]));}
 }
-if(p().age>=18&&gap("cpExitOfferAge",3)&&(loyalty()<35||f().cpFailures>=3||api.random()<.08))out.push(exitScene());
+if(crisisReady())out.unshift(recoveryScene());
+else if(p().age>=18&&!trustCrisis()&&!trustedSenior()&&gap("cpExitOfferAge",8)&&api.random()<.04)out.push(exitScene());
 const canonOp=rank()>=5&&api.seen("wano")&&!api.seen("egghead")?"egghead":rank()>=4&&api.seen("crocodile")&&!api.seen("enies")?"enies":null;
 if(canonOp&&!f()["cpCanon_"+canonOp]&&p().age>=18){
  const place=canonOp==="egghead"?"에그헤드":"워터 세븐";
