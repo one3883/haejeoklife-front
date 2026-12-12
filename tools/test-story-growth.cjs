@@ -6,7 +6,7 @@ const E=FullStory.legacy; // Regression: original East Blue–Egghead route stay
 const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
 function source(start,end){const a=html.indexOf(start),b=html.indexOf(end,a+start.length);assert(a>=0&&b>a,"missing "+start);return html.slice(a,b+end.length);}
 const fn=name=>source("      function "+name+"(","\n      }\n");
-const nativeSource=[source("      const FRUIT_GRADES = ","\n      };"),source("      const LOGIA = ","\n      ];"),source("      const DIFF = ","\n      };"),...["fruitGrade","fruitType","specialCap","specialPower","comboBonus","foePower","racePower","raceDamageFactor","traitBonus","yubashiriBonus","myPower","winChance","diff","K_","sk","skv","syncHaki","isEmperorFoe","battle"].map(fn)].join("\n");
+const nativeSource=["const DevilFruits = "+JSON.stringify(require("../devil-fruits.js"))+"; const FRUIT_GRADES = DevilFruits.grades;",source("      const LOGIA = ","\n      ];"),source("      const DIFF = ","\n      };"),...["fruitGrade","fruitType","specialCap","specialPower","comboBonus","foePower","racePower","raceDamageFactor","traitBonus","yubashiriBonus","myPower","winChance","diff","K_","sk","skv","syncHaki","isEmperorFoe","battle"].map(fn)].join("\n");
 const engineFactory=new Function("p","random","NativeLuffyStory",`
  const Math=Object.create(globalThis.Math);Math.random=random;
  const window={},LifeScore={battleWon(){}},KID_SKILLS=[];

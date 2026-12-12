@@ -1,4 +1,5 @@
 /* 루피 스토리 모드 — 공용 게임 엔진의 사건 데이터 및 진행 어댑터. */
+const StoryDevilFruits = typeof module!=="undefined"&&module.exports ? require("./devil-fruits.js") : DevilFruits;
 const StoryCompanionGrowth = typeof module!=="undefined"&&module.exports ? require("./companion-growth.js") : CompanionGrowth;
 const LuffyStory = (function storyEngine(){
 "use strict";
@@ -456,11 +457,11 @@ function createAdapter(E,A){
   }
   // IF permits high-grade powers without starting the normal-life fruit sagas.
   // Original opponents and encounters are retained even if a power overlaps.
-  const ALT_FRUITS={"S":["흔들흔들 열매","물고기물고기 열매 모델 청룡","마그마그마 열매","번쩍번쩍 열매","얼음얼음 열매","용용 열매 모델 니드호그","힘힘 열매","어둠어둠 열매","쿠릉쿠릉 열매","찰강찰강 열매"],"A":["숲숲 열매","골드골드 열매","소울소울 열매","하비하비 열매","쿠궁쿠궁 열매","수술수술 열매","이글이글 열매","모래모래 열매","실실 열매","떡떡 열매","새새 열매 모델 불사조","개개 열매 모델 오오쿠치노마카미","독독 열매","나이나이 열매"],"B":["고양이고양이 열매 모델 표범","베리어베리어 열매","가스가스 열매","폭폭 열매","싹뚝싹뚝 열매","뭉게뭉게 열매","눈눈 열매","늪늪 열매","무기무기 열매","홀로홀로 열매","그림자그림자 열매","꽃꽃 열매","문문 열매","소소 열매 모델 기린","용용 열매 모델 알로사우루스","용용 열매 모델 브라키오사우루스","고양이고양이 열매 모델 검치호"],"C":["우걱우걱 열매","대굴대굴 열매","가시가시 열매","흉내흉내 열매","스프링스프링 열매","투명투명 열매","느릿느릿 열매","밀랍밀랍 열매","킬로킬로 열매","동강동강 열매","매끈매끈 열매","소소 열매 모델 바이슨","개개 열매 모델 닥스훈트","새새 열매 모델 팔콘","두더지두더지 열매","개개 열매 모델 자칼","말말 열매","코끼리코끼리 열매","뱀뱀 열매 모델 아나콘다","뱀뱀 열매 모델 킹코브라","사람사람 열매","사람사람 열매 모델 원붕이","용용 열매 모델 스피노사우루스","용용 열매 모델 파키케팔로사우루스","용용 열매 모델 트리케라톱스","벌레벌레 열매 모델 장수풍뎅이","벌레벌레 열매 모델 말벌","거미거미 열매 모델 로사미갈레"]};
+  const ALT_FRUITS=Object.fromEntries(StoryDevilFruits.order.map(g=>[g,StoryDevilFruits.grades[g].filter(f=>f!=="고무고무 열매"&&f!=="부활부활 열매")]));
   const altRoute=P=>state(P)?.worldState?.events?.gomuRefused===true;
   function altFruit(P){
     const s=state(P);
-    if(!s.altFruitOffer){const grade=A.pick(["S","A","A","B","B","B","C","C","C","C"]);s.altFruitOffer=A.pick(ALT_FRUITS[grade]);}
+    if(!s.altFruitOffer){const grade=A.pick(StoryDevilFruits.weighted);s.altFruitOffer=A.pick(ALT_FRUITS[grade]);}
     return s.altFruitOffer;
   }
   function grantChildFruit(P,fruit="고무고무 열매"){

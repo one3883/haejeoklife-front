@@ -2458,7 +2458,8 @@
       </div>
     </div>
     <script src="event-text-polish.js?v=1"></script>
-    <script src="fruit-avatar.js?v=20261212gasha"></script>
+    <script src="devil-fruits.js?v=20261212tiers"></script>
+    <script src="fruit-avatar.js?v=20261212tiers"></script>
     <script src="fruit-utility.js?v=5ageFruit"></script>
     <script src="life-score.js?v=3"></script>
     <script src="life-headline.js?v=2"></script>
@@ -3494,9 +3495,9 @@
       }
       function normalize() {
         if (!p) return;
-        // Rebalance saved leopard abilities without replaying acquisition bonuses.
-        if(p.fruit==="고양이고양이 열매 모델 표범")p.fruitGrade="B";
-        if(Array.isArray(p.abilities))p.abilities=p.abilities.map(a=>a==="고양이고양이 열매 모델 표범 [A]"?"고양이고양이 열매 모델 표범 [B]":a);
+        // Regrade existing saves without replaying acquisition bonuses.
+        if(p.fruit && DevilFruits.gradeOf[p.fruit])p.fruitGrade=fruitGrade(p.fruit);
+        if(Array.isArray(p.abilities))p.abilities=p.abilities.map(a=>typeof a==="string"?a.replace(/^(.*) \[(SS|S|A|B|C|D)\]$/, (full,f)=>DevilFruits.gradeOf[f]?`${f} [${fruitGrade(f)}]`:full):a);
         if(p.status==="사이퍼 폴"&&p.job==="은퇴자")p.status="민간인";
         syncVisitedPlaces();
         syncPlayerSpouse();
@@ -4987,12 +4988,7 @@
                   p.abilities.push(fruit + " [" + fruitGrade(fruit) + "]");
                   if(fruit!=="부활부활 열매")p.combat = clamp(
                     p.combat +
-                      {
-                        S: ri(20, 30),
-                        A: ri(14, 20),
-                        B: ri(9, 14),
-                        C: ri(5, 9),
-                      }[fruitGrade(fruit)],
+                      ri(...DevilFruits.acquisition[fruitGrade(fruit)]),
                   );
                   p.happiness = clamp(p.happiness + 5);
                   log(
@@ -5175,7 +5171,7 @@
         p.abilities.push(`${name} [${grade}]`);
         if(name!=="부활부활 열매")p.combat = clamp(
           p.combat +
-            { S: ri(20, 30), A: ri(14, 20), B: ri(9, 14), C: ri(5, 9) }[grade],
+            ri(...DevilFruits.acquisition[grade]),
         );
         if (name === "고무고무 열매")
           p.sRoute = { id: name, stage: 0, next: p.age + 1 };
@@ -14353,97 +14349,17 @@
       }
 
       // ── 악마의 열매 등급 ──
-      const FRUIT_GRADES = {
-        S: [
-          "흔들흔들 열매",
-          "고무고무 열매",
-          "물고기물고기 열매 모델 청룡",
-          "마그마그마 열매",
-          "번쩍번쩍 열매",
-          "얼음얼음 열매",
-          "용용 열매 모델 니드호그",
-          "힘힘 열매",
-          "어둠어둠 열매",
-          "쿠릉쿠릉 열매",
-          "찰강찰강 열매",
-        ],
-        A: [
-          "숲숲 열매",
-          "골드골드 열매",
-          "소울소울 열매",
-          "하비하비 열매",
-          "쿠궁쿠궁 열매",
-          "수술수술 열매",
-          "이글이글 열매",
-          "모래모래 열매",
-          "실실 열매",
-          "떡떡 열매",
-          "새새 열매 모델 불사조",
-          "개개 열매 모델 오오쿠치노마카미",
-          "독독 열매",
-          "나이나이 열매",
-          "부활부활 열매",
-        ],
-        B: [
-          "고양이고양이 열매 모델 표범",
-          "베리어베리어 열매",
-          "가스가스 열매",
-          "폭폭 열매",
-          "싹뚝싹뚝 열매",
-          "뭉게뭉게 열매",
-          "눈눈 열매",
-          "늪늪 열매",
-          "무기무기 열매",
-          "홀로홀로 열매",
-          "그림자그림자 열매",
-          "꽃꽃 열매",
-          "문문 열매",
-          "소소 열매 모델 기린",
-          "용용 열매 모델 알로사우루스",
-          "용용 열매 모델 브라키오사우루스",
-          "고양이고양이 열매 모델 검치호",
-        ],
-        C: [
-          "우걱우걱 열매",
-          "대굴대굴 열매",
-          "가시가시 열매",
-          "흉내흉내 열매",
-          "스프링스프링 열매",
-          "투명투명 열매",
-          "느릿느릿 열매",
-          "밀랍밀랍 열매",
-          "킬로킬로 열매",
-          "동강동강 열매",
-          "매끈매끈 열매",
-          "소소 열매 모델 바이슨",
-          "개개 열매 모델 닥스훈트",
-          "새새 열매 모델 팔콘",
-          "두더지두더지 열매",
-          "개개 열매 모델 자칼",
-          "말말 열매",
-          "코끼리코끼리 열매",
-          "뱀뱀 열매 모델 아나콘다",
-          "뱀뱀 열매 모델 킹코브라",
-          "사람사람 열매",
-          "사람사람 열매 모델 원붕이",
-          "용용 열매 모델 스피노사우루스",
-          "용용 열매 모델 파키케팔로사우루스",
-          "용용 열매 모델 트리케라톱스",
-          "벌레벌레 열매 모델 장수풍뎅이",
-          "벌레벌레 열매 모델 말벌",
-          "거미거미 열매 모델 로사미갈레",
-        ],
-      };
-      // S 10% · A 20% · B 30% · C 40%
+      const FRUIT_GRADES = DevilFruits.grades;
+      // 등급별 발견 비중은 devil-fruits.js에서 관리한다.
       function rollFruit() {
         const r = Math.random();
-        const g = r < 0.1 ? "S" : r < 0.3 ? "A" : r < 0.6 ? "B" : "C";
+        const g = DevilFruits.weighted[Math.floor(r * DevilFruits.weighted.length)];
         return rand(FRUIT_GRADES[g]);
       }
       function fruitGrade(f) {
-        for (const g of ["S", "A", "B", "C"])
+        for (const g of Object.keys(FRUIT_GRADES))
           if (FRUIT_GRADES[g].includes(f)) return g;
-        return "C";
+        return "D";
       }
 
       // ── 특수 능력치 ──
@@ -14453,7 +14369,7 @@
         let v = 0;
         if (p.fruit && p.fruit!=="부활부활 열매")
           v +=
-            { S: 40, A: 30, B: 20, C: 12 }[
+            DevilFruits.power[
               p.fruitGrade || fruitGrade(p.fruit)
              ] + (p.fruitMastery || 0) * (opts.storyFruitFactor ?? 1);
         const h = p.haki || [],
@@ -20767,7 +20683,7 @@
       function fruitAwakeningTrial() {
         const zoan = fruitType(p.fruit) === "동물계";
         const grade = p.fruitGrade || fruitGrade(p.fruit);
-        const base = 0.07 + ({ S: 0.15, A: 0.1, B: 0.05, C: 0 }[grade] || 0) - (zoan ? 0.15 : 0);
+        const base = 0.07 + (DevilFruits.awakening[grade] || 0) - (zoan ? 0.15 : 0);
         const maxChance = zoan ? 0.80 : 0.92;
         return { zoan, base, maxChance, chance: Math.min(maxChance, winChance(base)) };
       }
@@ -21307,7 +21223,7 @@
       function strongFoeScene() {
         const sp = specialPower(),
           sd = standing(),
-          strongFruit = ["S", "A"].includes(p.fruitGrade);
+          strongFruit = ["SS", "S", "A"].includes(p.fruitGrade);
         if (
           p.age < 18 ||
           p.job === "노예" ||
@@ -23834,12 +23750,7 @@
         p.abilities.push(fruit + " [" + p.fruitGrade + "]");
         if(fruit!=="부활부활 열매")p.combat = clamp(
           p.combat +
-            {
-              S: ri(20, 30),
-              A: ri(14, 20),
-              B: ri(9, 14),
-              C: ri(5, 9),
-            }[p.fruitGrade],
+            ri(...DevilFruits.acquisition[p.fruitGrade]),
         );
         p.happiness = clamp(p.happiness + 3);
         log(`${fruit}(${p.fruitGrade}등급)을(를) 먹고 능력을 얻음`);
@@ -23873,7 +23784,7 @@
           if (p.age >= 16) scenes.splice(sceneIndex + 1, 0, fruitCrewScene());
           else schedule("fruit_crew", 16 - p.age, {});
         }
-        if (p.fruitGrade === "S" && S_ROUTES[p.fruit])
+        if (S_ROUTES[p.fruit])
           p.sRoute = { id: p.fruit, stage: 0, next: Math.max(p.age + 1, 14) };
       }
       DELAYED.fruit_crew = () =>
@@ -31047,7 +30958,7 @@
                     "<b>" +
                     g +
                     "등급</b> — 특수 능력치 기본 +" +
-                    { S: 40, A: 30, B: 20, C: 12 }[g] +
+                    DevilFruits.power[g] +
                     "<br>" +
                     fs
                       .map(
@@ -31097,7 +31008,7 @@
           ) +
           sec(
             "악마의 열매",
-            `• <b>발견 확률</b>(8세 이상, 열매가 없을 때 매년): 이스트 블루 2.5%, 웨스트·노스·사우스 블루 3.5%, 그랜드 라인 전반부 7%, 신세계 12%, 레드라인 5%. 해적·모험가는 1.5배. 섬 탐험 중 약 7%, 어린 시절 숲 탐험 중 6%.<br>• <b>등급 확률</b>: S 10% · A 20% · B 30% · C 40%.<br>• 두 번째 열매를 먹으면 즉사합니다.<br>• <b>와노쿠니</b>에서 먹으면 50% 확률로 인조 열매 <b>스마일</b>을 먹습니다(전투력 -50, 건강 -10, 행복 -50, 명성 -30).<br>• 열매를 먹으면 한 번 '자신의 해적단을 세울까?' 선택지가 나옵니다.<br>• 숙련도는 매년 +1, '열매 능력 수련' 초점으로 +2. 숙련도 35 이상·전투력 55 이상이면 각성 시험이 찾아옵니다. 일반 각성 시험 성공률 상한은 92%, 동물계는 80%이며 더 어려운 판정을 받습니다. 동물계 각성 실패 시 20% 확률로 열매의 의지에 자아를 빼앗겨 인생이 종료됩니다. 힘힘 열매는 같은 조건에서 전용 각성 선택지를 받습니다.<br>• <b>S등급 6종</b>(고무고무, 흔들흔들, 물고기물고기 모델 청룡, 마그마그마, 번쩍번쩍, 얼음얼음)은 나이·숙련도에 따라 4단계 전용 루트가 진행됩니다. 천룡인인 동안에는 진행되지 않습니다.`,
+            `• <b>발견 확률</b>(8세 이상, 열매가 없을 때 매년): 이스트 블루 2.5%, 웨스트·노스·사우스 블루 3.5%, 그랜드 라인 전반부 7%, 신세계 12%, 레드라인 5%. 해적·모험가는 1.5배. 섬 탐험 중 약 7%, 어린 시절 숲 탐험 중 6%.<br>• <b>등급 확률</b>: ${DevilFruits.order.map(g=>g+" "+DevilFruits.weights[g]+"%").join(" · ")}.<br>• 두 번째 열매를 먹으면 즉사합니다.<br>• <b>와노쿠니</b>에서 먹으면 50% 확률로 인조 열매 <b>스마일</b>을 먹습니다(전투력 -50, 건강 -10, 행복 -50, 명성 -30).<br>• 열매를 먹으면 한 번 '자신의 해적단을 세울까?' 선택지가 나옵니다.<br>• 숙련도는 매년 +1, '열매 능력 수련' 초점으로 +2. 숙련도 35 이상·전투력 55 이상이면 각성 시험이 찾아옵니다. 일반 각성 시험 성공률 상한은 92%, 동물계는 80%이며 더 어려운 판정을 받습니다. 동물계 각성 실패 시 20% 확률로 열매의 의지에 자아를 빼앗겨 인생이 종료됩니다. 힘힘 열매는 같은 조건에서 전용 각성 선택지를 받습니다.<br>• <b>S등급 6종</b>(고무고무, 흔들흔들, 물고기물고기 모델 청룡, 마그마그마, 번쩍번쩍, 얼음얼음)은 나이·숙련도에 따라 4단계 전용 루트가 진행됩니다. 천룡인인 동안에는 진행되지 않습니다.`,
           ) +
           sec(
             "직업·직급·은퇴",
@@ -37311,14 +37222,14 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const el = document.getElementById("charFruit");
         const v = el ? String(el.value || "") : "";
         return v !== "사람사람 열매 모델 원붕이" &&
-          ["S", "A", "B", "C"].some((g) => FRUIT_GRADES[g].includes(v))
+          Object.keys(FRUIT_GRADES).some((g) => FRUIT_GRADES[g].includes(v))
           ? v
           : null;
       }
       {
         const el = document.getElementById("charFruit");
         if (el) {
-          for (const g of ["S", "A", "B", "C"]) {
+          for (const g of Object.keys(FRUIT_GRADES)) {
             const og = document.createElement("optgroup");
             og.label = g + "등급";
             for (const f of FRUIT_GRADES[g]) {
@@ -40116,7 +40027,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           const awakenedMove =
             awakened && TAC_AWAKENED_FRUIT[f];
           const [nm, type] = awakenedMove || tacFruitDef(f);
-          const g = { S: 1.25, A: 1.12, B: 1, C: 0.9 }[grade] || 1;
+          const g = DevilFruits.damage[grade] || 1;
           const pw =
             g *
             (1 + Math.min(40, ab.mastery) / 160) *
@@ -50148,7 +50059,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map.js?v=20261210companionManagement" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
-    <script src="story-mode.js?v=20261212gasha" defer></script>
+    <script src="story-mode.js?v=20261212tiers" defer></script>
     <script src="goro-route.js?v=2" defer></script>
     <script src="companion-management.js?v=2relations" defer></script>
     <script>

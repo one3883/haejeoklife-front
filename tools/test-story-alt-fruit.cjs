@@ -2,6 +2,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 const {LuffyStory,createAdapter,storyBattleRules}=require("../story-mode.js");
+const {gradeOf}=require("../devil-fruits.js");
 const fruits=["폭폭 열매","눈눈 열매","무기무기 열매","가시가시 열매","킬로킬로 열매","개개 열매 모델 닥스훈트","개개 열매 모델 자칼","뱀뱀 열매 모델 아나콘다","뱀뱀 열매 모델 킹코브라","용용 열매 모델 스피노사우루스","용용 열매 모델 파키케팔로사우루스","벌레벌레 열매 모델 장수풍뎅이","벌레벌레 열매 모델 말벌","거미거미 열매 모델 로사미갈레"];
 let count=0,completed=0;
 const check=(v,m)=>{assert.ok(v,m);count++};
@@ -9,7 +10,7 @@ for(const expected of [...fruits,null]){
  let seed=76543+completed,fruitCalls=0,battleCalls=0,offer=null;
  const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  const P={flags:{},npcs:[],kid:{skills:{}}};
- const A={deathRoll:()=>0,pick:xs=>xs.every(x=>x==="B"||x==="C")?(fruits.indexOf(expected)<3?"B":"C"):xs.includes(expected)?expected:xs[Math.floor(rng()*xs.length)],place:(p,name)=>p.place={name},career:p=>{p.status="해적";},fruit:(p,fruit="고무고무 열매")=>{fruitCalls++;p.fruit=fruit;p.fruitCount++;p.abilities.push(fruit);},ship:(p,name)=>{p.ship=name;p.vessel={cap:10,crew:1}},join:(p,name,m)=>p.npcs.push({name,canonId:({"비비":"vivi","징베":"jinbe"})[name]||name,alive:true,storyCrew:true,rel:65,...m}),away:()=>{},returning:()=>{},train:(p,n)=>p.kid.skills.무투술=(p.kid.skills.무투술||0)+n,log:()=>{},odds:()=>"",battle:(p,b)=>{battleCalls++;return rng()<.55;},news:()=>{},awaken:p=>{p.flags.awakened=true;p.abilities.push(p.fruit+" 각성");},arrival:(p,name)=>({key:"arrive_"+name,title:name+" 도착",choices:null,autoRun:()=>{p.place={name}}}),settlements:()=>[{name:"후샤 마을",sea:"이스트 블루"}]};
+ const A={deathRoll:()=>0,pick:xs=>xs.every(x=>["SS","S","A","B","C","D"].includes(x))?(gradeOf[expected]||"D"):xs.includes(expected)?expected:xs[Math.floor(rng()*xs.length)],place:(p,name)=>p.place={name},career:p=>{p.status="해적";},fruit:(p,fruit="고무고무 열매")=>{fruitCalls++;p.fruit=fruit;p.fruitCount++;p.abilities.push(fruit);},ship:(p,name)=>{p.ship=name;p.vessel={cap:10,crew:1}},join:(p,name,m)=>p.npcs.push({name,canonId:({"비비":"vivi","징베":"jinbe"})[name]||name,alive:true,storyCrew:true,rel:65,...m}),away:()=>{},returning:()=>{},train:(p,n)=>p.kid.skills.무투술=(p.kid.skills.무투술||0)+n,log:()=>{},odds:()=>"",battle:(p,b)=>{battleCalls++;return rng()<.55;},news:()=>{},awaken:p=>{p.flags.awakened=true;p.abilities.push(p.fruit+" 각성");},arrival:(p,name)=>({key:"arrive_"+name,title:name+" 도착",choices:null,autoRun:()=>{p.place={name}}}),settlements:()=>[{name:"후샤 마을",sea:"이스트 블루"}]};
  const ad=createAdapter(LuffyStory,A),canonical=expected===null;ad.initialize(P,true);
  let steps=0;
  while(P.health>0&&ad.current(P)&&steps++<800){
