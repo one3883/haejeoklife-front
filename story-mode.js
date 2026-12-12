@@ -457,7 +457,7 @@ function createAdapter(E,A){
   }
   // IF permits high-grade powers without starting the normal-life fruit sagas.
   // Original opponents and encounters are retained even if a power overlaps.
-  const ALT_FRUITS=Object.fromEntries(StoryDevilFruits.order.map(g=>[g,StoryDevilFruits.grades[g].filter(f=>f!=="고무고무 열매"&&f!=="부활부활 열매")]));
+  const ALT_FRUITS=Object.fromEntries(StoryDevilFruits.order.map(g=>[g,StoryDevilFruits.grades[g].filter(f=>f!=="고무고무 열매"&&f!=="부활부활 열매"&&f!=="시간시간 열매")]));
   const altRoute=P=>state(P)?.worldState?.events?.gomuRefused===true;
   function altFruit(P){
     const s=state(P);

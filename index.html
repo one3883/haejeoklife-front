@@ -2458,10 +2458,10 @@
       </div>
     </div>
     <script src="event-text-polish.js?v=1"></script>
-    <script src="devil-fruits.js?v=20261212hanaB"></script>
+    <script src="devil-fruits.js?v=20261212toki"></script>
     <script src="faction-enemies.js?v=1"></script>
-    <script src="fruit-avatar.js?v=20261212tiers"></script>
-    <script src="fruit-utility.js?v=5ageFruit"></script>
+    <script src="fruit-avatar.js?v=20261212toki"></script>
+    <script src="fruit-utility.js?v=20261212toki"></script>
     <script src="life-score.js?v=3"></script>
     <script src="life-headline.js?v=2"></script>
     <script src="companion-growth.js?v=1"></script>
@@ -4987,7 +4987,7 @@
                   p.extraFruits.push(fruit);
                   p.fruitCount = 2;
                   p.abilities.push(fruit + " [" + fruitGrade(fruit) + "]");
-                  if(fruit!=="부활부활 열매")p.combat = clamp(
+                  if(!["부활부활 열매","시간시간 열매"].includes(fruit))p.combat = clamp(
                     p.combat +
                       ri(...DevilFruits.acquisition[fruitGrade(fruit)]),
                   );
@@ -5170,7 +5170,7 @@
         const grade = fruitGrade(name);
         p.abilities = p.abilities || [];
         p.abilities.push(`${name} [${grade}]`);
-        if(name!=="부활부활 열매")p.combat = clamp(
+        if(!["부활부활 열매","시간시간 열매"].includes(name))p.combat = clamp(
           p.combat +
             ri(...DevilFruits.acquisition[grade]),
         );
@@ -5663,7 +5663,7 @@
         }
       }
       function ensurePirateKingEnding() {
-        if (!p || !p.flags) return false;
+        if (!p || !p.flags || window.FutureTimeRoute?.active(p)) return false;
         if (p.flags.pirateKingAchieved) {
           queuePirateKingEnding();
           return false;
@@ -14376,7 +14376,7 @@
       function specialPower(opts = {}) {
         if (!p) return 0;
         let v = 0;
-        if (p.fruit && p.fruit!=="부활부활 열매")
+        if (p.fruit && !["부활부활 열매","시간시간 열매"].includes(p.fruit))
           v +=
             DevilFruits.power[
               p.fruitGrade || fruitGrade(p.fruit)
@@ -15189,7 +15189,7 @@
         if (ok && !p.story && !swordDuel && (crewCombat || crewGrowth) && p.health > 0) {
           CompanionGrowth.battle(p, (n,line)=>{ companionGrowthNotice(n,line); extra += "\n\n" + n.name + " · " + line; }, companionPresent);
         }
-        if (p.age >= 16 && !p.flags.impelDown && p.health > 0) {
+        if (!window.FutureTimeRoute?.active(p) && p.age >= 16 && !p.flags.impelDown && p.health > 0) {
           if (ok) {
             p.flags.arcVictoryPort = p.place?.name;
             window.queueTriggeredArc?.("duelist");
@@ -20677,7 +20677,7 @@
           );
       }
       function fruitAwakeningReady() {
-        if(p.fruit==="부활부활 열매")return false;
+        if(["부활부활 열매","시간시간 열매"].includes(p.fruit))return false;
         return (
           !!p.fruit &&
           !p.flags.awakened &&
@@ -20705,7 +20705,7 @@
         return true;
       }
       function fruitScene() {
-        if(p.fruit==="부활부활 열매")return null;
+        if(["부활부활 열매","시간시간 열매"].includes(p.fruit))return null;
         const f = p.fruit,
           t = fruitType(f),
           m = p.fruitMastery || 0,
@@ -22603,7 +22603,7 @@
       function lifeSceneDescriptor(x) {
         return {
           key:String(sceneKey(x)), title:x.title, body:x._mapOriginalBody??x.body, tags:x.tags,
-          summary:x.summary, id:x.id, essential:x.essential,
+          summary:x.summary, id:x.id, essential:x.essential, sdId:x.sdId,sdFoe:x.sdFoe,sdFoeName:x.sdFoeName,
           choices:Array.isArray(x.choices)?x.choices.filter(c=>!c._mapInjected).map(c=>c.title):null,
           applied:!!x.applied, chips:x._chips, counted:!!x._canonGapCounted,
           offerTried:!!x._canonOfferTried, annualRecorded:!!x._annualRecorded,
@@ -22686,7 +22686,7 @@
             const d=data.pending[i];
             let x=null;
             if(i===0 && d.counted && d.choices===null){
-              x={key:d.key,title:d.title,body:d.body,tags:d.tags,summary:d.summary,id:d.id,essential:d.essential,choices:null};
+              x={key:d.key,title:d.title,body:d.body,tags:d.tags,summary:d.summary,id:d.id,essential:d.essential,choices:null,sdId:d.sdId,sdFoe:d.sdFoe,sdFoeName:d.sdFoeName};
             } else {
               const j=pool.findIndex(v=>String(sceneKey(v))===d.key && v.title===d.title
                 && (d.choices===null? !v.choices : Array.isArray(v.choices)&&d.choices.every(t=>v.choices.some(c=>c.title===t))));
@@ -22711,6 +22711,8 @@
             if(d.key.startsWith("imu_trust_")) {const candidate=imuPurgeScene();x=candidate?.key===d.key?candidate:null;}
             if(d.key==="imu_exile_future") x=imuExileScene();
             if(d.key==="imu_trust_rebellion_final") x=imuTrustRebellionFinal();
+            if(!x && /^toki_future_cast_result_/.test(d.key) && d.choices===null) x={key:d.key,title:d.title,body:d.body,choices:null,essential:true,sdId:d.sdId,sdFoe:d.sdFoe,sdFoeName:d.sdFoeName};
+            if(!x && /^(toki_future_|canon_future_)/.test(d.key))x=window.FutureTimeRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
             if(d.key==="fan_letter_sabaody") x=window.FanLetter?.restore(d.key)||null;
@@ -23763,7 +23765,7 @@
         p.fruitMastery = 0;
         p.fruitCount = 1;
         p.abilities.push(fruit + " [" + p.fruitGrade + "]");
-        if(fruit!=="부활부활 열매")p.combat = clamp(
+        if(!["부활부활 열매","시간시간 열매"].includes(fruit))p.combat = clamp(
           p.combat +
             ri(...DevilFruits.acquisition[p.fruitGrade]),
         );
@@ -23772,7 +23774,7 @@
         fruitAfterEat();
       }
       function fruitAfterEat() {
-        if(p.fruit==="부활부활 열매")return;
+        if(["부활부활 열매","시간시간 열매"].includes(p.fruit))return;
         // Story mode grants the ability, but never starts ordinary-life fruit quests.
         if (p.story || p.flags?.storyMode || p.flags?.storyFinale?.completed) return;
         if (
@@ -33234,14 +33236,14 @@
         const previous = scenes[sceneIndex];
         if(!previous&&showPostStoryFirstVoyage())return;
         // Luffy's departure news unlocks the one-time fan-letter opportunity.
-        if(previous?.key!=="fan_letter_sabaody" && !scenes.slice(sceneIndex+1).some(sc=>sc?.key==="fan_letter_sabaody")){
+        if(!window.FutureTimeRoute?.active(p) && previous?.key!=="fan_letter_sabaody" && !scenes.slice(sceneIndex+1).some(sc=>sc?.key==="fan_letter_sabaody")){
           const fanLetter=window.FanLetter?.offer();
           if(fanLetter)scenes.splice(sceneIndex+1,0,fanLetter);
         }
         completeCanonLocal(previous);
         // 실제로 표시된 사건 직후, 현재 위치가 열린 원작 구간과 맞으면 바로 개입한다.
         // 뉴스 결과 예약과 무관하며, 이미 확장된 지역 장면은 기존 순서대로 처리한다.
-        if (!finished && p.health > 0 && previous?._canonGapCounted && !previous._canonLocal) {
+        if (!window.FutureTimeRoute?.active(p) && !finished && p.health > 0 && previous?._canonGapCounted && !previous._canonLocal) {
           const next=window.CanonIntervention?.betweenNews()||[];
           const fresh=next.filter(sc=>!scenes.slice(sceneIndex+1).some(q=>q&&sceneKey(q)===sceneKey(sc)));
           if(fresh.length) scenes.splice(sceneIndex+1,0,...fresh);
@@ -40053,7 +40055,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             desc: "상디에게 배운 발차기 3연타 · 재사용 3턴",
           });
         ab.fruits.forEach((f, i) => {
-          if(f==="부활부활 열매")return;
+          if(["부활부활 열매","시간시간 열매"].includes(f))return;
           const grade = fruitGrade(f);
           const awakened = ab.awakened && i === 0;
           const awakenedMove =
@@ -40240,7 +40242,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if(a.arm || (!st.story && a.combat>=45 && st.age>=16))out.push("arm");
         if(a.obs || (!st.story && a.combat>=35 && st.age>=16))out.push("obs");
         if(a.king || (!st.story && a.combat>=65 && st.age>=20 && st.reputation>=20))out.push("king");
-        if(a.fruits.length)out.push("fruit");
+        if(a.fruits.some(f=>!["부활부활 열매","시간시간 열매"].includes(f)))out.push("fruit");
         return out;
       }
       function tacTryAwakening(st,rng) {
@@ -50061,7 +50063,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="seed-sequels.js?v=1" defer></script>
     <script src="ranking.js?v=score3" defer></script>
     <script src="collection.js?v=20261125a" defer></script>
-    <script src="canon-sd.js?v=20261212bullet" defer></script>
+    <script src="canon-sd.js?v=20261212future" defer></script>
     <script src="pixel-avatar.js?v=20261212gasha" defer></script>
     <script src="companion-battle.js?v=20261208duelitems" defer></script>
     <script src="battle-visuals.js?v=20261204wave3" defer></script>
@@ -50075,7 +50077,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="special-islands.js?v=20261210weatheriaArt" defer></script>
     <script src="romance-conversations.js?v=1" defer></script>
-    <script src="npc-dialogue.js?v=20261211vn" defer></script>
+    <script src="npc-dialogue.js?v=20261212future" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=20261209family" defer></script>
     <script src="npc-dialogue-law.js?v=20261209family" defer></script>
@@ -50091,9 +50093,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map.js?v=20261210companionManagement" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
-    <script src="story-mode.js?v=20261212tiers" defer></script>
+    <script src="story-mode.js?v=20261212toki" defer></script>
     <script src="goro-route.js?v=2" defer></script>
     <script src="companion-management.js?v=2relations" defer></script>
+    <script src="toki-future.js?v=3" defer></script>
+    <script src="future-characters.js?v=2" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

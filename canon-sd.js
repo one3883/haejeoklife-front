@@ -1,6 +1,24 @@
 (function canonSD(){
 "use strict";
 const D=[
+["future_vale","벨 D. 카이런",[],"파도 가르기","slash"],
+["future_red","레온 발렌",[],"홍련의 참격","haki"],
+["future_beast","그롬 바르칸",[],"산맥 붕괴","clubthunder"],
+["future_toto","마들렌 로제",[],"사탕폭풍","thunder"],
+["future_abyss","노크 드레이븐",[],"심해의 압력","dark"],
+["future_blade","이사라 렌",[],"백야 일섬","greatslash"],
+["future_steel","카르도 벤",[],"철벽 절단","blade"],
+["future_wander","세츠 나기",[],"쌍월","dual"],
+["future_storm","시온 아르크",[],"회오리 베기","greatslash"],
+["future_marshal","아델 크로스",[],"해원의 철권","shock"],
+["future_amber","황섬 리오넬",[],"황금 섬광","laser"],
+["future_tide","청류 마레",[],"조류 격진","wave"],
+["future_wind","백풍 노아",[],"백풍 난격","slash"],
+["future_retired","오르반 케일",[],"낙조의 일격","haki"],
+["future_raider","가르트 멜",[],"송곳니 돌진","saw"],
+["future_remnant","세베르 로크",[],"철쇄 압박","shock"],
+["future_hunter","미라 벨트",[],"은빛 올가미","dual"],
+["future_guard","에릭 도른",[],"방파제 타격","shock"],
 ["cp_agent","사이퍼 폴 비밀 요원",["사이퍼 폴 연락 요원"],"지건","finger"],
 ["cp_instructor","사이퍼 폴 교관",[],"철괴","shock"],
 ["cp_masked","CP0 최정예 가면 요원",["CP0 가면 요원"],"지건","finger"],
@@ -407,7 +425,41 @@ function renderCipherSprite(id,blink,breath,doc) {
   else {p(10,h-5,12,4,edge);p(7,h-2,18,2,edge);p(10,h-2,12,1,"#616877");}
   return {c,headTop:h-5,hw:14,tw:16,aw:3};
 }
+const FUTURE_ART={"future_vale":["#994f44","#d2b479","scarf","검"],"future_red":["#923e48","#c64e38","cape","검"],"future_beast":["#665d73","#514451","horn","곤봉"],"future_toto":["#aa75a0","#eed1c1","crown","지팡이"],"future_abyss":["#343c57","#292733","coat","갈고리"],"future_blade":["#e5dcca","#b8c0cc","long","대검"],"future_steel":["#717b80","#463d32","armor","검"],"future_wander":["#507a70","#2e4548","hat","쌍검"],"future_storm":["#506a98","#d6bb74","scarf","검"],"future_marshal":["#e5e7db","#a7a5a1","uniform","주먹"],"future_amber":["#e3c975","#634d38","uniform","지팡이"],"future_tide":["#4d90ad","#254e72","uniform","창"],"future_wind":["#b9d0cc","#b3b1aa","uniform","검"],"future_retired":["#79664d","#e1d8c8","beard","검"],"future_raider":["#765445","#4c3b30","mask","도끼"],"future_remnant":["#77586b","#c5b49d","mask","검"],"future_hunter":["#659186","#61384a","hat","쌍검"],"future_guard":["#667f9d","#78543e","uniform","창"]};
+function renderFuture(id,blink=false,breath=false){
+ const [coat,hair,style,weapon]=FUTURE_ART[id], c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
+ const dy=breath?1:0, P=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y-dy,w,h);};
+ const R=(x,y,w,h,col)=>{P(x,y,w,h,INK);P(x+1,y+1,w-2,h-2,col);};
+ const L=(x,y,x2,y2,col,w=1)=>{let dx=Math.abs(x2-x),dy=-Math.abs(y2-y),sx=x<x2?1:-1,sy=y<y2?1:-1,e=dx+dy;for(;;){P(x,y,w,w,col);if(x===x2&&y===y2)break;let v=2*e;if(v>=dy){e+=dy;x+=sx;}if(v<=dx){e+=dx;y+=sy;}}};
+ const big=style==="horn",h=big?12:17,t=big?20:12,x=16-t/2,skin=style==="horn"?"#b58c77":id==="future_tide"?"#79b4bc":SK;
+ if(["cape","coat","long","uniform"].includes(style)){R(7,24,18,13,style==="uniform"?WHITE:coat);P(8,31,2,6,coat);P(22,31,2,6,coat);}
+ R(11,35,5,7,"#303842");R(17,35,5,7,"#303842");R(x,h+9,t,35-(h+9),coat);
+ R(x-3,h+10,3,8,skin);R(x+t,h+10,3,8,skin);
+ R(10,h,12,9,skin);P(10,h-2,12,3,hair);P(12,h-3,8,1,hair);P(10,h+2,2,3,hair);P(20,h+2,2,3,hair);
+ P(12,h+4,2,blink?1:2,INK);P(18,h+4,2,blink?1:2,INK);P(15,h+7,2,1,SH);
+ P(13,33,6,2,GOLD);P(15,27,2,6,style==="uniform"?"#63849b":GOLD);
+ switch(style){
+ case "scarf":P(10,h+8,12,3,coat);P(7,h+10,5,3,coat);break;
+ case "cape":P(6,25,4,12,coat);P(23,25,4,12,coat);P(13,h+1,1,5,"#78323a");break;
+ case "horn":L(10,h,5,h-5,WHITE,2);L(21,h,25,h-5,WHITE,2);P(12,h+7,8,2,hair);break;
+ case "crown":R(10,h-5,12,5,GOLD);P(10,h-7,2,3,GOLD);P(15,h-7,2,3,GOLD);P(20,h-7,2,3,GOLD);break;
+ case "coat":P(11,h+7,10,3,hair);P(9,24,4,10,"#55526c");P(19,24,4,10,"#55526c");break;
+ case "long":P(9,h+2,3,11,hair);P(21,h+2,3,11,hair);P(11,31,10,1,"#a7aaa7");break;
+ case "armor":R(8,25,6,6,"#b7c6cc");R(18,25,6,6,"#b7c6cc");P(14,27,4,5,"#b7c6cc");break;
+ case "hat":R(9,h-4,14,4,coat);P(7,h,18,2,INK);P(8,h,16,1,coat);break;
+ case "uniform":R(10,h-4,12,4,WHITE);P(9,h,14,2,coat);P(7,25,4,2,GOLD);P(21,25,4,2,GOLD);break;
+ case "beard":P(11,h+6,10,5,hair);P(13,h+10,6,3,hair);break;
+ case "mask":P(11,h+3,10,4,coat);P(12,h+4,2,1,WHITE);P(18,h+4,2,1,WHITE);break;
+ }
+ if(weapon.includes("검")){L(25,34,28,10,INK,2);L(26,32,29,11,"#e4e9e7");P(23,32,6,2,GOLD);if(weapon==="쌍검"){L(7,34,4,13,INK,2);L(8,32,5,14,"#e4e9e7");P(4,32,6,2,GOLD);}}
+ else if(weapon==="곤봉"||weapon==="도끼"){L(25,35,27,12,"#665246",3);R(23,10,7,10,"#949397");if(weapon==="도끼")P(22,10,2,6,"#d8e0e1");}
+ else if(weapon==="지팡이"||weapon==="창"){L(26,39,26,10,"#907448",2);P(25,9,4,4,weapon==="창"?"#cbd6db":GOLD);}
+ else if(weapon==="갈고리"){R(24,28,5,6,"#aab4bd");P(27,27,2,3,"#aab4bd");}
+ else {R(5,29,5,5,coat);R(22,29,5,5,coat);}
+ return {c,headTop:h-5,hw:12,tw:t,aw:3};
+}
 function render(id,blink=false,breath=false,variant=""){
+ if(FUTURE_ART[id])return renderFuture(id,blink,breath);
  if(!ids.has(id))return null;
  if(id.startsWith("cp_")){const key=[id,+blink,+breath].join("|");if(cache.has(key))return cache.get(key);const result=renderCipherSprite(id,blink,breath,document);if(cache.size>=128)cache.clear();cache.set(key,result);return result;}
  if(wave4.has(id)){const key=[id,+blink,+breath].join("|");if(cache.has(key))return cache.get(key);const result=renderWave4(id,blink,breath);if(cache.size>=128)cache.clear();cache.set(key,result);return result;}
@@ -690,7 +742,7 @@ const rules={
  wani:[[/독룡|히드라/,"hydra"],[/고속 독격|독독|맹독|독 공격/,"poison"],[/루나리아의 불꽃 방어/,"flameguard"],[/레이저|섬광/,"laser"]],
  seaking:[[/물어뜯기|물어뜯는다|이빨/,"bite"],[/꼬리|몸통/,"tail"],[/파도|물보라/,"wave"]]
 };
-function effectFor(id,action){const a=String(action?.name||action||"");return (rules[id]||[]).find(([re])=>re.test(a))?.[1]||((wave3.has(id)||wave4.has(id))&&ids.get(id)?.move===a?ids.get(id).effect:null);}
+function effectFor(id,action){const a=String(action?.name||action||"");return (rules[id]||[]).find(([re])=>re.test(a))?.[1]||((wave3.has(id)||wave4.has(id)||FUTURE_ART[id])&&ids.get(id)?.move===a?ids.get(id).effect:null);}
 const extraSamples={kaido:["곤봉 휘두르기","열식 — 불꽃 숨결"],bigmom:["제우스 — 천상의 번개"],teach:["진동 — 해진"],shanks:["신속의 검"],whitebeard:["총운 휘두르기"],lucci:["표범 변신"],rayleigh:["무장색 패기","패왕색 패기"],gaban:["강력한 패기","충격파"],hancock:["석화","발차기"],fujitora:["지팡이 검 참격","운석 낙하"],ryokugyu:["덩굴 공격","뿌리와 나무","숲숲 열매 변신"],magellan:["독독 열매 공격","베놈 데몬"],enel:["황금 지팡이 공격","2억 볼트 뇌신"],katakuri:["삼지창 모구라","미래 예지"],moria:["거대한 가위","그림자 공격","도플맨","브릭 배트","그림자 집합지"],wani:["불꽃 소멸 — 고속 독격","루나리아의 불꽃 방어","레이저"],seaking:["꼬리 공격","거대한 파도"]};
 function moves(id){const d=ids.get(id);return d?[d.move,...(extraSamples[id]||[])]:[];}
 function paintEffect(ctx,type,t,dir=1){

@@ -229,6 +229,7 @@ const FruitUtility = (() => {
     if (!p || finished || p.flags.pendingDeath) return "진행 중인 인생에서 도전할 수 있습니다.";
     if (p.story || p.flags?.storyMode || p.flags?.storyFinale?.completed) return "스토리 모드에서는 열매 전용 사건이 발생하지 않습니다.";
     if (!p.fruit && !p.extraFruits?.length) return "악마의 열매를 먼저 얻어야 합니다.";
+    if (p.flags?.tokiFuture || (p.fruit==="시간시간 열매"&&!p.extraFruits?.length)) return "시간시간 열매 전용 사건은 일반 연간 사건으로 진행됩니다.";
     if (!eligible()) return "16세 이상이며 자유롭게 활동할 수 있어야 합니다.";
     const remaining = challengeCooldown - (p.age - (p.flags.fruitChallengeAt ?? -challengeCooldown));
     if (remaining > 0) return remaining + "년 후 다시 도전할 수 있습니다.";
