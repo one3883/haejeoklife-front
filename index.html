@@ -2031,7 +2031,7 @@
               <option>버커니어족</option>
               <option>스카이피안</option>
             </select>
-            <div id="raceBirthHint" class="small muted" style="margin-top:6px" aria-live="polite" hidden>기본적으로 그 종족과 관련된 섬에서 태어납니다. 출생 지역에서 태어날 곳을 바꿀 수 있습니다.</div>
+            <div id="raceBirthHint" class="small muted" style="margin-top:6px" aria-live="polite" hidden>특정 종족은 정해진 출생 지역에서만 태어납니다.</div>
           </div>
           <div class="field">
             <label for="sea">출생 바다</label
@@ -3169,46 +3169,73 @@
           ].includes(x.name)
         );
       }
-      function weightedPlace(sea) {
-        let list = places.filter(
-          (x) => birthAllowed(x) && (!sea || x.sea === sea),
-        );
-        let sum = list.reduce((a, x) => a + x.w, 0),
-          r = Math.random() * sum;
-        for (let x of list) {
+      function weightedBirthPlace(list) {
+        if (!list.length) return null;
+        let r = Math.random() * list.reduce((a, x) => a + x.w, 0);
+        for (const x of list) {
           r -= x.w;
           if (r <= 0) return x;
         }
         return list[list.length - 1];
       }
       function raceBirthHome(race) {
-        return {스카이피안: "스카이피아", 어인: "어인섬", 인어: "어인섬", 밍크족: "조우"}[race];
+        return {스카이피안:"스카이피아", 어인:"어인섬", 인어:"어인섬",
+          밍크족:"조우", 거인족:"엘바프", 소인족:"그린 비트", 버커니어족:"성지 마리조아"}[race];
+      }
+      function raceBirthAllowed(place, race) {
+        if (!place) return false;
+        if (race === "버커니어족") return place.name === "성지 마리조아";
+        if (!birthAllowed(place) || place.name === "성지 마리조아") return false;
+        const home = raceBirthHome(race);
+        return !home || place.country === home || place.name === home;
+      }
+      function raceBirthPlaces(race, sea="random") {
+        return places.filter(x => raceBirthAllowed(x,race) && (sea==="random" || x.sea===sea));
       }
       function fixedBirthSetup(race, family) {
         return race === "버커니어족" ||
           (family === "천룡인 가문" && ["인간", "random"].includes(race));
       }
+      function randomBirthRace(sea, place) {
+        // Keep the existing weights when all regions are available; filter, rather than
+        // choosing an incompatible race and moving a manually selected birthplace.
+        const pool=[...Array(7).fill("인간"),"어인","인어","밍크족","거인족","소인족","버커니어족","스카이피안"];
+        return rand(pool.filter(race => place ? raceBirthAllowed(place,race) :
+          race==="버커니어족" ? sea==="random" : raceBirthPlaces(race,sea).length>0));
+      }
       function resolveBirthPlace(sea, chosen, race) {
+        if(race==="버커니어족")return MARIJOA;
         const selected = chosen === "random" || chosen === "" ? null : places[+chosen];
-        if (birthAllowed(selected) && (sea === "random" || selected.sea === sea))
+        if (raceBirthAllowed(selected,race) && (sea==="random" || selected.sea===sea))
           return selected;
-        const home = raceBirthHome(race);
-        return (home && places.find(x => birthAllowed(x) && (x.country === home || x.name === home))) ||
-          weightedPlace(sea === "random" ? null : sea);
+        const local=raceBirthPlaces(race,sea);
+        return weightedBirthPlace(local.length?local:raceBirthPlaces(race));
+      }
+      function recordedRaceBirthPlace(place,race) {
+        if(race==="버커니어족")return MARIJOA;
+        if(raceBirthAllowed(place,race))return place;
+        return resolveBirthPlace(place?.sea||"random","random",race);
       }
       function updatePlaceOptions() {
-        const sea = $("sea").value, race = $("race").value;
-        const fixed = fixedBirthSetup(race, $("family").value);
-        const home = raceBirthHome(race);
-        $("raceBirthHint").hidden = race === "random";
-        $("sea").disabled = fixed;
-        $("birthplace").disabled = fixed;
-        const list = fixed ? [] : places.filter(x => birthAllowed(x) && (sea === "random" || x.sea === sea));
-        const label = fixed ? "성지 마리조아 — 출생 고정" :
-          home ? "기본 출생 — " + home : "무작위 — 선택한 바다에서 추첨";
-        $("birthplace").innerHTML =
-          '<option value="random">' + label + '</option>' +
-          list.map(x => `<option value="${places.indexOf(x)}">${x.name} · ${x.country} (${x.canon})</option>`).join("");
+        const seaEl=$("sea"), race=$("race").value, birth=$("birthplace"), family=$("family");
+        const home=raceBirthHome(race), previous=birth.value;
+        if(race!=="random"&&race!=="인간"&&family.value==="천룡인 가문")family.value="random";
+        const fixed=fixedBirthSetup(race,family.value);
+        const homes=home&&!fixed?raceBirthPlaces(race):[];
+        const seas=[...new Set(homes.map(x=>x.sea))];
+        for(const option of seaEl.options)option.disabled=!fixed&&seas.length>0&&option.value!=="random"&&!seas.includes(option.value);
+        if(fixed)seaEl.value="random";
+        else if(seas.length===1)seaEl.value=seas[0];
+        else if(seas.length&&!seas.includes(seaEl.value))seaEl.value="random";
+        $("raceBirthHint").hidden=!home;
+        if(home)$("raceBirthHint").textContent=race+" 출생 가능 지역: "+home;
+        seaEl.disabled=fixed||seas.length===1;
+        birth.disabled=fixed;
+        const list=fixed?[]:raceBirthPlaces(race,seaEl.value);
+        const label=fixed?"성지 마리조아 — 출생 고정":home?"무작위 — "+home+" 내 출생 지역":"무작위 — 선택한 바다에서 추첨";
+        birth.innerHTML='<option value="random">'+label+'</option>'+
+          list.map(x=>`<option value="${places.indexOf(x)}">${x.name} · ${x.country} (${x.canon})</option>`).join("");
+        if(!fixed&&[...birth.options].some(o=>o.value===previous))birth.value=previous;
       }
       $("sea").addEventListener("change", updatePlaceOptions);
       $("race").addEventListener("change", updatePlaceOptions);
@@ -3289,26 +3316,26 @@
           autoAdvanceTimer = null;
         }
         $("continueBtn").disabled = false;
-        let sea = $("sea").value,
-          chosen = $("birthplace").value;
-        const selectedRace = $("race").value, selectedFamily = $("family").value;
+        let sea = pendingLegacy ? "random" : $("sea").value,
+          chosen = pendingLegacy ? "random" : $("birthplace").value;
+        const selectedRace = pendingLegacy ? pendingLegacy.parent.race : $("race").value;
+        const selectedFamily = pendingLegacy ? "평범한 가정" : $("family").value;
         const explicitPlace = !fixedBirthSetup(selectedRace, selectedFamily) &&
-          chosen !== "random" && chosen !== "" && birthAllowed(places[+chosen]) &&
+          chosen !== "random" && chosen !== "" && raceBirthAllowed(places[+chosen],selectedRace) &&
           (sea === "random" || places[+chosen].sea === sea);
         let race = selectedRace === "random"
-          ? (selectedFamily === "천룡인 가문" ? "인간" : rand([
-              ...Array(7).fill("인간"), "어인", "인어", "밍크족", "거인족",
-              "소인족", ...(explicitPlace ? [] : ["버커니어족"]), "스카이피안",
-            ]))
+          ? (selectedFamily === "천룡인 가문" ? "인간" : randomBirthRace(sea,explicitPlace?places[+chosen]:null))
           : selectedRace;
         let place = resolveBirthPlace(sea, explicitPlace ? chosen : "random", race);
+        if(pendingLegacy){
+          const recorded=places.find(x=>x.name===pendingLegacy.child.bornPlace);
+          place=recordedRaceBirthPlace(recorded||place,race);
+        }
         let fam = selectedFamily === "random"
-          ? (!explicitPlace && Math.random() < 0.03 ? "천룡인 가문" : rand(familyTypes))
+          ? (!explicitPlace && sea==="random" && race==="인간" && Math.random()<0.03 ? "천룡인 가문" : rand(familyTypes))
           : selectedFamily;
-        // 직접 고른 종족이나 출생 지역을 천룡인 가문 추첨으로 덮어쓰지 않는다.
-        if (fam === "천룡인 가문" &&
-            (explicitPlace || (selectedRace !== "random" && race !== "인간")))
-          fam = rand(familyTypes);
+        // A selected non-human race or explicit location cannot be overridden by nobility.
+        if(fam==="천룡인 가문" && (explicitPlace || race!=="인간"))fam=rand(familyTypes);
         const home = raceBirthHome(race);
         if (home && (fam === "천룡인 가문" ||
             (["스카이피안", "밍크족"].includes(race) && fam === "해군 가족")))
@@ -3452,7 +3479,13 @@
           };
         }
         if (STORY_PAGE) { NativeLuffyStory.initialize(p,true); p.flags.familyInit=true; }
-        else if (pendingLegacy) applyLegacy();
+        else if (pendingLegacy) {
+          applyLegacy();
+          if(p.race==="버커니어족"){
+            p.family="노예 가정";p.parentProfile={occupation:"천룡인 소유 노예",rank:"노예",wealth:"빈곤"};
+            p.money=0;p.wealth=0;
+          }
+        }
         ensureCanonTimeline(true);
         p = LifeScore.attach(p);
         if (!p.flags.familyInit) initFamily();
@@ -18176,7 +18209,7 @@
             // 출생 당시 친부모의 신원은 이후 이혼·재혼으로 바뀌지 않는다.
             n.birthOtherParent = childParentIdentity(sp);
             if (window.inheritChildLook) window.inheritChildLook(p, n, sp);
-            n.bornPlace = p.place.name;
+            n.bornPlace = recordedRaceBirthPlace(p.place,n.race).name;
             n.bornYear = lifeCalendarYear();
             p.children = npcsBy((x) => x.role === "자녀").length;
             p.happiness += 10;
@@ -22440,7 +22473,8 @@
           if (p.canonSeen.dressrosa !== undefined) p.flags.doffyArrestNews = true;
           if (p.canonSeen.egghead !== undefined) p.flags.vegapunkBroadcast = true;
         }
-        const pl = places.find((x) => x.name === L.child.bornPlace);
+        const recorded = places.find((x) => x.name === L.child.bornPlace);
+        const pl = recordedRaceBirthPlace(recorded||p.place,p.race);
         if (pl) {
           p.place = pl;
           p.sea = pl.sea;
@@ -50136,7 +50170,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-nami.js?v=20261210earlyKokoyashi" defer></script>
     <script src="romance-route.js?v=20261210focus" defer></script>
     <script src="fan-letter.js?v=7fanTitle" defer></script>
-    <script src="family-route.js?v=20261212future" defer></script>
+    <script src="family-route.js?v=20261212birthplace" defer></script>
     <script src="cipher-pol.js?v=20261212factions" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
