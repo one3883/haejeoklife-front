@@ -87,12 +87,15 @@
     // 이전 소속, 직급, 현역 칭호 및 조직 전용 보정만 제거한다.
     setCareer("구직 준비생","민간인");
     p.crew=null;p.vessel=null;p.ship=null;p.sRoute=null;p.saga=null;
+    delete p.flags.navyDistinguishedWins;delete p.flags.navyFleetAdmiralIF;
+    if(p.flags.slaveMark){p.flags.slaveMark=false;p.flags.capturedByNobles=false;}
+    p.focus="휴식";
     p.flags.ownCrew=false;p.flags.yonkoUnder=false;p.flags.warlord=false;
     p.flags.alliance=false;p.flags.pirateKingAchieved=false;p.flags.pirateKingEndingQueued=false;
     delete p.flags.yonkoLord;delete p.flags.endingTitle;delete p.flags.slaveFrom;
     delete p.flags.cpInfiltration;delete p.flags.nation;delete p.flags.nationStage;
     if(p.worldMap){p.worldMap.voyage=null;}
-    p.flags.imuDefeated=false; // 해방은 플레이어 자신의 이무 격파 업적과 구별한다.
+    // 해방은 플레이어 자신의 이무 격파 업적과 구별한다. 기존 달성 업적은 보존한다.
     p.worldState={marineAlert:0,piratePower:0,unrest:0,trade:0,tech:0,epidemic:0};
     p.world={control:{}};
     if(p.dream?.status==="진행"){s.past.dream=p.dream.id;p.dream.status="포기";}
@@ -152,6 +155,12 @@
       opt("아직 결정하지 않는다","내년에도 진로를 선택할 수 있다",()=>{})
     ]);
   }
+  function promotion(){
+    return scene("promotion","새 시대의 승진 심사","지금까지 쌓아 온 실적과 능력을 평가받을 기회입니다.",[
+      opt("승진 심사에 응한다","기존 승진 자격을 만족하면 다음 직급으로 진급",()=>{if(advanceCareerRank())log("미래에서 "+p.rankTitle+"으로 승진함");}),
+      opt("지금의 자리에 머문다","현재 직급 유지",()=>{})
+    ]);
+  }
   function personal(){
     const s=state(p),old=s.past;
     if(!s.personalShown && (old.bounty||old.crew||old.pirateKing||old.achievements.length)){
@@ -172,9 +181,7 @@
     const memory=personal();if(memory)scenes.push(memory);
     if(p.job==="구직 준비생")scenes.push(career());
     // 직업 심사는 기존 자격 검사와 승진 로직을 이용한다.
-    if(p.job!=="구직 준비생" && p.age>=18 && typeof promotionReady==="function" && typeof promotionScene==="function"){
-      // 원작 인물이나 옛 정부 직급을 포함하지 않는 미래용 진급은 별도 사건에서 처리한다.
-    }
+    if(p.job!=="구직 준비생" && p.age>=18 && promotionReady())scenes.push(promotion());
     const start=((p.age-s.age)*3)%LIFE.length;
     const count=Math.max(annualMinimum(p),3);
     for(let i=0;i<count;i++)scenes.push(life(LIFE[(start+i)%LIFE.length]));
@@ -183,6 +190,7 @@
     if(!isFuture())return null;
     if(key==="toki_future_arrival")return arrival();
     if(key==="toki_future_career")return career();
+    if(key==="toki_future_promotion")return promotion();
     if(key.startsWith("canon_future_"))return news([...HISTORY,...CURRENT].find(row=>"canon_future_"+row[0]===key));
     if(key.startsWith("toki_future_life_")){const row=LIFE.find(row=>"toki_future_life_"+row[0]===key);return row?life(row):null;}
     return null;
