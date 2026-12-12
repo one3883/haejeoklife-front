@@ -1,5 +1,5 @@
 /* ===================== 도감 (collection.js) =====================
-   여러 인생에 걸쳐 모은 엔딩·꿈·업적·사망·장소를 기록한다.
+   여러 인생에 걸쳐 모은 엔딩·꿈·업적·사망·장소·악마의 열매를 기록한다.
    - 기존 게임 코드는 건드리지 않고 afterDeath / begin / loadGame만 감싼다. (ranking.js와 같은 방식)
    - 기록은 인생이 끝날 때(afterDeath) 한 번만 한다.
    - 일반 모드와 랭킹 도전 모두 기록되고, 랭킹 도전에서 처음 얻은 칸에는 🏆 표시가 붙는다.
@@ -82,12 +82,22 @@
     }
   };
 
+  const SMILE = "스마일 (인조 열매)";
+  const fruitNames = () => {
+    // 신규 열매가 추가되면 게임의 단일 원본에서 도감에도 자동 반영한다.
+    const grades = window.DevilFruits?.grades || {};
+    return [...new Set([...Object.values(grades).flat(), SMILE])];
+  };
+  const fruitGradeLabel = (name) => name === SMILE ? "인조 열매" :
+    window.DevilFruits?.gradeOf?.[name] ? window.DevilFruits.gradeOf[name] + "등급" : "";
+
   const CATS = [
     { id: "ending", name: "엔딩", list: () => [...ENDINGS, ...dreamEndings()] },
     { id: "dream", name: "꿈", list: dreamNames },
     { id: "achievement", name: "업적", list: () => ACHIEVEMENTS },
     { id: "death", name: "사망", list: () => DEATHS },
     { id: "place", name: "장소", list: placeNames },
+    { id: "fruit", name: "악마의 열매", list: fruitNames },
   ];
 
   /* ───────────── 저장 ───────────── */
@@ -146,6 +156,10 @@
     if (p.place && p.place.name) seen.add(p.place.name);
     for (const k of Object.keys((p.flags && p.flags.peVisited) || {})) seen.add(k);
     for (const k of seen) add("place", k);
+    // 소유 능력만 수집한다. 발견·판매·섭취 실패·NPC의 능력은 제외한다.
+    add("fruit", p.fruit);
+    for (const name of p.extraFruits || []) add("fruit", name);
+    if (p.flags?.smile) add("fruit", SMILE);
     return [...new Set(out)];
   }
 
@@ -175,6 +189,7 @@
     .col-card.ranked{border-color:var(--gold)}
     .col-card b{display:block;font-size:14px;line-height:1.35;word-break:keep-all}
     .col-card .small{margin-top:4px}
+    .col-fruit-art{float:right;width:32px;height:44px;image-rendering:pixelated;margin:0 0 4px 6px}
     .col-card.locked{background:transparent;border-style:dashed}
     .col-card.locked b{color:var(--muted);font-weight:600;letter-spacing:.02em}
     .col-new{display:inline-block;font-size:10px;font-weight:900;color:#fff;background:var(--green);border-radius:6px;padding:1px 5px;margin-left:5px;vertical-align:2px;letter-spacing:.03em}
@@ -234,13 +249,28 @@
       list.innerHTML = es
         .map(({ name, rec }) => {
           if (!rec) {
-            const hint = cat.id === "place" && placeSea(name) ? `${placeSea(name)}의 어딘가` : "아직 모르는 인생";
+            const hint = cat.id === "fruit" ? "아직 얻지 못한 열매" : cat.id === "place" && placeSea(name) ? `${placeSea(name)}의 어딘가` : "아직 모르는 인생";
             return `<div class="col-card locked"><b>🔒 ${esc(mask(name))}</b><div class="small">${esc(hint)}</div></div>`;
           }
-          const meta = `${rec.life}번째 인생에서 처음${rec.n > 1 ? ` · ${rec.n}번` : ""}`;
-          return `<div class="col-card${rec.ranked ? " ranked" : ""}"><b>${rec.ranked ? "🏆 " : ""}${esc(name)}${rec.seen ? "" : '<span class="col-new">NEW</span>'}</b><div class="small">${meta}</div></div>`;
+          const grade = cat.id === "fruit" ? fruitGradeLabel(name) : "";
+          const meta = `${grade ? grade + " · " : ""}${rec.life}번째 인생에서 처음${rec.n > 1 ? ` · ${rec.n}번` : ""}`;
+          return `<div class="col-card${rec.ranked ? " ranked" : ""}"><b>${rec.ranked ? "🏆 " : ""}${esc(name)}${rec.seen ? "" : '<span class="col-new">NEW</span>'}</b><div class="small">${esc(meta)}</div></div>`;
         })
         .join("");
+      if (cat.id === "fruit" && window.FruitAvatar?.copy) {
+        const cards = list.querySelectorAll(".col-card");
+        es.forEach(({name, rec}, i) => {
+          if (!rec || !cards[i]) return;
+          try {
+            const canvas = window.FruitAvatar.copy(name);
+            if (canvas) {
+              canvas.classList.add("col-fruit-art");
+              canvas.setAttribute("aria-hidden", "true");
+              cards[i].prepend(canvas);
+            }
+          } catch (e) {} // 이미지가 없어도 수집 기록은 표시한다.
+        });
+      }
       // 이 분류를 열어 봤으면 NEW 표시를 지운다 (화면에는 이번에 한 번 더 보인다)
       let changed = false;
       for (const { name, rec } of es)
