@@ -10982,7 +10982,7 @@
           key:"tragedy_elegia", essential:true, major:true,
           title:"에레지아의 멸망",
           body:"음악의 나라 에레지아에 아름다운 노랫소리가 울려 퍼집니다. 그러나 갑자기 악보에 봉인되어 있던 토트 무지카가 모습을 드러냅니다. 음악으로 가득했던 도시가 무너지고, 섬은 한순간에 폐허로 변합니다. 당신은 끝내 이 재앙에서 벗어나지 못했습니다.",
-          choices:null, tags:["Elegia","Tot Musica"],
+          choices:null, tags:["elegia","Tot Musica"],
           callbackValid:()=>elegiaDisasterEligible(),
           effect:()=>{
             if(!elegiaDisasterEligible())return;
@@ -32941,6 +32941,8 @@
         navy: "해군",
         "island_델타 섬": "델타 섬",
         "fairy vearth": "페어리 바스",
+        elegia: "에레지아",
+        "island_에레지아": "에레지아",
         weatheria: "웨더리아",
         "island_웨더리아": "웨더리아",
         "fan letter": "팬레터",
@@ -32949,6 +32951,8 @@
       const CUSTOM_SCENE_ART = {
         "The Dreams of Five People": "assets/scene-five-dreams.webp",
         "Fairy Vearth": "Fairy%20Vearth.png",
+        elegia: "elegia.png",
+        "island_에레지아": "elegia.png",
         "fan letter": "fan%20letter.jpg",
         "Put it down": "Put%20it%20down.png",
         "island_페어리 바스": "Fairy%20Vearth.png",
@@ -33001,6 +33005,10 @@
         // 태그: 등록된 그림(CUSTOM_SCENE_ART) → 내장 그림(battle·seaking·imu·luffy) → SVG 카테고리(ART) 순서로 찾는다. 대소문자는 구분하지 않는다.
         const tags = x && Array.isArray(x.tags) ? [...x.tags] : [];
         if (x && x.specialPlace) tags.push("island_" + x.specialPlace);
+        const elegiaKey=String(x ? sceneKey(x) || "" : "");
+        if(p.place?.name==="에레지아" && (phase==="birth" || /^(?:elegia_(?:pre|post)_|(?:pe|pk|pf)_p57(?:_|$)|pl_elegia$|tragedy_elegia$|sd58\d{2}$)/.test(elegiaKey))) {
+          if(!tags.some(t=>String(t).toLowerCase()==="elegia"))tags.push("elegia");
+        }
         const findKey = (obj, t) =>
           Object.keys(obj).find(
             (k) => k.toLowerCase() === String(t).toLowerCase(),
