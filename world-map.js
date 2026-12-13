@@ -217,6 +217,8 @@ function eligibleMapDestinations(P,all,{special=false,finished=false,birthAllowe
  if(!P||isSettled(P)||P.story||finished||P.health<=0||P.flags?.pendingDeath||P.age<16||P.job==="노예"||P.status==="천룡인"||inPrison(P)||P.worldMap?.voyage)return [];
  const here=nameOf(P.place);
  const valid=all.filter(x=>x.name!==here&&!/임펠|마리조아/.test(x.name)&&(!special||birthAllowed(x)));
+ const routes=globalThis.IslandRoutes;
+ if(routes?.applies(P)&&!routes.king(P))return routes.choices(P,valid.concat(P.place)).map(r=>r.dest);
  const near=nearbyPlaces(P.place,valid.filter(x=>x.sea===P.sea),all);
  const home=valid.find(x=>x.name===nameOf(P.birthPlace));
  return home&&!near.some(x=>x.name===home.name)?[...near,home]:near;
@@ -348,7 +350,7 @@ function decorateMove(sc){
  let c;
  if(key==="voyage"){
   if(!P.vessel)return;
-  c={title:`${dest.name}(으)로 출항한다`,desc:hometown?"세계지도 지정 · 고향으로 귀항":"세계지도에서 지정한 가까운 목적지",_mapPreferred:true,run:()=>{if(valid()&&P.vessel)voyage(dest);}};
+  c={title:`${dest.name}(으)로 출항한다`,desc:hometown?"세계지도 지정 · 고향으로 귀항":"세계지도에서 지정한 가까운 목적지",_mapPreferred:true,run:()=>{if(valid()&&P.vessel&&!CrewPolicy.longRouteLock(dest,!!window.IslandRoutes?.king(P)))voyage(dest);}};
  }else if(key==="island_move_offer"){
   c={title:`${dest.name}으로 떠난다`,desc:"지도 지정 · 이동 비용 5만 베리",_mapPreferred:true,req:{money:50000},run:()=>{if(!valid()||P.money<50000)return;P.flags.islandOfferAge=P.age;P.money-=50000;arrive(dest);P.knowledge+=2;log(`${dest.name}으로 이동함`);}};
  }else{
@@ -412,7 +414,7 @@ continueLife=function(){if(overlay)return;return oldContinue.apply(this,argument
 const oldSpouseNearby=spouseNearby;
 spouseNearby=function(n){if(!current()||!n||!Object.prototype.hasOwnProperty.call(n,"mapFollow"))return oldSpouseNearby.apply(this,arguments);return present(current(),n);};
 const oldTrim=trimRepeatedChoices;
-trimRepeatedChoices=function(choices){const r=oldTrim.apply(this,arguments);if(!r||!choices)return r;for(const c of choices)if((c._mapPreferred||c._romancePriority)&&!r.some(x=>x.title===c.title))r.unshift(c);return r;};
+trimRepeatedChoices=function(choices){const r=oldTrim.apply(this,arguments);if(!r||!choices)return r;for(const c of choices)if((c._mapPreferred||c._romancePriority||c._routePriority)&&!r.some(x=>x.title===c.title))r.unshift(c);return r;};
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=String(text);return e;}
 function button(text,fn,cls="btn secondary"){const b=el("button",cls,text);b.type="button";b.addEventListener("click",fn);return b;}
 function makeSvg(tag,attrs){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs||{}))e.setAttribute(k,String(v));return e;}
@@ -543,6 +545,8 @@ function openMap(){
  const total=worldNames.size,visited=[...worldNames].filter(x=>known.has(x)||x==="임펠다운"&&known.has("임펠 다운")).length;
  const han=npcs.find(n=>separatedHancock(P,n));
  if(han)summary.append(el("div","small",hancockReunionHint(P,han)));
+ const routeApi=window.IslandRoutes;
+ if(routeApi?.applies(P)&&!routeApi.king(P)){const next=eligibleDestinations();if(next.length)summary.append(el("div","small","다음 항로 · "+next.map(x=>x.name).join(" / ")));}
  const st=state(P);summary.append(el("strong",null,`${finished?"사망 · ":""}${st.label}`),el("div",null,st.detail),el("div","small",`출생지 ${birth||"미상"} · 거주지 ${w.residence||"기록 없음"} · 방문 ${visited}/${total}곳 (${total?Math.round(visited/total*100):0}%)`));
  const settleInfo=el("div","small",isSettled(P)?"정착 설정 ON · 섬 이동 사건 차단":"정착 설정 OFF · 일반 섬 이동 가능");
  const settleButton=button(isSettled(P)?"섬 정착 해제하기":"섬에 정착하기",()=>{
@@ -577,11 +581,11 @@ function openMap(){
   detail.append(el("h3",null,loc.name),el("div","small",`${loc.sea||"해역 미상"} · ${known.has(loc.name)?"방문 완료":"미방문"}${SPECIAL[loc.name]?" · "+SPECIAL[loc.name]:""}`));
   const group=counts.get(loc.name)||[];
   detail.append(el("p",null,group.length?group.map(n=>`${n.name} (${n.role}, ${follows(P,n)?"동행":"별도 활동"})`).join(" · "):"현재 위치가 확인된 가족·동료 없음"));
-  if(w.preferred===loc.name)detail.append(el("p","wm-note",eligibleDestinations().some(x=>x.name===loc.name)?"다음 이동 사건의 우선 목적지로 지정됨":"기존 지정이 현재 근접 항로 범위를 벗어났습니다."));
+  if(w.preferred===loc.name)detail.append(el("p","wm-note",eligibleDestinations().some(x=>x.name===loc.name)?"다음 이동 사건의 우선 목적지로 지정됨":"기존 지정이 현재 이동 가능한 항로 범위를 벗어났습니다."));
   if(!region)detail.append(button("이 해역 자세히 보기",()=>switchRegion(regionOf(loc),loc.name)));
   if(eligibleDestinations().some(x=>x.name===loc.name)){
    detail.append(button(w.preferred===loc.name?"목적지 지정 취소":"다음 섬 이동 목적지로 지정",()=>{w.preferred=w.preferred===loc.name?null:loc.name;showDetail();drawMap();}));
-  }else if(loc.name!==here&&!finished)detail.append(el("div","small",isSettled(P)?"정착을 해제하면 목적지를 지정할 수 있습니다.":"가까운 이동 가능 장소 최대 "+NEAR_LIMIT+"곳과 방문 가능한 고향을 지정할 수 있습니다."));
+  }else if(loc.name!==here&&!finished)detail.append(el("div","small",isSettled(P)?"정착을 해제하면 목적지를 지정할 수 있습니다.":"현재 연결된 항로의 목적지를 지정할 수 있습니다."));
  }
  function switchRegion(next,place=null){
   region=next;pan={x:0,y:0,z:1};dragged=false;activePointers.clear();viewport.scrollTop=0;
@@ -631,7 +635,8 @@ function openMap(){
   const svg=makeSvg("svg",{viewBox:"0 0 100 100",preserveAspectRatio:"none","aria-hidden":"true",class:"wm-lines"});
   const edges=new Set();
   const edge=(a,b,active=false)=>{const x=coords.get(a),y=coords.get(b);if(!x||!y||a===b)return;const k=a+"|"+b;if(!active&&edges.has(k))return;edges.add(k);svg.append(makeSvg("line",{x1:x.x,y1:x.y,x2:y.x,y2:y.y,class:active?"wm-active-route":"wm-past-route","vector-effect":"non-scaling-stroke"}));};
-  if(routeVisible)for(const e of w.route||[])if(e.from)edge(e.from,e.to);
+  if(routeVisible&&!P.story&&routeApi){for(const e of routeApi.edges(travelPlaces())){const a=coords.get(e.from),b=coords.get(e.to);if(a&&b)svg.append(makeSvg("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:"#8ba4b8","stroke-opacity":".48","stroke-width":"1","stroke-dasharray":"3 3","vector-effect":"non-scaling-stroke"}));}}
+ if(routeVisible)for(const e of w.route||[])if(e.from)edge(e.from,e.to);
   if(routeVisible&&w.voyage?.from&&w.voyage?.to)edge(w.voyage.from,w.voyage.to,true);
   stage.append(svg);
   const near=new Set(eligibleDestinations().map(x=>x.name));
@@ -665,7 +670,7 @@ function openMap(){
    const g=peopleVisible?counts.get(loc.name)||[]:[],text=(loc.name===here?"● ":"")+loc.name+(g.length?" · "+g.length+"명":"");
    occupiedList.append(button(text,()=>{if(region){selected=loc.name;showDetail();drawMap();}else switchRegion(regionOf(loc),loc.name);},"wm-occupied-chip"));
   }
-  if(region&&near.size&&shown.some(x=>near.has(x.name)))hint.textContent="지도 안을 위아래로 스크롤하세요. 금색 테두리: 가까운 이동 후보 최대 "+NEAR_LIMIT+"곳 및 고향.";
+  if(region&&near.size&&shown.some(x=>near.has(x.name)))hint.textContent="지도 안을 위아래로 스크롤하세요. 점선: 기본 항로 · 금색 테두리: 이동 가능 목적지.";
   else hint.textContent=region?"지도 안을 위아래로 스크롤하세요. 섬을 누르면 위치와 인물 정보를 확인할 수 있습니다.":"해역을 눌러 상세 지도로 이동하세요. 섬 배치와 근접 항로는 게임용 도식입니다.";
   clampPan();
   if(nativeRegionalScroll())viewport.scrollTop=previousScroll;
