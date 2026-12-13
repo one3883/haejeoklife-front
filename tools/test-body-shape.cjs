@@ -30,6 +30,10 @@ function test(source){
     check(A.purchase(saved,"hairStyle",(A.current(saved).hairStyle+1)%A.catalog.hairStyle.length),"hair purchase");
     check(A.bodyType(saved.look)===type&&!A.canChangeBodyType(saved),"shop preserves body");
   }
+  const rowWidth=(type,y)=>shapes.get(type).slice(y*32,(y+1)*32).split("1").length-1;
+  check(rowWidth("upper",28)>=rowWidth("upper",35)+6,"upper type has visibly tapered chest to waist");
+  check(rowWidth("upper",39)<rowWidth("bulky",39),"upper type keeps slimmer legs");
+  check(rowWidth("bulky",28)===rowWidth("bulky",32),"bulky torso remains broad");
   const existing=player();check(A.equip(existing,A.current(existing),true),"existing customized player");check(A.changeBodyType(existing,"upper"),"independent body change");
   check(!A.changeBodyType({...player(),flags:{storyMode:true}},"upper"),"canon story stays fixed");
   const baby=player();baby.age=0;const before=R.preview(baby).getContext("2d").getImageData(0,0,32,44).data.join(",");check(A.changeBodyType(baby,"upper"),"infant can choose");const after=R.preview(baby).getContext("2d").getImageData(0,0,32,44).data.join(",");check(before===after,"infant proportions unchanged");

@@ -541,61 +541,90 @@
 
     // ── 몸통 ──
     const tH = tBot - tTop;
-    P(tx, tTop, d.tw, tH, f.shirt);
-    if (f.stripes) for (let y = tTop + 2; y < tBot - 1; y += 2) P(tx + 1, y, d.tw - 2, 1, f.stripes);
+    const muscular = actorBodyType(a)==="upper" && a.stage!=="infant";
+    // Only the upper-body type tapers from broad chest to a narrow waist.
+    const taperAt = y => {
+      if(!muscular)return 0;
+      const r=Math.max(0,Math.min(tH-1,y-tTop)), max=Math.max(1,Math.floor((d.tw-legsW)/2));
+      if(r===0)return 1;
+      return Math.round(max*Math.max(0,(r-(tH-1)*0.28)/((tH-1)*0.72)));
+    };
+    // Map each clothing row onto the same silhouette, including coats and belts.
+    const T = (x,y,w,h,col) => {
+      if(!muscular)return P(x,y,w,h,col);
+      if(w<=0||h<=0)return;
+      for(let yy=y;yy<y+h;yy++){
+        const inset=taperAt(yy), scale=(d.tw-2*inset)/d.tw;
+        const left=tx+inset+Math.round((x-tx)*scale);
+        const right=tx+inset+Math.round((x+w-tx)*scale);
+        P(left,yy,Math.max(1,right-left),1,col);
+      }
+    };
+    T(tx, tTop, d.tw, tH, f.shirt);
+    if (f.stripes) for (let y = tTop + 2; y < tBot - 1; y += 2) T(tx + 1, y, d.tw - 2, 1, f.stripes);
     const tOut = shade(f.shirt, 0.62);
     if (a.stage !== "infant") {
-      P(tx, tTop, d.tw, 1, tOut); P(tx, tBot - 1, d.tw, 1, tOut);
-      P(tx, tTop, 1, tH, tOut); P(tx + d.tw - 1, tTop, 1, tH, tOut);
+      T(tx, tTop, d.tw, 1, tOut); T(tx, tBot - 1, d.tw, 1, tOut);
+      T(tx, tTop, 1, tH, tOut); T(tx + d.tw - 1, tTop, 1, tH, tOut);
+    }
+    if(muscular){
+      // Pixel-scale pectoral and oblique shading, in the current shirt color.
+      const hi=shade(f.shirt,1.20), low=shade(f.shirt,0.78);
+      const chestY=tTop+Math.max(2,Math.floor(tH/4)), chestW=Math.max(2,(d.tw>>1)-3);
+      T(cx-1-chestW,chestY,chestW,1,hi); T(cx+1,chestY,chestW,1,hi);
+      T(cx-1-chestW,chestY+1,chestW,1,low); T(cx+1,chestY+1,chestW,1,low);
+      T(cx-1,chestY,1,2,low);
+      T(tx+2,tTop+Math.floor(tH/2),1,Math.max(1,Math.floor(tH/4)),low);
+      T(tx+d.tw-3,tTop+Math.floor(tH/2),1,Math.max(1,Math.floor(tH/4)),low);
     }
     if (f.overalls) {
-      P(cx - 3, tTop + Math.floor(tH / 2), 6, Math.ceil(tH / 2), f.overalls);
-      P(cx - 3, tTop, 1, tH, f.overalls); P(cx + 2, tTop, 1, tH, f.overalls);
-      P(cx - 2, tTop + Math.floor(tH / 2) + 1, 1, 1, GOLD); P(cx + 1, tTop + Math.floor(tH / 2) + 1, 1, 1, GOLD);
+      T(cx - 3, tTop + Math.floor(tH / 2), 6, Math.ceil(tH / 2), f.overalls);
+      T(cx - 3, tTop, 1, tH, f.overalls); T(cx + 2, tTop, 1, tH, f.overalls);
+      T(cx - 2, tTop + Math.floor(tH / 2) + 1, 1, 1, GOLD); T(cx + 1, tTop + Math.floor(tH / 2) + 1, 1, 1, GOLD);
     }
     if (f.skirt) {
       const sk = shade(f.shirt, 0.8);
-      P(tx - 1, tBot - 2, d.tw + 2, 2, sk); P(tx - 1, tBot, d.tw + 2, Math.max(1, Math.floor(d.lh / 3)), sk);
+      T(tx - 1, tBot - 2, d.tw + 2, 2, sk); T(tx - 1, tBot, d.tw + 2, Math.max(1, Math.floor(d.lh / 3)), sk);
     }
-    if (f.ragged) for (let x = tx; x < tx + d.tw; x += 2) g.clearRect(x, tBot - 1, 1, 1);
+    if (f.ragged) for (let x = tx+taperAt(tBot-1); x < tx+d.tw-taperAt(tBot-1); x += 2) g.clearRect(x, tBot - 1, 1, 1);
 
     const has = (k) => f.acc.includes(k);
-    if (has("tank")) {P(tx+2,tTop,Math.max(1,d.tw-4),2,skin);}
-    if (has("vest")) { const vc = "#5a4029"; P(tx, tTop, 3, tH, vc); P(tx + d.tw - 3, tTop, 3, tH, vc); }
+    if (has("tank")) {T(tx+2,tTop,Math.max(1,d.tw-4),2,skin);}
+    if (has("vest")) { const vc = "#5a4029"; T(tx, tTop, 3, tH, vc); T(tx + d.tw - 3, tTop, 3, tH, vc); }
     if (has("apron") || has("apronS")) {
-      P(tx + 2, tTop + Math.floor(tH / 3), d.tw - 4, tBot - tTop - Math.floor(tH / 3) + 2, "#ece7da");
-      P(tx + 2, tTop, 1, Math.floor(tH / 3), "#ece7da"); P(tx + d.tw - 3, tTop, 1, Math.floor(tH / 3), "#ece7da");
+      T(tx + 2, tTop + Math.floor(tH / 3), d.tw - 4, tBot - tTop - Math.floor(tH / 3) + 2, "#ece7da");
+      T(tx + 2, tTop, 1, Math.floor(tH / 3), "#ece7da"); T(tx + d.tw - 3, tTop, 1, Math.floor(tH / 3), "#ece7da");
     }
     if (has("sailorCollar")) {
       const nc = "#3b64a0";
-      P(tx + 1, tTop + 1, d.tw - 2, 1, nc); P(cx - 2, tTop + 2, 1, 1, nc); P(cx + 1, tTop + 2, 1, 1, nc);
-      P(cx - 1, tTop + 3, 2, 1, "#c9412f");
+      T(tx + 1, tTop + 1, d.tw - 2, 1, nc); T(cx - 2, tTop + 2, 1, 1, nc); T(cx + 1, tTop + 2, 1, 1, nc);
+      T(cx - 1, tTop + 3, 2, 1, "#c9412f");
     }
-    if (has("tie")) { P(cx - 1, tTop + 1, 2, 1, "#2f5fa8"); P(cx - 1, tTop + 2, 2, Math.min(5, tH - 3), "#2f5fa8"); }
-    if (has("cpTie") || has("cpMask")) { P(cx-1,tTop+1,2,Math.max(1,Math.min(5,tH-2)),has("cpMask")?"#843c43":"#252b36"); }
-    if (has("buttons")) for (let y = tTop + 2; y < tBot - 1; y += 2) P(cx - 1, y, 1, 1, "#a8a8a2");
-    if (has("sash")) { P(tx + 1, tBot - 3, d.tw - 2, 1, "#d6a73a"); P(cx, tBot - 3, 1, 2, "#b88a24"); }
-    if (has("belt")) { P(tx + 1, tBot - 2, d.tw - 2, 1, "#3a2a1e"); P(cx - 1, tBot - 2, 2, 1, GOLD); }
-    if (has("collar")) { P(tx + 2, tTop, d.tw - 4, 1, "#6d6d6d"); P(cx, tTop + 1, 1, 1, "#9a9a9a"); }
+    if (has("tie")) { T(cx - 1, tTop + 1, 2, 1, "#2f5fa8"); T(cx - 1, tTop + 2, 2, Math.min(5, tH - 3), "#2f5fa8"); }
+    if (has("cpTie") || has("cpMask")) { T(cx-1,tTop+1,2,Math.max(1,Math.min(5,tH-2)),has("cpMask")?"#843c43":"#252b36"); }
+    if (has("buttons")) for (let y = tTop + 2; y < tBot - 1; y += 2) T(cx - 1, y, 1, 1, "#a8a8a2");
+    if (has("sash")) { T(tx + 1, tBot - 3, d.tw - 2, 1, "#d6a73a"); T(cx, tBot - 3, 1, 2, "#b88a24"); }
+    if (has("belt")) { T(tx + 1, tBot - 2, d.tw - 2, 1, "#3a2a1e"); T(cx - 1, tBot - 2, 2, 1, GOLD); }
+    if (has("collar")) { T(tx + 2, tTop, d.tw - 4, 1, "#6d6d6d"); T(cx, tTop + 1, 1, 1, "#9a9a9a"); }
     if (has("stethoscope")) {
       const sc = "#4a4f57", L = tx + 3, R = tx + d.tw - 4, by = tTop + Math.min(5, tH - 3);
-      P(L, tTop, 1, by - tTop, sc); P(R, tTop, 1, by - tTop, sc); P(L, by, R - L + 1, 1, sc);
-      P(cx - 1, by, 2, 2, "#5d6470");
+      T(L, tTop, 1, by - tTop, sc); T(R, tTop, 1, by - tTop, sc); T(L, by, R - L + 1, 1, sc);
+      T(cx - 1, by, 2, 2, "#5d6470");
     }
-    if (has("scarf")) P(tx + 1, tTop, d.tw - 2, 2, "#8a2b2b");
+    if (has("scarf")) T(tx + 1, tTop, d.tw - 2, 2, "#8a2b2b");
 
     // ── 겉옷(코트) ──
     if (f.coat) {
       const cc = f.coat, co = shade(cc, 0.7);
       const extra = f.coatLong ? Math.min(3, d.lh - 1) : 0;
-      P(tx - 1, tTop, 4, tH + extra, cc); P(tx + d.tw - 3, tTop, 4, tH + extra, cc);
-      P(tx - 1, tTop, d.tw + 2, 1, cc);
-      P(tx + 2, tTop + 1, 1, tH + extra - 1, co); P(tx + d.tw - 3, tTop + 1, 1, tH + extra - 1, co);
-      if (has("goldTrim")) { P(tx + 2, tTop + 1, 1, tH + extra - 1, GOLD); P(tx + d.tw - 3, tTop + 1, 1, tH + extra - 1, GOLD); }
+      T(tx - 1, tTop, 4, tH + extra, cc); T(tx + d.tw - 3, tTop, 4, tH + extra, cc);
+      T(tx - 1, tTop, d.tw + 2, 1, cc);
+      T(tx + 2, tTop + 1, 1, tH + extra - 1, co); T(tx + d.tw - 3, tTop + 1, 1, tH + extra - 1, co);
+      if (has("goldTrim")) { T(tx + 2, tTop + 1, 1, tH + extra - 1, GOLD); T(tx + d.tw - 3, tTop + 1, 1, tH + extra - 1, GOLD); }
     }
-    if (has("cpBadge")) P(tx+d.tw-3,tTop+2,1,1,"#b7a674");
-    if (has("chain")) { P(cx - 2, tTop + 3, 1, 1, GOLD); P(cx - 1, tTop + 4, 2, 1, GOLD); P(cx + 1, tTop + 3, 1, 1, GOLD); }
-    if (has("medal")) { P(tx + 1 + (f.coat ? 2 : 0), tTop + 2, 1, 1, "#c9412f"); P(tx + 1 + (f.coat ? 2 : 0), tTop + 3, 1, 1, GOLD); }
+    if (has("cpBadge")) T(tx+d.tw-3,tTop+2,1,1,"#b7a674");
+    if (has("chain")) { T(cx - 2, tTop + 3, 1, 1, GOLD); T(cx - 1, tTop + 4, 2, 1, GOLD); T(cx + 1, tTop + 3, 1, 1, GOLD); }
+    if (has("medal")) { T(tx + 1 + (f.coat ? 2 : 0), tTop + 2, 1, 1, "#c9412f"); T(tx + 1 + (f.coat ? 2 : 0), tTop + 3, 1, 1, GOLD); }
 
     // ── 팔 ──
     const armY = tTop + (a.stage === "infant" ? 0 : 1);
@@ -605,9 +634,31 @@
       else if (f.kind === "baby") { P(x, armY, d.aw, 1, f.shirt); P(x, armY + 1, d.aw, d.ah - 1, skin); }
       else P(x, armY, d.aw, d.ah, skin);
     };
-    drawArm(tx - d.aw); drawArm(tx + d.tw);
+    let rHandX = tx+d.tw+d.aw-1;
+    if(muscular){
+      // Rounded deltoids, thick biceps and a slimmer forearm. Follow the
+      // torso inward slightly so arms do not float beside the narrowed waist.
+      const armRow=(i,right)=>{
+        const y=armY+i, t=i/Math.max(1,d.ah-1);
+        const w=Math.max(2,d.aw-(i===0||t>=0.62?1:0));
+        const inset=Math.min(taperAt(y),Math.floor(t*3));
+        const x=right?tx+d.tw-inset-1:tx+inset-w+1;
+        return {x,y,w};
+      };
+      for(const right of [false,true]){
+        for(let i=0;i<d.ah;i++){
+          const {x,y,w}=armRow(i,right), col=sleeve&&i<d.ah-2?sleeve:skin;
+          P(x,y,w,1,col);
+          if(w>=3&&i>0&&i<d.ah-1){
+            P(right?x+w-1:x,y,1,1,shade(col,0.77));
+            if(i<Math.ceil(d.ah*0.55))P(right?x:x+w-1,y,1,1,shade(col,1.14));
+          }
+        }
+      }
+      const hand=armRow(d.ah-1,true);rHandX=hand.x+hand.w-1;
+    }else {drawArm(tx - d.aw); drawArm(tx + d.tw);}
     if (has("epaulette")) { P(tx - d.aw, tTop, d.aw + 1, 1, GOLD); P(tx + d.tw - 1, tTop, d.aw + 1, 1, GOLD); }
-    const handY = armY + d.ah - 1, rHandX = tx + d.tw + d.aw - 1;
+    const handY = armY + d.ah - 1;
     if (has("bag")) {
       const bx = tx + d.tw - 2, by = tBot - 4;
       P(bx, by, 4, 4, "#a07a3a"); P(bx, by + 3, 4, 1, "#7d5c28"); P(bx + 3, by, 1, 4, "#7d5c28");
