@@ -1973,7 +1973,7 @@
     }
   });
   
-  P("워십 아일랜드", {
+  P("군함섬", {
     events: [
       {
         key: "pe_p39_a",
@@ -2019,11 +2019,11 @@
       body: "작은 섬의 언덕에 오래된 용 그림이 새겨진 바위가 서 있습니다. 어부들은 낯선 배를 경계하면서도, 용 이야기를 물으면 금세 말이 많아집니다. 당신은 어부들에게 용 이야기를 청해 듣고, 내려오는 길에 용 바위도 살펴보았습니다.",
       img: "작은 어촌 언덕 위 이끼 낀 바위에 새겨진 오래된 용 문양과 그 아래 어부들",
       // 자동 사건: 선택지의 결과가 거의 같아 선택을 없앰 (docs/boring-events.md)
-      effect: { knowledge: 1, relationship: 1, log: "워십 아일랜드 어부들에게 용 전설을 들음" }
+      effect: { knowledge: 1, relationship: 1, log: "군함섬 어부들에게 용 전설을 들음" }
     }
   });
   
-  P("군함섬 근해", {
+  const warshipOffshore = {
     events: [
       {
         key: "pe_p40_a",
@@ -2068,9 +2068,12 @@
       key: "pf_p40", title: "회색 바다",
       body: "근해에 들어서자 바다 빛이 짙은 회색으로 바뀌고, 수평선에 군함의 실루엣이 오갑니다. 물살이 거칠어 키를 꽉 잡아야 했습니다.",
       img: "잿빛 하늘 아래 거친 파도를 헤치는 작은 배와 먼 수평선에 떠 있는 군함 실루엣",
-      effect: { skills: { "항해술": 1 }, health: -1, log: "거친 군함섬 근해를 처음 건넜다" }
+      effect: { skills: { "항해술": 1 }, health: -1, log: "거친 군함섬 근해를 건넜다" }
     }
-  });
+  };
+  // One island, with both inland and offshore events. Keep existing event IDs.
+  DATA["군함섬"].events.push(...warshipOffshore.events, warshipOffshore.first);
+  DATA["군함섬"].kid = [DATA["군함섬"].kid, warshipOffshore.kid];
   
   P("태엽섬", {
     events: [
@@ -5019,7 +5022,7 @@
     }
   ]);
   
-  X("워십 아일랜드", [
+  X("군함섬", [
     {
       key: "pe_p39_d",
       when: { status: ["해적"] },
@@ -5058,7 +5061,7 @@
     }
   ]);
   
-  X("군함섬 근해", [
+  X("군함섬", [
     {
       key: "pe_p40_d",
       when: { status: ["해군"] },
@@ -6432,7 +6435,7 @@
       try {
         const elegia=p?.place?.name==="에레지아",ruined=elegia&&elegiaRuined();
         const d=elegia&&!ruined?ELEGIA_PRE:p&&p.place&&DATA[p.place.name];
-        if (d && d.kid && fitsKid(d.kid)) r.push(scene(d.kid, "kid"));
+        if (d && d.kid) for (const k of [].concat(d.kid)) if (fitsKid(k)) r.push(scene(k, "kid"));
         if(!ruined)for (const k of GLOBAL.kid) if (fitsKid(k)) r.push(scene(k, "kid"));
       } catch (e) {}
       return r;
@@ -6822,7 +6825,10 @@
   const SEED_LETTERS = "abc";
   const seedFlag = (s, i) => `f_${s.key}_${SEED_LETTERS[i]}`;
   window.SEED = function (place, list) {
+    // Also accept an older cached seed-events.js.
+    if (place === "워십 아일랜드" || place === "군함섬 근해") place = "군함섬";
     for (const s of [].concat(list || [])) {
+      if (place === "군함섬" && typeof s?.body === "string") s.body = s.body.replaceAll("워십 아일랜드", "군함섬");
       if (!s || s.disabled || !s.key || !Array.isArray(s.choices)) continue;
       (SEEDS[place] = SEEDS[place] || []).push(s);
       s.choices.forEach((c, i) => {
