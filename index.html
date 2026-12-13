@@ -2933,6 +2933,16 @@
           canon: "본편",
           w: 1,
         },
+        { sea: "이스트 블루", country: "발라티에", name: "발라티에", canon: "본편", w: 0, travelOnly: true },
+        { sea: "그랜드 라인 전반부", country: "리버스 마운틴", name: "리버스 마운틴", canon: "본편", w: 0, travelOnly: true },
+        { sea: "그랜드 라인 전반부", country: "위스키 피크", name: "위스키 피크", canon: "본편", w: 0, travelOnly: true },
+        { sea: "그랜드 라인 전반부", country: "리틀 가든", name: "리틀 가든", canon: "본편", w: 0, travelOnly: true },
+        { sea: "그랜드 라인 전반부", country: "스릴러 바크", name: "스릴러 바크", canon: "본편", w: 0, travelOnly: true },
+        { sea: "그랜드 라인 전반부", country: "에니에스 로비", name: "에니에스 로비", canon: "본편", w: 0, travelOnly: true },
+        { sea: "그랜드 라인 전반부", country: "마린포드", name: "마린포드", canon: "본편", w: 0, travelOnly: true },
+        { sea: "그랜드 라인 전반부", country: "아마존 릴리", name: "아마존 릴리", canon: "본편", w: 0, travelOnly: true },
+        { sea: "신세계", country: "펑크 해저드", name: "펑크 해저드", canon: "본편", w: 0, travelOnly: true },
+        { sea: "신세계", country: "에그헤드", name: "에그헤드", canon: "본편", w: 0, travelOnly: true },
       ];
       const $ = (id) => document.getElementById(id),
         rand = (a) => a[Math.floor(Math.random() * a.length)],
@@ -3155,7 +3165,7 @@
       }
       function birthAllowed(x) {
         return (
-          !!x &&
+          !!x && !x.travelOnly &&
           ![
             "발라티에",
             "스릴러 바크",
@@ -8860,7 +8870,7 @@
         const visited = syncVisitedPlaces();
         const routes=window.IslandRoutes, pool=travelPlaces();
         if(routes?.applies(p)&&window.WorldMap?.isSettled())return null;
-        const sequential=routes?.applies(p)&&!routes.king(p);
+        const sequential=routes?.applies(p)&&(!routes.king(p)||routes.isExpanded(p.place));
         let dest = sequential ? rand(routes.choices(p,pool,{sameSea:p.age<16}).map(r=>r.dest)) : rand(pool.filter(x=>x.name!==p.place.name));
         if (!dest) return null;
         const revisited = visited.includes(dest.name);
@@ -12666,7 +12676,7 @@
             age - (p.flags.islandOfferAge ?? -99) >= 2 && Math.random() < 0.35)
         ) {
           const pool=travelPlaces(), routes=window.IslandRoutes, origin=p.place.name;
-          const sequential=routes?.applies(p)&&!routes.king(p);
+          const sequential=routes?.applies(p)&&(!routes.king(p)||routes.isExpanded(p.place));
           const candidates=pool.filter(x=>x.name!==origin&&x.sea===p.sea&&!/임펠|마리조아/.test(x.name));
           const special=candidates.filter(x=>!birthAllowed(x)), normal=candidates.filter(x=>birthAllowed(x));
           const planned=sequential?routes.choices(p,pool).map(r=>r.dest):[window.WorldMap?.preferred(candidates)||rand(special.length&&(!normal.length||Math.random()<0.75)?special:normal)].filter(Boolean);
@@ -13165,6 +13175,8 @@
           "워십 아일랜드는 이스트 블루의 작은 섬입니다. 천 년을 산다는 전설의 용이 이 바다 어딘가에 있다는 이야기가 전해집니다.",
       };
       function placeInfo(pl) {
+        if(pl.name==="리버스 마운틴")return "네 바다의 해류가 산을 거슬러 올라가는 레드라인의 관문입니다. 이 게임에서는 네 바다와 그랜드 라인을 연결하는 특수 환승 지점입니다.";
+        if(pl.name==="에니에스 로비")return seenCanon("enies")?"버스터 콜 이후 파괴된 사법섬의 흔적이 바다 위에 남아 있습니다.":"세계정부의 사법섬으로, 일반 여행자는 외곽 항로에서 통행해야 합니다.";
         if(pl.name==="에레지아")return elegiaRuined()?"한때 음악으로 번영했으나 하룻밤 사이에 멸망한 나라입니다. 무너진 공연장과 텅 빈 거리에 그날의 흔적이 남아 있습니다.":"음악의 나라 에레지아입니다. 곳곳에 공연장과 음악 학교가 있으며, 항구와 광장에는 연주자들의 노래가 울려 퍼집니다.";
         return (
           PLACE_INFO[pl.name] ||
@@ -20107,7 +20119,7 @@
         const visited = p.visitedSeas || [];
         const destinations = travelPlaces();
         const routes=window.IslandRoutes;
-        if(routes?.applies(p)&&!routes.king(p)){
+        if(routes?.applies(p)&&(!routes.king(p)||routes.isExpanded(p.place))){
           const planned=routes.choices(p,destinations).map(r=>r.dest);
           const preferred=window.WorldMap?.preferred(planned);
           const romance=window.RomanceRoute?.destination();
@@ -20239,7 +20251,7 @@
           dests = nextIslands(),
           gl = ["그랜드 라인 전반부", "신세계"].includes(p.sea);
         const routeApi=window.IslandRoutes, origin=p.place.name;
-        const routeMode=routeApi?.applies(p)&&!kingRoute;
+        const routeMode=routeApi?.applies(p)&&(!kingRoute||routeApi.isExpanded(p.place));
         const routeLock=d=>routeMode&&(p.place.name!==origin||(!routeApi.allowed(p,travelPlaces(),d)&&window.RomanceRoute?.destination()?.name!==d.name))?"현재 항로에서 출항할 수 없습니다":CrewPolicy.longRouteLock(d,kingRoute);
         const ch = dests.map((d) => {
           const dg = Math.min(5, seaDanger(d.sea) + (d.sea !== p.sea ? 1 : 0) + CrewPolicy.heat(kingRoute));
@@ -50246,7 +50258,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=20261212future" defer></script>
+    <script src="special-islands.js?v=20261213mountain" defer></script>
     <script src="romance-conversations.js?v=1" defer></script>
     <script src="npc-dialogue.js?v=20261212future" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -50261,8 +50273,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="cipher-pol.js?v=20261212factions" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
-    <script src="island-routes.js?v=1" defer></script>
-    <script src="world-map.js?v=20261213routes" defer></script>
+    <script src="island-routes.js?v=2mountain" defer></script>
+    <script src="world-map.js?v=20261213mountain" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="story-mode.js?v=20261213redFinal" defer></script>
@@ -50270,7 +50282,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="companion-management.js?v=20261213fullship" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
     <script src="future-characters.js?v=3" defer></script>
-    <script src="future-event-filter.js?v=3elegia" defer></script>
+    <script src="future-event-filter.js?v=4mountain" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
