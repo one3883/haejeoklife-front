@@ -6224,7 +6224,7 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
-        if(/^(?:job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
+        if(/^(?:voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
         return key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
@@ -20165,9 +20165,13 @@
           .filter((x, i, a) => a.findIndex((y) => y.name === x.name) === i)
           .slice(0, 4);
       }
-      function voyageScene() {
-        if (window.WorldMap?.isSettled()) return null;
-        if (p.age < 16 || p.status === "해군" || p.status === "사이퍼 폴" || p.job === "노예") return null;
+      function voyagePlanEligible() {
+        return !!p.place?.name && p.age>=16 && !window.WorldMap?.isSettled() &&
+          !["해군","사이퍼 폴","천룡인"].includes(p.status) &&
+          p.job!=="노예" && !/수감/.test(p.job||"") && !p.flags?.impelDown;
+      }
+      function voyageScene({refresh=false, passageName}={}) {
+        if (!voyagePlanEligible()) return null;
         const kingRoute = !!(
           p.dream &&
           p.dream.id === "pirate_king" &&
@@ -20231,8 +20235,8 @@
                 ? 0.70
                 : 0.45;
         if (
-          p.age - (p.flags.lastVoyagePlan ?? -99) < cooldown ||
-          Math.random() >= rate
+          !refresh && (p.age - (p.flags.lastVoyagePlan ?? -99) < cooldown ||
+          Math.random() >= rate)
         )
           return null;
         const v = p.vessel,
@@ -20240,7 +20244,8 @@
           gl = ["그랜드 라인 전반부", "신세계"].includes(p.sea);
         const routeApi=window.IslandRoutes, origin=p.place.name;
         const routeMode=routeApi?.applies(p)&&(!kingRoute||routeApi.isExpanded(p.place));
-        const routeLock=d=>routeMode&&(p.place.name!==origin||(!routeApi.allowed(p,travelPlaces(),d)&&window.RomanceRoute?.destination()?.name!==d.name))?"현재 항로에서 출항할 수 없습니다":CrewPolicy.longRouteLock(d,kingRoute);
+        const planValid=()=>voyagePlanEligible()&&p.place.name===origin&&p.vessel===v;
+        const routeLock=d=>!planValid()||d.name===p.place.name||(routeMode&&!routeApi.allowed(p,travelPlaces(),d)&&window.RomanceRoute?.destination()?.name!==d.name)?"현재 항로에서 출항할 수 없습니다":CrewPolicy.longRouteLock(d,kingRoute);
         const ch = dests.map((d) => {
           const dg = Math.min(5, seaDanger(d.sea) + (d.sea !== p.sea ? 1 : 0) + CrewPolicy.heat(kingRoute));
           const isNew = !(p.visitedSeas || []).includes(d.sea);
@@ -20253,10 +20258,14 @@
           };
         });
         const alternate=routeMode?routeApi.alternate(p,travelPlaces()):null;
-        if(alternate)ch.push({title:`이터널 포스를 사서 ${alternate.name}(으)로 출항한다`,desc:"다른 항로 · 30만 베리 · 목적지 전용 영구 지침",req:{money:routeApi.price},_lock:()=>p.place.name!==origin||routeApi.alternate(p,travelPlaces())?.name!==alternate.name?"항로가 바뀌었습니다":CrewPolicy.longRouteLock(alternate,kingRoute),run:()=>{if(p.place.name!==origin||routeApi.alternate(p,travelPlaces())?.name!==alternate.name||p.money<routeApi.price||!p.vessel||CrewPolicy.longRouteLock(alternate,kingRoute))return;p.money-=routeApi.price;log(`${alternate.name}의 이터널 포스를 구입해 항로를 변경함`);voyage(alternate);}});
+        if(alternate)ch.push({title:`이터널 포스를 사서 ${alternate.name}(으)로 출항한다`,desc:"다른 항로 · 30만 베리 · 목적지 전용 영구 지침",req:{money:routeApi.price},_lock:()=>!planValid()||routeApi.alternate(p,travelPlaces())?.name!==alternate.name?"항로가 바뀌었습니다":CrewPolicy.longRouteLock(alternate,kingRoute),run:()=>{if(!planValid()||routeApi.alternate(p,travelPlaces())?.name!==alternate.name||p.money<routeApi.price||CrewPolicy.longRouteLock(alternate,kingRoute))return;p.money-=routeApi.price;log(`${alternate.name}의 이터널 포스를 구입해 항로를 변경함`);voyage(alternate);}});
+        let offeredPassage=null;
         if(routeMode){
-          const passageLock=d=>p.place.name!==origin||!routeApi.passageAllowed(p,travelPlaces(),d)?"현재 장거리 항로를 이용할 수 없습니다":CrewPolicy.longRouteLock(d,kingRoute);
-          for(const d of routeApi.passages(p,travelPlaces()))ch.push({
+          const pool=travelPlaces();
+          const passages=passageName===undefined?routeApi.passages(p,pool):pool.filter(d=>d.name===passageName&&routeApi.passageAllowed(p,pool,d)).slice(0,1);
+          offeredPassage=passages[0]?.name??null;
+          const passageLock=d=>!planValid()||!routeApi.passageAllowed(p,travelPlaces(),d)?"현재 장거리 항로를 이용할 수 없습니다":CrewPolicy.longRouteLock(d,kingRoute);
+          for(const d of passages)ch.push({
             title:`장거리 항로로 ${d.name}(으)로 출항한다`,
             desc:`${d.sea} · 항해 안내 및 해도 50만 베리 · 기존 선박으로 항해`,
             req:{money:routeApi.passagePrice},_routePriority:true,_lock:()=>passageLock(d),
@@ -20344,6 +20353,8 @@
         });
         return {
           key: "voyage",
+          _voyageOrigin:origin, _voyageVessel:v, _voyagePassage:offeredPassage,
+          callbackValid:planValid,
           // 항해는 진행 사건으로 2년(해적왕 항로는 1년) 간격, 평생 횟수 제한 없음.
           // 한 해 사건이 많아도 되도록 남김. 더 자주 나오게 하면 항해 위험 때문에 평균 수명이 크게 줄어든다(2년·무제한일 때 평균 수명 -8년, 4번일 때 약 -3년).
           cooldown: kingRoute ? 1 : 2,
@@ -20355,6 +20366,14 @@
           body: `${v.type} '${v.name}' — 선체 ${v.hull}/${v.maxHull}${v.upgraded ? " (강화 완료 · 수리 불필요 · 도주 +10%p)" : ""} · 고용 선원 ${v.crew}명 · 식량 ${v.food}%\n${gl ? "로그 포스와 해도를 살피며 앞뒤 항로를 확인합니다." : "해도를 펼치고 다음 행선지를 고릅니다."}${kingRoute ? `\n\n해적왕 항해 — 방문한 바다 ${(p.visitedSeas || []).length}/6 · 남은 바다 ${missing.join(", ")}` : ""} 어디로 향할까요?`,
           choices: ch,
         };
+      }
+      // Rebuild an already-selected event without rolling its annual appearance chance again.
+      function refreshQueuedVoyage(s) {
+        if(s?.key!=="voyage")return s;
+        if(!voyagePlanEligible()||!p.vessel)return null;
+        if(s._voyageOrigin===p.place.name&&s._voyageVessel===p.vessel)return s;
+        const fresh=voyageScene({refresh:true});
+        return fresh?.key==="voyage"?{...s,...fresh,_mapOriginalBody:undefined}:null;
       }
       // opt.safer: 위험을 한 단계 낮춘 항해(동료와 나눈 뱃길), opt.isle: 무인도에 반드시 들름(지도에 없는 섬)
       function voyage(dest, opt = {}) {
@@ -22712,6 +22731,7 @@
           progressShown:!!x._progressShown, historyLogged:!!x._historyLogged,
           milestone:x._canonMilestone, local:x._canonLocal, reserved:!!x._canonReserved,
           expanded:!!x._canonExpanded,
+          voyageOrigin:x._voyageOrigin, voyagePassage:x._voyagePassage,
         };
       }
       function lifeYearSave() {
@@ -22868,7 +22888,17 @@
               };
               if(Object.hasOwn(factories,d.key))x=factories[d.key]();
             }
-            if(!x || String(sceneKey(x))!==d.key || (x.title!==d.title && !(d.reserved&&d.milestone==="marineford")) || !resumeSceneFromDescriptor(x,d)){
+            // Refreshed route plans are not necessarily identical to the year-start recipe.
+            // Reconnect their callbacks to the actual current port, never to the old port.
+            let descriptor=d;
+            if(d.key==="voyage"&&d.choices!==null&&(!x||x._voyageOrigin!==p.place.name||x._voyageVessel!==p.vessel)){
+              if(!p.vessel||!voyagePlanEligible()){missing++;continue;}
+              const samePort=d.voyageOrigin===p.place.name;
+              x=voyageScene({refresh:true,passageName:samePort?d.voyagePassage:undefined});
+              if(x?.key!=="voyage"){missing++;continue;}
+              descriptor={...d,body:x.body,choices:samePort&&d.choices.every(t=>x.choices.some(c=>c.title===t))?d.choices:x.choices.map(c=>c.title)};
+            }
+            if(!x || String(sceneKey(x))!==d.key || (x.title!==d.title && !(d.reserved&&d.milestone==="marineford")) || !resumeSceneFromDescriptor(x,descriptor)){
               if(allowPartial){missing++;continue;}
               throw Error("unresolved scene "+d.key);
             }
@@ -33348,6 +33378,16 @@
           return;
         }
         let x = scenes[sceneIndex];
+        if(x?.key==="voyage"){
+          const fresh=refreshQueuedVoyage(x);
+          if(fresh!==x){
+            if(fresh)scenes[sceneIndex]=fresh;
+            else scenes.splice(sceneIndex,1);
+            // Run the map decoration against the refreshed choices as well.
+            showScene();
+            return;
+          }
+        }
         const resumed=!!x?._resumeDisplayed;
         if(x)delete x._resumeDisplayed;
         if(!resumed)window.RomanceRoute?.prepareMove(x);
