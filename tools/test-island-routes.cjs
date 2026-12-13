@@ -80,10 +80,29 @@ for(const {name} of ordinary){
  assert(reachable("리버스 마운틴",name),"hub -> "+name);
 }
 const elbaf=player("엘바프");
-assert(R.passages(elbaf,all).some(x=>x.name==="로그타운"));
+assert.deepEqual(R.passages(elbaf,all,()=>0).map(x=>x.name),["리버스 마운틴"]);
+assert.deepEqual(R.passages(elbaf,all,()=>0.59).map(x=>x.name),["리버스 마운틴"]);
+assert.notEqual(R.passages(elbaf,all,()=>0.6)[0].name,"리버스 마운틴");
+for(let i=0;i<1000;i++){
+ const offers=R.passages(elbaf,all,()=>i/1000);
+ assert.equal(offers.length,1);
+ assert(R.passageAllowed(elbaf,all,offers[0]));
+}
+const counts=new Map();
+for(let i=0;i<1000;i++){
+ const [d]=R.passages(elbaf,all,(()=>{let n=0;return ()=>n++===0?i/1000:(i%100)/100;})());
+ counts.set(d.name,(counts.get(d.name)||0)+1);
+}
+assert.equal(counts.get("리버스 마운틴"),600);
+assert([...counts].every(([n,c])=>n==="리버스 마운틴"||c<600));
+assert.equal(R.passages(player("드럼섬"),all,()=>0)[0].name,"리버스 마운틴");
+assert(!R.passageAllowed(player("로그타운"),all,"리버스 마운틴"));
+assert(!R.passageAllowed(elbaf,all,"엘바프"));
+assert(!R.passageAllowed(elbaf,all,"엔젤 아일랜드"));
 assert(!R.allowed(elbaf,all,"로그타운"));
 assert(R.passageAllowed(elbaf,all,"로그타운"));
 for(const p of [{...elbaf,age:15},{...elbaf,story:{}},{...elbaf,status:"해군"},{...elbaf,worldMap:{settlementLocked:true}},{...elbaf,status:"사이퍼 폴"},{...elbaf,job:"노예"},{...elbaf,dream:{id:"pirate_king",status:"진행"},rankTitle:"선장",flags:{pirateKingSagaStage:5}},player("리버스 마운틴")])assert.equal(R.passages(p,all).length,0);
 assert(R.passages(elbaf,all).every(x=>x.sea!==elbaf.sea));
+assert(R.passages(player("드럼섬"),all,()=>0).length===1);
 assert.equal(R.passagePrice,500000);
 console.log("island route tests passed");
