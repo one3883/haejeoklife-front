@@ -25,7 +25,7 @@ const attempt=(trust,memory,perfect,roll,expected,chance)=>{
  Q.story.worldState.events.utaChildMemory=memory;
  verdict=perfect?"perfect":"good";
  assert(ad.scene(Q).choices[0].run());
- const opt=ad.scene(Q).choices.find(c=>c.redRescue);
+ const opt=ad.scene(Q).choices.find(c=>c.title==="[IF] 우타의 손을 붙잡는다");
  assert(opt&&opt.desc.includes(chance+"%"));
  rescueRoll=roll;
  const before=rescueCalls;
@@ -40,7 +40,7 @@ const attempt=(trust,memory,perfect,roll,expected,chance)=>{
  Q=JSON.parse(JSON.stringify(Q));assert(ad.valid(Q));
  const ending=ad.scene(Q);
  assert.equal(ending.title,expected?"IF — 새로운 시대를 함께":"IF — 닿지 못한 손");
- assert.equal(!!ending.choices?.some(c=>c.redJoin),expected);
+ assert.equal(!!ending.choices?.some(c=>c.title==="우타에게 써니호에 타자고 제안한다"),expected);
  return Q;
 };
 attempt(2,false,false,.549,true,55);
