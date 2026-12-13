@@ -16,8 +16,11 @@ const CrewPolicy = (() => {
   const cost = n => { const paid = Math.min(Math.max(0,p.money || 0),n); p.money -= paid; return paid; };
   const note = s => log(s);
   const addMember = (job, focus, power, source, fromExisting = false) => {
-    if (!p.vessel || (!fromExisting && p.vessel.crew >= p.vessel.cap)) return null;
-    const n = makeNpc({role:"동료", age:ri(18,34), aff:"해적", job, power, rel:72});
+    if (!p.vessel || (!fromExisting && (shipCrewFull() || !(window.CompanionManagement?.canRecruit()??true)))) return null;
+    if(fromExisting&&!(window.CompanionManagement?.canNameExisting()??true))return null;
+    // Naming an existing sailor is not recruiting a new berth.
+    const n = makeNpc({role:fromExisting?"친구":"동료", age:ri(18,34), aff:"해적", job, power, rel:72});
+    if(fromExisting)n.role="동료";
     n.companionFocus = focus;
     return registerCompanionNpc(n,source,!fromExisting);
   };
@@ -81,7 +84,8 @@ const CrewPolicy = (() => {
     if (!active() || !p.vessel || !safe() || state().repDone || p.focus !== policies[state().id].focus) return null;
     const s=state(), id=s.id, port=p.place.name, target=nearby();
     const done = result => {s.repDone=true;s.repAt=p.age;s.record=result;note(result);};
-    const valid=()=>validAt(id,port)&&!state().repDone;
+    const valid=()=>validAt(id,port)&&!state().repDone&&(id!=="infamy"||!shipCrewFull()&&(window.CompanionManagement?.canRecruit()??true));
+    if(!valid())return null;
     if (id === "protect") {
       if ((!members().length && !anonymous()) || !target) return null;
       const n=members()[0], name=n?.name || "갑판원";

@@ -2465,7 +2465,7 @@
     <script src="life-score.js?v=3"></script>
     <script src="life-headline.js?v=2"></script>
     <script src="companion-growth.js?v=1"></script>
-    <script src="crew-policy.js?v=1"></script>
+    <script src="crew-policy.js?v=20261213fullship"></script>
     <script src="civilian-career-events.js?v=1"></script>
     <script src="navy-warship-missions.js?v=1"></script>
     <script>
@@ -6229,12 +6229,15 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
+        if(/^(?:job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
         return key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
       }
       function currentSceneEligibility(s) {
         const key=String(sceneKey(s));
+        if(key==="job_recruit"&&!canHireSailors())return false;
+        if(!p.story&&shipCrewFull()&&/^(?:companion_offer_|poststory_recruit$|crew_policy_infamy$)/.test(key))return false;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key))return false;
         if(sceneNeedsCurrentEligibility(s) && !statusFits(s))return false;
         if(sceneNeedsCurrentEligibility(s) && s.callbackValid && !s.callbackValid())return false;
@@ -12873,7 +12876,7 @@
           const s = jobScene();
           if (s) scenes.push(s);
         }
-        if (p.age >= 16 && p.status === "해적" && Math.random() < 0.32) {
+        if (p.age >= 16 && canHireSailors() && Math.random() < 0.32) {
           const r = recruitScene();
           if (r) scenes.push(r);
         }
@@ -17504,7 +17507,7 @@
                     log(`옛 ${roleLabel(n)} ${n.name}${eul(n.name)} 놓아줌`);
                 },
               },
-              ...(n.rel >= 60
+              ...(n.rel >= 60 && !shipCrewFull() && (window.CompanionManagement?.canRecruit(n)??true)
                 ? [
                     {
                       title: "함께하자고 설득한다",
@@ -18661,7 +18664,8 @@
           )
             pool.push(formCrewScene());
           if (p.rankTitle === "선장") {
-            pool.push(recruitScene(), crewWarScene());
+            const recruitment=recruitScene();if(recruitment)pool.push(recruitment);
+            pool.push(crewWarScene());
             if (sd >= 40 && !p.territory) pool.push(occupyScene());
           }
           pool.push(raidScene(), treasureScene());
@@ -18760,7 +18764,13 @@
         p.relationship = clamp(p.relationship + 2);
         return n;
       }
+      // No ship means a land-based party may still recruit, but sailor hiring requires a vessel.
+      function shipCrewFull(P=p) {
+        return !!P?.vessel && Number.isFinite(Number(P.vessel.cap)) && Number(P.vessel.cap)>0 && (Number(P.vessel.crew)||0)>=Number(P.vessel.cap);
+      }
+      function canHireSailors() {return !!p.vessel && p.status==="해적" && !shipCrewFull();}
       function crewRecruitmentScene(source = "위험한 사건에서 만난 인연") {
+        if(!p.story&&shipCrewFull())return null;
         const id = `companion_offer_${p.age}_${(p.npcs || []).length}_${String(
           source,
         )
@@ -18911,6 +18921,7 @@
               title: `${candidateName}${wa(candidateName)} 동행한다`,
               desc: "새 동료를 크루 또는 모험 파티에 영입한다.",
               run: () => {
+                if(!p.story&&shipCrewFull())return;
                 const n = makeNpc({
                   role: "동료",
                   name: candidateName,
@@ -18961,7 +18972,9 @@
           scenes.splice(Math.min(sceneIndex + 2, scenes.length), 0, offer);
       }
       function recruitScene() {
+        if(!canHireSailors())return null;
         return {
+          callbackValid: canHireSailors,
           key: "job_recruit",
           cooldown: 3,
           title: "선원 모집",
@@ -18971,12 +18984,11 @@
               title: "술값을 내고 사람을 모은다",
               desc: "선원이 늘어난다. 쓸 만한 동료가 섞여 있을 수도 있다.",
               run: () => {
+                if(!canHireSailors())return;
+                const vessel=p.vessel, hired=Math.min(vessel.cap-(vessel.crew||0),ri(2,5));
                 p.money -= ri(100000, 300000);
-                if (p.vessel)
-                  p.vessel.crew = Math.min(
-                    p.vessel.cap,
-                    p.vessel.crew + ri(2, 5),
-                  );
+                // Register the named member before counting the batch, so the last free berth
+                // is not mistaken for a full ship. The named member is part of hired, not extra.
                 if (Math.random() < 0.65 * (window.CompanionManagement?.recruitFactor() ?? 1)) {
                   const n = makeNpc({
                     role: "동료",
@@ -18989,12 +19001,14 @@
                   registerCompanionNpc(n, "선술집 선원 모집", false);
                   log(`${n.name}${ga(n.name)} 동료로 합류함`);
                 } else log("새 선원들이 합류함");
+                vessel.crew=Math.min(vessel.cap,(vessel.crew||0)+hired);
               },
             },
             {
               title: "소문난 강자를 스카우트한다",
               desc: "악명이 높아야 응한다.",
               run: () => {
+                if(!canHireSailors())return;
                 if (standing() >= 30 && Math.random() < 0.6 * (window.CompanionManagement?.recruitFactor() ?? 1)) {
                   const n = makeNpc({
                     role: "동료",
@@ -22798,6 +22812,7 @@
           // 이미 표시된 자동 사건은 설명만 복원한다. 효과/보상은 최신 p에 들어 있다.
           for(let i=0;i<data.pending.length;i++){
             const d=data.pending[i];
+            if(shipCrewFull(latest)&&/^(?:job_recruit$|companion_offer_|poststory_recruit$|crew_policy_infamy$)/.test(d.key)){continue;}
             let x=null;
             if(i===0 && d.counted && d.choices===null){
               x={key:d.key,title:d.title,body:d.body,tags:d.tags,summary:d.summary,id:d.id,essential:d.essential,choices:null,sdId:d.sdId,sdFoe:d.sdFoe,sdFoeName:d.sdFoeName};
@@ -22846,6 +22861,7 @@
               // 자주 발생하는 동적 후속 사건은 현재 상태에서 실행 가능한 팩토리를 재연결한다.
               const factories = {
                 tragedy_elegia:()=>elegiaDestructionScene(),
+                job_recruit:()=>recruitScene(),
                 ship_job:()=>shipJobScene(),
                 fruit_crew:()=>fruitCrewScene(),
                 crew_policy_found:()=>CrewPolicy.selection(),
@@ -50270,7 +50286,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="story-mode.js?v=20261213redFinal" defer></script>
     <script src="goro-route.js?v=2" defer></script>
-    <script src="companion-management.js?v=2relations" defer></script>
+    <script src="companion-management.js?v=20261213fullship" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
     <script src="future-characters.js?v=3" defer></script>
     <script src="future-event-filter.js?v=3elegia" defer></script>
