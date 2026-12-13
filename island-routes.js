@@ -73,14 +73,27 @@ function alternate(P,all){
  // Eternal Pose is a destination-specific, paid direct passage within the current sea.
  return [...g.by.values()].filter(x=>x.sea===P.sea&&x.name!==here&&!regular.has(x.name)&&!seen.has(x.name)&&!SPECIAL.has(x.name)&&!isExpanded(x)&&!["어인섬","샤본디 제도"].includes(x.name)).sort((a,b)=>a.name.localeCompare(b.name,"ko"))[0]||null;
 }
-// Paid game-only long-distance passage to a regular gateway in another sea.
+// Paid game-only passage: at most one offer per generated travel event.
+// Prefer Reverse Mountain (60% when eligible), preserving the existing cross-sea gateways.
 // No story, special-island, prisoner, settlement or Pirate King saga bypass.
-function passages(P,all){
+function passageCandidates(P,all){
  if(!applies(P)||P.age<16||P.worldMap?.settlementLocked||king(P)||isHub(P.place))return [];
- const g=graph(all),regular=new Set(choices(P,all).map(r=>r.dest.name));
- return Object.entries(passagePorts).filter(([sea])=>sea!==P.sea).map(([sea,n])=>g.by.get(n)).filter(x=>x&&x.sea!==P.sea&&x.name!==name(P.place)&&!regular.has(x.name));
+ const g=graph(all),regular=new Set(choices(P,all).map(r=>r.dest.name)),here=name(P.place);
+ const ports=Object.entries(passagePorts).filter(([sea])=>sea!==P.sea).map(([sea,n])=>g.by.get(n)).filter(x=>x&&x.sea!==P.sea&&x.name!==here&&!regular.has(x.name));
+ const hub=g.by.get(HUB);
+ // The hub is useful even from the first half of the Grand Line.
+ if(hub&&hub.name!==here&&!regular.has(hub.name))ports.unshift(hub);
+ return ports;
 }
-function passageAllowed(P,all,dest){return passages(P,all).some(x=>x.name===name(dest));}
+function passages(P,all,random=Math.random){
+ const candidates=passageCandidates(P,all);
+ if(!candidates.length)return [];
+ const hub=candidates.find(isHub),others=candidates.filter(x=>!isHub(x));
+ if(hub&&(!others.length||random()<0.6))return [hub];
+ return [others[Math.floor(random()*others.length)]];
+}
+// Revalidate eligibility without rerolling the destination already offered by the event.
+function passageAllowed(P,all,dest){return passageCandidates(P,all).some(x=>x.name===name(dest));}
 function allowed(P,all,dest){return choices(P,all).some(r=>r.dest.name===name(dest));}
 function label(P,all,dest){const r=choices(P,all).find(x=>x.dest.name===name(dest));return r?.kind==="hub"?"리버스 마운틴 환승":r?.kind==="back"?"이전 항로":r?.kind==="local"?"근처 항구":r?"다음 항로":"";}
 function edges(all){const g=graph(all),list=[...g.out].flatMap(([from,ns])=>ns.map(to=>({from,to})));for(const e of [...list])if(!SIDE.has(e.to)&&!SIDE.has(e.from)&&!list.some(x=>x.from===e.to&&x.to===e.from))list.push({from:e.to,to:e.from});return list;}
