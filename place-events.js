@@ -2019,7 +2019,7 @@
       body: "작은 섬의 언덕에 오래된 용 그림이 새겨진 바위가 서 있습니다. 어부들은 낯선 배를 경계하면서도, 용 이야기를 물으면 금세 말이 많아집니다. 당신은 어부들에게 용 이야기를 청해 듣고, 내려오는 길에 용 바위도 살펴보았습니다.",
       img: "작은 어촌 언덕 위 이끼 낀 바위에 새겨진 오래된 용 문양과 그 아래 어부들",
       // 자동 사건: 선택지의 결과가 거의 같아 선택을 없앰 (docs/boring-events.md)
-      effect: { knowledge: 1, relationship: 1, log: "워십 아일랜드 어부들에게 용 전설을 들음" }
+      effect: { knowledge: 1, relationship: 1, log: "군함섬 어부들에게 용 전설을 들음" }
     }
   });
   
@@ -6392,6 +6392,27 @@
     };
   }
 
+  // 본섬과 근해를 하나로 통합한다. 사건 및 이미지 키는 기존 저장과 호환된다.
+  const warshipIsland = DATA["워십 아일랜드"], warshipWaters = DATA["군함섬 근해"];
+  DATA["군함섬"] = {
+    events: [...warshipIsland.events, ...warshipWaters.events, warshipWaters.first],
+    kid: warshipIsland.kid,
+    extraKids: [warshipWaters.kid],
+    first: warshipIsland.first
+  };
+  delete DATA["워십 아일랜드"];
+  delete DATA["군함섬 근해"];
+  window.restoreWarshipIslandScene = function(key) {
+    if (p?.place?.name !== "군함섬") return null;
+    const d = DATA["군함섬"];
+    const event = d.events.find(e => e.key === key && fits(e));
+    if (event) return scene(event);
+    const kid = [d.kid, ...d.extraKids].find(e => e.key === key && fitsKid(e));
+    if (kid) return scene(kid, "kid");
+    if (d.first.key === key && statusOk(d.first.when || {})) return scene(d.first, "first");
+    return null;
+  };
+
   // 처음 도착한 장소인지 판단하는 동안만 값이 들어 있다
   let arrivingFirst = null;
   // 배로 도착하는 중에는 공통 사건을 섞지 않는다 (도착 사건은 그 섬의 사건이어야 하므로)
@@ -6433,6 +6454,7 @@
         const elegia=p?.place?.name==="에레지아",ruined=elegia&&elegiaRuined();
         const d=elegia&&!ruined?ELEGIA_PRE:p&&p.place&&DATA[p.place.name];
         if (d && d.kid && fitsKid(d.kid)) r.push(scene(d.kid, "kid"));
+        for (const k of d?.extraKids || []) if (fitsKid(k)) r.push(scene(k, "kid"));
         if(!ruined)for (const k of GLOBAL.kid) if (fitsKid(k)) r.push(scene(k, "kid"));
       } catch (e) {}
       return r;
@@ -6822,6 +6844,8 @@
   const SEED_LETTERS = "abc";
   const seedFlag = (s, i) => `f_${s.key}_${SEED_LETTERS[i]}`;
   window.SEED = function (place, list) {
+    // 기존 두 장소의 씨앗/회수 키는 유지하고 고향 판정만 통합한다.
+    if (place === "워십 아일랜드" || place === "군함섬 근해") place = "군함섬";
     for (const s of [].concat(list || [])) {
       if (!s || s.disabled || !s.key || !Array.isArray(s.choices)) continue;
       (SEEDS[place] = SEEDS[place] || []).push(s);
