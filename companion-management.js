@@ -10,8 +10,10 @@ const known=(P,n)=>!!n&&(member(P,n)||!!mode(n)||!!n.storyCrew||!!n.storyFormerC
 const limit=P=>P.vessel?(LIMITS[P.vessel.type]??Math.min(16,Math.max(5,Math.floor((P.vessel.cap||6)/2)))):3;
 const active=(P,n)=>!!n?.alive&&!mode(n)&&!n.storyAway&&member(P,n)&&(n.mapFollow===true||(n.mapFollow==null&&(!n.home||n.home===P.place?.name)));
 const counts=P=>(P.npcs||[]).filter(n=>active(P,n)&&!fixed(n)).length;
-const capacity=(P,n)=>fixed(n)||active(P,n)||counts(P)<limit(P);
-const factor=P=>{const c=counts(P);return c>=limit(P)?0:c<=2?1:c<=4?.65:c<=6?.35:c<=8?.15:.05;};
+const shipFull=P=>!!P.vessel&&Number.isFinite(Number(P.vessel.cap))&&Number(P.vessel.cap)>0&&(Number(P.vessel.crew)||0)>=Number(P.vessel.cap);
+const namedCapacity=P=>counts(P)<limit(P);
+const capacity=(P,n)=>fixed(n)||active(P,n)||(!shipFull(P)&&namedCapacity(P));
+const factor=P=>{const c=counts(P);return shipFull(P)||c>=limit(P)?0:c<=2?1:c<=4?.65:c<=6?.35:c<=8?.15:.05;};
 const category=(P,n)=>!n.alive?"dead":mode(n)==="former"||n.storyFormerCrew?"former":active(P,n)?"active":"away";
 const available=P=>!!P&&P.age>=16&&P.health>0&&!P.story&&!P.flags?.impelDown&&!P.flags?.pendingDeath&&!/노예|수감/.test(P.job||"")&&!P.worldMap?.voyage;
 const group=P=>P.status==="해적"?P.crew||"해적단":"모험 파티";
@@ -46,10 +48,11 @@ function rejoin(P,n){
  if(crew&&P.vessel&&m){const before=P.vessel.crew||0;P.vessel.crew=Math.min(P.vessel.cap||99,before+1);n.companionShipCounted=P.vessel.crew>before;}
  return true;
 }
-const model={limit,counts,capacity,factor,known,active,category,available,detach,canReturn,rejoin,fixed};
+const model={limit,counts,shipFull,namedCapacity,capacity,factor,known,active,category,available,detach,canReturn,rejoin,fixed};
 if(typeof document==="undefined"){globalThis.CompanionManagementModel=model;return;}
 const current=()=>typeof p==="undefined"?null:p;
 const canRecruit=n=>{const P=current();return !!P&&(P.story||capacity(P,n));};
+const canNameExisting=()=>{const P=current();return !!P&&namedCapacity(P);};
 const recruitFactor=()=>{const P=current();return P?(P.story?1:factor(P)):0;};
 const rollRecruit=()=>{const f=recruitFactor();return f>=1||f>0&&Math.random()<f;};
 const canMapJoin=n=>{const P=current();return !P||!member(P,n)||capacity(P,n);};
@@ -105,7 +108,7 @@ const oldEnqueue=enqueueCrewRecruitment;
 enqueueCrewRecruitment=function(){if(rollRecruit())return oldEnqueue.apply(this,arguments);};
 const oldFit=fitScene;
 fitScene=function(s){
- if(s&&/^companion_offer_|^poststory_recruit$/.test(String(sceneKey(s)))&&!canRecruit())return null;
+ if(s&&/^(?:companion_offer_|poststory_recruit$)/.test(String(sceneKey(s)))&&!canRecruit())return null;
  if(s&&/^child_adult_crew_/.test(String(sceneKey(s)))&&!canRecruit()){
   const choices=(s.choices||[]).filter(c=>!/크루·파티 동료로 받아들인다/.test(c.title));
   if(choices.length)return oldFit.call(this,{...s,choices});
@@ -144,6 +147,7 @@ function updateBox(){
  box.hidden=false;box.replaceChildren();
  const a=roster(P).filter(n=>category(P,n)==="active"),f=a.filter(fixed).length,c=counts(P);
  box.append(dom("b","동료 관리"),dom("div","동행 중 "+c+" / "+limit(P)+"명"+(f?" · 원작 고정 "+f+"명":"")+(c>limit(P)?" · 정원 초과(신규 영입 제한)":""),"small"));
+ if(P.vessel)box.append(dom("div","승선 인원 "+(P.vessel.crew||0)+" / "+P.vessel.cap+"명"+(shipFull(P)?" · 선박 정원 가득 참":""),"small"));
  if(a.length)box.append(dom("div",a.slice(0,4).map(n=>n.name).join(" · ")+(a.length>4?" 외 "+(a.length-4)+"명":""),"small"));
  box.append(button("동료 목록 및 관리",open));
 }
@@ -197,5 +201,5 @@ const style=dom("style");style.textContent=`
 .cm-tabs,.cm-actions{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}.cm-tabs button,.cm-actions button{min-height:38px;font-size:12px;padding:6px 8px}.cm-tabs [aria-pressed=true]{border-color:var(--sea);box-shadow:inset 0 -2px var(--sea)}
 .cm-card{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}.cm-person{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}.cm-person>div:last-child{min-width:0}.cm-pic{flex:none;width:48px;height:56px;display:grid;place-items:center;background:var(--panel2);border-radius:6px;overflow:hidden}.cm-pic canvas{width:46px;height:54px;object-fit:contain;image-rendering:pixelated}
 `;document.head.append(style);
-window.CompanionManagement={model,canRecruit,recruitFactor,rollRecruit,canMapJoin,noteChildJoin,restore,open,close,updateBox};
+window.CompanionManagement={model,canRecruit,canNameExisting,recruitFactor,rollRecruit,canMapJoin,noteChildJoin,restore,open,close,updateBox};
 })();
