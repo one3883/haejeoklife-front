@@ -2,6 +2,11 @@
 (()=>{
 "use strict";
 const data={
+ "리버스 마운틴":["reverse","산을 거슬러 흐르는 바다","거대한 해류가 산꼭대기를 향해 치솟습니다. 여러 바다에서 온 항해자들이 물살이 잦아들 때를 기다립니다.","항해사에게 해류를 읽는 법을 묻는다","다음 항로를 살핀다"],
+ "위스키 피크":["whiskey","선인장처럼 솟은 바위","선인장 모양의 바위가 항구를 둘러싸고 있습니다. 배에서 내린 여행자들은 물과 식량을 챙깁니다.","항구에서 항해 정보를 모은다","배에서 휴식을 취한다"],
+ "리틀 가든":["little","태고의 섬","울창한 숲에서 거대한 생물의 울음이 들립니다. 숲 깊숙한 곳에서는 땅이 진동합니다.","해안에서 생물의 흔적을 조사한다","안전한 곳에서 기다린다"],
+ "에니에스 로비":["enies","사법섬 외곽의 바다","바다 한가운데 거대한 낙차가 이어집니다. 통제된 수역을 피해 외곽 항로를 확인합니다.","해류와 통행 표지를 기록한다","안전한 항로로 물러난다"],
+ "마린포드":["marine","군항의 외곽 항로","군함이 드나들던 거대한 항구의 외곽에 도착합니다. 해상 표지를 따라 통행 가능한 수역을 확인합니다.","항구의 구조를 관찰한다","조용히 배에서 기다린다"],
  "발라티에":["baratie","해상 레스토랑의 식탁","주방에서 주문이 밀려들고 요리사들이 분주하게 움직입니다.","식사 비용을 내고 식사한다","주방의 일손을 돕는다"],
  "스릴러 바크":["thriller","안개 속의 거대한 배","짙은 안개 속에서 기묘한 저택과 움직이는 그림자가 보입니다.","조심스럽게 주변을 살핀다","안전한 선착장으로 물러난다"],
  "아마존 릴리":["amazon","쿠자 전사들의 경계","섬의 경계를 지키는 쿠자 전사들이 외부인의 움직임을 살핍니다.","거리를 두고 통행 허가를 요청한다","해안에서 조용히 기다린다"],
@@ -46,6 +51,11 @@ const amazonVisits={
 const amazonRelationship=()=>window.NpcDialogue?.relationship("hancock")||null;
 
 const extraEvents={
+ reverse:[["갈라지는 물길","산 위로 향하는 물살과 바다로 돌아가는 환승 항로를 확인합니다.","해도를 비교한다","항해 준비를 마친다","knowledge",3,"happiness",1]],
+ whiskey:[["항구의 낯선 시선","항구의 여행자들이 서로의 배와 짐을 살피고 있습니다.","귀중품을 지킨 채 정보를 모은다","조용히 배로 돌아간다","knowledge",3,"happiness",1]],
+ little:[["숲속의 거대한 발자국","해안 근처에서 커다란 발자국과 부러진 나무를 발견합니다.","안전한 거리에서 조사한다","숲을 피해 돌아간다","knowledge",3,"health",-2]],
+ enies:[["바다의 거대한 낙차","거센 물살이 항로를 위협합니다. 위험 수역을 표시한 해도가 필요해 보입니다.","위험 구역을 해도에 기록한다","외곽으로 돌아간다","knowledge",3,"health",-1]],
+ marine:[["군항의 표지","항구 주변에 설치된 오래된 항로 표지가 눈에 띕니다.","통행 가능한 수역을 확인한다","배에서 대기한다","knowledge",3,"happiness",1]],
  baratie:[
  ["바다 위의 밀린 주문","폭풍을 피해 몰려온 손님들 때문에 주방이 마비될 지경입니다.","설거지와 배식을 돕는다","조용히 식사를 마친다","money",15000,"health",-2],
  ["굶주린 표류자","식당 앞에 굶주린 표류자가 나타났습니다. 식사값을 낼 형편이 아닙니다.","자기 돈으로 식사를 사 준다","요리사에게 사정을 전한다","happiness",5,"money",-10000],
@@ -131,13 +141,19 @@ function dedicated(){
  const visitValid=()=>valid()&&(d[0]!=="amazon"||relation===amazonRelationship());
  const options=travelPlaces().filter(x=>birthAllowed(x)&&x.name!==name&&x.sea===p.sea);
  const fallback=travelPlaces().filter(x=>birthAllowed(x)&&x.name!==name);
- const dest=window.WorldMap?.preferred(options)||rand(options.length?options:fallback);
+ const routes=window.IslandRoutes;
+ const sequential=routes?.applies(p);
+ const dests=sequential?routes.choices(p,travelPlaces()).map(r=>r.dest):[window.WorldMap?.preferred(options)||rand(options.length?options:fallback)].filter(Boolean);
+ const preferred=window.WorldMap?.preferred(dests);
+ if(preferred)dests.sort((a,b)=>Number(b.name===preferred.name)-Number(a.name===preferred.name));
+ const dest=dests[0];
+ const canLeave=d=>valid()&&!window.WorldMap?.isSettled()&&(!sequential||routes.allowed(p,travelPlaces(),d))&&!CrewPolicy.longRouteLock(d,!!routes?.king(p));
  const visit={key:"special_"+visitData[0]+"_visit",specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:visitData[1],body:visitData[2],callbackValid:visitValid,choices:[
  {title:visitData[3],run:()=>{if(d[0]==="baratie"){p.money-=Math.min(Math.max(0,p.money),10000);p.health+=2;}else if(relation){p.relationship+=2;}else p.knowledge+=2;log(name+" — "+visitData[3]);}},
  {title:visitData[4],run:()=>{p.happiness+=1;log(name+" — "+visitData[4]);}}
  ]};
- const leave={key:key+"leave",specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:name+"을 떠날 기회",body:dest?dest.name+"으로 향할 수 있는 배편을 발견했습니다.":"아직 출항할 배편이 없습니다.",callbackValid:valid,choices:[
- ...(dest?[{title:dest.name+"으로 떠난다",desc:"다른 장소로 이동",run:()=>arrive(dest)}]:[]),
+ const leave={key:key+"leave",specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:d[0]==="reverse"?"리버스 마운틴 — 다음 바다 선택":name+"을 떠날 기회",body:d[0]==="reverse"?"네 바다로 이어지는 환승 항로 또는 그랜드 라인으로 향하는 물길을 선택합니다.":dest?dest.name+" 등 연결된 항로로 떠날 수 있습니다.":"아직 출항할 배편이 없습니다.",callbackValid:()=>valid()&&!window.WorldMap?.isSettled(),choices:[
+ ...dests.map(to=>({title:to.name+ro(to.name)+" 떠난다",desc:to.sea+" · "+(sequential?routes.label(p,travelPlaces(),to):"기존 배편"),_routePriority:!!sequential,_lock:()=>canLeave(to)?null:"현재 항로에서는 이동할 수 없습니다",run:()=>{if(canLeave(to))arrive(to);}})),
  {title:"이곳에 더 머문다",desc:"현재 장소 유지",run:()=>log(name+"에 머무름")}
  ]};
  if(d[0]==="weatheria"){

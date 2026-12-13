@@ -2,7 +2,7 @@
 "use strict";
 const FAMILY=new Set(["부모","형제","자녀","손주","조부모","친족","배우자","전 배우자","연인"]);
 const CREW=new Set(["동료","단짝"]);
-const SPECIAL={"웨더리아":"하늘섬","엔젤 아일랜드":"하늘섬","어인섬":"해저","성지 마리조아":"레드라인","임펠다운":"수감 시설","임펠 다운":"수감 시설","라프텔":"미지의 섬"};
+const SPECIAL={"리버스 마운틴":"해역 환승 관문","웨더리아":"하늘섬","엔젤 아일랜드":"하늘섬","어인섬":"해저","성지 마리조아":"레드라인","임펠다운":"수감 시설","임펠 다운":"수감 시설","라프텔":"미지의 섬"};
 const regions=[
  {sea:"웨스트 블루",x:3,y:3,w:45,h:28},
  {sea:"노스 블루",x:52,y:3,w:45,h:28},
@@ -160,7 +160,7 @@ function sync(P,{settle=false,created=false}={}){
   w.interruptedVoyage=null;
  }
  if(!w.lastPlace)w.lastPlace=here;
- if(settle&&!inPrison(P)&&P.job!=="노예"){
+ if(settle&&here!=="리버스 마운틴"&&!inPrison(P)&&P.job!=="노예"){
   if(w.residence!==here||w.settledAt==null){w.residence=here;w.settledAt=P.age;}
  }
  w.lastCrew=P.crew||null;w.lastStatus=P.status||null;
@@ -171,7 +171,7 @@ function sync(P,{settle=false,created=false}={}){
 }
 // Explicit settlement is independent from historical residence, so old saves never start locked.
 function isSettled(P){return !!P?.worldMap?.settlementLocked;}
-function canSettle(P,finished=false){return !!P?.place?.name&&!finished&&!P.story&&P.health>0&&!P.flags?.pendingDeath&&!inPrison(P)&&P.job!=="노예"&&!P.worldMap?.voyage;}
+function canSettle(P,finished=false){return !!P?.place?.name&&P.place.name!=="리버스 마운틴"&&!finished&&!P.story&&P.health>0&&!P.flags?.pendingDeath&&!inPrison(P)&&P.job!=="노예"&&!P.worldMap?.voyage;}
 function setSettlement(P,enabled,finished=false){
  if(!P||enabled&&!canSettle(P,finished))return false;
  const w=init(P);w.settlementLocked=!!enabled;
@@ -209,6 +209,7 @@ function state(P){
  if(inPrison(P))return {label:"수감 중",detail:`${here||"임펠다운"}${P.flags?.impelDown?.level?" · LEVEL "+P.flags.impelDown.level:""}`};
  if(w.drift)return {label:"표류 후 도착",detail:`${w.drift.sea||"바다 미상"} · ${w.drift.ship||"선박"} 난파 · 현재 ${here||"미상"}`};
  if(w.voyage)return {label:"항해 중",detail:`${w.voyage.from||"출발지 미상"} → ${w.voyage.to||"목적지 미정"} · ${w.voyage.ship||"선박 미상"}`};
+ if(here==="리버스 마운틴")return {label:"환승 중",detail:"리버스 마운틴 · 4대 바다와 그랜드 라인 연결"};
  if(w.residence===here)return {label:"정착 중",detail:`${here} · ${w.settledAt==null?"기간 미상":Math.max(0,P.age-w.settledAt)+"년"}`};
  return {label:"방문 중",detail:`${here||"현재 위치 미상"} · 거주지 ${w.residence||"기록 없음"}`};
 }
@@ -216,9 +217,10 @@ function requested(P,candidates){if(isSettled(P))return null;const n=P?.worldMap
 function eligibleMapDestinations(P,all,{special=false,finished=false,birthAllowed=()=>true}={}){
  if(!P||isSettled(P)||P.story||finished||P.health<=0||P.flags?.pendingDeath||P.age<16||P.job==="노예"||P.status==="천룡인"||inPrison(P)||P.worldMap?.voyage)return [];
  const here=nameOf(P.place);
- const valid=all.filter(x=>x.name!==here&&!/임펠|마리조아/.test(x.name)&&(!special||birthAllowed(x)));
  const routes=globalThis.IslandRoutes;
- if(routes?.applies(P)&&!routes.king(P))return routes.choices(P,valid.concat(P.place)).map(r=>r.dest);
+ const safe=all.filter(x=>x.name!==here&&!/임펠|마리조아/.test(x.name));
+ if(routes?.applies(P)&&(!routes.king(P)||routes.isExpanded(P.place)))return routes.choices(P,safe.concat(P.place)).map(r=>r.dest);
+ const valid=safe.filter(x=>!special||birthAllowed(x));
  const near=nearbyPlaces(P.place,valid.filter(x=>x.sea===P.sea),all);
  const home=valid.find(x=>x.name===nameOf(P.birthPlace));
  return home&&!near.some(x=>x.name===home.name)?[...near,home]:near;
@@ -546,7 +548,7 @@ function openMap(){
  const han=npcs.find(n=>separatedHancock(P,n));
  if(han)summary.append(el("div","small",hancockReunionHint(P,han)));
  const routeApi=window.IslandRoutes;
- if(routeApi?.applies(P)&&!routeApi.king(P)){const next=eligibleDestinations();if(next.length)summary.append(el("div","small","다음 항로 · "+next.map(x=>x.name).join(" / ")));}
+ if(routeApi?.applies(P)&&(!routeApi.king(P)||routeApi.isExpanded(P.place))){const next=eligibleDestinations();if(next.length)summary.append(el("div","small","다음 항로 · "+next.map(x=>x.name).join(" / ")));}
  const st=state(P);summary.append(el("strong",null,`${finished?"사망 · ":""}${st.label}`),el("div",null,st.detail),el("div","small",`출생지 ${birth||"미상"} · 거주지 ${w.residence||"기록 없음"} · 방문 ${visited}/${total}곳 (${total?Math.round(visited/total*100):0}%)`));
  const settleInfo=el("div","small",isSettled(P)?"정착 설정 ON · 섬 이동 사건 차단":"정착 설정 OFF · 일반 섬 이동 가능");
  const settleButton=button(isSettled(P)?"섬 정착 해제하기":"섬에 정착하기",()=>{
@@ -564,7 +566,7 @@ function openMap(){
  });
  settleButton.disabled=finished||(!isSettled(P)&&!canSettle(P,finished));
  summary.append(settleInfo,settleButton);
- if(settleButton.disabled&&!finished)summary.append(el("div","small","항해·수감·스토리 모드 중에는 정착할 수 없습니다."));
+ if(settleButton.disabled&&!finished)summary.append(el("div","small",here==="리버스 마운틴"?"리버스 마운틴은 환승 지점이라 정착할 수 없습니다.":"항해·수감·스토리 모드 중에는 정착할 수 없습니다."));
  if(w.voyage){summary.append(el("div","small",`동행: ${npcs.filter(n=>follows(P,n)).map(n=>n.name).join(", ")||"없음"}`));}
  const home=eligibleDestinations().find(x=>x.name===birth);
  if(home)summary.append(button("고향 "+birth+" 목적지 지정",()=>{
