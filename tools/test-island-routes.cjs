@@ -105,4 +105,31 @@ for(const p of [{...elbaf,age:15},{...elbaf,story:{}},{...elbaf,status:"해군"}
 assert(R.passages(elbaf,all).every(x=>x.sea!==elbaf.sea));
 assert(R.passages(player("드럼섬"),all,()=>0).length===1);
 assert.equal(R.passagePrice,500000);
+// A voyage reserved at year start must follow the actual port after an earlier move.
+const voyageSource=index.slice(index.indexOf("      function voyagePlanEligible()"),index.indexOf("      // opt.safer:"));
+assert(voyageSource.includes("function refreshQueuedVoyage"));
+const moving=player("오렌지 마을");
+moving.vessel={name:"소형 범선",type:"소형 범선",food:100,hull:100,maxHull:100,crew:2};
+moving.flags.lastVoyagePlan=moving.age; // refreshing must not repeat the annual cooldown roll
+const voyageApi=vm.runInNewContext(voyageSource+"\n({voyageScene,refreshQueuedVoyage})",{
+ p:moving,window:{IslandRoutes:R,WorldMap:{isSettled:()=>false},RomanceRoute:{destination:()=>null}},
+ CrewPolicy:{longRouteLock:()=>null,heat:()=>0,routeChoices:()=>{}},
+ nextIslands:()=>R.choices(moving,all).map(r=>r.dest),travelPlaces:()=>all,seaDanger:()=>1
+});
+const oldPlan=voyageApi.voyageScene({refresh:true,passageName:"꽃의 나라"});
+oldPlan._annualQueued=true;
+moving.place=all.find(x=>x.name==="시롭 마을");
+const oldSelf=oldPlan.choices.find(c=>c.title.startsWith("시롭 마을"));
+assert(oldSelf&&oldSelf._lock());
+const newPlan=voyageApi.refreshQueuedVoyage(oldPlan);
+assert.equal(newPlan._voyageOrigin,"시롭 마을");
+assert(newPlan._annualQueued);
+assert(!newPlan.choices.some(c=>c.title.startsWith("시롭 마을")));
+assert(newPlan.choices.some(c=>c.title.startsWith("발라티에")&&!c._lock()));
+assert(newPlan.choices.filter(c=>c.title.startsWith("장거리 항로")).length<=1);
+assert.equal(voyageApi.refreshQueuedVoyage(newPlan),newPlan);
+const restoredPlan=voyageApi.voyageScene({refresh:true,passageName:newPlan._voyagePassage});
+assert.equal(restoredPlan._voyagePassage,newPlan._voyagePassage);
+moving.vessel=null;
+assert.equal(voyageApi.refreshQueuedVoyage(newPlan),null);
 console.log("island route tests passed");
