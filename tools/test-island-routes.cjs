@@ -11,6 +11,7 @@ assert(!R.allowed(player("로그타운"),all,"드럼섬"));
 assert.deepEqual(new Set(R.choices(player("리버스 마운틴"),all).map(x=>x.dest.name)),new Set(["로그타운","꽃의 나라","루브닐 왕국","브리스 왕국","위스키 피크"]));
 for(const port of ["로그타운","꽃의 나라","루브닐 왕국","브리스 왕국"])assert(R.allowed(player(port),all,"리버스 마운틴"));
 assert(R.allowed(player("위스키 피크"),all,"리틀 가든"));
+assert(R.allowed(player("위스키 피크"),all,"리버스 마운틴"));
 assert(R.allowed(player("리틀 가든"),all,"드럼섬"));
 assert(R.allowed(player("시롭 마을"),all,"발라티에"));
 assert(R.allowed(player("발라티에"),all,"코코야시 마을"));

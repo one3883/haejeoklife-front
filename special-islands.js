@@ -153,7 +153,7 @@ function dedicated(){
  {title:visitData[4],run:()=>{p.happiness+=1;log(name+" — "+visitData[4]);}}
  ]};
  const leave={key:key+"leave",specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:d[0]==="reverse"?"리버스 마운틴 — 다음 바다 선택":name+"을 떠날 기회",body:d[0]==="reverse"?"네 바다로 이어지는 환승 항로 또는 그랜드 라인으로 향하는 물길을 선택합니다.":dest?dest.name+" 등 연결된 항로로 떠날 수 있습니다.":"아직 출항할 배편이 없습니다.",callbackValid:()=>valid()&&!window.WorldMap?.isSettled(),choices:[
- ...dests.map(to=>({title:to.name+"으로 떠난다",desc:to.sea+" · "+(sequential?routes.label(p,travelPlaces(),to):"기존 배편"),_routePriority:!!sequential,_lock:()=>canLeave(to)?null:"현재 항로에서는 이동할 수 없습니다",run:()=>{if(canLeave(to))arrive(to);}})),
+ ...dests.map(to=>({title:to.name+ro(to.name)+" 떠난다",desc:to.sea+" · "+(sequential?routes.label(p,travelPlaces(),to):"기존 배편"),_routePriority:!!sequential,_lock:()=>canLeave(to)?null:"현재 항로에서는 이동할 수 없습니다",run:()=>{if(canLeave(to))arrive(to);}})),
  {title:"이곳에 더 머문다",desc:"현재 장소 유지",run:()=>log(name+"에 머무름")}
  ]};
  if(d[0]==="weatheria"){

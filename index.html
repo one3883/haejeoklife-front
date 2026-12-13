@@ -16246,7 +16246,7 @@
       function markSea() {
         syncVisitedPlaces();
         p.visitedSeas = p.visitedSeas || [];
-        if (p.sea && p.sea !== "레드라인" && !p.visitedSeas.includes(p.sea))
+        if (p.sea && p.sea !== "레드라인" && (p.story||p.place?.name!=="리버스 마운틴") && !p.visitedSeas.includes(p.sea))
           p.visitedSeas.push(p.sea);
       }
       function schedule(id, years, data = {}) {
@@ -20716,7 +20716,7 @@
         };
       }
       function arrive(dest) {
-        const first = !(p.visitedSeas || []).includes(dest.sea);
+        const first = (p.story||dest.name!=="리버스 마운틴")&&!(p.visitedSeas || []).includes(dest.sea);
         p.place = dest;
         p.sea = dest.sea;
         markSea();
