@@ -13,7 +13,7 @@
   "use strict";
   const box = document.getElementById("sceneArt");
   if (!box || typeof showArtFor !== "function") return;
-  window.PIXEL_AVATAR_VERSION = "20261213-zoan-cloud";
+  window.PIXEL_AVATAR_VERSION = "20261213-body-shape";
 
   /* ---------------- 공용 도구 ---------------- */
   const hash = (s) => {
@@ -141,14 +141,41 @@
     adult: { hw: 8, hh: 8, hairH: 3, tw: 12, th: 10, aw: 2, ah: 9, lw: 4, lg: 2, lh: 7 },
     elder: { hw: 8, hh: 8, hairH: 3, tw: 12, th: 10, aw: 2, ah: 9, lw: 4, lg: 2, lh: 6 },
   };
-  function dimFor(stage, gender) {
+  // 체격은 외형·장비·능력치와 독립된 평생 1회 선택이다.
+  const BODY_TYPES = Object.freeze({
+    normal:"기본형", upper:"상체 발달형", bulky:"거구형", tall:"장신형", slim:"호리호리형", compact:"단신 근육형"
+  });
+  const validBodyType = key => typeof key==="string" && Object.hasOwn(BODY_TYPES,key);
+  const bodyTypeOf = look => validBodyType(look?.bodyType) ? look.bodyType : "normal";
+  function canChangeBodyType(P){
+    return !!P&&!storyLuffy(P)&&!P.look?.bodyTypeChanged&&bodyTypeOf(P.look)==="normal";
+  }
+  function changeBodyType(P,key){
+    if(!canChangeBodyType(P)||!validBodyType(key)||key===bodyTypeOf(P.look))return false;
+    const look=playerLook(P);
+    look.bodyType=key;look.bodyTypeChanged=true;
+    return true;
+  }
+  function dimFor(stage, gender, bodyType="normal") {
     const d = Object.assign({}, DIM[stage]);
     if (gender === "여성") {
       if (stage === "adult" || stage === "elder") { d.tw = 10; d.lw = 3; }
       if (stage === "teen") { d.tw = 9; }
     }
+    if(stage==="infant"||bodyType==="normal")return d;
+    const adult=stage==="adult"||stage==="elder";
+    // 어린이는 성인 체격의 축소판으로, 영아는 기존 외형으로 유지한다.
+    const n=adult?2:1;
+    switch(bodyType){
+      case "upper":d.tw+=3*n;d.th+=n;d.aw+=n;d.ah+=n;d.lw=Math.max(2,d.lw-1);d.lh=Math.max(3,d.lh-1);break;
+      case "bulky":d.tw+=3*n;d.th+=n;d.aw+=1;d.lw+=n;break;
+      case "tall":d.tw-=n;d.th+=1;d.lh+=2*n;d.ah+=n;break;
+      case "slim":d.tw-=n+1;d.aw=Math.max(1,d.aw-1);d.lw=Math.max(1,d.lw-1);d.lh+=1;break;
+      case "compact":d.tw+=n;d.aw+=1;d.lw+=1;d.th=Math.max(4,d.th-1);d.lh=Math.max(2,d.lh-n);d.ah=Math.max(3,d.ah-1);break;
+    }
     return d;
   }
+  const actorBodyType = a => a.player ? bodyTypeOf(a.look) : "normal";
 
   /* ---------------- 직업·직급 → 복장 ---------------- */
   const JOBS = [
@@ -467,7 +494,7 @@
       g.fillStyle = col;
       g.fillRect(x, y, w, h);
     };
-    const d = dimFor(a.stage, a.gender), look = a.look, f = a.outfit, race = a.race;
+    const d = dimFor(a.stage, a.gender, actorBodyType(a)), look = a.look, f = a.outfit, race = a.race;
     const cx = GW >> 1, bottom = GH - 1;
     const up = breath ? 1 : 0;
     const legTop = bottom - d.lh;
@@ -862,7 +889,7 @@
       const canonY={luffy_gear2:24,luffy_gear3:22,luffy_boundman:19,luffy_snakeman:21,luffy_gear5:22};
       return (canonY[a.canonId]||25)-up;
     }
-    const d=dimFor(a.stage,a.gender);
+    const d=dimFor(a.stage,a.gender,actorBodyType(a));
     return GH-1-d.lh-d.th-2-up;
   }
   function cloudSprite(base, color, y, breath) {
@@ -1153,6 +1180,25 @@
       s.value=String(original[key]||0);s.disabled=!hooks.allowed()||(!free&&!WARDROBE_FIELDS.includes(key));
     }
     root.append(controls);
+    const bodyRow=make("div");bodyRow.style.cssText="margin:8px 0 12px;display:grid;gap:6px";
+    const bodyLabel=make("label","체격 (인생당 1회 변경)"),bodySelect=make("select");
+    bodySelect.style.width="100%";bodySelect.setAttribute("aria-label","체격");bodyLabel.append(bodySelect);bodyRow.append(bodyLabel);
+    const bodyOriginal=bodyTypeOf(P.look),bodyFree=canChangeBodyType(P);
+    for(const [key,name] of Object.entries(BODY_TYPES)){
+      if(!bodyFree&&key!==bodyOriginal)continue;
+      const o=make("option",name);o.value=key;bodySelect.append(o);
+    }
+    bodySelect.value=bodyOriginal;bodySelect.disabled=!hooks.allowed()||!bodyFree;
+    const bodyHelp=make("p",bodyFree?"체격은 한 인생에서 한 번만 변경할 수 있습니다. 능력치 변화 없이 SD 외형에만 적용됩니다.":"체격 변경을 이미 완료했습니다. 더 이상 바꿀 수 없습니다.");
+    bodyHelp.className="small muted";bodyHelp.style.margin="0";bodyRow.append(bodyHelp);
+    const bodyConfirm=make("button","체격 변경 확정 (무료 1회)");bodyConfirm.type="button";bodyConfirm.className="btn secondary";bodyConfirm.disabled=true;
+    bodyConfirm.onclick=()=>{
+      const key=bodySelect.value;
+      if(!hooks.allowed()||!canChangeBodyType(P)||!validBodyType(key)||key===bodyTypeOf(P.look))return;
+      if(!window.confirm(BODY_TYPES[key]+"으로 변경할까요? 확정 후에는 다시 바꿀 수 없습니다."))return;
+      if(changeBodyType(P,key))hooks.changed();
+    };
+    bodyRow.append(bodyConfirm);root.append(bodyRow);
     const lootRow=make("label","착용 복장"),lootSelect=make("select");lootSelect.style.width="100%";lootSelect.setAttribute("aria-label","착용 복장");
     const uniform=make("option","직업 복장 (자동)");uniform.value="job";lootSelect.append(uniform);
     const normal=make("option","내가 고른 평상복");normal.value="";lootSelect.append(normal);
@@ -1163,10 +1209,12 @@
     function redraw(){
       const q={...P,age:age.value==="current"?P.age:+age.value,look:{...playerLook(P)},flags:{...P.flags}};
       equipLoot(q,lootSelect.value);
+      q.look.bodyType=validBodyType(bodySelect.value)?bodySelect.value:bodyOriginal;
+      bodyConfirm.disabled=!hooks.allowed()||!canChangeBodyType(P)||bodySelect.value===bodyTypeOf(P.look);
       const changed=Object.keys(draft()).some(k=>draft()[k]!==original[k]);
       const c=(free||changed||P.look?.custom)?window.CharacterAppearance.preview(q,draft()):window.PlayerWeaponSD.preview(q);
       const g=canvas.getContext("2d");g.clearRect(0,0,32,44);g.drawImage(c,0,0);
-      note.textContent="선택한 복장이 실제 캐릭터에 적용됩니다. 영아·수감·노예 상태는 전용 복장이 유지됩니다. 노화와 부상 흉터는 자동 반영됩니다.";
+      note.textContent="선택한 외형과 체격을 미리 봅니다. 영아는 기본 체격, 수감·노예 상태는 전용 복장이 유지됩니다. 열매 전용 변신은 기존 모습이 우선됩니다."+(gashaPlayerForm(P)?" 현재 열매 변신 때문에 체격 차이가 표시되지 않습니다.":"");
     }
     root.addEventListener("change",e=>{
       if(["casualStyle","shirtColor","casualHat"].some(key=>e.target===selects[key]))lootSelect.value="";
@@ -1194,7 +1242,7 @@
     if(!hooks.allowed()){const msg=make("p","현재 상태에서는 외형을 변경할 수 없습니다.");msg.className="small";root.append(msg);}
     redraw();return root;
   }
-  window.CharacterAppearance=Object.freeze({catalog:APPEARANCE,raceDetails,apply:applyCustom,battleScar,sanitize:sanitizeCustom,current:currentCustom,initialAvailable,wardrobe,equip:equipCustom,purchase:purchaseAppearance,shopItems:appearanceShopItems,mount:mountAppearance,lootCatalog:LOOT_COSTUMES,lootId,awardLoot,equipLoot,ownsLoot,encodeLook,decodeLook,
+  window.CharacterAppearance=Object.freeze({catalog:APPEARANCE,raceDetails,bodyTypes:BODY_TYPES,bodyType:bodyTypeOf,canChangeBodyType,changeBodyType,apply:applyCustom,battleScar,sanitize:sanitizeCustom,current:currentCustom,initialAvailable,wardrobe,equip:equipCustom,purchase:purchaseAppearance,shopItems:appearanceShopItems,mount:mountAppearance,lootCatalog:LOOT_COSTUMES,lootId,awardLoot,equipLoot,ownsLoot,encodeLook,decodeLook,
     preview(P,input){const q={...P,look:P.look?{...P.look}:undefined};applyCustom(q,input);return window.PlayerWeaponSD.preview(q);}
   });
   if(typeof STORY_PAGE!=="undefined"&&STORY_PAGE){const b=document.getElementById("appearanceBioBtn");if(b)b.textContent="인생 정보";}
@@ -1285,7 +1333,7 @@
   function computeSig(P) {
     const f = P.flags || {};
     return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel, storyLuffy(P)?"luffy":"", P.story?(P.npcs||[]).filter(n=>n.storyCrew&&!n.storyAway&&n.alive).map(n=>n.id).join(","):"",
-      JSON.stringify(P.look?.custom||null),P.look?.battleScar||0,P.look?.lootEquipped||"",outfitSelection(P.look),!!f.impelDown,!!f.emperor,!!f.bestSword,
+      JSON.stringify(P.look?.custom||null),bodyTypeOf(P.look),P.look?.battleScar||0,P.look?.lootEquipped||"",outfitSelection(P.look),!!f.impelDown,!!f.emperor,!!f.bestSword,
       f.ownCrew ? 1 : 0, f.warlord ? 1 : 0, f.pirateKingAchieved ? 1 : 0, P.place && P.place.name, P.ship ? 1 : 0,
       sceneCtx, sceneCanonId, scenePlayerId, gashaPlayerForm(P), awakeningCloud(P), P.flags?.storyStrawHat?1:0, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
   }
@@ -1327,8 +1375,12 @@
     ctx2d.clearRect(0, 0, W, H);
     ctx2d.imageSmoothingEnabled = false;
     const baseU = (() => { const uf = (H * 0.35) / 28; return uf >= 3 ? Math.round(uf) : uf; })();
-    const slotUnits = frames.map(fr => (fr.a.weapon ? GW : fr.a.canonId ? 30 : 15) * fr.a.size + 3);
-    const armed = frames.some(fr => fr.a.weapon || fr.a.canonId);
+    const slotUnits = frames.map(fr => {
+      const d=dimFor(fr.a.stage,fr.a.gender,actorBodyType(fr.a));
+      const width=fr.a.weapon?GW:fr.a.canonId?30:actorBodyType(fr.a)==="normal"?15:Math.max(15,d.tw+2*d.aw+2);
+      return width*fr.a.size+3;
+    });
+    const armed = frames.some(fr => fr.a.weapon || fr.a.canonId || actorBodyType(fr.a)!=="normal");
     const u = armed ? Math.min(baseU, W * 0.94 / slotUnits.reduce((a,b)=>a+b,0)) : baseU;
     const ground = Math.round(H * 0.94);
     const slots = slotUnits.map(n=>n*u);
@@ -1339,7 +1391,7 @@
     const pos = frames.map((fr, i) => { const cxp = x + slots[i] / 2; x += slots[i]; return cxp; });
     frames.forEach((fr, i) => {
       const s = u * fr.a.size;
-      const d = dimFor(fr.a.stage, fr.a.gender);
+      const d = dimFor(fr.a.stage, fr.a.gender, actorBodyType(fr.a));
       const sw = (fr.a.canonId ? 24 : d.tw + d.aw * 2 + 2) * s;
       ctx2d.fillStyle = fr.a.ghost ? "rgba(0,0,0,0.12)" : "rgba(0,0,0,0.26)";
       ctx2d.fillRect(Math.round(pos[i] - sw / 2 + s), ground - Math.round(s * 0.6), Math.round(sw - 2 * s), Math.max(1, Math.round(s * 1.2)));
