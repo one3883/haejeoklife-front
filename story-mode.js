@@ -1160,6 +1160,12 @@ function createAdapter(E,A){
   const redPattern=f=>RED_PATTERNS[f.turn>=9&&f.turn%3===0?4:[0,2,1,3,1,0,2,3][f.turn%8]];
   const redReady=f=>f.sync>=60;
   const redCanSave=P=>state(P).redTrust>=Math.max(1,(state(P).worldState?.events?.utaChildMemory?1:2)-(state(P).redFinal?.perfect?1:0));
+  // Trust and earlier choices improve the odds, but even a perfect route is not guaranteed.
+  function redRescueChance(P){
+    const s=state(P);
+    return Math.min(90,35+10*Math.max(0,Math.min(3,s.redTrust||0))+
+      (s.worldState?.events?.utaChildMemory?10:0)+(s.redFinal?.perfect?15:0));
+  }
   function redNode(P){
     const s=state(P),n=redNodes[s.redStep];if(!n)return n;
     if(n.redSync){
@@ -1173,9 +1179,10 @@ function createAdapter(E,A){
         ...(redReady(f)?[{label:"두 세계의 합동 공격",desc:"방어막에 50 피해 · 공명 60 소모",redAction:"sync"}]:[])
       ]};
     }
-    if(n.redLast)return {...n,choices:[{label:"우타의 마지막 노래를 지켜본다",desc:"극장판의 결말을 따른다"},...(redCanSave(P)?[{label:"[IF] 우타의 손을 붙잡는다",desc:"쵸파와 샹크스의 도움으로 우타도 구한다",redRescue:true}]:[])]};
+    if(n.redLast)return {...n,choices:[{label:"우타의 마지막 노래를 지켜본다",desc:"극장판의 결말을 따른다"},...(redCanSave(P)?[{label:"[IF] 우타의 손을 붙잡는다",desc:`쵸파와 샹크스의 도움으로 우타를 구한다 · 성공 확률 ${redRescueChance(P)}%`,redRescue:true}]:[])]};
     if(n.redEnd){
       if(s.worldState.events.utaSaved)return {...n,title:"IF — 새로운 시대를 함께",body:"우타는 현실에서 쵸파의 치료를 받고 의식을 회복했다. 관객도 무사히 깨어났다. 샹크스와 화해한 우타는 이제 스스로 바다를 선택할 수 있게 되었다.",choices:[{label:"우타에게 써니호에 타자고 제안한다",join:"우타",redJoin:true,effect:{bond:3,happiness:5}},{label:"우타가 자신의 길을 찾도록 배웅한다",effect:{happiness:4}}]};
+      if(s.worldState.events.utaRescueAttempted)return {...n,title:"IF — 닿지 못한 손",body:"쵸파와 샹크스가 끝까지 우타를 살리려 했지만, 몸은 이미 한계에 이르러 있었다. 관객들은 현실로 돌아왔지만 우타는 끝내 눈을 뜨지 못했다. 일당은 그녀의 노래를 기억하며 에그헤드로 향한다.",effect:{happiness:-4}};
       return {...n,body:"우타의 마지막 노래로 관객들이 현실에 돌아온다. 그러나 그녀는 샹크스의 품에서 돌아오지 못한다. 일당은 노래에 담긴 마음을 기억하며 에그헤드로 항해한다.",effect:{happiness:-4}};
     }
     return n;
@@ -1509,11 +1516,18 @@ function createAdapter(E,A){
       if(node.id==="film_red_arrive")redAchievement(P,"신시대를 노래하는 소녀");
       if(node.redLast){
         redAchievement(P,"노래 속 세계에서의 탈출");
-        if(selected?.redRescue&&redCanSave(P)){
-          recordIF(P,"uta_survival",node.id,selected.label,"success",{uta:{alive:true,location:"에레지아",crew:"none"}},{utaSaved:true});
-          redAchievement(P,"우타의 목숨을 구함");
-          A.log("쵸파의 치료와 샹크스의 도움으로 우타가 모두를 깨우고 살아남음");
-        }else worldPatch(P,{characters:{uta:{alive:false,location:"에레지아",crew:"none",deathCause:"마지막 노래"}},events:{utaSaved:false}});
+        const attempted=!!selected?.redRescue&&redCanSave(P);
+        if(attempted){
+          const saved=(A.utaRescueRoll||Math.random)()<redRescueChance(P)/100;
+          if(saved){
+            recordIF(P,"uta_survival",node.id,selected.label,"success",{uta:{alive:true,location:"에레지아",crew:"none",deathCause:null}},{utaSaved:true,utaRescueAttempted:true});
+            redAchievement(P,"우타의 목숨을 구함");
+            A.log("쵸파의 치료와 샹크스의 도움으로 우타가 모두를 깨우고 살아남음");
+          }else{
+            recordIF(P,"uta_survival",node.id,selected.label,"failed",{uta:{alive:false,location:"에레지아",crew:"none",deathCause:"마지막 노래"}},{utaSaved:false,utaRescueAttempted:true});
+            A.log("쵸파와 샹크스의 치료에도 우타를 구하지 못함");
+          }
+        }else worldPatch(P,{characters:{uta:{alive:false,location:"에레지아",crew:"none",deathCause:"마지막 노래"}},events:{utaSaved:false,utaRescueAttempted:false}});
       }
       if(node.redEnd&&selected?.redJoin){
         recordIF(P,"uta_join",node.id,selected.label,"success",{uta:{alive:true,location:"사우전드 써니호",crew:"permanent",everJoined:true}},{utaJoined:true});
