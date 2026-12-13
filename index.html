@@ -2131,8 +2131,7 @@
         <div class="notice">
           ※ 원작의 지역·세력·종족을 바탕으로 한 비공식 팬메이드 게임입니다.
           원작에서 확인되지 않은 세부 가족사, 확률, 인생 사건은 게임용 창작
-          설정입니다. 극장판 《오마츠리 남작과 비밀의 섬》의 장소는 본편 만화의
-          정사와 구분합니다.
+          설정입니다. 극장판과 애니 오리지널 장소는 본편 만화의 정사와 구분합니다.
         </div>
         <div class="actions">
           <button
@@ -2730,13 +2729,6 @@
           name: "엘바프",
           canon: "본편",
           w: 2,
-        },
-        {
-          sea: "그랜드 라인 전반부",
-          country: "오마츠리 섬",
-          name: "오마츠리성",
-          canon: "극장판 6기",
-          w: 1,
         },
         {
           sea: "이스트 블루",
@@ -22964,6 +22956,33 @@
         }
         return visit(data,"");
       }
+      // Removed location: keep old saves playable without restoring the island.
+      function migrateRemovedOmatsuriPlace(data) {
+        const removed = new Set(["오마츠리성", "오마츠리 성", "오마츠리 섬", "오마츠리섬"]);
+        const fallback = places.find(x => x.name === "드럼섬");
+        const fields = new Set(["place","birthPlace","home","residence","lastPlace","from","to","preferred","dest","destination","specialPlace","island","location"]);
+        function visit(value, key) {
+          if (typeof value === "string") return (fields.has(key) || /^\d+$/.test(key)) && removed.has(value) ? fallback.name : value;
+          if (!value || typeof value !== "object") return value;
+          if (removed.has(value.name) && (value.sea === "그랜드 라인 전반부" || removed.has(value.country))) {
+            Object.assign(value, fallback);
+          }
+          if (Array.isArray(value)) {
+            value.forEach((v,i)=>{value[i]=visit(v,String(i));});
+            if (key==="visitedPlaces" || key==="trips") return [...new Set(value)];
+            return value;
+          }
+          for (const k of Object.keys(value)) {
+            value[k] = visit(value[k],k);
+            if (removed.has(k)) {
+              // Do not give the fallback island the deleted island's visit/quest state.
+              delete value[k];
+            }
+          }
+          return value;
+        }
+        return fallback ? visit(data,"") : data;
+      }
       function reviveGame(str) {
         // 구버전 저장의 함수 문자열은 안전하게 폐기하고, 효과를 ID로 재연결한다.
         const data = JSON.parse(str, (k, v) =>
@@ -22974,6 +22993,7 @@
             : v,
         );
         migrateWarshipPlaces(data);
+        migrateRemovedOmatsuriPlace(data);
         if (data && data.p && Array.isArray(data.p.mods))
           data.p.mods.forEach(restoreModYearly);
         return data;
@@ -50261,10 +50281,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
       })();
     </script>
-    <script src="place-events.js?v=20261213warship" defer></script>
+    <script src="place-events.js?v=20261213removeOmatsuri" defer></script>
     <!-- 회수 사건: 어린 시절 선택이 남긴 플래그(f_*)가 몇 년 뒤 돌아온다. place-events.js의 CB()를 쓰므로 그 뒤에 불러온다 -->
     <script src="callback-events.js?v=20261126b" defer></script>
-    <script src="seed-events.js?v=20261202newsEra" defer></script>
+    <script src="seed-events.js?v=20261213removeOmatsuri" defer></script>
     <script src="seed-sequels.js?v=1" defer></script>
     <script src="ranking.js?v=score3" defer></script>
     <script src="collection.js?v=20261212filmRed" defer></script>
@@ -50295,7 +50315,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="cipher-pol.js?v=20261212factions" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
-    <script src="island-routes.js?v=3warship" defer></script>
+    <script src="island-routes.js?v=4removeOmatsuri" defer></script>
     <script src="world-map.js?v=20261213mountain" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
