@@ -2467,7 +2467,7 @@
     <script src="companion-growth.js?v=1"></script>
     <script src="crew-policy.js?v=20261213fullship"></script>
     <script src="civilian-career-events.js?v=1"></script>
-    <script src="navy-warship-missions.js?v=1"></script>
+    <script src="navy-warship-missions.js?v=2warship"></script>
     <script>
       const STORY_PAGE = new URLSearchParams(location.search).get("mode") === "story";
       const places = [
@@ -2740,17 +2740,10 @@
         },
         {
           sea: "이스트 블루",
-          country: "워십 아일랜드",
-          name: "워십 아일랜드",
+          country: "군함섬",
+          name: "군함섬",
           canon: "애니 오리지널",
           w: 2,
-        },
-        {
-          sea: "이스트 블루",
-          country: "밀짚모자 일당의 모험",
-          name: "군함섬 근해",
-          canon: "애니 오리지널",
-          w: 1,
         },
         {
           sea: "이스트 블루",
@@ -13171,8 +13164,8 @@
           "태엽섬는 거대한 태엽과 시계탑으로 이루어진 섬입니다. 섬 꼭대기의 시계 장치는 사람들의 자랑이자 오래된 전설의 무대입니다.",
         "루루카 섬":
           "루루카 섬은 이스트 블루의 섬입니다. 바다 위에 이따금 '무지개 안개'가 피어오르는데, 그 안에 들어간 사람은 돌아오지 못한다는 전설이 있습니다.",
-        "워십 아일랜드":
-          "워십 아일랜드는 이스트 블루의 작은 섬입니다. 천 년을 산다는 전설의 용이 이 바다 어딘가에 있다는 이야기가 전해집니다.",
+        군함섬:
+          "군함섬은 이스트 블루의 작은 섬입니다. 천 년을 산다는 전설의 용이 이 바다 어딘가에 있다는 이야기가 전해집니다.",
       };
       function placeInfo(pl) {
         if(pl.name==="리버스 마운틴")return "네 바다의 해류가 산을 거슬러 올라가는 레드라인의 관문입니다. 이 게임에서는 네 바다와 그랜드 라인을 연결하는 특수 환승 지점입니다.";
@@ -22943,6 +22936,34 @@
           (k, v) => (typeof v === "function" ? undefined : v),
         );
       }
+      // Merge the former island and offshore locations in old saves, including year-resume snapshots.
+      function migrateWarshipPlaces(data) {
+        const aliases = new Set(["워십 아일랜드", "군함섬 근해"]);
+        const locationFields = new Set(["place","birthPlace","home","residence","lastPlace","from","to","preferred","dest","destination","specialPlace","island","location"]);
+        function visit(value, key) {
+          if (typeof value === "string") return (locationFields.has(key) || /^\d+$/.test(key)) && aliases.has(value) ? "군함섬" : value;
+          if (!value || typeof value !== "object") return value;
+          if (value.sea === "이스트 블루" && aliases.has(value.name)) {
+            value.name = "군함섬";
+            value.country = "군함섬";
+          }
+          if (Array.isArray(value)) {
+            value.forEach((v,i)=>{value[i]=visit(v,String(i));});
+            if (key==="visitedPlaces" || key==="trips") return [...new Set(value)];
+            return value;
+          }
+          for (const k of Object.keys(value)) {
+            value[k] = visit(value[k],k);
+            if (aliases.has(k)) {
+              if (!Object.prototype.hasOwnProperty.call(value,"군함섬")) value["군함섬"] = value[k];
+              else if (key==="peVisited" && typeof value[k]==="number" && typeof value["군함섬"]==="number") value["군함섬"]=Math.min(value[k],value["군함섬"]);
+              delete value[k];
+            }
+          }
+          return value;
+        }
+        return visit(data,"");
+      }
       function reviveGame(str) {
         // 구버전 저장의 함수 문자열은 안전하게 폐기하고, 효과를 ID로 재연결한다.
         const data = JSON.parse(str, (k, v) =>
@@ -22952,6 +22973,7 @@
             ? undefined
             : v,
         );
+        migrateWarshipPlaces(data);
         if (data && data.p && Array.isArray(data.p.mods))
           data.p.mods.forEach(restoreModYearly);
         return data;
@@ -50239,7 +50261,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
       })();
     </script>
-    <script src="place-events.js?v=20261212elegiaEra" defer></script>
+    <script src="place-events.js?v=20261213warship" defer></script>
     <!-- 회수 사건: 어린 시절 선택이 남긴 플래그(f_*)가 몇 년 뒤 돌아온다. place-events.js의 CB()를 쓰므로 그 뒤에 불러온다 -->
     <script src="callback-events.js?v=20261126b" defer></script>
     <script src="seed-events.js?v=20261202newsEra" defer></script>
@@ -50273,7 +50295,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="cipher-pol.js?v=20261212factions" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
-    <script src="island-routes.js?v=2mountain" defer></script>
+    <script src="island-routes.js?v=3warship" defer></script>
     <script src="world-map.js?v=20261213mountain" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
