@@ -58,4 +58,32 @@ assert.equal(save.p.birthPlace.country,"드럼 왕국");
 assert.equal(save.yearResume.start.place.name,"드럼섬");
 assert.equal(save.p.visitedPlaces.length,1);
 assert.equal(save.p.history[0],"오마츠리성에서 태어남");
+// Every ordinary birthplace can travel backwards, even before visiting another island.
+for(const [from,to] of [["쉘즈 타운","후샤 마을"],["오렌지 마을","쉘즈 타운"],["엘바프","에그헤드"],["에그헤드","꽃의 도읍"],["펑크 해저드","어인섬"],["어인섬","샤본디 제도"],["위스키 피크","리버스 마운틴"]]){
+ assert(R.allowed(player(from),all,to),from+" -> "+to);
+}
+const fullCatalog=Array.from(index.slice(index.indexOf("const places = ["),index.indexOf("];",index.indexOf("const places = ["))).matchAll(/sea:\s*"([^"]+)",\s*country:\s*"[^"]+",\s*name:\s*"([^"]+)"/g),m=>({sea:m[1],name:m[2]}));
+function reachable(from,goal){
+ const queue=[from],visited=new Set(queue);
+ while(queue.length){
+  const n=queue.shift();if(n===goal)return true;
+  const place=fullCatalog.find(x=>x.name===n);if(!place)continue;
+  for(const {dest} of R.choices({place,sea:place.sea,age:25,status:"해적",flags:{},visitedPlaces:[]},fullCatalog)){
+   if(!visited.has(dest.name)){visited.add(dest.name);queue.push(dest.name);}
+  }
+ }
+ return false;
+}
+const ordinary=fullCatalog.filter(place=>R.applies({place,sea:place.sea,age:25,status:"해적",flags:{}}));
+for(const {name} of ordinary){
+ assert(reachable(name,"리버스 마운틴"),name+" -> hub");
+ assert(reachable("리버스 마운틴",name),"hub -> "+name);
+}
+const elbaf=player("엘바프");
+assert(R.passages(elbaf,all).some(x=>x.name==="로그타운"));
+assert(!R.allowed(elbaf,all,"로그타운"));
+assert(R.passageAllowed(elbaf,all,"로그타운"));
+for(const p of [{...elbaf,age:15},{...elbaf,story:{}},{...elbaf,status:"해군"},{...elbaf,worldMap:{settlementLocked:true}},{...elbaf,status:"사이퍼 폴"},{...elbaf,job:"노예"},{...elbaf,dream:{id:"pirate_king",status:"진행"},rankTitle:"선장",flags:{pirateKingSagaStage:5}},player("리버스 마운틴")])assert.equal(R.passages(p,all).length,0);
+assert(R.passages(elbaf,all).every(x=>x.sea!==elbaf.sea));
+assert.equal(R.passagePrice,500000);
 console.log("island route tests passed");
