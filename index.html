@@ -8829,11 +8829,11 @@
           `${p.crew}의 ${p.ship}`,
         );
         p.vessel.crew = Math.min(p.vessel.cap, ri(5, 14));
-        let dest = rand(travelPlaces().filter((x) => x.sea !== p.sea));
-        p.place = dest;
-        p.sea = dest.sea;
+        const routes=window.IslandRoutes,pool=travelPlaces();
+        const dest=window.WorldMap?.isSettled()?null:routes?.applies(p)?rand(routes.choices(p,pool,{sameSea:p.age<16}).map(r=>r.dest)):rand(pool.filter(x=>x.sea!==p.sea));
+        if(dest){p.place=dest;p.sea=dest.sea;markSea();syncVisitedPlaces();}
         p.money += 250;
-        log(`${p.crew}에 합류해 고향을 떠남. ${dest.name} 근해로 항해 시작`);
+        log(dest?`${p.crew}에 합류해 고향을 떠남. ${dest.name} 근해로 항해 시작`:`${p.crew}에 합류함. 현재 섬에 머무름`);
       }
       // 과거 저장은 고향·여행 기록·명시적 도착 기록에서 복원한다.
       function syncVisitedPlaces() {
@@ -42763,12 +42763,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           p.knowledge = clamp(p.knowledge + 2);
           p.happiness = clamp(p.happiness + 3);
           const s = S();
-          const dest =
-            pick(
-              travelPlaces().filter(
-                (x) => x.name !== p.place.name && x.sea === p.sea,
-              ),
-            ) || pick(travelPlaces());
+          const routes=window.IslandRoutes,pool=travelPlaces();
+          const dest=routes?.applies(p)&&!routes.king(p)?pick(routes.choices(p,pool,{sameSea:true}).map(r=>r.dest)):pick(pool.filter(x=>x.name!==p.place.name&&x.sea===p.sea))||pick(pool.filter(x=>x.name!==p.place.name));
           if (!dest) return;
           s.trips = s.trips || [];
           if (!s.trips.includes(dest.name)) s.trips.push(dest.name);

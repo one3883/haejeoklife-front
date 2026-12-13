@@ -25,15 +25,18 @@ const paths=[
 ["드레스로자 왕도","메르베유","아스카 섬","그란 테소로","홀케이크 아일랜드"],
 ["프로덴스 왕국","뉴하프만 왕국","바르티고","홀케이크 아일랜드"],
 ["쿠리","에비스 마을","꽃의 도읍"],
-["로그타운","드럼섬"],["꽃의 나라","드럼섬"],["루브닐 왕국","드럼섬"],["브리스 왕국","드럼섬"]
+["로그타운","드럼섬"],["꽃의 나라","드럼섬"],["루브닐 왕국","드럼섬"],["브리스 왕국","드럼섬"],
+["로그타운","이르시아 왕국"],["꽃의 나라","미니언 섬"],["루브닐 왕국","토리노 왕국"],["브리스 왕국","후샤 마을"],
+["모크 타운","엔젤 아일랜드"],["롱 링 롱 랜드","웨더리아"],["워터 세븐","쿠라이가나 섬"]
 ];
 const SPECIAL=new Set(["발라티에","스릴러 바크","아마존 릴리","펑크 해저드","에그헤드","쿠라이가나 섬","웨더리아","엔젤 아일랜드","임펠다운","임펠 다운","성지 마리조아","라프텔","오하라","플레반스"]);
+const SIDE=new Set(["엔젤 아일랜드","웨더리아","쿠라이가나 섬"]);
 const name=x=>typeof x==="string"?x:x?.name;
 const price=300000;
 function applies(P){return !!P?.place&&!P.story&&!P.flags?.impelDown&&!P.flags?.cpInfiltration&&P.status!=="해군"&&P.status!=="사이퍼 폴"&&P.status!=="천룡인"&&P.job!=="노예"&&!/수감/.test(P.job||"")&&!SPECIAL.has(name(P.place));}
 function king(P){return P?.dream?.id==="pirate_king"&&P.dream.status==="진행"&&P.status==="해적"&&P.rankTitle==="선장"&&(P.flags?.pirateKingSagaStage||0)>=5&&(P.flags?.pirateKingSagaStage||0)<10;}
 function graph(all){
- const by=new Map((all||[]).filter(x=>x?.name&&!SPECIAL.has(x.name)).map(x=>[x.name,x])), out=new Map(), back=new Map();
+ const by=new Map((all||[]).filter(x=>x?.name&&(!SPECIAL.has(x.name)||SIDE.has(x.name))).map(x=>[x.name,x])), out=new Map(), back=new Map();
  const add=(a,b)=>{if(a===b||!by.has(a)||!by.has(b))return;if(!out.has(a))out.set(a,[]);if(!back.has(b))back.set(b,[]);if(!out.get(a).includes(b)){out.get(a).push(b);back.get(b).push(a);}};
  for(const path of paths){const live=path.filter(n=>by.has(n));for(let i=1;i<live.length;i++)add(live[i-1],live[i]);}
  // Newly added ordinary islands have a local connection rather than becoming unreachable.
@@ -59,7 +62,7 @@ function alternate(P,all){
  if(!applies(P)||P.worldMap?.settlementLocked||![GL,NW].includes(P.sea)||king(P))return null;
  const g=graph(all),here=name(P.place),regular=new Set(choices(P,all).map(r=>r.dest.name)),seen=new Set(P.visitedPlaces||[]);
  // Eternal Pose is a destination-specific, paid direct passage within the current sea.
- return [...g.by.values()].filter(x=>x.sea===P.sea&&x.name!==here&&!regular.has(x.name)&&!seen.has(x.name)&&!["어인섬","샤본디 제도"].includes(x.name)).sort((a,b)=>a.name.localeCompare(b.name,"ko"))[0]||null;
+ return [...g.by.values()].filter(x=>x.sea===P.sea&&x.name!==here&&!regular.has(x.name)&&!seen.has(x.name)&&!SPECIAL.has(x.name)&&!["어인섬","샤본디 제도"].includes(x.name)).sort((a,b)=>a.name.localeCompare(b.name,"ko"))[0]||null;
 }
 function allowed(P,all,dest){return choices(P,all).some(r=>r.dest.name===name(dest));}
 function label(P,all,dest){const r=choices(P,all).find(x=>x.dest.name===name(dest));return r?.kind==="back"?"이전 항로":r?.kind==="local"?"근처 항구":r?"다음 항로":"";}
