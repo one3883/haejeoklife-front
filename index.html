@@ -8858,7 +8858,10 @@
           return;
         }
         const visited = syncVisitedPlaces();
-        let dest = rand(travelPlaces().filter((x) => x.name !== p.place.name));
+        const routes=window.IslandRoutes, pool=travelPlaces();
+        if(routes?.applies(p)&&window.WorldMap?.isSettled())return null;
+        const sequential=routes?.applies(p)&&!routes.king(p);
+        let dest = sequential ? rand(routes.choices(p,pool,{sameSea:p.age<16}).map(r=>r.dest)) : rand(pool.filter(x=>x.name!==p.place.name));
         if (!dest) return null;
         const revisited = visited.includes(dest.name);
         p.place = dest;
@@ -12662,59 +12665,27 @@
           (romanceDest ? age - (p.flags.islandOfferAge ?? -99) >= 1 :
             age - (p.flags.islandOfferAge ?? -99) >= 2 && Math.random() < 0.35)
         ) {
-          const candidates = travelPlaces().filter(
-            (x) =>
-              x.name !== p.place.name &&
-              x.sea === p.sea &&
-              !/임펠|마리조아/.test(x.name),
-          );
-          const special = candidates.filter((x) => !birthAllowed(x));
-          const normal = candidates.filter((x) => birthAllowed(x));
-          const dest = romanceDest || window.WorldMap?.preferred(candidates) || rand(
-            special.length && (!normal.length || Math.random() < 0.75)
-              ? special
-              : normal,
-          );
-          if (dest)
-            scenes.push({
-              key: "island_move_offer",
-              major: true,
-              essential: true,
-              minAge: 16,
-              title: "다른 섬으로 떠날 기회",
-              body: `항구에서 ${dest.name}으로 향하는 배를 발견했습니다. 새로운 곳에서 생활할 기회입니다.`,
-              callbackValid: () =>
-                p.job !== "노예" &&
-                p.status !== "천룡인" &&
-                !/수감/.test(p.job) &&
-                p.place.name !== dest.name &&
-                (p.sea === dest.sea || window.RomanceRoute?.destination()?.name === dest.name),
-              choices: [
-                {
-                  title: `${dest.name}으로 떠난다`,
-                  desc: "이동 비용 5만 베리 · 새로운 경험",
-                  run: () => {
-                    p.flags.islandOfferAge = p.age;
-                    if (p.money < 50000) {
-                      log("여비가 부족해 이동하지 못함");
-                      return;
-                    }
-                    p.money -= 50000;
-                    arrive(dest);
-                    p.knowledge += 2;
-                    log(`${dest.name}으로 이동함`);
-                  },
-                },
-                {
-                  title: "현재 섬에 남는다",
-                  desc: "현재 생활을 유지한다.",
-                  run: () => {
-                    p.flags.islandOfferAge = p.age;
-                    p.happiness += 1;
-                  },
-                },
-              ],
-            });
+          const pool=travelPlaces(), routes=window.IslandRoutes, origin=p.place.name;
+          const sequential=routes?.applies(p)&&!routes.king(p);
+          const candidates=pool.filter(x=>x.name!==origin&&x.sea===p.sea&&!/임펠|마리조아/.test(x.name));
+          const special=candidates.filter(x=>!birthAllowed(x)), normal=candidates.filter(x=>birthAllowed(x));
+          const planned=sequential?routes.choices(p,pool).map(r=>r.dest):[window.WorldMap?.preferred(candidates)||rand(special.length&&(!normal.length||Math.random()<0.75)?special:normal)].filter(Boolean);
+          const preferred=window.WorldMap?.preferred(planned);
+          const dests=[...new Map([romanceDest,preferred,...planned].filter(Boolean).map(x=>[x.name,x])).values()];
+          const valid=d=>p.place.name===origin&&!window.WorldMap?.isSettled()&&p.job!=="노예"&&p.status!=="천룡인"&&!/수감/.test(p.job)&&!p.flags.impelDown&&(window.RomanceRoute?.destination()?.name===d.name||(sequential?routes.allowed(p,travelPlaces(),d):p.sea===d.sea));
+          const move=(d,cost)=>{if(p.money<cost){log("여비가 부족해 이동하지 못함");return;}p.flags.islandOfferAge=p.age;p.money-=cost;arrive(d);p.knowledge+=2;log(d.name+"으로 이동함");};
+          const alternate=sequential?routes.alternate(p,pool):null;
+          if(dests.length)scenes.push({
+            key:"island_move_offer",major:true,essential:true,minAge:16,
+            title:"다른 섬으로 떠날 기회",
+            body:sequential?"항구에서 다음 항로로 향하는 배편을 발견했습니다. 어디로 떠날까요?":`항구에서 ${dests[0].name}으로 향하는 배를 발견했습니다. 새로운 곳에서 생활할 기회입니다.`,
+            callbackValid:()=>dests.some(valid),
+            choices:[
+              ...dests.map(d=>({title:d.name+"으로 떠난다",desc:(sequential?(routes.label(p,pool,d)||"전용 이동")+" · ":"")+"이동 비용 5만 베리 · 새로운 경험",req:{money:50000},_routePriority:sequential,_lock:()=>valid(d)?null:"현재 항로에서는 이동할 수 없습니다",run:()=>{if(valid(d))move(d,50000);}})),
+              ...(alternate?[{title:"이터널 포스를 이용해 "+alternate.name+"으로 떠난다",desc:"다른 항로 · 여비 포함 35만 베리",req:{money:routes.price+50000},_lock:()=>p.place.name===origin&&routes.alternate(p,travelPlaces())?.name===alternate.name&&!window.WorldMap?.isSettled()?null:"현재 항로에서는 이동할 수 없습니다",run:()=>{if(p.place.name===origin&&routes.alternate(p,travelPlaces())?.name===alternate.name&&!window.WorldMap?.isSettled())move(alternate,routes.price+50000);}}]:[]),
+              {title:"현재 섬에 남는다",desc:"현재 생활을 유지한다.",run:()=>{p.flags.islandOfferAge=p.age;p.happiness+=1;}}
+            ]
+          });
         }
         {
           const cb = callbackScene();
@@ -20135,6 +20106,13 @@
           ];
         const visited = p.visitedSeas || [];
         const destinations = travelPlaces();
+        const routes=window.IslandRoutes;
+        if(routes?.applies(p)&&!routes.king(p)){
+          const planned=routes.choices(p,destinations).map(r=>r.dest);
+          const preferred=window.WorldMap?.preferred(planned);
+          const romance=window.RomanceRoute?.destination();
+          return [...new Map([romance,preferred,...planned].filter(Boolean).map(x=>[x.name,x])).values()];
+        }
         const same = destinations
           .filter((x) => x.sea === s && x.name !== here)
           .sort(() => Math.random() - 0.5)
@@ -20260,16 +20238,22 @@
         const v = p.vessel,
           dests = nextIslands(),
           gl = ["그랜드 라인 전반부", "신세계"].includes(p.sea);
+        const routeApi=window.IslandRoutes, origin=p.place.name;
+        const routeMode=routeApi?.applies(p)&&!kingRoute;
+        const routeLock=d=>routeMode&&(p.place.name!==origin||(!routeApi.allowed(p,travelPlaces(),d)&&window.RomanceRoute?.destination()?.name!==d.name))?"현재 항로에서 출항할 수 없습니다":CrewPolicy.longRouteLock(d,kingRoute);
         const ch = dests.map((d) => {
           const dg = Math.min(5, seaDanger(d.sea) + (d.sea !== p.sea ? 1 : 0) + CrewPolicy.heat(kingRoute));
           const isNew = !(p.visitedSeas || []).includes(d.sea);
           return {
             title: `${d.name}(으)로 출항한다`,
-            desc: `${d.sea} · 항해 위험 ${["", "낮음", "보통", "높음", "매우 높음", "극도로 높음"][dg]}${isNew ? " · 미방문 바다를 확정 방문" : ""}`,
-            _lock: () => CrewPolicy.longRouteLock(d, kingRoute),
-            run: () => { if (!CrewPolicy.longRouteLock(d, kingRoute)) voyage(d); },
+            desc: `${d.sea} · ${routeMode?(routeApi.label(p,travelPlaces(),d)||"전용 항해")+" · ":""}항해 위험 ${["", "낮음", "보통", "높음", "매우 높음", "극도로 높음"][dg]}${isNew ? " · 미방문 바다를 확정 방문" : ""}`,
+            _lock: () => routeLock(d),
+            _routePriority: routeMode,
+            run: () => { if (!routeLock(d)) voyage(d); },
           };
         });
+        const alternate=routeMode?routeApi.alternate(p,travelPlaces()):null;
+        if(alternate)ch.push({title:`이터널 포스를 사서 ${alternate.name}(으)로 출항한다`,desc:"다른 항로 · 30만 베리 · 목적지 전용 영구 지침",req:{money:routeApi.price},_lock:()=>p.place.name!==origin||routeApi.alternate(p,travelPlaces())?.name!==alternate.name?"항로가 바뀌었습니다":CrewPolicy.longRouteLock(alternate,kingRoute),run:()=>{if(p.place.name!==origin||routeApi.alternate(p,travelPlaces())?.name!==alternate.name||p.money<routeApi.price||!p.vessel||CrewPolicy.longRouteLock(alternate,kingRoute))return;p.money-=routeApi.price;log(`${alternate.name}의 이터널 포스를 구입해 항로를 변경함`);voyage(alternate);}});
         if (v.food < 70)
           ch.push({
             title: "보급품을 가득 싣는다",
@@ -20300,7 +20284,7 @@
           ch.push({
             title: `동료와 뱃길을 나눠 ${d0.name}에 간다`,
             desc: "곁의 동료가 망을 봐 준다",
-            _lock: () => CrewPolicy.longRouteLock(d0, kingRoute) || (
+            _lock: () => routeLock(d0) || (
               typeof window.pickCompanion === "function" &&
               window.pickCompanion()
                 ? null
@@ -20319,17 +20303,17 @@
               }
               p.money = Math.max(0, p.money - v.crew * 3000);
               log(`동료${n ? ` ${n.name}` : ""}와 뱃길을 나눠 출항함`);
-              if (!CrewPolicy.longRouteLock(d0, kingRoute)) voyage(d0, { safer: true });
+              if (!routeLock(d0)) voyage(d0, { safer: true });
             },
           });
           if (p.flags.f_cb_unknown_isle_map)
             ch.push({
               title: "지도에 없는 섬을 찾아간다",
               desc: "오래 간직한 지도를 펼친다",
-              _lock: () => CrewPolicy.longRouteLock(d0, kingRoute),
+              _lock: () => routeLock(d0),
               _pe: { traits: ["용기"] },
               run: () => {
-                if (CrewPolicy.longRouteLock(d0, kingRoute)) return;
+                if (routeLock(d0)) return;
                 delete p.flags.f_cb_unknown_isle_map;
                 p.flags.f_found_unknown_isle = true;
                 log("오래 간직한 지도를 따라 이름 없는 섬을 찾아 나섬");
@@ -50281,7 +50265,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="cipher-pol.js?v=20261212factions" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
-    <script src="world-map.js?v=20261210companionManagement" defer></script>
+    <script src="island-routes.js?v=1" defer></script>
+    <script src="world-map.js?v=20261213routes" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="story-mode.js?v=20261213redFinal" defer></script>
