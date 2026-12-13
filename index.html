@@ -2467,7 +2467,7 @@
     <script src="companion-growth.js?v=1"></script>
     <script src="crew-policy.js?v=20261213fullship"></script>
     <script src="civilian-career-events.js?v=1"></script>
-    <script src="navy-warship-missions.js?v=1"></script>
+    <script src="navy-warship-missions.js?v=2warship"></script>
     <script>
       const STORY_PAGE = new URLSearchParams(location.search).get("mode") === "story";
       const places = [
@@ -2740,17 +2740,10 @@
         },
         {
           sea: "이스트 블루",
-          country: "워십 아일랜드",
-          name: "워십 아일랜드",
+          country: "군함섬",
+          name: "군함섬",
           canon: "애니 오리지널",
           w: 2,
-        },
-        {
-          sea: "이스트 블루",
-          country: "밀짚모자 일당의 모험",
-          name: "군함섬 근해",
-          canon: "애니 오리지널",
-          w: 1,
         },
         {
           sea: "이스트 블루",
@@ -13171,8 +13164,8 @@
           "태엽섬는 거대한 태엽과 시계탑으로 이루어진 섬입니다. 섬 꼭대기의 시계 장치는 사람들의 자랑이자 오래된 전설의 무대입니다.",
         "루루카 섬":
           "루루카 섬은 이스트 블루의 섬입니다. 바다 위에 이따금 '무지개 안개'가 피어오르는데, 그 안에 들어간 사람은 돌아오지 못한다는 전설이 있습니다.",
-        "워십 아일랜드":
-          "워십 아일랜드는 이스트 블루의 작은 섬입니다. 천 년을 산다는 전설의 용이 이 바다 어딘가에 있다는 이야기가 전해집니다.",
+        "군함섬":
+          "군함섬는 이스트 블루의 작은 섬입니다. 천 년을 산다는 전설의 용이 이 바다 어딘가에 있다는 이야기가 전해집니다.",
       };
       function placeInfo(pl) {
         if(pl.name==="리버스 마운틴")return "네 바다의 해류가 산을 거슬러 올라가는 레드라인의 관문입니다. 이 게임에서는 네 바다와 그랜드 라인을 연결하는 특수 환승 지점입니다.";
@@ -22829,6 +22822,10 @@
                 }
               }
             }
+            if(!x && /^(?:pe|pk|pf)_p(?:39|40)(?:_|$)/.test(d.key)) {
+              x=window.restoreWarshipIslandScene?.(d.key)||null;
+              if(x&&d.title.endsWith(" — "+x.title))x.title=d.title;
+            }
             if(!x && /^(?:elegia_(?:pre|post)_|(?:pe|pk|pf)_p57(?:_|$)|pl_elegia$)/.test(d.key)){
               x=window.restoreElegiaScene?.(d.key)||null;
               if(x&&d.title==="에레지아 — "+x.title)x.title=d.title;
@@ -22952,11 +22949,35 @@
             ? undefined
             : v,
         );
+        if (data?.yearResume?.start) migrateWarshipIsland(data.yearResume.start);
         if (data && data.p && Array.isArray(data.p.mods))
           data.p.mods.forEach(restoreModYearly);
         return data;
       }
+      // 구버전 군함섬 두 장소를 동일한 장소로 복원한다. 기존 사건 ID는 유지한다.
+      function migrateWarshipIsland(state) {
+        if (!state || typeof state !== "object") return;
+        const oldNames = new Set(["워십 아일랜드", "군함섬 근해"]);
+        const canonical = "군함섬";
+        const walk = (obj) => {
+          if (!obj || typeof obj !== "object") return;
+          for (const key of Object.keys(obj)) {
+            const value = obj[key];
+            if (oldNames.has(value)) obj[key] = canonical;
+            else if (value && typeof value === "object") walk(value);
+            if (oldNames.has(key)) {
+              if (!Object.hasOwn(obj, canonical)) obj[canonical] = obj[key];
+              delete obj[key];
+            }
+          }
+        };
+        walk(state);
+        if (Array.isArray(state.visitedPlaces)) state.visitedPlaces = [...new Set(state.visitedPlaces)];
+        if (Array.isArray(state.saga?.trips)) state.saga.trips = [...new Set(state.saga.trips)];
+        if (Array.isArray(state.worldMap?.route)) state.worldMap.route = state.worldMap.route.filter(e => !e.from || e.from !== e.to);
+      }
       function relinkPlaces() {
+        migrateWarshipIsland(p);
         const f = (o) =>
           o
             ? places.find((x) => x.name === o.name) ||
@@ -50239,7 +50260,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
       })();
     </script>
-    <script src="place-events.js?v=20261212elegiaEra" defer></script>
+    <script src="place-events.js?v=20261213warship" defer></script>
     <!-- 회수 사건: 어린 시절 선택이 남긴 플래그(f_*)가 몇 년 뒤 돌아온다. place-events.js의 CB()를 쓰므로 그 뒤에 불러온다 -->
     <script src="callback-events.js?v=20261126b" defer></script>
     <script src="seed-events.js?v=20261202newsEra" defer></script>
@@ -50273,7 +50294,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="cipher-pol.js?v=20261212factions" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
-    <script src="island-routes.js?v=2mountain" defer></script>
+    <script src="island-routes.js?v=3warship" defer></script>
     <script src="world-map.js?v=20261213mountain" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
