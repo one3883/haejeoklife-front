@@ -8878,6 +8878,7 @@
       // Only explicitly repeatable ordinary activities bypass unique-story limits.
       function annualRepeatCooldown(s) {
         const k=String(sceneKey(s));
+        if (k === "voyage" && !s.major) return s.minCooldown ?? 5;
         if (/^annual_extra_|^pl_weatheria_/.test(k)) return s.minCooldown ?? 5;
         if (/^(job_community|job_navytrain|sea_gl_weather|sea_eb_calm|sea_nb_cold|sea_sb_trade)$/.test(k)) return 5;
         return null;
@@ -8913,7 +8914,7 @@
         const k = String(sceneKey(s));
         if (/^crew_policy_(protect|infamy|family|crisis)$/.test(k)) return 1; // 미결 선택 복원용: 완료 여부는 별도 플래그로 검사
         if (s.promotion) return 0;
-        if (k === "voyage") return s.minCooldown ?? 2;
+        if (k === "voyage") return s.major ? (s.minCooldown ?? 1) : null;
         if (k === "dream_hometown_project" || /^dream_sword_training_/.test(k)) return 2;
         if (/^retire_income_/.test(k)) return 5;
         // 지휘 실적은 원수까지 최소 4회 필요하므로 일반 사건의 평생 2회 제한을 적용하지 않는다.
@@ -8931,6 +8932,7 @@
       }
       function progressionPriority(s) {
         const k = String(sceneKey(s));
+        if (k === "voyage" && !s.major) return 0;
         if (s.promotion || /^(voyage$|haki_learn$|ship_offer$|island_move_offer$|직업을 바꿀 기회$|job_formcrew$|cel_knight$|rokushiki_special_training$|fr_awaken$|powerpower_awaken$|dream_|fruit_crew$)/.test(k)) return 2;
         return progressionCooldown(s) !== null ? 1 : 0;
       }
@@ -20227,13 +20229,8 @@
             ],
           };
         }
-        const cooldown = kingRoute ? 1 : 2,
-          rate =
-            kingRoute && missing.length
-              ? 0.94
-              : p.status === "해적"
-                ? 0.70
-                : 0.45;
+        const cooldown = kingRoute ? 1 : 5,
+          rate = kingRoute && missing.length ? 0.94 : 0.25;
         if (
           !refresh && (p.age - (p.flags.lastVoyagePlan ?? -99) < cooldown ||
           Math.random() >= rate)
@@ -20355,11 +20352,10 @@
           key: "voyage",
           _voyageOrigin:origin, _voyageVessel:v, _voyagePassage:offeredPassage,
           callbackValid:planValid,
-          // 항해는 진행 사건으로 2년(해적왕 항로는 1년) 간격, 평생 횟수 제한 없음.
-          // 한 해 사건이 많아도 되도록 남김. 더 자주 나오게 하면 항해 위험 때문에 평균 수명이 크게 줄어든다(2년·무제한일 때 평균 수명 -8년, 4번일 때 약 -3년).
-          cooldown: kingRoute ? 1 : 2,
-          minCooldown: kingRoute ? 1 : 2,
-          keep: true,
+          // 일반 항해는 다른 반복 일상 사건과 동일한 우선순위. 해적왕 진행만 예외.
+          cooldown,
+          minCooldown: cooldown,
+          keep: kingRoute,
           minAge: 16,
           major: kingRoute,
           title: "항해 계획",
@@ -20693,6 +20689,7 @@
         return {
           essential: true,
           key: "arrive_" + Math.random(),
+          islandPlace: dest.name,
           title: `${dest.name} 도착`,
           body: `긴 항해 끝에 ${dest.sea}의 ${dest.name}에 닿았습니다.\n\n${placeInfo(dest)}${getControl(dest.name) ? `\n\n현재 이 섬은 '${getControl(dest.name)}'의 지배 아래 있습니다.` : ""}`,
           choices: [
@@ -22725,6 +22722,7 @@
         return {
           key:String(sceneKey(x)), title:x.title, body:x._mapOriginalBody??x.body, tags:x.tags,
           summary:x.summary, id:x.id, essential:x.essential, sdId:x.sdId,sdFoe:x.sdFoe,sdFoeName:x.sdFoeName,
+          islandPlace:x.islandPlace, specialPlace:x.specialPlace,
           choices:Array.isArray(x.choices)?x.choices.filter(c=>!c._mapInjected).map(c=>c.title):null,
           applied:!!x.applied, chips:x._chips, counted:!!x._canonGapCounted,
           offerTried:!!x._canonOfferTried, annualRecorded:!!x._annualRecorded,
@@ -22778,6 +22776,7 @@
           x.choices=options;
         }
         Object.assign(x,{title:d.title,body:d.body,applied:d.applied,
+          islandPlace:d.islandPlace??x.islandPlace,specialPlace:d.specialPlace??x.specialPlace,
           _chips:d.chips,_canonGapCounted:d.counted,_canonOfferTried:d.offerTried,
           _annualRecorded:d.annualRecorded,_progressShown:d.progressShown,_historyLogged:d.historyLogged,
           _canonMilestone:d.milestone,_canonLocal:d.local,_canonReserved:d.reserved,_canonExpanded:d.expanded});
@@ -32921,7 +32920,19 @@
         return frame(s);
       }
       function islandArt(pl) {
-        return (ISLAND_ART[pl.name] || (() => islandFallback(pl)))();
+        const place=pl?.name?pl:{name:"이름 없는 섬",sea:p?.sea};
+        const custom=Object.hasOwn(ISLAND_ART,place.name)?ISLAND_ART[place.name]:null;
+        if(custom){
+          try { const svg=custom(); if(typeof svg==="string"&&svg.startsWith("<svg"))return svg; }
+          catch(e){console.warn("[섬 그림] 내장 풍경 생성 실패:",place.name,e);}
+        }
+        return islandFallback(place);
+      }
+      function islandSceneArt(name) {
+        const pl=places.find(q=>q.name===name) ||
+          (p?.story && typeof storyDestination==="function"?storyDestination(name):null) ||
+          (p?.place?.name===name?p.place:null) || {name,sea:p?.sea};
+        return {id:"island_"+pl.name,svg:islandArt(pl)};
       }
       // ── 사건 → 카테고리 ──
       function artFor(x, phase) {
@@ -32936,12 +32947,16 @@
         if (phase === "death") return { id: "death", svg: ART.death() };
         if (phase === "birth") return { id: "birth", svg: ART.birth() };
         if (phase === "yearend") return { id: "yearend", svg: ART.yearend() };
+        const islandTag=x?.tags?.find(tag=>/^island_/i.test(String(tag)));
+        const explicitIsland=x?.islandPlace||x?.specialPlace||(islandTag?String(islandTag).slice(7):null);
+        if(explicitIsland)return islandSceneArt(explicitIsland);
         if (/^arrive_/.test(k)) {
-          const name = t.replace(/ 도착$/, "");
-          const pl = places.find((q) => q.name === name) ||
-            (p.story && typeof storyDestination === "function" ? storyDestination(name) : null) || p.place;
-          return { id: "island_" + pl.name, svg: islandArt(pl) };
+          const name=t.replace(/ 도착$/, "");
+          return islandSceneArt(places.some(q=>q.name===name)?name:(p.place?.name||name));
         }
+        // 지역 사건은 직업 공용 그림보다 해당 섬의 풍경이 우선이다.
+        if (/^(?:pl_|pe_|pk_|pf_|arc_|island_move_offer$)/.test(k) && p.place?.name)
+          return islandSceneArt(p.place.name);
         const c = (() => {
           if (/^battle_/.test(k)) {
             if (/해군 군함|해적선|순찰|함대|군함/.test(t)) return "seabattle";
@@ -33004,9 +33019,9 @@
           return null;
         })();
         if (c) return { id: c, svg: ART[c]() };
-        // 스토리 모드의 일반 장면은 해적/유년기 공용 그림 대신 현재 섬의 풍경을 기본으로 한다.
-        if (p.story && p.place) return { id: "island_" + p.place.name, svg: islandArt(p.place) };
-        // 그 밖: 신분이나 지금 사는 섬의 풍경
+        // 특별한 장면 분류가 없는 경우 모든 신분에서 현재 섬의 풍경을 사용한다.
+        if (p.place?.name) return islandSceneArt(p.place.name);
+        // 위치가 없는 초기 상태에서만 공용 그림을 사용한다.
         if (p.status === "해적") return { id: "pirate", svg: ART.pirate() };
         if (p.status === "해군") return { id: "navy_status", svg: ART.navy() }; // 해군 관련 사건이 아니면 등록한 navy 사진을 쓰지 않는다
         if (p.status === "혁명군")
@@ -33014,7 +33029,7 @@
         if (p.status === "천룡인")
           return { id: "celestial", svg: ART.celestial() };
         if (p.age < 13) return { id: "child", svg: ART.child() };
-        return { id: "island_" + p.place.name, svg: islandArt(p.place) };
+        return { id: "birth", svg: ART.birth() };
       }
       const BATTLE_ART_DATA = "assets/battle.webp";
       const SEAKING_ART_DATA = "assets/seaking.webp";
@@ -33128,8 +33143,9 @@
           const ck = findKey(CUSTOM_SCENE_ART, t);
           if (ck) {
             box.style.display = "";
-            box.innerHTML = artFor(x, phase).svg;
-            const retry = x?.tags?.includes(t)
+            // 섬 파일이 실패하더라도 같은 섬의 SVG를 유지한다.
+            box.innerHTML = /^island_/i.test(ck)?islandSceneArt(ck.slice(7)).svg:artFor(x, phase).svg;
+            const retry = !/^island_/i.test(ck) && x?.tags?.includes(t)
               ? () => {
                   if (box.contains(img))
                     showArtFor({ ...x, tags: x.tags.filter((tag) => tag !== t) }, phase);
@@ -33340,12 +33356,15 @@
         im.alt = alt || "";
         im.style.cssText =
           "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit";
+        // Keep the generated SVG visible until the real file has successfully loaded.
+        im.style.visibility="hidden";
+        im.onload=()=>{if(box.contains(im))im.style.visibility="visible";};
         im.onerror = () => {
-          if (onFail) onFail();
+          if(box.contains(im)&&onFail) onFail();
           im.remove();
         };
-        im.src = src;
         box.appendChild(im);
+        im.src = src;
         return im;
       }
 
@@ -33469,8 +33488,8 @@
             x._progressShown = true;
             const k = sceneKey(x);
             (p.seenScenes ||= {})[k] = p.age;
-            if (k === "voyage") p.flags.lastVoyagePlan = p.age;
           }
+          if (x.key === "voyage") p.flags.lastVoyagePlan = p.age;
           if (/^impel_/.test(String(x.key)) && !x._historyLogged) {
             x._historyLogged = true;
             log(x.title);
