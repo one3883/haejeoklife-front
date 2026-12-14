@@ -45,6 +45,7 @@ function attempt(route,bonus){
  scenes.splice(sceneIndex+1,0,note("failed","탈옥 실패","간수에게 발각되어 다시 감방으로 끌려왔습니다."));
  log("임펠다운 탈옥 실패");
 }
+window.ImpelDownCapture=foe=>{if(!active())enter(foe);};
 window.attemptSignalEscape=()=>{if(active())attempt("동료와의 암호 탈옥",.24);};
 const oldBattle=battle;
 battle=function(info){
