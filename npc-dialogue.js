@@ -221,7 +221,7 @@
     const pursuing = p.dream?.id === "romance" && p.dream.status !== "포기";
     const selected = pursuing && p.flags?.romanceInterest;
     if (selected === profile.id) return true;
-    const base = profile.encounterChance ?? .10;
+    const base = (typeof profile.encounterChance === "function" ? profile.encounterChance({p,n}) : profile.encounterChance) ?? .10;
     const chance = selected ? Math.min(.05, base) :
       window.FamilyRoute?.supports(profile.id) ? Math.max(.25, base) : base;
     const rolls = p.flags.romanceEncounterRolls ||= {};
