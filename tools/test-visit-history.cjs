@@ -1,0 +1,30 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+const V=require("../visit-history.js");
+const A={name:"후샤 마을",sea:"이스트 블루"},B={name:"오렌지 마을",sea:A.sea},C={name:"드럼섬",sea:"그랜드 라인 전반부"},D={name:"리버스 마운틴",sea:C.sea},N={name:"루브닐 왕국",sea:"노스 블루"},short={name:"마을",sea:"웨스트 블루"};
+const catalog=[A,B,C,D,N,short];
+const p={place:A,birthPlace:A,sea:N.sea,visitedSeas:[N.sea,"레드라인"],worldMap:{preferred:N.name,voyage:{to:N.name},route:[]}};
+V.sync(p,catalog);
+assert.deepEqual(p.visitedPlaces,[A.name]);
+assert.deepEqual(p.visitedSeas,[A.sea]);
+assert.deepEqual(p.legacyUnverifiedSeas,[N.sea]);
+p.place=D;V.sync(p,catalog);assert(!p.visitedSeas.includes(C.sea));
+p.place=C;V.sync(p,catalog);assert(p.visitedSeas.includes(C.sea));
+V.record(p,N);V.sync(p,catalog);assert(p.visitedSeas.includes(N.sea));
+assert(!p.legacyUnverifiedSeas);
+assert.deepEqual(V.historyPlaces(["20세 · 오렌지 마을에 도착함","20세 · 루브닐 왕국으로 출항함"],catalog),[B.name]);
+const old={place:A,birthPlace:A,visitedPlaces:["오마츠리성",A.name]};V.sync(old,catalog);
+assert(!old.visitedPlaces.includes(C.name));assert(old.visitedSeas.includes(C.sea));
+assert(V.driftCandidates(A,catalog).every(x=>x.sea===A.sea&&x.name!==A.name));
+const index=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
+const code=index.slice(index.indexOf("      function shipwreck() {"),index.indexOf("      function hullHit("));
+function wreck(health){
+ const p={place:A,sea:A.sea,birthPlace:A,health,race:"인간",flags:{},vessel:{name:"테스트호"},ship:"테스트호"};
+ V.sync(p,catalog);
+ const logs=[],ctx={p,scenes:[{key:"hz_storm"},{key:"arrive_remote"},{key:"hz_pirate"}],sceneIndex:0,sceneKey:x=>x.key,ri:()=>20,rand:a=>a[0],travelPlaces:()=>[A,B,C,N],window:{VisitHistory:V},markSea:()=>V.sync(p,catalog),failRecord:()=>{},log:x=>logs.push(x)};
+ vm.runInNewContext(code+"\nshipwreck();",ctx);return {p,ctx,logs};
+}
+const fatal=wreck(5);assert.equal(fatal.p.place.name,A.name);assert.deepEqual(fatal.p.visitedPlaces,[A.name]);assert.equal(fatal.p.flags.deathCause.type,"난파");assert(!fatal.logs[0].includes("표류함"));
+const safe=wreck(90);assert.equal(safe.p.place.name,B.name);assert.deepEqual(safe.p.visitedSeas,[A.sea]);assert.equal(safe.ctx.scenes.length,1);
+console.log("PASS: actual arrivals, plans, sea reconciliation, return trips, historical names, wreck survival/death");
