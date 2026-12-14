@@ -38,7 +38,7 @@ function open(entry,onClose){
  ov.style.cssText="position:fixed;inset:0;z-index:10002;background:#000c;display:flex;align-items:center;justify-content:center;padding:10px";
  const box=el(ov,"section",undefined,"width:min(600px,100%);max-height:90vh;overflow:auto;padding:14px;border-radius:12px;background:var(--panel,#252936)");
  box.className="panel";document.body.appendChild(ov);
- function close(){if(gameActive||!ov.isConnected)return;ov.remove();document.removeEventListener("keydown",escape,true);if(onClose)onClose();}
+ function close(){if(gameActive||!ov.isConnected)return;ov.remove();document.removeEventListener("keydown",escape,true);if(onClose){onClose();saveGame(false);}}
  function escape(ev){if(ev.key==="Escape"){ev.preventDefault();ev.stopImmediatePropagation();close();}}
  document.addEventListener("keydown",escape,true);ov.onclick=e=>{if(e.target===ov)close();};
  const head=el(box,"div",undefined,"display:flex;align-items:center;justify-content:space-between;gap:8px");
@@ -128,7 +128,7 @@ function open(entry,onClose){
   const bar=el(content,"div",undefined,"display:flex;justify-content:space-between;gap:5px;font-size:12px;margin:6px 0");
   const playerLabel=el(bar,"span"),timeLabel=el(bar,"strong"),enemyLabel=el(bar,"span");
   const canvas=el(content,"canvas",undefined,"display:block;width:100%;max-height:48vh;object-fit:contain;background:#145071;border-radius:8px;touch-action:none");canvas.width=C.W;canvas.height=C.H;
-  const ctx=canvas.getContext("2d");if(!ctx){E.abandonRaid();gameActive=false;closeBtn.disabled=false;tabs.style.display="";saveGame(false);render();update();return;}
+  const ctx=canvas.getContext("2d");if(!ctx){E.abandonRaid();gameActive=false;closeBtn.disabled=false;tabs.style.display="none";saveGame(false);render();update();return;}
   const controls=el(content,"div",undefined,"display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0;touch-action:none");
   for(const [k,label] of [["left","↶ 좌회전"],["brake","감속"],["fire","💣 포격"],["right","↷ 우회전"]]){
    const b=el(controls,"button",label,"min-height:48px;padding:6px;touch-action:none;user-select:none");b.className="btn secondary";
@@ -145,7 +145,7 @@ function open(entry,onClose){
    if(ended)return;ended=true;cancelAnimationFrame(raf);
    root.removeEventListener("keydown",down);root.removeEventListener("keyup",up);root.removeEventListener("blur",blur);
    E.finishRaid(spec.id,{won,damage:g.damage});normalize();render();saveGame(false);
-   gameActive=false;closeBtn.disabled=false;tabs.style.display="";
+   gameActive=false;closeBtn.disabled=false;tabs.style.display="none";
    message.textContent=won?"약탈 성공! 전리품과 섬의 피해가 기록되었습니다.":"약탈 실패. 전리품 없이 물러났습니다.";
    update();
   }
@@ -192,21 +192,22 @@ function entries(P){
 function governanceScene(){
  if(!C.allowed(p)||!C.ownsIsland(p)||C.policy(p))return null;
  const name=p.territory,valid=()=>C.allowed(p)&&C.ownsIsland(p,name)&&!C.policy(p,name);
- return {key:"island_governance",essential:true,major:true,minAge:16,callbackValid:valid,
+ return {key:"island_governance",islandPlace:name,essential:true,major:true,minAge:16,callbackValid:valid,
   title:"섬 점령 후 — "+name+"의 통치 방침",body:"당신의 깃발 아래 놓인 섬을 앞으로 어떻게 다스릴지 결정해야 합니다.",
   choices:[{title:"세금만 걷기",desc:"매년 세금 징수. 건설 관리 없음 · 주민 평가 감소",run:()=>{if(valid())E.choosePolicy("tax",name);}},
    {title:"직접 발전시키기",desc:"건설 지도 해금 · 경제와 시설에 따른 장기 세수 증가",run:()=>{if(valid())E.choosePolicy("develop",name);},after:()=>{if(C.canDevelop(p)&&open("develop",()=>finishScene()))return;finishScene();}}]};
 }
-function offer(){
- const mandatory=governanceScene();if(mandatory)return mandatory;
- if(!C.allowed(p)||!C.left(p)||Math.random()>=.32)return null;
+function offer(kind){
+ if(!kind){const mandatory=governanceScene();if(mandatory)return mandatory;}
+ if(!C.allowed(p)||!C.left(p)||(!kind&&Math.random()>=.32))return null;
  const list=entries(p).filter(x=>x.id!=="governance");if(!list.length)return null;
- const item=list[Math.floor(Math.random()*list.length)],origin=p.place.name,age=p.age;
+ const item=kind?list.find(x=>x.id===kind):list[Math.floor(Math.random()*list.length)];if(!item)return null;
+ const origin=p.place.name,age=p.age;
  const details={raid:["수평선 너머의 상선","근해를 지나는 상선과 수비선이 보입니다. 배를 직접 조종해 약탈할 기회입니다.","배를 몰아 약탈에 나선다"],fate:["섬의 새로운 질서","현지 세력과 주민들의 갈등이 커지고 있습니다. 당신의 힘으로 섬의 운명을 바꿀 기회입니다.","섬의 운명에 개입한다"],develop:["영토 주민들의 개발 요청","주민들이 더 나은 생활을 위해 주택과 기반 시설을 마련해 달라고 요청합니다.","섬의 건설 계획을 세운다"]}[item.id];
  const valid=()=>p.age===age&&p.place.name===origin&&!!C.left(p)&&entries(p).some(x=>x.id===item.id);
- return {key:"island_opportunity_"+item.id,minAge:16,minCooldown:4,cooldown:4,callbackValid:valid,title:details[0],body:details[1],choices:[
+ return {key:"island_opportunity_"+item.id,islandPlace:origin,minAge:16,minCooldown:4,cooldown:4,callbackValid:valid,title:details[0],body:details[1],choices:[
   {title:details[2],desc:"전용 화면에서 직접 진행",run:()=>{},after:()=>{if(!valid()||!open(item.id,()=>finishScene()))finishScene();}},
   {title:"이번에는 지나친다",desc:"올해 행동 기회를 사용하지 않는다",run:()=>{}}]};
 }
-root.IslandActions={open,refresh,isOpen,entries,governanceScene,offer,canonicalBlocked:api.canonicalBlocked,beginOccupation:name=>E.beginOccupation(name),ownsIsland:C.ownsIsland,policy:C.policy,annual:()=>E.annual(),describe:(P,name)=>C.describe(P,name),incomeFactor:P=>C.incomeFactor(P),frozen:(P,name)=>C.frozen(P,name),resolveInterrupted:()=>{if(p.flags?.islandActions?.raid){E.abandonRaid();return true;}return false;}};
+root.IslandActions={open,refresh,isOpen,entries,governanceScene,offer,restore:key=>key==="island_governance"?governanceScene():offer(key.slice("island_opportunity_".length)),canonicalBlocked:api.canonicalBlocked,beginOccupation:name=>E.beginOccupation(name),ownsIsland:C.ownsIsland,policy:C.policy,annual:()=>E.annual(),describe:(P,name)=>C.describe(P,name),incomeFactor:P=>C.incomeFactor(P),frozen:(P,name)=>C.frozen(P,name),resolveInterrupted:()=>{if(p.flags?.islandActions?.raid){E.abandonRaid();return true;}return false;}};
 })(window);
