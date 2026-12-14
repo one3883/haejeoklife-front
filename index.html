@@ -2357,6 +2357,7 @@
                   onclick="openGuide()"
                 >
                   📖 게임 설명</button
+                ><button class="btn secondary" onclick="window.IslandActions?.open()" id="islandActionsBtn" hidden>⚓ 행동</button
                 ><button class="btn secondary" onclick="window.FactionBoard?.open()" id="factionBoardBtn" hidden>⚑ 세력·조직</button
                 ><button class="btn secondary action-shop" onclick="openShop()">
                   💰 지출</button
@@ -2470,6 +2471,8 @@
     <script src="navy-warship-missions.js?v=2warship"></script>
     <script src="faction-board-core.js?v=1"></script>
     <script src="faction-board.js?v=1"></script>
+    <script src="island-action-core.js?v=1"></script>
+    <script src="island-actions.js?v=1"></script>
     <script>
       const STORY_PAGE = new URLSearchParams(location.search).get("mode") === "story";
       const places = [
@@ -2951,7 +2954,7 @@
         finished = false,
         autoEvent = false;
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null;
-      const shopTimePaused = () => !!document.getElementById("companionManagementOverlay") || !!document.getElementById("shopOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
+      const shopTimePaused = () => !!window.IslandActions?.isOpen() || !!document.getElementById("companionManagementOverlay") || !!document.getElementById("shopOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
       const surnames = [
         "몽키",
         "롤로노아",
@@ -3579,6 +3582,7 @@
         nobleAfterImu();
         updateFocusUI();
         window.FactionBoard?.refresh();
+        window.IslandActions?.refresh();
         $("age").textContent = realAge() + "세";
         $("money").textContent = Math.floor(p.money).toLocaleString() + " 베리";
         $("job").textContent =
@@ -3634,6 +3638,8 @@
           stat("특수 능력치", specialPower());
         $("statusTravel").innerHTML =
           `<b>생활권</b> <span class="small">해원력 ${canonYear()}년 · ${canonEraLabel()}</span><br>${p.ship ? `현재 항해 중: ${p.ship}<br>기항지: ${p.place.name}` : `${p.place.country} / ${p.place.name}`}<br><span class="small">${p.status} · ${jobTitle()}</span>`;
+        const islandCondition=window.IslandActions?.describe(p);
+        if(islandCondition){const line=document.createElement("div");line.className="small";line.textContent=islandCondition;$("statusTravel").appendChild(line);}
         $("statusTravel").innerHTML += modSummaryHTML();
         const w = p.worldState || {
           marineAlert: 0,
@@ -4463,6 +4469,7 @@
         annualDrift();
         if (!worldFreed()) window.ImuTrust?.annual(p);
         const organizationNet=window.FactionBoard?.annual()||0;
+        window.IslandActions?.annual();
         if (p.annualFinances?.age === p.age) {
           p.annualFinances.organization=organizationNet;
           const f = p.annualFinances;
@@ -4744,6 +4751,7 @@
           왕: 3000000,
         };
         let b = (base[job] ?? 650000) * 1.07;
+        if(!p.story&&!p.flags?.tokiFuture&&!p.flags?.storyFinale?.completed)b*=window.IslandActions?.incomeFactor(p)||1;
         if (job === "의사 견습")
           b *=
             p.job === job && dreamWasCompleted("doctor")
@@ -6237,11 +6245,12 @@
         const key=String(sceneKey(s));
         if(/^(?:voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
-        return key==="alliance_betray" || key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
+        return key.startsWith("world_control_") || key==="alliance_betray" || key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
       }
       function currentSceneEligibility(s) {
         const key=String(sceneKey(s));
+        if(key.startsWith("world_control_")&&window.IslandActions?.frozen(p,key.slice("world_control_".length)))return false;
         if(key==="job_recruit"&&!canHireSailors())return false;
         if(key==="revo_recruit"&&(p.status==="사이퍼 폴"||window.CipherPol?.spyActive?.()))return false;
         if(key==="revo_bounty"&&window.CipherPol?.spyActive?.())return false;
@@ -22091,6 +22100,7 @@
         p.world.control[name] = faction;
         removeMod("ctrl_" + name);
         removeMod("ctrlp_" + name);
+        if (faction === "주민 자치") return;
         if (faction === "혁명군") {
           addMod({
             id: "ctrl_" + name,
@@ -22151,9 +22161,10 @@
         const newF = rand(
           [rand(NPC_CREWS), "혁명군", "세계정부"].filter((x) => x !== cur),
         );
-        if (here !== "성지 마리조아" && p.territory !== here)
+        if (here !== "성지 마리조아" && p.territory !== here && !window.IslandActions?.frozen(p,here))
           pool.push({
             key: "world_control_" + here,
+            callbackValid:()=>p.place?.name===here&&p.territory!==here&&!window.IslandActions?.frozen(p,here),
             cooldown: 8,
             title: `${here}의 지배 세력 교체`,
             body:
@@ -22167,6 +22178,7 @@
                 title: "새 질서에 따른다",
                 desc: "조용히 살아간다.",
                 run: () => {
+                  if(window.IslandActions?.frozen(p,here)||p.territory===here)return;
                   setControl(here, newF);
                   log(`${here}${ga(here)} ${newF}의 손에 넘어감`);
                 },
@@ -22178,13 +22190,13 @@
                       desc: "이기면 섬을 지켜 낸다." + oddsText(0.2),
                       run: () => {
                         if (
-                          battle({ foe: newF, base: 0.2, loseHp: [10, 25] })
+                          !window.IslandActions?.frozen(p,here)&&p.territory!==here&&battle({ foe: newF, base: 0.2, loseHp: [10, 25] })
                         ) {
                           gainStanding(6);
                           addNews(
                             `${here} 주민들, ${newF}${eul(newF)} 몰아내다 — 중심에 선 ${p.name}`,
                           );
-                        } else setControl(here, newF);
+                        } else if(!window.IslandActions?.frozen(p,here)&&p.territory!==here)setControl(here, newF);
                       },
                     },
                   ]
@@ -22193,6 +22205,7 @@
                 title: "섬을 떠난다",
                 desc: "다른 곳에서 새 출발한다.",
                 run: () => {
+                  if(window.IslandActions?.frozen(p,here)||p.territory===here)return;
                   setControl(here, newF);
                   travelToRandom();
                   log(`${here}${eul(here)} 떠나 ${p.place.name}(으)로 이주함`);
@@ -23111,6 +23124,7 @@
         stopClock();
         if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
         p = LifeScore.attach(d.p);
+        window.IslandActions?.resolveInterrupted();
         ensureCanonTimeline();
         relinkPlaces();
         window.WorldMap?.restore(p);
