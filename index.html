@@ -4626,7 +4626,7 @@
         conquerorCheck();
         if (p.status === "해군" && p.bountyIssued)
           dismissNavy("현상금이 걸린 수배범이 되어");
-        if(p.status==="사이퍼 폴"&&(worldFreed()||p.bountyIssued)){p.flags.cpFormer=true;p.flags.cpInterest=false;delete p.flags.cpInfiltration;setCareer("구직 준비생","민간인");log("사이퍼 폴 복무가 종료됨");}
+        if(p.status==="사이퍼 폴"&&(worldFreed()||p.bountyIssued)){p.flags.cpFormer=true;p.flags.cpInterest=false;delete p.flags.cpInfiltration;delete p.flags.cpDispatch;setCareer("구직 준비생","민간인");log("사이퍼 폴 복무가 종료됨");}
         if (p.age >= 6 && p.age < 16 && p.kid) {
           const k = p.kid;
           if (k.trainFocus) sk(k.trainFocus, 2);
@@ -12655,7 +12655,7 @@
         if (
           !window.WorldMap?.isSettled() && age >= 16 &&
           (p.status !== "해군" || !!romanceDest) &&
-          (p.status !== "사이퍼 폴" || !p.flags.cpInfiltration) &&
+          (p.status !== "사이퍼 폴" || (!p.flags.cpInfiltration&&!p.flags.cpDispatch)) &&
           p.job !== "노예" &&
           p.status !== "천룡인" &&
           !/수감/.test(p.job) &&
@@ -22860,6 +22860,7 @@
             if(!x && /^(toki_future_|canon_future_|toki_practice$|toki_departure$)/.test(d.key))x=window.FutureTimeRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
+            if(!x && d.key.startsWith("cp_dispatch_")) x=window.CipherPol?.restoreDispatch(d.key)||null;
             if(d.key==="fan_letter_sabaody") x=window.FanLetter?.restore(d.key)||null;
             if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
             if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
@@ -50412,7 +50413,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="romance-route.js?v=20261210focus" defer></script>
     <script src="fan-letter.js?v=7fanTitle" defer></script>
     <script src="family-route.js?v=20261212birthplace" defer></script>
-    <script src="cipher-pol.js?v=20261214careerfix" defer></script>
+    <script src="cipher-pol.js?v=20261214dispatch" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="island-routes.js?v=6randomPassage" defer></script>
