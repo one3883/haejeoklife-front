@@ -8590,10 +8590,6 @@
               p.ship = null;
               // 천룡인 습격에 의한 수배는 단순한 전직으로 해제되지 않는다.
               if (!p.flags.revengeConfronted) { p.bounty = 0; p.bountyIssued = false; }
-              p.huntRank = "신참 사냥꾼";
-              p.huntContractsCompleted = 0;
-              p.huntFailedContracts = 0;
-              p.huntReputation = 0;
               log("해적단을 떠나 현상금 사냥꾼이 됨");
             },
           });
@@ -8623,7 +8619,6 @@
             desc: "현상금이 걸린 범죄자를 쫓는다.",
             run: () => {
               setCareer("현상금 사냥꾼", "민간인");
-              p.huntRank = "신참 사냥꾼";
               log("혁명군을 떠나 현상금 사냥꾼이 됨");
             },
           });
@@ -24072,9 +24067,7 @@
           desc: "특별 대우로 임관한다. 지금의 직업은 버린다.",
           run: () => {
             setCareer("해군", "해군");
-            const L = careerLadder();
-            p.rankLevel = Math.min(L.length - 1, rank);
-            p.rankTitle = L[p.rankLevel];
+            minimumCareerRank(rank);
             gainStanding(6);
             log(`해군에 ${p.rankTitle}(으)로 특별 임관함`);
           },
@@ -28957,8 +28950,7 @@
             () => {
               setCareer("해군 후보생", "해군");
               if (p.flags.contactNavy) {
-                p.rankLevel = 1;
-                p.rankTitle = careerLadder()[1];
+                minimumCareerRank(1);
               }
             },
           );
@@ -28973,8 +28965,7 @@
               joinPirates();
               if (isJoinablePirateCrew(p.flags.pirateContact)) {
                 p.crew = p.flags.pirateContact;
-                p.rankLevel = 1;
-                p.rankTitle = careerLadder()[1];
+                minimumCareerRank(1);
               }
             },
           );
@@ -28998,8 +28989,7 @@
             () => {
               setCareer("선원", "민간인");
               if (skv("항해술") >= 40) {
-                p.rankLevel = 1;
-                p.rankTitle = careerLadder()[1];
+                minimumCareerRank(1);
               }
             },
           );
@@ -29049,8 +29039,7 @@
             desc: "모병관의 추천서로 한 계급 높게 시작한다.",
             run: () => {
               setCareer("해군", "해군");
-              p.rankLevel = 1;
-              p.rankTitle = careerLadder()[1];
+              minimumCareerRank(1);
               log("어릴 적 받은 추천서로 해군에 입대함");
             },
           });
@@ -29060,7 +29049,6 @@
             desc: "어릴 적 조수로 따라다니던 경험이 있다.",
             run: () => {
               setCareer("현상금 사냥꾼", "민간인");
-              p.huntRank = "신참 사냥꾼";
               log("어릴 적 경험을 살려 현상금 사냥꾼이 됨");
             },
           });
@@ -33251,43 +33239,69 @@
 
       // ── 경력 기억: 떠났던 직업으로 돌아오면 예전 직급·현상금을 되찾는다 ──
       const trackKey = (j) => (j === "해군 후보생" ? "해군" : j);
+      const CP_CAREER_FIELDS = ["cpLoyalty","cpMissionWins","cpFailures","cpFailureStreak","cpFinalWon"];
+      const HUNT_CAREER_FIELDS = ["huntRank","huntContractsCompleted","huntFailedContracts","huntReputation"];
+      function careerRecord() {
+        const t=trackKey(p.careerTrack), record={
+          rankLevel:p.rankLevel||0,bounty:p.bounty||0,bountyIssued:!!p.bountyIssued,
+          years:Math.max(0,p.age-(p.careerStartAge??p.age)),
+          rankYears:Math.max(0,p.age-(p.flags.rankPromotionAge??p.careerStartAge??p.age))
+        };
+        if(t==="현상금 사냥꾼")for(const k of HUNT_CAREER_FIELDS)if(p[k]!=null)record[k]=p[k];
+        if(t==="사이퍼 폴"){
+          record.cp={};
+          for(const k of CP_CAREER_FIELDS)if(p.flags[k]!=null)record.cp[k]=p.flags[k];
+          record.cpStanding=p.standing?.[t]||0;
+        }
+        return record;
+      }
       function rememberCareer() {
         LifeScore.observe();
-        p.careerMemory = p.careerMemory || {};
-        const t = p.careerTrack;
-        if (!t || t === "은퇴자") return;
-        p.careerMemory[trackKey(t)] = {
-          rankLevel: p.rankLevel || 0,
-          bounty: p.bounty || 0,
-          bountyIssued: !!p.bountyIssued,
-          huntRank: p.huntRank,
-          years: Math.max(0, p.age - (p.careerStartAge ?? p.age)),
-        };
+        const t=p.careerTrack;
+        if(!t||t==="은퇴자"||p.flags.doubleAgent?.cover===trackKey(t))return;
+        p.careerMemory ||= {};
+        p.careerMemory[trackKey(t)]=careerRecord();
+      }
+      function restoreHuntCareer(m) {
+        for(const k of HUNT_CAREER_FIELDS)if(m?.[k]!=null)p[k]=m[k];
+        p.huntRank ??= "신참 사냥꾼";
+        const floor={"신참 사냥꾼":0,"정식 현상금 사냥꾼":3,"숙련 사냥꾼":7,"유명 사냥꾼":13,"일류 현상금 사냥꾼":22}[p.huntRank]||0;
+        // Older saves stored only the tier. Retain at least its documented threshold.
+        p.huntContractsCompleted=Math.max(floor,p.huntContractsCompleted||0);
+        p.huntFailedContracts??=0;p.huntReputation??=0;
+      }
+      function minimumCareerRank(rank) {
+        const L=careerLadder(), next=Math.min(L.length-1,Math.max(p.rankLevel||0,rank));
+        if(next>(p.rankLevel||0))p.flags.rankPromotionAge=p.age;
+        p.rankLevel=next;p.rankTitle=L[next];
       }
       {
         const _setCareer = setCareer;
-        setCareer = function (job, status = "민간인", foundingToken) {
+        setCareer = function (job, status = "민간인", foundingToken, options = {}) {
           if (job === "왕" && (foundingToken !== NATION_FOUNDING_TOKEN || !p.flags.nation || p.flags.nationStage !== 1)) return false;
-          const prev = p.careerTrack;
-          if (prev && trackKey(prev) !== trackKey(job)) rememberCareer();
-          _setCareer(job, status, foundingToken);
-          if (job !== "은퇴자") {
-            p.flags.retired = false;
-          }
-          const m = (p.careerMemory || {})[trackKey(job)];
-          if (m && trackKey(prev || "") !== trackKey(job)) {
-            const L = careerLadder();
-            p.rankLevel = Math.min(m.rankLevel, L.length - 1);
-            p.rankTitle = L[p.rankLevel];
-            p.careerStartAge = p.age - m.years;
-            if (trackKey(job) === "해적") {
-              p.bounty = Math.max(p.bounty || 0, m.bounty);
-              p.bountyIssued = m.bountyIssued || p.bounty > 0;
+          const prev=p.careerTrack, key=trackKey(job), same=!!prev&&trackKey(prev)===key;
+          const m=options.fresh?null:same?careerRecord():p.careerMemory?.[key];
+          if(prev&&!same&&!options.skipRemember)rememberCareer();
+          _setCareer(job,status,foundingToken);
+          if(job!=="은퇴자")p.flags.retired=false;
+          if(m){
+            const L=careerLadder();
+            p.rankLevel=Math.min(L.length-1,Math.max(0,m.rankLevel||0));
+            p.rankTitle=L[p.rankLevel];
+            p.careerStartAge=p.age-(m.years||0);
+            p.flags.rankPromotionAge=p.age-(m.rankYears??m.years??0);
+            if(key==="해적"){
+              p.bounty=Math.max(p.bounty||0,m.bounty||0);
+              p.bountyIssued=!!m.bountyIssued||p.bounty>0;
             }
-            if (job === "현상금 사냥꾼" && m.huntRank) p.huntRank = m.huntRank;
-            if (p.rankLevel > 0)
-              log(`예전 직급 '${p.rankTitle}'(으)로 ${job}에 복귀함`);
+            if(key==="사이퍼 폴"){
+              for(const k of CP_CAREER_FIELDS)if(m.cp?.[k]!=null)p.flags[k]=m.cp[k];
+              if(m.cpStanding!=null){p.standing||={};p.standing[key]=m.cpStanding;}
+            }
+            if(!same&&p.rankLevel>0)log(`예전 직급 '${p.rankTitle}'(으)로 ${job}에 복귀함`);
           }
+          if(key==="현상금 사냥꾼")restoreHuntCareer(m);
+          return {restored:!!m};
         };
       }
 
@@ -50398,7 +50412,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="romance-route.js?v=20261210focus" defer></script>
     <script src="fan-letter.js?v=7fanTitle" defer></script>
     <script src="family-route.js?v=20261212birthplace" defer></script>
-    <script src="cipher-pol.js?v=20261214doubleagent" defer></script>
+    <script src="cipher-pol.js?v=20261214careerfix" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="island-routes.js?v=6randomPassage" defer></script>
