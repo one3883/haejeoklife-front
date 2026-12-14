@@ -94,9 +94,106 @@ const sc=scene("mission_"+id,title,body,ready,[
 ]);
 if(id==="classified")sc.tags=["cp_art_mission_elders"];if(id==="mentor")sc.tags=["cp_art_training"];return sc;
 }
+// Short overseas dispatches use the ordinary CP mission rewards and travel engine.
+const DISPATCH_PORTS=new Set(["후샤 마을","오렌지 마을","시롭 마을","코코야시 마을","쉘즈 타운","로그타운","군함섬","태엽섬","왕관섬","메카 섬","루루카 섬","이르시아 왕국","꽃의 나라","미니언 섬","루브닐 왕국","토리노 왕국","바테리라","소르베 왕국","브리스 왕국","드럼섬","나노하나","모크 타운","워터 세븐","롱 링 롱 랜드","샤본디 제도","G-8 나바론","스파 아일랜드","리틀 이스트 블루","핸드 아일랜드","드레스로자 왕도","프로덴스 왕국","델타 섬","아스카 섬"]);
+const BLUES=new Set(["이스트 블루","웨스트 블루","노스 블루","사우스 블루"]);
+const DISPATCH=[
+ {id:"contact",min:1,title:"현지 연락 요원과 접선",body:"현지 연락 요원이 본부에 전달할 보고서를 가지고 기다리고 있습니다.",action:"연락 요원의 보고서를 인수한다",art:"mission_contact"},
+ {id:"intel",min:1,title:"현지 첩보 조사",body:"섬의 최근 동향을 조사하고 본부에 보고하라는 명령입니다.",action:"현지 상황을 조사하고 보고한다",art:"mission_intel"},
+ {id:"document",min:2,title:"기밀문서 회수",body:"현지에서 행방이 묘연해진 정부의 기밀문서를 찾아야 합니다.",action:"기밀문서를 회수한다",art:"mission_document"},
+ {id:"research",min:2,title:"수상한 연구 조사",body:"현지 연구 시설에 관한 보고가 들어왔습니다. 조사 결과를 본부에 전달해야 합니다.",action:"연구 시설을 조사한다",art:"mission_research"},
+ {id:"fruit",min:3,title:"악마의 열매 회수",body:"정부가 찾던 능력자가 이 섬에 나타났다는 보고입니다.",action:"능력자와 맞선다",foe:"정부가 추적하는 능력자",art:"mission_fruit"},
+ {id:"traitor",min:4,title:"탈주 요원 추적",body:"조직에서 도주한 요원이 이 섬에 나타났다는 보고가 들어왔습니다.",action:"탈주 요원과 맞선다",foe:"사이퍼 폴 탈주 요원",art:"mission_traitor"},
+ {id:"guard",min:5,title:"세계귀족 호위",body:"세계귀족의 방문을 앞두고 현지 경비를 지원하라는 명령을 받았습니다.",action:"호위 임무를 수행한다",foe:"세계귀족 호위를 방해하는 무장 세력",art:"mission_guard"},
+ {id:"elders",min:5,title:"오로성 직속 기밀 임무",body:"오로성 직속의 기밀 보고서를 회수하라는 명령이 내려왔습니다.",action:"기밀 보고서를 회수한다",art:"mission_elders"}
+];
+const dispatchPending=()=>f().cpDispatch;
+const dispatchPorts=()=> (api.places?.()||[]).filter(x=>DISPATCH_PORTS.has(x.name));
+function dispatchDestinations(){
+ const q=p(),here=q.place;
+ if(!here)return [];
+ const sea=q.sea||here.sea,front="그랜드 라인 전반부";
+ return dispatchPorts().filter(x=>{
+  if(x.name===here.name||(x.country&&here.country&&x.country===here.country))return false;
+  if(x.sea===sea)return true;
+  if(rank()>=5)return BLUES.has(x.sea)||x.sea===front||x.sea==="신세계";
+  if(rank()<3)return false;
+  return (BLUES.has(sea)&&x.sea===front)||(sea===front&&(BLUES.has(x.sea)||x.sea==="신세계"))||(sea==="신세계"&&x.sea===front);
+ });
+}
+const dispatchEligible=()=>active()&&p().age>=18&&rank()>=1&&!f().cpInfiltration;
+function dispatchCurrent(stage){
+ const m=dispatchPending();
+ return dispatchEligible()&&!!m&&m.stage===stage&&m.career===p().careerStartAge&&m.dest===p().place?.name&&DISPATCH.some(d=>d.id===m.kind);
+}
+function dispatchScene(key,title,body,ready,options,art){
+ const sc=scene("dispatch_"+key,title,body,ready,options);sc.tags=["cp_art_"+art];return sc;
+}
+function dispatchReturn(){
+ if(!dispatchCurrent("return"))return null;
+ const {origin,dest,kind}=dispatchPending();
+ const ready=()=>dispatchCurrent("return")&&dispatchPending().dest===dest&&dispatchPending().origin===origin&&dispatchPending().kind===kind;
+ return dispatchScene("return","사이퍼 폴 — 파견 임무 종료",dest+"에서 임무를 마쳤습니다. 정부 연락선이 "+origin+"으로 돌아갈 준비를 하고 있습니다.",ready,[
+ ["연락선을 타고 "+origin+"으로 복귀한다","원래 근무지로 복귀 · 개인 비용 없음",()=>{
+   if(api.settled()||!api.travel(origin)){api.log("이동할 수 없어 "+dest+"에 남음");}
+   else api.log("정부 연락선을 타고 "+origin+"으로 복귀함");
+   delete f().cpDispatch;
+ }],
+ ["이 섬에 남아 근무한다","현재 섬에서 사이퍼 폴 복무 계속",()=>{delete f().cpDispatch;api.log(dest+"에 남아 사이퍼 폴 복무를 이어감");}]
+ ],"infiltration_0");
+}
+function dispatchMission(){
+ if(!dispatchCurrent("mission"))return null;
+ const {origin,dest,kind}=dispatchPending(),d=DISPATCH.find(x=>x.id===kind);
+ const ready=()=>dispatchCurrent("mission")&&dispatchPending().dest===dest&&dispatchPending().origin===origin&&dispatchPending().kind===kind;
+ const finish=mode=>{
+  const won=mode==="main"?(d.foe?api.battle({foe:d.foe,base:kind==="guard"?-.18:kind==="traitor"?-.08:.12,extra:missionBattleBonus(),loseHp:[8,22],nonFatal:true}):api.random()<missionChance()):false;
+  if(mode==="main"){if(won)reward();else fail();api.log(dest+" 파견 — "+d.title+(won?" 성공":" 실패"));}
+  else if(mode==="support"){change("knowledge",2);loyal(1);api.gainMerit(2);api.log(dest+" 파견 — 지원 임무 완료");}
+  else{loyal(-5);api.log(dest+" 파견 — 임무 중단");}
+  mark("cpMissionAge");mark("cpMission_"+kind);
+  dispatchPending().stage="return";api.insert?.(dispatchReturn());
+ };
+ return dispatchScene("mission",dest+" — "+d.title,d.body,ready,[
+ [d.action,"성공 시 기존 CP 임무 보상 · "+(d.foe?"전투 발생":"지식에 따른 성공률"),()=>finish("main")],
+ ["현지 요원의 지원 업무를 맡는다","전투 없음 · 공적 +2 · 지식 +2 · 충성도 +1",()=>finish("support")],
+ ["임무를 중단한다","충성도 -5 · 복귀 또는 현지 체류",()=>finish("abort")]
+ ],d.art);
+}
+function restoreDispatch(key){
+ return key==="cp_dispatch_mission"?dispatchMission():key==="cp_dispatch_return"?dispatchReturn():null;
+}
+function dispatchOffer(){
+ if(dispatchPending()){
+  const next=restoreDispatch("cp_dispatch_"+dispatchPending().stage);
+  if(next)return next;
+  delete f().cpDispatch;
+ }
+ if(!dispatchEligible()||api.settled()||!api.insert||!gap("cpDispatchOfferAge",3)||!gap("cpMissionAge",1)||trustCrisis())return null;
+ const dests=dispatchDestinations(),types=DISPATCH.filter(d=>rank()>=d.min&&gap("cpMission_"+d.id,3));
+ if(!dests.length||!types.length||api.random()>=.38)return null;
+ const origin=p().place.name,career=p().careerStartAge;
+ const pick=xs=>xs[Math.min(xs.length-1,Math.floor(api.random()*xs.length))];
+ const selected=[];
+ for(let i=0;i<(rank()>=5?3:rank()>=3?2:1);i++){
+  const ds=dests.filter(x=>!selected.some(o=>o.dest===x.name)),ts=types.filter(x=>!selected.some(o=>o.kind===x.id));
+  if(!ds.length||!ts.length)break;
+  selected.push({dest:pick(ds).name,kind:pick(ts).id});
+ }
+ const ready=()=>dispatchEligible()&&!api.settled()&&!dispatchPending()&&p().place?.name===origin&&p().careerStartAge===career&&gap("cpDispatchOfferAge",3)&&gap("cpMissionAge",1)&&!trustCrisis();
+ return dispatchScene("offer","사이퍼 폴 — 다른 섬으로 파견",rank()>=5?"여러 섬에서 기밀 임무 요청이 들어왔습니다. 어느 작전을 맡을지 결정할 수 있습니다.":"상부로부터 다른 섬에 파견될 기밀 지령을 받았습니다. 정부 연락선을 이용할 수 있습니다.",ready,[
+ ...selected.map(({dest,kind})=>[dest+" — "+DISPATCH.find(x=>x.id===kind).title,"정부 연락선 이용 · 개인 선박과 여비 불필요",()=>{
+  if(!dispatchDestinations().some(x=>x.name===dest)||!api.travel(dest))return;
+  mark("cpDispatchOfferAge");mark("cpMissionAge");
+  f().cpDispatch={kind,dest,origin,career,stage:"mission"};
+  api.log("정부 연락선을 타고 "+dest+"으로 파견됨");api.insert(dispatchMission());
+ }]),
+ ["현재 섬에서 복무한다","이번 파견을 사양한다.",()=>mark("cpDispatchOfferAge")]
+ ],"infiltration_0");
+}
 function infiltration(){
 const arc=f().cpInfiltration;const stage=arc?.stage||0;
-const ready=()=>active()&&rank()>=4&&gap("cpInfiltrationAge",1)&&(stage===0?!f().cpInfiltration&&!api.seen("enies")&&(p().place.name==="워터 세븐"||!api.settled()):f().cpInfiltration?.stage===stage&&p().place.name==="워터 세븐");
+const ready=()=>active()&&!dispatchPending()&&rank()>=4&&gap("cpInfiltrationAge",1)&&(stage===0?!f().cpInfiltration&&!api.seen("enies")&&(p().place.name==="워터 세븐"||!api.settled()):f().cpInfiltration?.stage===stage&&p().place.name==="워터 세븐");
 if(!stage)return scene("infiltration_0","워터 세븐 잠입 명령","조선소에서 일하는 척하며 정부가 찾는 자료의 행방을 알아내라는 명령이다. 기존 신분은 비밀로 유지된다.",ready,[
 ["위장 임무를 맡는다","장기 임무 시작",()=>{if(p().place.name!=="워터 세븐"&&!api.travel("워터 세븐"))return;mark("cpInfiltrationAge");f().cpInfiltration={stage:1};api.log("워터 세븐 장기 잠입 임무를 시작함");}],
 ["다른 임무를 요청한다","충성도 -3",()=>{mark("cpInfiltrationAge");loyal(-3);}]]);
@@ -242,7 +339,7 @@ function capturedSpy(){
 }
 function spyOffer(){
  const q=p(),from=q.status;
- const ready=()=>spyFree()&&!f().doubleAgentOffered&&!spy()&&!f().cpInfiltration&&p().status===from&&p().job===from&&
+ const ready=()=>spyFree()&&!dispatchPending()&&!f().doubleAgentOffered&&!spy()&&!f().cpInfiltration&&p().status===from&&p().job===from&&
   (from===REVO?!p().bountyIssued&&!f().cpFormer&&(p().combat>=25||p().knowledge>=35):from===JOB&&rank()>=1);
  if(!ready())return null;
  // Existing age/reputation prerequisites make this a career event, not an automatic entry.
@@ -307,6 +404,7 @@ function spyScene(){
 const spyLabel=()=>spyActive()?" · 실제 소속 "+(spy().origin===JOB?"세계정부":spy().origin)+" (스파이) · 위장 신뢰 "+spy().trust+"/100 · 발각 위험 "+spy().risk+"/100 · 기밀 "+spy().intel+"건":"";
 function next(){
 syncSpy();
+if(dispatchPending()&&!dispatchCurrent(dispatchPending().stage))delete f().cpDispatch;
 const double=spyActive()?spyScene():spyOffer();
 if(shipwrightReunionReady())return [shipwrightReunion(),...(double?[double]:[])];
 if(!free())return [];
@@ -318,7 +416,8 @@ if(!cp(p())){
 }
 const out=double?[double]:[],pr=promotion();if(pr)out.push(pr);
 if(gap("cpTrainingAge",1)&&rank()<6)out.push(training());
-if(rank()>=1&&p().age>=18&&gap("cpMissionAge",1)){
+const dispatch=dispatchOffer();if(dispatch)out.push(dispatch);
+if(!dispatch&&rank()>=1&&p().age>=18&&gap("cpMissionAge",1)){
 const rows=pool.filter(r=>missionAllowed(r)&&gap("cpMission_"+r[0],3));
 const senior=trustedSenior()?rows.filter(r=>seniorIds.has(r[0])):[];
 const choices=senior.length&&api.random()<.7?senior:rows;
@@ -328,7 +427,7 @@ if(f().cpInfiltration&&p().place.name!=="워터 세븐"&&gap("cpInfiltrationAge"
  const ready=()=>active()&&!!f().cpInfiltration&&p().place.name!=="워터 세븐"&&!api.settled();
  out.push(scene("infiltration_return","잠입 임무 복귀","잠입 임무가 아직 끝나지 않았다. 워터 세븐으로 돌아가야 한다.",ready,[["워터 세븐으로 돌아간다","위장 임무 재개",()=>{if(api.travel("워터 세븐"))mark("cpInfiltrationAge");}],["잠입 임무를 중단한다","충성도 -5",()=>{delete f().cpInfiltration;loyal(-5);mark("cpInfiltrationAge");}]]));
 }
-if(!spyActive()&&rank()>=4&&!f().cpInfiltrationDone&&gap("cpInfiltrationAge",1)&&(f().cpInfiltration||(!api.seen("enies")&&(p().place.name==="워터 세븐"||!api.settled())&&api.random()<.35)))out.push(infiltration());
+if(!dispatch&& !spyActive()&&rank()>=4&&!f().cpInfiltrationDone&&gap("cpInfiltrationAge",1)&&(f().cpInfiltration||(!api.seen("enies")&&(p().place.name==="워터 세븐"||!api.settled())&&api.random()<.35)))out.push(infiltration());
 if(rank()===6&&p().combat>=100&&p().knowledge>=85&&loyalty()>=90&&!f().cpFinalWon&&gap("cpFinalAge",3))out.push(finalMission());
 if(rank()>=3&&p().age>=18&&gap("cpCanonTrainingAge",4)&&api.random()<.35){
  const name=api.canonMentor();
@@ -338,12 +437,12 @@ if(rank()>=3&&p().age>=18&&gap("cpCanonTrainingAge",4)&&api.random()<.35){
  ["임무 경험을 듣는다","지식 +4",()=>{mark("cpCanonTrainingAge");change("knowledge",4);}]
  ]));}
 }
-if(!spyActive()&&crisisReady())out.unshift(recoveryScene());
-else if(!spyActive()&&p().age>=18&&!trustCrisis()&&!trustedSenior()&&gap("cpExitOfferAge",8)&&api.random()<.04)out.push(exitScene());
+if(!dispatchPending()&&!spyActive()&&crisisReady())out.unshift(recoveryScene());
+else if(!dispatchPending()&&!spyActive()&&p().age>=18&&!trustCrisis()&&!trustedSenior()&&gap("cpExitOfferAge",8)&&api.random()<.04)out.push(exitScene());
 const canonOp=rank()>=5&&api.seen("wano")&&!api.seen("egghead")?"egghead":rank()>=4&&api.seen("crocodile")&&!api.seen("enies")?"enies":null;
 if(canonOp&&!f()["cpCanon_"+canonOp]&&p().age>=18){
  const place=canonOp==="egghead"?"에그헤드":"워터 세븐";
- const ready=()=>active()&&!f()["cpCanon_"+canonOp]&&(canonOp==="egghead"?rank()>=5&&api.seen("wano")&&!api.seen("egghead"):rank()>=4&&api.seen("crocodile")&&!api.seen("enies"))&&(p().place.name===place||!api.settled());
+ const ready=()=>active()&&!dispatchPending()&&!f()["cpCanon_"+canonOp]&&(canonOp==="egghead"?rank()>=5&&api.seen("wano")&&!api.seen("egghead"):rank()>=4&&api.seen("crocodile")&&!api.seen("enies"))&&(p().place.name===place||!api.settled());
  if(ready())out.push(scene("canon_"+canonOp,canonOp==="egghead"?"에그헤드 — 정부의 기밀 지령":"에니에스 로비 — 기밀 작전 지원","원작 사건을 앞두고 조직의 별도 지원 임무가 내려왔다. 원작 사건의 결말 자체는 바꾸지 않는다.",ready,[
  ["지원 임무에 참가한다","현지로 이동 · 성공 시 임무 실적",()=>{if(!api.travel(place))return;const won=api.battle({foe:canonOp==="egghead"?"기밀 작전을 방해하는 무장 세력":"정부 호송선을 습격한 해적단",base:-.08,nonFatal:true,loseHp:[8,22]});f()["cpCanon_"+canonOp]=true;if(won)reward();else fail();}],
  ["지원 명령을 거절한다","충성도 -5",()=>{f()["cpCanon_"+canonOp]=true;loyal(-5);}]
@@ -353,7 +452,7 @@ return out;
 }
 function progress(){return !cp(p())?(f().cpInterest===true ? .05 : 0):Math.min(1,rank()/6*.55+Math.min(1,p().combat/100)*.15+Math.min(1,p().knowledge/85)*.10+Math.min(1,loyalty()/90)*.10+(f().cpFinalWon ? .10 : 0));}
 const done=()=>cp(p())&&rank()===6&&p().combat>=100&&p().knowledge>=85&&loyalty()>=90&&!!f().cpFinalWon;
-return {next,requirements,active,cp,loyalty,missions,progress,done,RANKS,qualified,spyActive,spyLabel,syncSpy,defect:revo=>{if(active())api.defect(revo);}};
+return {next,requirements,active,cp,loyalty,missions,progress,done,RANKS,qualified,spyActive,spyLabel,syncSpy,restoreDispatch,dispatchDestinations,defect:revo=>{if(active())api.defect(revo);}};
 });
 
 if(typeof window!=="undefined"&&window.createCipherPol){
@@ -363,6 +462,8 @@ if(typeof window!=="undefined"&&window.createCipherPol){
  learnable:()=>rokushikiValid()&&p.flags.rokushikiOfferAge!==p.age?ROKUSHIKI_MOVES.filter(m=>!knownRokushiki().includes(m)):[],
  learn:m=>learnRokushiki(m),promote:()=>advanceCareerRank(),battle:o=>battle(o),seen:id=>canonNewsApplied(id),
  settled:()=>!!window.WorldMap?.isSettled(),
+ places:()=>travelPlaces(),
+ insert:sc=>{if(!sc)return;let at=sceneIndex+1;if(sc.key==="cp_dispatch_return")while(at<scenes.length&&/^battle_/.test(String(sceneKey(scenes[at]))))at++;scenes.splice(at,0,sc);},
  travel:name=>{if(p.place.name===name)return true;if(window.WorldMap?.isSettled())return false;const d=travelPlaces().find(x=>x.name===name);if(!d)return false;arrive(d);return true;},
  canonMentor:()=>{const candidates=CANON_FOES.filter(x=>x.k==="cp"&&canonFoeActive(x)&&((p.rankLevel>=5&&x.g==="CP0")||(p.rankLevel===4&&x.g==="CP9")));return candidates[0]?.n||null;},
  shipwrightJob:()=>setCareer("조선공","민간인"),
@@ -372,7 +473,7 @@ if(typeof window!=="undefined"&&window.createCipherPol){
  hasCareer:()=>!!p.careerMemory?.["사이퍼 폴"],
  join:fresh=>setCareer("사이퍼 폴","사이퍼 폴",undefined,{fresh:!!fresh}),
  defect:revo=>{
-  p.flags.cpFormer=true;p.flags.cpInterest=false;delete p.flags.cpInfiltration;
+  p.flags.cpFormer=true;p.flags.cpInterest=false;delete p.flags.cpInfiltration;delete p.flags.cpDispatch;
   if(revo)joinRevolution();else setCareer("구직 준비생","민간인");
   p.bounty=Math.max(p.bounty||0,100000000);p.bountyIssued=true;
   log("사이퍼 폴을 배신해 세계정부의 수배 대상이 됨");addNews("세계정부, 전 사이퍼 폴 요원 "+p.name+"의 추적을 명령");
