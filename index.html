@@ -18151,6 +18151,7 @@
         };
       }
       function canHaveChild(sp) {
+        if (sp?.dialogueProfile === "crocodile" && (p.gender === sp.gender || (window.CrocodileRoute?.age() ?? sp.age) >= 46 || window.CrocodileRoute?.jailed())) return false;
         if (sp?.dialogueProfile === "zoro" && !window.ZoroRoute?.familyAllowed(sp)) return false;
         return !!(
           sp &&
@@ -20773,6 +20774,7 @@
         log(`${dest.name}에 도착함`);
         window.ZoroRoute?.onArrival(dest);
         window.AceRoute?.onArrival(dest);
+        window.CrocodileRoute?.onArrival(dest);
         window.RomanceRoute?.syncArrival();
         CrewPolicy.onArrival(dest);
         if (p.arcs?.poster?.flagPort === dest.name)
@@ -50478,7 +50480,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-zoro.js?v=20261209family" defer></script>
     <script src="npc-dialogue-ace.js?v=20261209life" defer></script>
     <script src="npc-dialogue-nami.js?v=20261210earlyKokoyashi" defer></script>
-    <script src="npc-dialogue-crocodile.js?v=2art" defer></script>
+    <script src="npc-dialogue-crocodile.js?v=3family" defer></script>
     <script src="romance-route.js?v=20261215crocodile" defer></script>
     <script src="fan-letter.js?v=7fanTitle" defer></script>
     <script src="family-route.js?v=20261215crocodile" defer></script>
