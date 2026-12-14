@@ -13,7 +13,7 @@ const api={
    (/홀케이크|토트랜드/.test(name)&&!seenCanon("wano"));
  },
  control:(name,faction)=>setControl(name,faction),log:s=>log(s),news:s=>addNews(s),
- gain:n=>gainStanding(n),shift:(k,n)=>shiftWorld(k,n),achieve:s=>achieve(s),
+ gain:n=>gainStanding(n),shift:(k,n)=>shiftWorld(k,n),achieve:s=>achieve(s),removeTerritoryMod:()=>removeMod("territory"),
  territory:name=>{
   addMod({id:"territory",label:name+" 지배 — 상납금",until:lifeCalendarYear()+60,mult:1.4,statuses:["해적"]});
   schedule("occupy_retaliation",ri(2,4),{place:name});
@@ -30,19 +30,20 @@ function refresh(){
 }
 const el=(parent,tag,t,css)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;if(css)x.style.cssText=css;parent.appendChild(x);return x;};
 const fmt=n=>Math.round(n).toLocaleString()+" 베리";
-function open(){
- if(!live()||isOpen())return;
+function open(entry,onClose){
+ if(!live()||isOpen()||!entries(p).some(x=>x.id===entry))return false;
+ tab=entry;
  if(p.flags?.islandActions?.raid){E.abandonRaid();saveGame(false);}
  const ov=document.createElement("div");ov.id=id;ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","행동");
  ov.style.cssText="position:fixed;inset:0;z-index:10002;background:#000c;display:flex;align-items:center;justify-content:center;padding:10px";
  const box=el(ov,"section",undefined,"width:min(600px,100%);max-height:90vh;overflow:auto;padding:14px;border-radius:12px;background:var(--panel,#252936)");
  box.className="panel";document.body.appendChild(ov);
- function close(){if(gameActive)return;ov.remove();document.removeEventListener("keydown",escape,true);}
+ function close(){if(gameActive||!ov.isConnected)return;ov.remove();document.removeEventListener("keydown",escape,true);if(onClose)onClose();}
  function escape(ev){if(ev.key==="Escape"){ev.preventDefault();ev.stopImmediatePropagation();close();}}
  document.addEventListener("keydown",escape,true);ov.onclick=e=>{if(e.target===ov)close();};
  const head=el(box,"div",undefined,"display:flex;align-items:center;justify-content:space-between;gap:8px");
- el(head,"h2","행동 — "+p.place.name);const closeBtn=el(head,"button","닫기");closeBtn.className="btn secondary";closeBtn.onclick=close;
- const tabs=el(box,"div",undefined,"display:flex;gap:5px;margin:8px 0");
+ const heading=el(head,"h2","섬 — "+p.place.name);const closeBtn=el(head,"button","닫기");closeBtn.className="btn secondary";closeBtn.onclick=close;
+ const tabs=el(box,"div",undefined,"display:none");
  const content=el(box,"div"),message=el(box,"p","","font-size:13px");
  const info=el(box,"div");
  function button(parent,label,fn,disabled=false){
@@ -56,7 +57,7 @@ function open(){
  function apply(fn,text){
   if(!live()||gameActive||!root.confirm(text))return;
   const ok=fn();
-  if(ok){normalize();render();saveGame(false);message.textContent="행동을 완료했습니다. 결과는 아래 섬 기록에서 확인하세요.";}
+  if(ok){if(tab==="fate"&&C.ownsIsland(p)&&!C.policy(p))tab="governance";normalize();render();saveGame(false);message.textContent="결과는 아래 섬 기록에서 확인하세요.";}
   else message.textContent="지금은 실행할 수 없습니다.";
   update();
  }
@@ -64,6 +65,7 @@ function open(){
   content.replaceChildren();info.replaceChildren();
   for(const b of tabs.children)b.style.opacity=b.dataset.tab===tab?"1":".65";
   const i=C.island(p),left=C.left(p),s=p.flags?.islandActions;
+  heading.textContent=({raid:"약탈하기",fate:"섬의 운명",governance:"점령한 섬의 통치 방침",develop:"영토 발전"})[tab]+" — "+(tab==="governance"?p.territory:p.place.name);
   const summary=el(content,"section",undefined,"border:1px solid #8886;border-radius:9px;padding:9px;margin-bottom:9px");
   el(summary,"strong","지배 세력: "+C.current(p));
   el(summary,"p","올해 행동 기회 "+left+"/1 · 현재 섬에서만 실행","font-size:12px");
@@ -85,11 +87,24 @@ function open(){
    el(content,"p","지배권이 변경되면 지도와 세계 상태에 반영되고, 이후에도 기록이 남습니다. 성공 여부는 전투력·평판·선원·섬의 치안에 따라 달라집니다.","font-size:13px");
    if(!options.length)el(content,"p",C.frozen(p,p.place.name)?"최근 질서가 바뀌어 당분간 재개입할 수 없습니다.":api.canonicalBlocked()?"현재 원작 사건과 충돌할 수 있어 아직 지배권을 바꿀 수 없습니다.":"지금은 개입할 대상이나 직급·평판 조건이 부족합니다. 해적 선장은 평판 40 이상과 선원 4명, 해군은 소령 이상, 혁명군은 공작원 이상, 해방은 적대 지배와 전투력 40 이상이 필요합니다.","font-size:12px");
    for(const o of options)button(content,o.name+" · "+fmt(o.cost)+" · 성공률 "+Math.round(C.fateOdds(p,i,o,standing())*100)+"%",()=>apply(()=>E.fate(o.id),"개입을 실행할까요? 실패해도 비용과 행동 기회는 소모됩니다."),p.money<o.cost);
+  }else if(tab==="governance"){
+   const name=p.territory;
+   el(content,"p",name+"을(를) 점령했습니다. 이제 이 섬을 어떻게 다스릴까요?","font-size:14px");
+   for(const [mode,title,desc] of [["tax","세금만 걷기","건설 관리 없이 매년 세금을 징수합니다. 장기적으로 주민 평가가 낮아집니다."],["develop","직접 발전시키기","건설 지도 해금. 초기 세금은 적지만 시설과 경제가 성장하면 세수도 증가합니다."]]){
+    el(content,"p",desc,"font-size:12px");
+    button(content,title,()=>{
+     if(!live()||!E.choosePolicy(mode,name))return;
+     normalize();render();saveGame(false);
+     if(mode==="develop"&&C.canDevelop(p)){tab="develop";message.textContent="직접 발전 방침을 선택했습니다.";update();}
+     else close();
+    },!C.ownsIsland(p,name)||!!C.policy(p,name));
+   }
   }else{
+   if(!C.canDevelop(p)){el(content,"p","직접 발전 방침을 선택한 자신의 영토에서만 건설할 수 있습니다.");return;}
    el(content,"p","5×5 섬 지도에 건물을 직접 배치합니다. 6턴 동안 계획하고 확정하면 재산과 섬의 상태에 반영됩니다. 건물은 다음 해에도 남습니다.","font-size:13px");
    if(i.project){const x=C.PROJECTS[i.project.id];if(x)el(content,"p","기존 공사 중: "+x.name+" · "+Math.max(0,i.project.due-p.age)+"년 남음","font-weight:bold");}
    const D=root.IslandDevelopment,origin=p.place.name,age=p.age;
-   if(D)D.mount(content,{island:i,name:origin,budget:Math.max(0,Number(p.money)||0),enabled:!!left&&C.localAllowed(p),commit:commands=>{
+   if(D)D.mount(content,{island:i,name:origin,budget:Math.max(0,Number(p.money)||0),enabled:!!left&&C.canDevelop(p),commit:commands=>{
     if(!live()||gameActive||!E.developGrid(commands,origin,age))return false;
     normalize();render();saveGame(false);
     message.textContent="섬 발전 완료! 건물 배치와 투자 효과가 저장되었습니다.";
@@ -162,10 +177,36 @@ function open(){
   }
   draw();raf=requestAnimationFrame(tick);
  }
- for(const [key,label] of [["raid","약탈하기"],["fate","섬의 운명"],["develop","발전시키기"]]){
-  const b=el(tabs,"button",label,"flex:1;min-width:0;padding:7px 3px");b.className="btn secondary";b.dataset.tab=key;b.onclick=()=>{tab=key;message.textContent="";update();};
- }
- update();
+
+ update();return true;
 }
-root.IslandActions={open,refresh,isOpen,annual:()=>E.annual(),describe:(P,name)=>C.describe(P,name),incomeFactor:P=>C.incomeFactor(P),frozen:(P,name)=>C.frozen(P,name),resolveInterrupted:()=>{if(p.flags?.islandActions?.raid){E.abandonRaid();return true;}return false;}};
+function entries(P){
+ if(!C.allowed(P))return [];
+ const list=[],left=C.left(P);
+ if(left&&C.canRaid(P))list.push({id:"raid",label:"근해 약탈하기"});
+ if(left&&P===p&&C.fateOptions(P,standing(),api.canonicalBlocked()).length)list.push({id:"fate",label:"섬의 운명 바꾸기"});
+ if(C.ownsIsland(P)&&!C.policy(P))list.push({id:"governance",label:"점령한 섬의 통치 방침 선택"});
+ if(C.canDevelop(P))list.push({id:"develop",label:left?"영토 관리 · 직접 발전시키기":"영토 관리 · 건설 지도 보기"});
+ return list;
+}
+function governanceScene(){
+ if(!C.allowed(p)||!C.ownsIsland(p)||C.policy(p))return null;
+ const name=p.territory,valid=()=>C.allowed(p)&&C.ownsIsland(p,name)&&!C.policy(p,name);
+ return {key:"island_governance",essential:true,major:true,minAge:16,callbackValid:valid,
+  title:"섬 점령 후 — "+name+"의 통치 방침",body:"당신의 깃발 아래 놓인 섬을 앞으로 어떻게 다스릴지 결정해야 합니다.",
+  choices:[{title:"세금만 걷기",desc:"매년 세금 징수. 건설 관리 없음 · 주민 평가 감소",run:()=>{if(valid())E.choosePolicy("tax",name);}},
+   {title:"직접 발전시키기",desc:"건설 지도 해금 · 경제와 시설에 따른 장기 세수 증가",run:()=>{if(valid())E.choosePolicy("develop",name);},after:()=>{if(C.canDevelop(p)&&open("develop",()=>finishScene()))return;finishScene();}}]};
+}
+function offer(){
+ const mandatory=governanceScene();if(mandatory)return mandatory;
+ if(!C.allowed(p)||!C.left(p)||Math.random()>=.32)return null;
+ const list=entries(p).filter(x=>x.id!=="governance");if(!list.length)return null;
+ const item=list[Math.floor(Math.random()*list.length)],origin=p.place.name,age=p.age;
+ const details={raid:["수평선 너머의 상선","근해를 지나는 상선과 수비선이 보입니다. 배를 직접 조종해 약탈할 기회입니다.","배를 몰아 약탈에 나선다"],fate:["섬의 새로운 질서","현지 세력과 주민들의 갈등이 커지고 있습니다. 당신의 힘으로 섬의 운명을 바꿀 기회입니다.","섬의 운명에 개입한다"],develop:["영토 주민들의 개발 요청","주민들이 더 나은 생활을 위해 주택과 기반 시설을 마련해 달라고 요청합니다.","섬의 건설 계획을 세운다"]}[item.id];
+ const valid=()=>p.age===age&&p.place.name===origin&&!!C.left(p)&&entries(p).some(x=>x.id===item.id);
+ return {key:"island_opportunity_"+item.id,minAge:16,minCooldown:4,cooldown:4,callbackValid:valid,title:details[0],body:details[1],choices:[
+  {title:details[2],desc:"전용 화면에서 직접 진행",run:()=>{},after:()=>{if(!valid()||!open(item.id,()=>finishScene()))finishScene();}},
+  {title:"이번에는 지나친다",desc:"올해 행동 기회를 사용하지 않는다",run:()=>{}}]};
+}
+root.IslandActions={open,refresh,isOpen,entries,governanceScene,offer,beginOccupation:name=>E.beginOccupation(name),ownsIsland:C.ownsIsland,policy:C.policy,annual:()=>E.annual(),describe:(P,name)=>C.describe(P,name),incomeFactor:P=>C.incomeFactor(P),frozen:(P,name)=>C.frozen(P,name),resolveInterrupted:()=>{if(p.flags?.islandActions?.raid){E.abandonRaid();return true;}return false;}};
 })(window);
