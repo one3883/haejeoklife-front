@@ -3524,6 +3524,7 @@
       }
       function normalize() {
         if (!p) return;
+        window.CipherPol?.syncSpy?.();
         // Regrade existing saves without replaying acquisition bonuses.
         if(p.fruit && DevilFruits.gradeOf[p.fruit])p.fruitGrade=fruitGrade(p.fruit);
         if(Array.isArray(p.abilities))p.abilities=p.abilities.map(a=>typeof a==="string"?a.replace(/^(.*) \[(SS|S|A|B|C|D)\]$/, (full,f)=>DevilFruits.gradeOf[f]?`${f} [${fruitGrade(f)}]`:full):a);
@@ -3579,6 +3580,7 @@
         $("job").textContent =
           jobTitle() +
           (p.status==="사이퍼 폴" ? " · 충성도 "+(p.flags.cpLoyalty??60)+"/100 · 임무 성공 "+(p.flags.cpMissionWins||0)+"회" : "") +
+          (window.CipherPol?.spyLabel?.() || "") +
           (isHighNoble()&&!worldFreed()&&window.ImuTrust ? " · 이무의 신임 "+window.ImuTrust.state(p).value+"/100 ("+window.ImuTrust.label(window.ImuTrust.state(p).value)+")"+(window.ImuTrust.state(p).stage!=="normal"?" · "+window.ImuTrust.stageLabel(window.ImuTrust.state(p).stage):"") : "") +
           (p.flags.yonkoUnder
             ? ` · ${p.flags.yonkoLord || "사황(미상)"} 산하`
@@ -6226,12 +6228,14 @@
         const key=String(sceneKey(s));
         if(/^(?:voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
-        return key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
+        return key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
       }
       function currentSceneEligibility(s) {
         const key=String(sceneKey(s));
         if(key==="job_recruit"&&!canHireSailors())return false;
+        if(key==="revo_recruit"&&(p.status==="사이퍼 폴"||window.CipherPol?.spyActive?.()))return false;
+        if(key==="revo_bounty"&&window.CipherPol?.spyActive?.())return false;
         if(!p.story&&shipCrewFull()&&/^(?:companion_offer_|poststory_recruit$|crew_policy_infamy$)/.test(key))return false;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key))return false;
         if(sceneNeedsCurrentEligibility(s) && !statusFits(s))return false;
@@ -8495,6 +8499,7 @@
       }
 
       function careerChangeScene() {
+        if (window.CipherPol?.spyActive?.()) return null;
         if (p.status === "사이퍼 폴") return null; // 탈퇴는 CP 전용 사건에서
         if (p.job === "왕") return null;
         if (p.status === "천룡인") return celestialMajorScene();
@@ -14573,7 +14578,7 @@
         );
       }
       function revoRecruitScene() {
-        if (worldFreed()) return null;
+        if (worldFreed() || p.status === "사이퍼 폴" || window.CipherPol?.spyActive?.()) return null;
         if (
           p.age < 16 ||
           p.status === "혁명군" ||
@@ -14879,7 +14884,7 @@
       function revoYearScenes() {
         if (p.status !== "혁명군") return;
         if (Math.random() < 0.45) scenes.push(revoMissionScene());
-        if (p.reputation >= 8 && Math.random() < 0.18)
+        if (!window.CipherPol?.spyActive?.() && p.reputation >= 8 && Math.random() < 0.18)
           scenes.push(revoBountyScene());
       }
       /* =========================================================== */
@@ -50374,7 +50379,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="companion-battle.js?v=20261208duelitems" defer></script>
     <script src="battle-visuals.js?v=20261213redFinal" defer></script>
     <script src="canon-intervention.js?v=20261212factions" defer></script>
-    <script src="impel-down.js?v=20261206wanted" defer></script>
+    <script src="impel-down.js?v=20261214doubleagent" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
     <script src="companion-events.js?v=20261210companionManagement" defer></script>
     <!-- 건강과 행복: 두 스탯이 사망 위험·싸움·수입에 실제로 영향을 준다. companion-events.js 뒤에 불러온다 -->
@@ -50393,7 +50398,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="romance-route.js?v=20261210focus" defer></script>
     <script src="fan-letter.js?v=7fanTitle" defer></script>
     <script src="family-route.js?v=20261212birthplace" defer></script>
-    <script src="cipher-pol.js?v=20261212factions" defer></script>
+    <script src="cipher-pol.js?v=20261214doubleagent" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="island-routes.js?v=6randomPassage" defer></script>
