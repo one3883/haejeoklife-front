@@ -37181,7 +37181,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           !p.fruit && !(p.fruitCount > 0) &&
           !(p.extraFruits || []).some(Boolean) && !p.flags.smile &&
           !p.abilities.includes("카무사리") &&
-          skv("검술") >= 80 && p.combat >= 90 && specialPower() >= 65 &&
+          skv("검술") >= 80 && p.combat >= 85 && specialPower() >= 60 &&
           (p.haki || []).includes("패왕색") && !!p.flags.conqCoat;
       }
       function kamusariScene() {
