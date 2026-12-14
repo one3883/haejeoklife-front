@@ -2347,6 +2347,7 @@
                 ><button class="btn secondary" onclick="openRelations()">
                   인연</button
                 ><button class="btn secondary" onclick="window.WorldMap?.open()" id="worldMapBtn">🗺 세계지도</button
+                ><button class="btn secondary" onclick="window.SandboxActions?.open()" id="sandboxActionsBtn" hidden>⚓ 행동</button
                 ><button
                   class="btn secondary action-archive"
                   onclick="openArchive()"
@@ -2465,6 +2466,7 @@
     <script src="life-headline.js?v=2"></script>
     <script src="companion-growth.js?v=1"></script>
     <script src="crew-policy.js?v=20261213fullship"></script>
+    <script src="sandbox-actions.js?v=1"></script>
     <script src="civilian-career-events.js?v=1"></script>
     <script src="navy-warship-missions.js?v=2warship"></script>
     <script>
@@ -2948,7 +2950,7 @@
         finished = false,
         autoEvent = false;
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null;
-      const shopTimePaused = () => !!document.getElementById("companionManagementOverlay") || !!document.getElementById("shopOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
+      const shopTimePaused = () => !!document.getElementById("sandboxActionsOverlay") || !!document.getElementById("companionManagementOverlay") || !!document.getElementById("shopOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
       const surnames = [
         "몽키",
         "롤로노아",
@@ -3571,6 +3573,7 @@
       }
       function render() {
         normalize();
+        window.SandboxActions?.refresh();
         document.body.classList.toggle("story-sword-if",!!(p.story&&p.flags.storySwordIF));
         conquerorCheck();
         nobleAfterImu();
@@ -4294,6 +4297,7 @@
             b.onclick = () => {
               if (!awaiting || lock) return;
               if (!dialogue && phase==="올해의 사건" && scenes[sceneIndex] && sceneNeedsCurrentEligibility(scenes[sceneIndex]) && !currentSceneEligibility(scenes[sceneIndex])) {
+                window.SandboxActions?.cancelQueued(scenes[sceneIndex]);
                 awaiting=false;scenes.splice(sceneIndex,1);showScene();return;
               }
               if (c.dialogue) return c.dialogue();
@@ -4457,11 +4461,14 @@
         // 임펠다운의 별도 연간 진행은 기본 정산 함수를 호출하지 않는다.
         p.annualFinances = {age:p.age,salary:0,pension:0,living:0,maintenance:0,otherNet:0,net:0};
         annualDrift();
+        const sandboxOpeningMoney = Number(p.money) || 0;
+        window.SandboxActions?.annual(p);
+        if (p.annualFinances?.age === p.age) p.annualFinances.sandbox = (Number(p.money)||0)-sandboxOpeningMoney;
         if (!worldFreed()) window.ImuTrust?.annual(p);
         if (p.annualFinances?.age === p.age) {
           const f = p.annualFinances;
           f.net = (Number(p.money) || 0) - annualOpeningMoney;
-          f.otherNet = f.net - f.salary - f.pension - (f.investment||0) - (f.retirementFocus||0) + f.living + f.maintenance;
+          f.otherNet = f.net - f.salary - f.pension - (f.investment||0) - (f.retirementFocus||0) - (f.sandbox||0) + f.living + f.maintenance;
         }
         if (p.health <= 0 || Math.random() < deathRisk()) {
           die();
@@ -4686,7 +4693,8 @@
         const living = employed ? Math.round(salary*0.475)+55000 : retired ? 110000 : 0;
         const a = p.assets || {};
         const maintenance = p.age >= 16 ? (HOUSES[a.house]?.upkeep || 0) + (RIDES[a.ride]?.upkeep || 0) + (a.diet ? DIET_COST : 0) : 0;
-        return {salary,pension,investment,retirementFocus,living,maintenance,net:salary+pension+investment+retirementFocus-living-maintenance};
+        const sandbox=window.SandboxActions?.income(p)||0;
+        return {salary,pension,investment,retirementFocus,sandbox,living,maintenance,net:salary+pension+investment+retirementFocus+sandbox-living-maintenance};
       }
       function renderWealthBreakdown() {
         const el = $("wealthBreakdown");
@@ -4698,7 +4706,7 @@
         const row = (label,value) => '<div style="display:flex;justify-content:space-between;gap:8px;margin:3px 0"><span>'+label+'</span><b>'+value+'</b></div>';
         el.innerHTML = '<div style="opacity:.75;margin-bottom:5px">'+(actual?"올해 실제 자동 정산":"현재 조건 기준 예상 정산")+'</div>'+
           row("연봉",money(f.salary))+(f.pension?row("연금",money(f.pension)):"")+
-          (f.investment?row("투자 순수입",signed(f.investment)):"")+(f.retirementFocus?row("은퇴 활동 수입",signed(f.retirementFocus)):"")+
+          (f.investment?row("투자 순수입",signed(f.investment)):"")+(f.retirementFocus?row("은퇴 활동 수입",signed(f.retirementFocus)):"")+(f.sandbox?row("영토·사업·통치 순수입",signed(f.sandbox)):"")+
           row("생활비",signed(-f.living))+row("유지비",signed(-f.maintenance))+
           (actual&&f.otherNet?row("기타 연간 변동",signed(f.otherNet)):"")+
           '<div style="border-top:1px solid var(--line);margin-top:5px;padding-top:3px">'+row("연간 순수익",'<span style="color:'+(f.net<0?"var(--red)":"var(--green)")+'">'+signed(f.net)+'</span>')+'</div>'+
@@ -6226,6 +6234,7 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
+        if(key.startsWith("sandbox_")||key.startsWith("world_control_"))return true;
         if(/^(?:voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
         return key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
@@ -6233,6 +6242,7 @@
       }
       function currentSceneEligibility(s) {
         const key=String(sceneKey(s));
+        if(key.startsWith("sandbox_"))return !p.story&&!p.flags?.storyFinale?.completed&&(!s.callbackValid||s.callbackValid());
         if(key==="job_recruit"&&!canHireSailors())return false;
         if(key==="revo_recruit"&&(p.status==="사이퍼 폴"||window.CipherPol?.spyActive?.()))return false;
         if(key==="revo_bounty"&&window.CipherPol?.spyActive?.())return false;
@@ -7822,6 +7832,7 @@
         if (job === "왕" && (foundingToken !== NATION_FOUNDING_TOKEN || !p.flags.nation || p.flags.nationStage !== 1)) return false;
         const prevStatus = p.status;
         if (prevStatus === "해적" && status !== "해적") {
+          window.SandboxActions?.leaveCrew(p);
           p.crew = null;
           if (!p.flags.ownCrew || status === "해군") {
             p.vessel = null;
@@ -16024,6 +16035,7 @@
       }
       function lockReason(c) {
         if (!p || c._forceOpen) return null;
+        if(typeof c._lock==="function"){const reason=c._lock();if(reason)return reason;}
         const r = c.req || {};
         if (hasIssuedBounty() && !worldFreed() && /^(해군에 지원한다|해군에 입대한다|해군에 입대|해군 후보생이 된다)$/.test(c.title || ""))
           return "현상금이 걸려 해군에 지원할 수 없음";
@@ -18639,7 +18651,7 @@
           if (p.rankTitle === "선장") {
             const recruitment=recruitScene();if(recruitment)pool.push(recruitment);
             pool.push(crewWarScene());
-            if (sd >= 40 && !p.territory) pool.push(occupyScene());
+            if (sd >= 40 && !p.territory && window.SandboxActions?.canOccupy(p,sd)) pool.push(occupyScene());
           }
           pool.push(raidScene(), treasureScene());
           if (!p.flags.alliance && !p.flags.allianceRefused)
@@ -19164,51 +19176,7 @@
         };
       }
       function occupyScene() {
-        return {
-          key: "job_occupy",
-          title: "섬 점령",
-          body: `${p.place.name}의 수비대는 허술합니다. 섬을 손에 넣으면 꾸준한 상납금이 들어올 것입니다.`,
-          choices: [
-            {
-              title: "섬을 점령한다",
-              desc: "세계정부의 보복을 각오해야 한다." + oddsText(0.2),
-              run: () => {
-                if (
-                  battle({
-                    foe: `${p.place.name} 수비대`,
-                    base: 0.2,
-                    loseHp: [10, 25],
-                  })
-                ) {
-                  p.territory = p.place.name;
-                  setControl(p.place.name, p.crew || "해적단");
-                  addMod({
-                    id: "territory",
-                    label: `${p.place.name} 지배 — 상납금`,
-                    until: lifeCalendarYear() + 60,
-                    mult: 1.4,
-                    statuses: ["해적"],
-                  });
-                  gainStanding(10);
-                  achieve("섬을 점령함");
-                  addNews(
-                    `해적 '${p.name}', ${p.place.name}${eul(p.place.name)} 점령`,
-                  );
-                  schedule("occupy_retaliation", ri(2, 4), {
-                    place: p.place.name,
-                  });
-                }
-              },
-            },
-            {
-              title: "아직 때가 아니다",
-              desc: "힘을 더 기른다.",
-              run: () => {
-                log("섬 점령을 미룸");
-              },
-            },
-          ],
-        };
+        return window.SandboxActions?.occupationScene() || null;
       }
       function yonkoOfferScene() {
         const lord = rand(
@@ -20392,9 +20360,10 @@
               ? 2
               : 1
             : 0;
-        for (let i = 0; i < n; i++) list.push(hazardScene(dest, dg));
-        if (opt.isle || Math.random() < 0.18) list.push(desertIslandScene());
-        list.push(arrivalScene(dest));
+        const voyagePart=(type,factory)=>opt.sandbox&&window.SandboxActions?window.SandboxActions.captureVoyage(type,dest,dg,factory):factory();
+        for (let i = 0; i < n; i++) list.push(voyagePart("hazard",()=>hazardScene(dest, dg)));
+        if (opt.isle || Math.random() < 0.18) list.push(voyagePart("island",()=>desertIslandScene()));
+        list.push(voyagePart("arrival",()=>arrivalScene(dest)));
         scenes.splice(sceneIndex + 1, 0, ...list);
         if (v.food <= 0) {
           p.health -= ri(8, 18);
@@ -22076,6 +22045,7 @@
         p.world = p.world || { control: {} };
         p.world.control = p.world.control || {};
         p.world.control[name] = faction;
+        window.SandboxActions?.controlChanged(p,name,faction);
         removeMod("ctrl_" + name);
         removeMod("ctrlp_" + name);
         if (faction === "혁명군") {
@@ -22138,9 +22108,10 @@
         const newF = rand(
           [rand(NPC_CREWS), "혁명군", "세계정부"].filter((x) => x !== cur),
         );
-        if (here !== "성지 마리조아" && p.territory !== here)
+        if (here !== "성지 마리조아" && p.territory !== here && !window.SandboxActions?.owned(p,here))
           pool.push({
             key: "world_control_" + here,
+            callbackValid:()=>p.place.name===here&&!window.SandboxActions?.owned(p,here),
             cooldown: 8,
             title: `${here}의 지배 세력 교체`,
             body:
@@ -22729,12 +22700,12 @@
           progressShown:!!x._progressShown, historyLogged:!!x._historyLogged,
           milestone:x._canonMilestone, local:x._canonLocal, reserved:!!x._canonReserved,
           expanded:!!x._canonExpanded,
-          voyageOrigin:x._voyageOrigin, voyagePassage:x._voyagePassage,
+          voyageOrigin:x._voyageOrigin, voyagePassage:x._voyagePassage, sandboxSpec:x.sandboxSpec,
         };
       }
       function lifeYearSave() {
         if (p.story || !scenesPending() || !lifeYearReplay || lifeYearReplay.owner!==p || lifeYearReplay.age!==p.age) return null;
-        return {v:1,age:p.age,start:lifeYearReplay.start,rolls:lifeYearReplay.rolls,
+        return {v:1,age:p.age,start:lifeYearReplay.start,rolls:lifeYearReplay.rolls,actionOnly:!!lifeYearReplay.actionOnly,
           pending:scenes.slice(sceneIndex).filter(Boolean).map(lifeSceneDescriptor)};
       }
       // 생성한 선택지의 NPC/자산 참조를 유지하면서 최신 저장 상태를 복원한다.
@@ -22805,7 +22776,8 @@
             return v;
           };
           const build=()=>buildYearScenes();
-          if(window.WorldMap?.rebuildYear)window.WorldMap.rebuildYear(build);
+          if(data.actionOnly){scenes=[];sceneIndex=0;}
+          else if(window.WorldMap?.rebuildYear)window.WorldMap.rebuildYear(build);
           else build();
           Math.random=random;
           if((overrun||pos!==data.rolls.length)&&!migrating)throw Error("scene recipe changed");
@@ -22845,6 +22817,7 @@
                 }
               }
             }
+            if(!x && (d.sandboxSpec || d.key.startsWith("sandbox_")))x=window.SandboxActions?.restore(d)||null;
             if(!x && /^(?:elegia_(?:pre|post)_|(?:pe|pk|pf)_p57(?:_|$)|pl_elegia$)/.test(d.key)){
               x=window.restoreElegiaScene?.(d.key)||null;
               if(x&&d.title==="에레지아 — "+x.title)x.title=d.title;
@@ -22929,7 +22902,7 @@
           }
           if(!queue.length)throw Error("no recoverable scenes");
           scenes=queue;sceneIndex=0;
-          lifeYearReplay={owner:p,age:p.age,start:data.start,rolls:migrating?replayRolls:data.rolls};
+          lifeYearReplay={owner:p,age:p.age,start:data.start,rolls:migrating?replayRolls:data.rolls,actionOnly:!!data.actionOnly};
           success=true;
         } catch(e) {
           console.warn("Saved scene reconstruction incomplete",e);
@@ -30294,6 +30267,7 @@
       }
       function fitScene(s) {
         if (!s) return s;
+        if(String(sceneKey(s)).startsWith("sandbox_"))return currentSceneEligibility(s)?s:null;
         if(p.flags?.storyFinale?.completed){const k=String(sceneKey(s));if(!/^(poststory_|dialogue_hancock_(?:meeting|travel|affection|team_up)$|fam_|marriage|wedding|birth_|npc_death_|year_minimum_event)/.test(k))return null;}
         // 유년기 확정 뉴스 자체는 지역·신분 필터로 탈락하지 않는다. 개입 장면의 필터는 유지한다.
         if (p.age < 16 && s._canonReserved && isCanonNewsScene(s) && Object.hasOwn(CHILDHOOD_CANON_AGE,s._canonMilestone)) return s;
@@ -33409,6 +33383,8 @@
       function recordCanonNewsSpacing(P, x) {
         if (x._canonGapCounted) return;
         x._canonGapCounted = true;
+        // Player-created headlines are not canon milestones and do not advance their spacing.
+        if(window.SandboxActions?.isNews(x))return;
         P.flags.canonNewsGap = isCanonNewsScene(x) ? 0 : Math.min(6, canonNewsGap(P) + 1);
       }
       function showScene() {
@@ -33432,6 +33408,7 @@
         if(!resumed)window.RomanceRoute?.prepareMove(x);
         // Saved auto scenes that already applied are only shown as history; pending choices must still be valid.
         if (x && (!resumed || (x.choices && sceneNeedsCurrentEligibility(x))) && x.key !== "year_minimum_event" && !fitScene(x)) {
+          window.SandboxActions?.cancelQueued(x);
           scenes.splice(sceneIndex, 1);
           showScene();
           return;
@@ -33496,7 +33473,7 @@
         // 후보 탈락·저장 재표시는 표시 횟수와 반복 기록을 소모하지 않는다.
         if (!resumed && !x._canonGapCounted) {
           const count = annualShownCount(p);
-          if (!isCanonNewsScene(x)) p.flags.yearShownCount = count + 1;
+          if (!isCanonNewsScene(x) && !window.SandboxActions?.isNews(x)) p.flags.yearShownCount = count + 1;
           p.flags.yearEventShown = true;
           if (x.key === "sword_murakumogiri_grave" && p.dream?.id === "blades" && p.dream.status === "진행")
             p.flags.murakumogiriDreamShown = true;
@@ -33554,14 +33531,14 @@
         completeCanonLocal(previous);
         // 실제로 표시된 사건 직후, 현재 위치가 열린 원작 구간과 맞으면 바로 개입한다.
         // 뉴스 결과 예약과 무관하며, 이미 확장된 지역 장면은 기존 순서대로 처리한다.
-        if (!window.FutureTimeRoute?.active(p) && !finished && p.health > 0 && previous?._canonGapCounted && !previous._canonLocal) {
+        if (!window.FutureTimeRoute?.active(p) && !finished && p.health > 0 && previous?._canonGapCounted && !previous._canonLocal && !window.SandboxActions?.isNews(previous)) {
           const next=window.CanonIntervention?.betweenNews()||[];
           const fresh=next.filter(sc=>!scenes.slice(sceneIndex+1).some(q=>q&&sceneKey(q)===sceneKey(sc)));
           if(fresh.length) scenes.splice(sceneIndex+1,0,...fresh);
         }
         // 실제 표시된 다른 사건마다 25% 기회를 얻되, 기존 후보가 있는 연도의 끝에 배치한다.
         // 연간 사건이 옛 시대 조건으로 미리 생성되므로 뉴스 이후에 오래된 후보를 노출하지 않는다.
-        if (previous?._canonGapCounted && !isCanonNewsScene(previous) && !previous._canonLocal &&
+        if (previous?._canonGapCounted && !isCanonNewsScene(previous) && !window.SandboxActions?.isNews(previous) && !previous._canonLocal &&
             !previous._canonOfferTried && !scenes.some(x=>x?._canonReserved && !x.applied)) {
           previous._canonOfferTried=true;
           scenes.push(...canonScenes());
