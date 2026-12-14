@@ -40,7 +40,7 @@ return q.combat>=35||q.knowledge>=60||(q.status==="해군"&&years(q)>=5&&api.mer
 function scout(){
 const ready=()=>eligible()&&f().cpInterest===true&&gap("cpWitnessAge",1)&&gap("cpScoutAge",2)&&qualified();
 return scene("scout","세계정부의 비밀 제안","검은 정장을 입은 사람이 접근합니다. 당신이 비밀 요원에 관심을 보였고 자질도 갖추었다는 이야기를 들었다고 합니다. 신분을 숨기고 세계정부를 위해 일할 것인지 묻습니다.",ready,[
-["사이퍼 폴의 제안을 받아들인다","기존 직업을 떠나 후보생으로 입문한다.",()=>{mark("cpScoutAge");const restored=api.join()?.restored;if(!restored){resetCP();api.log("사이퍼 폴 후보생으로 영입됨");api.achieve("사이퍼 폴에 입문함");}else{f().cpLoyalty??=60;f().cpMissionWins??=0;f().cpFailures??=0;f().cpFailureStreak??=0;if(rank()===0)api.log("사이퍼 폴 후보생으로 복귀함");}}],
+["사이퍼 폴의 제안을 받아들인다",api.hasCareer?.()?"이전 사이퍼 폴 직급과 경력을 되찾는다.":"기존 직업을 떠나 후보생으로 입문한다.",()=>{mark("cpScoutAge");const restored=api.join()?.restored;if(!restored){resetCP();api.log("사이퍼 폴 후보생으로 영입됨");api.achieve("사이퍼 폴에 입문함");}else{f().cpLoyalty??=60;f().cpMissionWins??=0;f().cpFailures??=0;f().cpFailureStreak??=0;if(rank()===0)api.log("사이퍼 폴 후보생으로 복귀함");}}],
 ["지금은 거절한다","2년 뒤 다시 영입 제안 가능",()=>mark("cpScoutAge")],
 ["그 길은 포기한다","이후 스카우트 차단",()=>{f().cpInterest=false;mark("cpScoutAge");}]
 ],12);
@@ -369,6 +369,7 @@ if(typeof window!=="undefined"&&window.createCipherPol){
  joinRevoCover:()=>setCareer("혁명군","혁명군",undefined,{fresh:true}),
  restoreCareer:old=>{setCareer(old.job,old.status,undefined,{fresh:true,skipRemember:true});p.careerTrack=old.track||old.job;p.rankLevel=old.rank;if(old.title)p.rankTitle=old.title;p.careerStartAge=old.start??p.age;p.flags.rankPromotionAge=old.promotion??p.age;},
  captureSpy:()=>window.ImpelDownCapture("사이퍼 폴 추격 요원"),
+ hasCareer:()=>!!p.careerMemory?.["사이퍼 폴"],
  join:fresh=>setCareer("사이퍼 폴","사이퍼 폴",undefined,{fresh:!!fresh}),
  defect:revo=>{
   p.flags.cpFormer=true;p.flags.cpInterest=false;delete p.flags.cpInfiltration;
