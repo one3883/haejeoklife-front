@@ -2934,6 +2934,7 @@
         { sea: "그랜드 라인 전반부", country: "아마존 릴리", name: "아마존 릴리", canon: "본편", w: 0, travelOnly: true },
         { sea: "신세계", country: "펑크 해저드", name: "펑크 해저드", canon: "본편", w: 0, travelOnly: true },
         { sea: "신세계", country: "에그헤드", name: "에그헤드", canon: "본편", w: 0, travelOnly: true },
+        { sea: "신세계", country: "카라이 바리 섬", name: "카라이 바리 섬", canon: "본편", w: 0, travelOnly: true },
       ];
       const $ = (id) => document.getElementById(id),
         rand = (a) => a[Math.floor(Math.random() * a.length)],
@@ -17869,6 +17870,7 @@
       }
       function spouseNearby(n) {
         if (!n?.alive) return false;
+        if (n.dialogueProfile === "crocodile") return !!window.CrocodileRoute?.spouseNearby(n);
         if (n.dialogueProfile === "nami") return !!window.NamiRoute?.spouseNearby(n);
         if (n.dialogueProfile === "zoro") return !!window.ZoroRoute?.spouseNearby(n);
         if (n.dialogueProfile === "ace" && window.AceRoute) return window.AceRoute.spouseNearby(n);
@@ -22907,6 +22909,7 @@
             if(d.key==="fan_letter_sabaody") x=window.FanLetter?.restore(d.key)||null;
             if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
             if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
+            if(!x && d.key.startsWith("dialogue_crocodile_")) x=window.CrocodileRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("dialogue_nami_")) x=window.NamiRoute?.restore(d.key)||null;
             if(!x && /^dialogue_(hancock|zoro|law|ace|nami)_/.test(d.key) && window.FamilyRoute?.free()) {
               const id=d.key.match(/^dialogue_(hancock|zoro|law|ace|nami)_/)[1];
@@ -50463,13 +50466,14 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-zoro.js?v=20261209family" defer></script>
     <script src="npc-dialogue-ace.js?v=20261209life" defer></script>
     <script src="npc-dialogue-nami.js?v=20261210earlyKokoyashi" defer></script>
-    <script src="romance-route.js?v=20261210focus" defer></script>
+    <script src="npc-dialogue-crocodile.js?v=1" defer></script>
+    <script src="romance-route.js?v=20261215crocodile" defer></script>
     <script src="fan-letter.js?v=7fanTitle" defer></script>
-    <script src="family-route.js?v=20261212birthplace" defer></script>
+    <script src="family-route.js?v=20261215crocodile" defer></script>
     <script src="cipher-pol.js?v=20261214dispatch" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
-    <script src="island-routes.js?v=6randomPassage" defer></script>
+    <script src="island-routes.js?v=7crocodile" defer></script>
     <script src="visit-history.js?v=1"></script>
     <script src="world-map.js?v=verifiedVisits1" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
