@@ -9,11 +9,46 @@ const jailed=()=>news("crocodile")&&!news("marineford");
 const free=P=>!!P&&!P.story&&!P.flags?.storyFinale?.completed&&!P.flags?.tokiFuture&&P.age>=18&&age()>=18&&P.health>0&&P.status!=="천룡인"&&!/노예|수감/.test(P.job||"")&&!P.flags?.impelDown&&!P.flags?.pendingDeath;
 const bonded=(n,P=p)=>!!n?.alive&&(n.role==="연인"&&P.saga?.loverId===n.id||n.role==="배우자"&&P.spouseId===n.id);
 const priority=()=>p.dream?.id==="romance"&&p.dream.status==="진행"&&p.flags.romanceInterest===id||window.FamilyRoute?.priority()===id||bonded(npc());
+const married=(n,P=p)=>bonded(n,P)&&n.role==="배우자";
+const canonPorts=()=>news("wano")?[base]:news("marineford")?["샤본디 제도"]:["나노하나","알바나","유바"];
 function routePlaces(){
  if(!alive()||jailed()||age()<18||p.flags?.tokiFuture)return [];
- if(news("wano"))return [base];
- if(news("marineford"))return ["샤본디 제도"];
- return ["나노하나","알바나","유바"];
+ const n=npc(),ports=canonPorts();
+ if(married(n)){if(n.dialogue?.crocodileHome)ports.push(n.dialogue.crocodileHome);if(n.dialogue?.crocodileTravel==="together"&&free(p))ports.unshift(p.place?.name);}
+ return [...new Set(ports.filter(Boolean))];
+}
+function syncTravel(n=npc()){
+ if(!married(n))return;
+ const follow=free(p)&&alive()&&!jailed()&&n.dialogue?.crocodileTravel==="together";
+ n.dialogue.travel=follow?"together":"stay";
+ if(follow)n.home=p.place.name;
+ else if(!jailed())n.home=n.dialogue?.crocodileHome||canonPorts()[0];
+ window.WorldMap?.setFollowing(n,follow);
+}
+const children=(P,n)=>(P.npcs||[]).filter(x=>x.alive&&x.role==="자녀"&&(x.parentLookId===n.id||x.birthOtherParent?.id===n.id));
+const canAdopt=(P,n)=>married(n,P)&&!children(P,n).length&&(P.npcs||[]).filter(x=>x.role==="자녀").length<4;
+function adopt(P,n){
+ if(!canAdopt(P,n)||P.money<100000)return;
+ P.money-=100000;const child=makeNpc({role:"자녀",age:0,rel:80});
+ child.title=child.gender==="남성"?"아들":"딸";child.adopted=true;child.parentLookId=n.id;child.birthOtherParent={...childParentIdentity(n),adopted:true};
+ child.bornPlace=recordedRaceBirthPlace(P.place,child.race).name;child.bornYear=lifeCalendarYear();
+ P.children=(P.npcs||[]).filter(x=>x.role==="자녀"&&x.alive).length;P.flags.lastChildBirthAge=P.age;P.happiness=clamp(P.happiness+8);
+ if(P.flags.familyChildPlan?.spouse===n.id)delete P.flags.familyChildPlan;
+ achieve("부모가 됨");record(n,"크로커다일과 아이를 입양해 가족으로 맞이함");
+}
+function travelScene(ctx){
+ const {p:P,n}=ctx,d=n?.dialogue,turn=P.age,place=P.place?.name;
+ const ready=()=>p===P&&P.age===turn&&P.place?.name===place&&married(n,P)&&!!d&&!d.crocodileTravel&&present(ctx);
+ if(!ready())return null;
+ const set=mode=>{if(!ready())return;d.crocodileTravel=mode;if(mode==="stay")d.crocodileHome=place;syncTravel(n);record(n,mode==="together"?"크로커다일과 함께 항해하기로 함":"크로커다일과 각자의 일을 이어가며 돌아올 곳을 정함");};
+ return {key:prefix+"travel",title:"결혼 후 첫 항해 — 크로커다일",body:"크로커다일이 항해도를 펼친다. “사업은 계속해야겠지. 하지만 너와 어떤 삶을 보낼지는 함께 정하는 편이 좋겠군.”",tags:tags({n}),specialPlace:place,minAge:18,essential:true,callbackValid:ready,choices:[choice("함께 항해한다","크로커다일이 배우자로 동행",()=>set("together")),choice("각자의 일을 이어가며 정해 둔 거처에서 만난다","현재 섬을 부부의 거처로 기록",()=>set("stay"))]};
+}
+function fight(P,n,family=false){
+ const won=battle({foe:family?"가족을 노린 해적단":"크로커다일을 노린 해적단",base:family?-.12:-.08,extra:.18,nonFatal:true,loseHp:[6,15]});
+ gain(n,won?6:2,won?9:4);
+ if(family&&won){P.flags.familyProtectionCount=(P.flags.familyProtectionCount||0)+1;for(const child of children(P,n))child.rel=clamp(child.rel+4);}
+ const result=scenes[sceneIndex+1];if(result?.key?.startsWith("battle_"))result.body+="\n\n"+(won?"크로커다일이 모래폭풍으로 상대의 퇴로를 끊고 당신에게 고개를 끄덕인다.":"크로커다일이 모래로 시야를 가린 틈에 함께 안전한 곳으로 물러난다.");
+ record(n,won?(family?"크로커다일과 함께 가족을 지킴":"크로커다일과 협공해 해적단을 물리침"):(family?"크로커다일과 가족을 데리고 피신함":"크로커다일과 함께 퇴각함"));
 }
 const present=({p:P,n})=>free(P)&&alive()&&n?.alive!==false&&routePlaces().includes(P.place?.name);
 const eligible=ctx=>present(ctx)&&(!ctx.n||!isBloodRelative(ctx.n)&&(!ctx.n.spouse||ctx.n.spouse===ctx.p.name));
@@ -59,14 +94,14 @@ function milestone(ctx,key){
 }
 function events(ctx){
  const {p:P,n}=ctx,d=n?.dialogue;if(!d?.visits||!present(ctx))return [];
- const turn=P.age,place=P.place.name;
+ const turn=P.age,place=P.place.name,role=n.role;
  const warm=(title,desc,mem,r,t,fx=()=>{},req)=>choice(title,desc,()=>{gain(n,r,t);P.happiness=clamp(P.happiness+2);fx();record(n,mem);},req);
  const E=(k,title,body,options,condition=()=>true,cd=Infinity,art=[])=>{
- const ready=()=>p===P&&P.age===turn&&P.place.name===place&&present(ctx)&&condition()&&P.age-(d.crocodileEvents?.[k]??-Infinity)>=cd&&P.age-(d.crocodileLastEvent??-Infinity)>=2;
+ const ready=()=>p===P&&P.age===turn&&P.place.name===place&&n.role===role&&present(ctx)&&condition()&&P.age-(d.crocodileEvents?.[k]??-Infinity)>=cd&&P.age-(d.crocodileLastEvent??-Infinity)>=2;
  if(!ready())return null;
  return {key:prefix+k,title,body,tags:[...art,...tags({n})],specialPlace:place,minAge:18,essential:true,callbackValid:ready,choices:options.map(c=>({...c,run:()=>{if(!ready()||(c.req?.money||0)>P.money)return;(d.crocodileEvents||={})[k]=P.age;d.crocodileLastEvent=P.age;c.run();}}))};
  };
- const couple=()=>bonded(n,P),married=()=>couple()&&n.role==="배우자";
+ const couple=()=>bonded(n,P),married=()=>couple()&&n.role==="배우자",atGuild=()=>news("wano")&&P.place.name===base;
  return [
  E("cigar","시가 연기 너머","크로커다일이 잔을 두 개 준비했다. 일에 관한 이야기 말고 당신 자신의 이야기를 듣고 싶어 한다.",[
  warm("내 꿈에 대해 이야기한다","호감도 · 신뢰도 상승","크로커다일에게 자신의 꿈을 들려줌",4,7),
@@ -94,29 +129,59 @@ function events(ctx){
  warm("일이 끝나면 함께 쉬자고 제안한다","신뢰도 상승","크로커다일의 일과 꿈을 존중함",5,8)],()=>d.trust>=75),
  E("special","사장의 특별 대우","크로스 길드의 직원들이 당신에게만 회의실을 자유롭게 드나들 수 있다고 전한다.",[
  warm("그와 단둘이 차를 마신다","호감도 상승","크로커다일과 본부에서 데이트함",7,5),
- warm("업무에 방해되지 않도록 기다린다","신뢰도 상승","크로커다일의 업무를 존중함",4,8)],()=>couple()&&news("wano"),6,["Cross Guild"]),
+ warm("업무에 방해되지 않도록 기다린다","신뢰도 상승","크로커다일의 업무를 존중함",4,8)],()=>couple()&&atGuild(),6,["Cross Guild"]),
  E("buggy","버기의 오해","버기가 당신에게 지나치게 공손하게 인사하자 크로커다일이 한숨을 쉰다. \"쓸데없는 짓 하지 마라.\"",[
  warm("버기에게 평소처럼 행동하라고 한다","호감도 상승","크로커다일과 버기의 소동에 웃음",6,4),
- warm("크로커다일에게 장난스럽게 웃는다","호감도 상승","크로커다일과 버기의 오해를 풀어 줌",7,3)],()=>couple()&&news("wano"),Infinity,["Cross Guild"]),
+ warm("크로커다일에게 장난스럽게 웃는다","호감도 상승","크로커다일과 버기의 오해를 풀어 줌",7,3)],()=>couple()&&atGuild(),Infinity,["Cross Guild"]),
  E("mihawk","미호크의 한마디","미호크가 잔을 들며 크로커다일이 요즘 전보다 여유로워졌다고 말한다.",[
  warm("좋은 변화라며 웃는다","호감도 상승","미호크에게 크로커다일과의 인연을 이야기함",7,4),
- warm("서로가 서로에게 영향을 주고 있다고 답한다","신뢰도 상승","크로커다일과 함께한 시간을 돌아봄",4,7)],()=>couple()&&news("wano"),Infinity,["Cross Guild"]),
+ warm("서로가 서로에게 영향을 주고 있다고 답한다","신뢰도 상승","크로커다일과 함께한 시간을 돌아봄",4,7)],()=>couple()&&atGuild(),Infinity,["Cross Guild"]),
  E("business","둘만의 사업","크로커다일이 작은 공동 사업을 제안한다. 일회성 자금으로 거래를 마치거나 관계만 이어갈 수 있다.",[
  warm("20만 베리를 투자해 거래를 함께 끝낸다","투자 20만 · 정산 30만 베리","크로커다일과 공동 거래를 마침",5,8,()=>{P.money-=200000;P.money+=300000;},{money:200000}),
- warm("돈보다 함께할 시간을 택한다","호감도 상승","크로커다일과 일을 쉬고 시간을 보냄",8,5)],()=>married()&&news("wano"),8),
+ warm("돈보다 함께할 시간을 택한다","호감도 상승","크로커다일과 일을 쉬고 시간을 보냄",8,5)],()=>married()&&atGuild(),8),
  E("vacation","둘만의 휴가","크로커다일이 하루 동안 업무를 미뤄 두었다. 바다가 보이는 조용한 곳에서 둘만의 시간을 보낸다.",[
  warm("손을 잡고 천천히 걷는다","호감도 · 신뢰도 상승","크로커다일과 둘만의 휴가를 보냄",8,6),
  warm("앞으로의 삶에 대해 이야기한다","신뢰도 상승","크로커다일과 미래를 약속함",5,9)],couple,6),
- E("ending","야망의 끝에서","세상을 손에 넣으려 했던 남자가 이제는 계산할 수 없는 가치를 지닌 한 사람과 새로운 시대를 맞이한다. \"앞으로도 내 곁에 있어라. 거래가 아니라 약속이다.\"",[
- warm("평생 함께하겠다고 약속한다","부부의 추억 · 인생은 계속됨","크로커다일과 평생의 약속을 나눔",8,10),
- warm("각자의 꿈을 이루며 함께하자고 한다","부부의 추억 · 인생은 계속됨","크로커다일과 서로의 꿈을 약속함",6,10)],()=>married()&&P.age-(d.marriageAge??P.age)>=3)
+ E("team","모래폭풍과 함께 싸우다","거래를 마치고 나오던 길에 해적단이 두 사람을 둘러싼다. 크로커다일이 갈고리를 들어 올린다. “뒤쪽은 맡기지.”",[
+ choice("크로커다일과 협공한다","실제 전투 · 협공 승률 보정 · 패배 시 부상",()=>fight(P,n)),
+ warm("주민들을 안전한 곳으로 대피시킨다","신뢰도 상승","크로커다일과 주민의 대피를 도움",3,6)],()=>d.trust>=55&&P.health>=25,8),
+ E("training","사막의 실전 수련","크로커다일이 공터에서 모래를 움직이며 실전에서 상대의 빈틈을 읽는 법을 알려 준다.",[
+ warm("무투술을 함께 단련한다","무투술 +3 · 신뢰도 상승","크로커다일과 무투술을 수련함",3,5,()=>sk("무투술",3)),
+ warm("몸을 단련한다","전투력 +2 · 신뢰도 상승","크로커다일과 체력을 단련함",3,4,()=>{P.combat=clamp(P.combat+2);})],()=>d.trust>=45&&P.health>=25,6),
+ E("home","둘만의 저택","크로커다일이 거처를 마련할 생각을 꺼낸다. “사업장과는 별개로 돌아올 곳 하나쯤 있어도 좋겠지.”",[
+ warm("지금 있는 섬을 우리 집으로 삼는다","현재 섬에 부부의 거처 기록","크로커다일과 부부의 거처를 정함",5,8,()=>{d.crocodileHome=place;d.crocodileHomeChosen=true;syncTravel(n);}),
+ warm("바다를 우리 집으로 삼는다","함께 항해","크로커다일과 바다를 거처로 삼기로 함",6,6,()=>{delete d.crocodileHome;d.crocodileTravel="together";d.crocodileHomeChosen=true;syncTravel(n);})],()=>married()&&!!d.crocodileTravel&&!d.crocodileHomeChosen),
+ E("adopt","사장의 아이","항구에서 보호자를 잃은 아이를 만난다. 크로커다일은 잠시 고민하다 당신에게 묻는다. “우리가 맡을 생각이라면 끝까지 책임져야 한다.”",[
+ choice("아이를 가족으로 맞이한다","10만 베리 · 실제 자녀 입양",()=>adopt(P,n),{money:100000}),
+ warm("지금은 둘만의 시간을 보낸다","8년 뒤 다시 이야기할 수 있음","크로커다일과 가족 계획을 보류함",3,4)],()=>married()&&canAdopt(P,n)&&P.age-(d.marriageAge??P.flags.marriedAge??P.age)>=1,8),
+ E("child","아버지가 된 크로커다일","아이에게 일찍 잠자리에 들라고 하던 크로커다일이 결국 옆에 앉아 이야기를 읽어 준다. 당신과 눈이 마주치자 시선을 돌린다.",[
+ warm("함께 아이를 돌본다","자녀 친밀도 +5 · 행복 상승","크로커다일과 아이를 돌봄",5,5,()=>{for(const x of children(P,n))x.rel=clamp(x.rel+5);}),
+ warm("아이의 꿈을 함께 들어 준다","자녀 친밀도 +3 · 신뢰도 상승","크로커다일과 아이의 꿈을 응원함",4,7,()=>{for(const x of children(P,n))x.rel=clamp(x.rel+3);})],()=>married()&&children(P,n).length>0,8),
+ E("guard","건드려서는 안 될 가족","크로커다일의 옛 원한을 품은 해적들이 가족을 위협한다. 그는 가족부터 대피시키자고 말한다.",[
+ choice("크로커다일과 함께 가족의 퇴로를 지킨다","실제 협공 전투 · 승리 시 가족 보호 기록",()=>fight(P,n,true)),
+ warm("가족을 데리고 안전한 곳으로 피한다","전투 없이 보호 기록","크로커다일과 가족을 안전하게 대피시킴",4,7,()=>{P.flags.familyProtectionCount=(P.flags.familyProtectionCount||0)+1;})],()=>married()&&children(P,n).length>0&&P.health>=25,12),
+ E("birthday","비밀스러운 생일 선물","크로커다일이 중요한 거래가 있다며 하루를 비워 달라고 했다. 도착한 자리에는 작은 선물과 두 사람 몫의 식사가 놓여 있다.",[
+ warm("선물을 받고 함께 웃는다","행복 · 호감도 상승","크로커다일과 생일을 기념함",7,4),
+ warm("그에게도 고맙다는 마음을 전한다","신뢰도 상승","크로커다일에게 감사 인사를 전함",4,7)],couple,12),
+ E("retire","은퇴를 생각하는 남자","오랜 세월 사업을 이어 온 크로커다일이 장부를 덮는다. “남은 시간까지 전부 일에 쓰고 싶지는 않군.”",[
+ warm("함께 조용한 시간을 보내자고 한다","부부의 추억 · 신뢰 상승","크로커다일과 노년의 삶을 의논함",6,8,()=>{d.crocodileRetirementTalk=true;}),
+ warm("각자의 꿈도 계속 응원하자고 한다","부부의 추억 · 신뢰 상승","크로커다일과 남은 꿈을 이야기함",5,8,()=>{d.crocodileRetirementTalk=true;})],()=>married()&&P.age>=60&&age()>=60&&P.age-(d.marriageAge??P.flags.marriedAge??P.age)>=10),
+ E("ending","마지막 계약","세상을 손에 넣으려 했던 남자가 이제는 계산할 수 없는 가치를 지닌 한 사람과 새로운 시대를 맞이한다. \"앞으로도 내 곁에 있어라. 거래가 아니라 약속이다.\"",[
+ warm("평생 함께하겠다고 약속한다","부부의 추억 · 인생은 계속됨","크로커다일과 평생의 약속을 나눔",8,10,()=>{d.crocodileLifeEnding=true;achieve("마지막 계약 — 크로커다일");}),
+ warm("각자의 꿈을 이루며 함께하자고 한다","부부의 추억 · 인생은 계속됨","크로커다일과 서로의 꿈을 약속함",6,10,()=>{d.crocodileLifeEnding=true;achieve("마지막 계약 — 크로커다일");})],()=>married()&&P.age>=65&&age()>=65&&P.age-(d.marriageAge??P.flags.marriedAge??P.age)>=10&&d.crocodileRetirementTalk&&d.trust>=85&&n.rel>=85&&!d.crocodileLifeEnding)
  ].filter(Boolean);
 }
-function pendingScene(ctx){return milestone(ctx,"capture")||milestone(ctx,"return")||milestone(ctx,"guild");}
-function parallelEncounter(ctx){const pool=events(ctx);return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;}
-function restore(key){const ctx={p,n:npc()};if(key===meeting)return encounter(ctx);const k=key.slice(prefix.length);return milestone(ctx,k)||events(ctx).find(s=>s.key===key)||null;}
+function pendingScene(ctx){return milestone(ctx,"capture")||milestone(ctx,"return")||milestone(ctx,"guild")||travelScene(ctx);}
+function parallelEncounter(ctx){
+ const pool=events(ctx);
+ for(const k of ["ending","retire","home","adopt","child"]){const s=pool.find(x=>x.key===prefix+k);if(s&&(k!=="child"||!Object.hasOwn(ctx.n.dialogue.crocodileEvents||{},"child")))return s;}
+ const fresh=pool.filter(x=>!Object.hasOwn(ctx.n.dialogue.crocodileEvents||{},x.key.slice(prefix.length)));
+ const candidates=fresh.length?fresh:pool;return candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:null;
+}
+function restore(key){const ctx={p,n:npc()};if(key===meeting)return encounter(ctx);if(key===prefix+"travel")return travelScene(ctx);const k=key.slice(prefix.length);return milestone(ctx,k)||events(ctx).find(s=>s.key===key)||null;}
 function onMilestone(key){
  const k={crocodile:"capture",marineford:"return",wano:"guild"}[key];if(!k)return;
+ syncTravel();
  const s=milestone({p,n:npc()},k);
  if(s&&!scenes.slice(sceneIndex+1).some(x=>x?.key===s.key))scenes.splice(sceneIndex+1,0,s);
 }
@@ -124,11 +189,11 @@ NpcDialogue.register({id,name,scenes:[meeting],exclusiveRomance:true,age,present
  annualInvitation:({n})=>priority()||!!n?.dialogue?.visits,
  relationship:{eligible,allowExistingWithoutDream:true,directMilestones:true,allowEarlyConfession:true,confessLabel:"크로커다일에게 고백한다",proposeLabel:"크로커다일에게 청혼한다",thresholds:()=>({rel:75,trust:85,marryRel:90,marryTrust:95,minYears:2}),
  lines:{reject:"그 마음이 진짜인지 판단하려면 시간이 더 필요하겠군.",accept:"네가 없는 날에는 일이 손에 잡히지 않더군. 내 곁에 남아라. 이번에는 거래가 아니다.",wait:"평생이라는 계약을 쉽게 체결할 생각은 없다. 조금 더 기다려.",marry:"좋다. 이번만큼은 손익 따위 계산하지 않겠다. 평생의 동업자가 되어 주지.",repair:"네 말을 들어 보지. 이번에는 내 판단만 고집하지 않겠다.",jealous:"신뢰 없는 관계는 오래가지 못한다. 서로 믿어야 하지 않겠나?",separate:"…네 선택이라면 존중하겠다."},
- onMarry:({p:P,n,data})=>{data.travel="stay";n.home=P.place.name;window.WorldMap?.setFollowing(n,false);},
- onSeparate:({n,data})=>{data.travel="stay";window.WorldMap?.setFollowing(n,false);}},
+ onMarry:ctx=>{const {p:P,n,data}=ctx;delete data.crocodileTravel;delete data.crocodileHomeChosen;data.travel="stay";n.home=P.place.name;window.WorldMap?.setFollowing(n,false);const s=travelScene(ctx);if(s&&!scenes.slice(sceneIndex+1).some(x=>x.key===s.key))scenes.splice(sceneIndex+1,0,s);},
+ onSeparate:({n,data})=>{data.travel="stay";delete data.crocodileTravel;delete data.crocodileHome;delete data.crocodileHomeChosen;window.WorldMap?.setFollowing(n,false);}},
  npc:()=>({name,gender:"남성",race:"인간",role:"지인",personality:"야심가인",age:age(),aff:"해적",job:job(),power:90,rel:30}),
  artTags:tags,opening:lines("거래 조건부터 말해 봐라.","왔나. 네 자리는 비워 뒀다.","돌아왔군. 오늘은 일을 조금 미뤄 두지."),recall:lines("약속을 기억하고 있었군.","기다린 건 아니다. 앉아라.","오늘은 네 이야기부터 듣지."),
- onDialogueUpdate:({p:P,n})=>{n.home=P.place.name;n.dialogueCanonical=true;n.age=age();n.scale=1;n.aff="해적";n.job=job();},
+ onDialogueUpdate:({p:P,n})=>{if(!married(n,P)||!n.dialogue?.crocodileHome)n.home=P.place.name;n.dialogueCanonical=true;n.age=age();n.scale=1;n.aff="해적";n.job=job();},
  actions:{
  talk:{rel:3,trust:4,reply:lines("흥미로운 이야기군.","네 이야기라면 좀 더 들어 주지.","오늘은 업무보다 네 이야기가 먼저다.")},
  ask:{options:[
@@ -138,12 +203,16 @@ NpcDialogue.register({id,name,scenes:[meeting],exclusiveRomance:true,age,present
  {label:"과거를 억지로 캐묻는다",when:({data})=>data.trust<60,rel:-5,trust:-8,reply:"네가 알 필요는 없다."},
  {label:"앞으로의 야망에 대해 묻는다",when:({data})=>data.trust>=60,rel:4,trust:6,reply:"네가 어떤 미래를 원하는지도 듣고 싶군."}]},
  meal:{label:"시가 연기 너머에서 함께 식사한다",cost:5000,when:({p:P,data})=>P.money>=5000&&data.trust>=40,rel:5,trust:4,reply:"나쁘지 않은 식사군."},
- train:{when:()=>false},
+ train:{label:"크로커다일과 수련한다",when:({p:P,data})=>P.health>=25&&data.trust>=45,rel:3,trust:5,skill:["무투술",2],reply:"상대가 움직이기 전에 빈틈부터 읽어라."},
  gift:{label:"시가 케이스를 선물한다",cost:15000,when:({p:P})=>P.money>=15000,rel:5,trust:1,reply:"취향까지 기억해 뒀나."},
  dream:{when:({n})=>n.rel>=40,rel:4,trust:7,reply:"네 야망을 남에게 맡기지는 마라. 필요하다면 내가 힘을 보태지."},
  date:{label:"크로커다일과 조용히 산책한다",when:({n})=>bonded(n),rel:6,trust:5,reply:"오늘만큼은 누구도 방해하지 못하게 해 두었다."},
  affection:{label:"크로커다일과 애정행각",when:({n})=>bonded(n),options:[{label:"손을 잡는다",rel:4,trust:2,reply:"놓을 생각은 없다."},{label:"포옹한다",rel:5,trust:2,reply:"…조금 더 있어도 좋다."},{label:"입맞춘다",rel:5,trust:2,reply:"계산에 없는 행동이군. 나쁘지 않아."}]}
- },encounter,pendingScene,parallelEncounter});
+ },stages:[
+ {id:"deal_terms",label:"거래 약속을 끝까지 지킨다",when:()=>true,rel:5,trust:8,memory:{id:"crocodile_deal_terms",text:"크로커다일과의 첫 거래 약속을 지킴"},reply:"약속을 지키는 사람은 드물지. 기억해 두겠다."},
+ {id:"confidence",label:"그의 비밀과 과거를 존중한다",when:({data})=>data.trust>=55,rel:4,trust:9,memory:{id:"crocodile_confidence",text:"크로커다일의 비밀을 지켜 주기로 함"},reply:"굳이 캐묻지 않는군. 그 태도가 마음에 든다."},
+ {id:"equal",label:"대등한 파트너가 되겠다고 약속한다",when:({data})=>data.trust>=70,rel:6,trust:7,memory:{id:"crocodile_equal",text:"크로커다일과 서로의 야망을 존중하기로 약속함"},reply:"좋다. 내 뒤가 아니라 내 옆에 서라."}
+ ],encounter,pendingScene,parallelEncounter});
 const T=(id,rel,trust,role,label,prompt,answers,follow,second)=>({id,rel,trust,role,label,prompt,answers,follow,second});
 if(window.RomanceConversations?.profiles)window.RomanceConversations.profiles.crocodile={
  confession:"이해가 안 되는군. 너와 함께 있으면 손익 계산이 제대로 되질 않아. 내 곁에 남아라. 이번에는 거래가 아니야.",
@@ -154,5 +223,5 @@ if(window.RomanceConversations?.profiles)window.RomanceConversations.profiles.cr
  T("date",0,0,"lover","둘만의 약속","오늘 일정은 비워 뒀다. 어디를 가고 싶나?",[["바다가 보이는 곳","안내하지.","함께 바다를 바라봤던 날이 기억난다."],["조용한 식당","자리를 잡아 두지."]],"오늘은 더 있어도 되겠나?",[["물론이다","좋군."],["다음 만남도 약속하자","잊지 않겠다."]]),
  T("anniversary",0,0,"spouse","평생의 동업자","오늘은 우리가 약속했던 날이군. 일은 내일 처리하지.",[["함께 기념한다","그래.","함께 기념했던 날을 기억한다."],["그동안 고마웠다고 한다","나도 마찬가지다."]],"앞으로도 각자의 꿈을 지킬 수 있겠지?",[["함께 지키자","그게 우리의 약속이다."],["서로의 선택을 존중하자","좋다."]])
  ]};
-window.CrocodileRoute={npc,age,alive,jailed,routePlaces,present,bonded,restore,onMilestone,spouseNearby:n=>bonded(n)&&n.role==="배우자"&&present({p,n})};
+window.CrocodileRoute={npc,age,alive,jailed,routePlaces,present,bonded,restore,onMilestone,onArrival:()=>syncTravel(),spouseNearby:n=>bonded(n)&&n.role==="배우자"&&present({p,n})};
 })();
