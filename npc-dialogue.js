@@ -379,6 +379,48 @@
     if (profile?.relationship) menu.relationship = relationshipActions(context, profile.relationship);
     const vn=window.RomanceConversations;
     const vnEnabled=()=>!!(vn&&menu.relationship?.vnAllowed?.());
+    // Freeze relationship-dependent choices at the start of this visit. Live checks
+    // still remove actions that become invalid (money, health, breakup, etc.).
+    const gated = !!profile?.relationship;
+    const openingChoices = new Set();
+    if (gated) {
+      for (const action of Object.values(menu)) {
+        if (!action.when || action.when(context)) openingChoices.add(action);
+        for (const option of [...(action.options || []), ...(action.direct || [])])
+          if (!option.when || option.when(context)) openingChoices.add(option);
+      }
+    }
+    const availableChoice = choice => (!gated || openingChoices.has(choice)) &&
+      (!choice.when || choice.when(context));
+    function stageEligible(stage) {
+      const adultNpc = n.age / (n.scale || 1) >= 18;
+      if ((stage.adultsOnly || stage.romance) && (p.age < 18 || !adultNpc)) return false;
+      if (stage.romance && !romanceEnabled(n)) return false;
+      return !data.stages.includes(stage.id) && stage.when(context);
+    }
+    const stages = profile ? profile.stages || [] : generalStages;
+    const openingTopics = vn?.topics(context,vnEnabled()) || [];
+    const openingStages = stages.filter(stageEligible);
+    const allowedSpecial = new Set();
+    if (gated) {
+      // Persist already revealed choices; completed scenes and older saves keep their history.
+      const unlocked = new Set(Array.isArray(data.specialUnlocked) ? data.specialUnlocked : []);
+      for (const id of Object.keys(data.vnSeen || {})) unlocked.add("vn:" + id);
+      for (const id of data.stages) unlocked.add("stage:" + id);
+      const candidates = [
+        ...openingTopics.filter(t => t.role !== "any").map(t => "vn:" + t.id),
+        ...openingTopics.filter(t => t.role === "any").map(t => "vn:" + t.id),
+        ...openingStages.map(s => "stage:" + s.id)
+      ];
+      const next = candidates.find(id => !unlocked.has(id));
+      if (next) unlocked.add(next);
+      data.specialUnlocked = [...unlocked];
+      for (const id of candidates) if (unlocked.has(id)) allowedSpecial.add(id);
+    }
+    const allowedTopics = new Set(openingTopics.filter(t => !gated || allowedSpecial.has("vn:" + t.id)).map(t => t.id));
+    const visibleTopics = () => (vn?.topics(context,vnEnabled()) || []).filter(t => allowedTopics.has(t.id) && !used.has("vn:" + t.id));
+    const openingConfessReady = !!menu.relationship?.vnConfessReady?.();
+    const confessReady = () => openingConfessReady && !!menu.relationship?.vnConfessReady?.();
     const vnRecall=vn?.recall(context,vnEnabled());
     if(vnRecall)reply+="\n\n"+vnRecall;
     let initiativeStarted=false;
@@ -459,7 +501,7 @@
       }
       profile?.onDialogueUpdate?.(context);
       if(left===2&&!initiativeStarted&&!notice){
-        const next=vn?.initiative(context,vnEnabled(),menu.relationship?.vnConfessReady?.(),Math.random,.25);
+        const next=vn?.initiative(context,vnEnabled(),confessReady(),Math.random,.25,allowedTopics);
         if(next)return startVn(next,reply);
       }
       showMenu();
@@ -469,8 +511,8 @@
     function startVn(topic,intro=""){
       if(!left||!vnEnabled()||used.has("vn:"+topic.id))return showMenu();
       const confession=topic.id==="confession";
-      if(confession&&!menu.relationship.vnConfessReady())return showMenu();
-      if(!confession&&!vn.topics(context,true).some(t=>t.id===topic.id))return showMenu();
+      if(confession&&!confessReady())return showMenu();
+      if(!confession&&!visibleTopics().some(t=>t.id===topic.id))return showMenu();
       initiativeStarted=true;
       const id="vn:"+topic.id;
       const mark=()=>{(data.vnSeen||={})[topic.id]=p.age;used.add(id);};
@@ -479,7 +521,7 @@
       if(confession){
         const milestone=menu.relationship.direct?.find(x=>x.id==="confess");
         if(!milestone)return showMenu();
-        display([["나도 같은 마음이라고 답한다",()=>{if(!menu.relationship.vnConfessReady())return showMenu();mark();use("relationship:confess",menu.relationship,milestone);}],["조금 더 생각할 시간이 필요하다고 한다",()=>{used.add("relationship:confess");mark();left--;reply="…알겠어. 네 마음이 준비될 때까지 기다릴게.";showMenu();}]]);
+        display([["나도 같은 마음이라고 답한다",()=>{if(!confessReady())return showMenu();mark();use("relationship:confess",menu.relationship,milestone);}],["조금 더 생각할 시간이 필요하다고 한다",()=>{used.add("relationship:confess");mark();left--;reply="…알겠어. 네 마음이 준비될 때까지 기다릴게.";showMenu();}]]);
         return;
       }
       display([...topic.answers.map((first,i)=>[first[0],()=>{
@@ -496,33 +538,31 @@
     function showMenu() {
       const options = [];
       if (left) {
-        const topics=vn?.topics(context,vnEnabled()).filter(t=>!used.has("vn:"+t.id))||[];
+        const topics=visibleTopics();
         if(topics.length)options.push(["둘만의 이야기",()=>display([...topics.map(t=>[t.label,()=>startVn(t)]),["다른 이야기를 고른다",showMenu]])]);
         // Milestones stay visible in the first menu, independently of the questions/repair submenu.
         for (const milestone of menu.relationship?.direct || []) {
           const id = "relationship:" + milestone.id;
-          if (!used.has(id) && milestone.when(context))
+          if (!used.has(id) && availableChoice(milestone))
             options.push([milestone.label(context), () => use(id, menu.relationship, milestone)]);
         }
         for (const [id, action] of Object.entries(menu)) {
-          if (used.has(id) || (action.when && !action.when(context))) continue;
-          if (action.options && !action.options.some(option => !option.when || option.when(context))) continue;
+          if (used.has(id) || !availableChoice(action)) continue;
+          if (action.options && !action.options.some(availableChoice)) continue;
           const paid = action.cost && p.age - (data.usedAt[id] ?? -Infinity) >= rewardDelay(action);
           const label = paid ? action.label + " (" + action.cost.toLocaleString("ko-KR") + " 베리)" : action.label;
           options.push([label, () => {
             if (action.options) {
               display([...action.options
-                .filter(option => !option.when || option.when(context))
+                .filter(availableChoice)
                 .map(option => [typeof option.label === "function" ? option.label(context) : option.label, () => use(id, action, { ...action, ...option })]),
                 ["다른 이야기를 고른다", showMenu]]);
             } else use(id, action, action);
           }]);
         }
-        for (const stage of profile ? profile.stages || [] : generalStages) {
-          const adultNpc = n.age / (n.scale || 1) >= 18;
-          if ((stage.adultsOnly || stage.romance) && (p.age < 18 || !adultNpc)) continue;
-          if (stage.romance && !romanceEnabled(n)) continue;
-          if (!data.stages.includes(stage.id) && stage.when(context)) {
+        for (const stage of stages) {
+          if (gated && !allowedSpecial.has("stage:" + stage.id)) continue;
+          if (stageEligible(stage)) {
             options.push([stage.label, () => use("stage:" + stage.id, stage, stage, true)]);
           }
         }
@@ -531,7 +571,7 @@
       display(options);
     }
 
-    const initiative=vn?.initiative(context,vnEnabled(),menu.relationship?.vnConfessReady?.(),Math.random);
+    const initiative=vn?.initiative(context,vnEnabled(),confessReady(),Math.random,.45,allowedTopics);
     if(initiative&&!initiativeStarted)startVn(initiative,vnRecall);else showMenu();
   }
 

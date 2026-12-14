@@ -21,9 +21,9 @@ function enter(id){
  const sc={key:"dialogue_"+id+"_meeting",choices:[{title:"기본"}]};
  const c=NpcDialogue.offer(sc,()=>{}).find(x=>x.dialogue);assert(c,"no offer "+id);c.dialogue();
 }
-function start(id,place,{rel=95,trust=95,age=24,role="지인",firstVisitAge=18,dream=true,conflicts=0}={}){
+function start(id,place,{rel=95,trust=95,age=24,role="지인",firstVisitAge=18,dream=true,conflicts=0,unlocked=[]}={}){
  p={name:"테스트",age,health:100,money:1000000,status:"민간인",job:"민간인",place:{name:place},dream:dream?{id:"romance",status:"진행"}:null,flags:{romanceInterest:id},npcs:[],saga:{},seenScenes:{}};
- const n=makeNpc({name:id,dialogueProfile:id,dialogueCanonical:true,age:20,role,rel,aff:"해적",home:place,dialogue:{trust,visits:1,firstVisitAge,conflicts}});
+ const n=makeNpc({name:id,dialogueProfile:id,dialogueCanonical:true,age:20,role,rel,aff:"해적",home:place,dialogue:{trust,visits:1,firstVisitAge,conflicts,specialUnlocked:unlocked}});
  if(role==="연인")p.saga.loverId=n.id;
  if(role==="배우자"){p.spouseId=n.id;n.dialogue.marriageAge=age-1;}
  enter(id);return n;
@@ -50,10 +50,17 @@ for(const [id,place] of cfgs){
  // NPC starts a conversation automatically, and both replies cost one action.
  setRoll(0);n=start(id,place,{rel:45,trust:45});assert(last.body.includes(topics[0].prompt));
  choose("다른 이야기를 나누자고 한다");assert(last.body.includes("남은 행동 2 / 3"));assert.equal(n.rel,45);
- // Mid-conversation initiative can unlock after the first ordinary action.
+ // A threshold reached during the visit unlocks a topic only on the next visit.
  setRoll(.99);n=start(id,place,{rel:38,trust:38});setRoll(0);choose("대화하기");
- assert(last.body.includes(topics[0].prompt));assert(last.body.includes("남은 행동 2 / 3"));
- choose(topics[0].answers[1][0]);choose(topics[0].second[1][0]);assert(last.body.includes("남은 행동 1 / 3"));
+ assert(!last.body.includes(topics[0].prompt));assert(!labels().includes("둘만의 이야기"));
+ choose("작별 인사하기");p.age++;setRoll(.99);enter(id);
+ choose("둘만의 이야기");assert(labels().includes(topics[0].label));
+ choose("다른 이야기를 고른다");
+ // Even when several thresholds are already met, only one new special topic unlocks.
+ n=start(id,place,{rel:95,trust:95});choose("둘만의 이야기");
+ assert.equal(labels().length,2);assert.equal(n.dialogue.specialUnlocked.length,1);
+ choose("다른 이야기를 고른다");choose("작별 인사하기");p.age++;enter(id);
+ assert.equal(n.dialogue.specialUnlocked.length,2);setRoll(0);
  // A character may confess only if the actual existing confession conditions are met.
  n=start(id,place);assert(last.body.includes(RomanceConversations.profiles[id].confession));
  choose("나도 같은 마음이라고 답한다");assert.equal(n.role,"연인");assert.equal(p.saga.loverId,n.id);assert(last.body.includes("남은 행동 2 / 3"));
@@ -65,7 +72,7 @@ for(const [id,place] of cfgs){
  n=start(id,place,{role:"배우자"});choose("둘만의 이야기");assert(labels().includes(topics[5].label));assert(!labels().includes(topics[4].label));
  // Execute both steps of every authored topic, including the relationship-specific ones.
  for(const t of topics){
-  setRoll(.99);n=start(id,place,{role:t.role==="lover"?"연인":t.role==="spouse"?"배우자":"지인"});
+  setRoll(.99);n=start(id,place,{role:t.role==="lover"?"연인":t.role==="spouse"?"배우자":"지인",unlocked:["vn:"+t.id]});
   choose("둘만의 이야기");choose(t.label);choose(t.answers[0][0]);choose(t.second[0][0]);
   assert(last.body.includes("남은 행동 2 / 3"));assert.equal(n.dialogue.vnSeen[t.id],p.age);
  }

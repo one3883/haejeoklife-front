@@ -148,12 +148,12 @@
     return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
   }
   NpcDialogue.register({id:"zoro",name,scenes:[meeting],storyScenes:[travel,"dialogue_zoro_rival","dialogue_zoro_lost","dialogue_zoro_team"],exclusiveRomance:true,age,present,
-    annualInvitation:({p:P,n})=>here(P,n)&&(trainingHere(P)||full(P,n)),initialTrust:40,rewardCooldown:1,
+    annualInvitation:({p:P,n})=>here(P,n)&&(trainingHere(P)||full(P,n)),initialTrust: 28,rewardCooldown:1,
     relationship:{eligible,allowExistingWithoutDream:true,directMilestones:true,allowEarlyConfession:true,confessLabel:"조로에게 고백한다",proposeLabel:"조로에게 청혼한다",thresholds:()=>({rel:74,trust:85,marryRel:90,marryTrust:90,minYears:2}),
       lines:{reject:"…지금은 아직 아니다. 네 마음을 가볍게 받고 싶진 않아.",accept:"네 등은 믿는다. …그리고 네가 곁에 있는 것도 나쁘지 않아. 같은 마음이다.",wait:"평생을 약속하는 거잖아. 조금 더 시간을 갖자.",marry:"좋아. 내 꿈은 그대로다. 네 꿈도 포기하지 마. 같이 돌아올 곳을 만들자.",repair:"말을 안 해서 미안하다. 이번엔 제대로 듣지.",jealous:"동료는 동료야. 널 믿고 있으니 너도 날 믿어.",separate:"…알았다. 네가 선택한 길을 막진 않겠다."},
       onMarry:ctx=>{delete ctx.data.zoroTravel;ctx.data.travel="stay";ctx.n.home=ctx.p.place.name;window.WorldMap?.setFollowing(ctx.n,false);const e=travelScene(ctx);if(e&&!scenes.slice(sceneIndex+1).some(x=>x.key===e.key))scenes.splice(sceneIndex+1,0,e);},
       onSeparate:({n,data})=>{data.travel="stay";delete data.zoroTravel;delete data.zoroFamilyPlan;window.WorldMap?.setFollowing(n,false);}},
-    npc:()=>({name,gender:"남성",race:"인간",role:"지인",personality:"무뚝뚝한",age:age(),aff:news("luffy_departure")?"해적":"민간인",job:news("luffy_departure")?"밀짚모자 해적단 검사":"검사",power:news("return")?92:70,rel:34}),
+    npc:()=>({name,gender:"남성",race:"인간",role:"지인",personality:"무뚝뚝한",age:age(),aff:news("luffy_departure")?"해적":"민간인",job:news("luffy_departure")?"밀짚모자 해적단 검사":"검사",power:news("return")?92:70,rel:24}),
     artTags:tags,opening:lines("무슨 일이지? 수련 중이었다.","왔군. 옆자리 비워 뒀다.","무사히 돌아왔네. 짐부터 내려놔."),recall:lines("지난번에 했던 얘기는 기억한다.","늦었잖아. …됐어, 무사하면 됐지.","다친 곳은 없나? 항해 얘기는 밥 먹고 하자."),
     onDialogueUpdate:({n})=>{n.dialogueCanonical=true;n.scale=1;n.age=age();if(news("luffy_departure")){n.aff="해적";n.job="밀짚모자 해적단 검사";}},
     actions:{talk:{rel:4,trust:4,reply:lines("짧게 말해. 듣고 있으니까.","네 얘기라면 조금 더 들어 주지.","오늘은 네 얘기부터 듣자.")},
