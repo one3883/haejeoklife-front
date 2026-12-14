@@ -581,6 +581,7 @@ function openMap(){
  function showDetail(){
   detail.replaceChildren();const loc=byName.get(selected);if(!loc)return;
   detail.append(el("h3",null,loc.name),el("div","small",`${loc.sea||"해역 미상"} · ${known.has(loc.name)?"방문 완료":"미방문"}${SPECIAL[loc.name]?" · "+SPECIAL[loc.name]:""}`));
+  const islandChange=window.IslandActions?.describe(P,loc.name);if(islandChange)detail.append(el("p","wm-note",islandChange));
   const group=counts.get(loc.name)||[];
   detail.append(el("p",null,group.length?group.map(n=>`${n.name} (${n.role}, ${follows(P,n)?"동행":"별도 활동"})`).join(" · "):"현재 위치가 확인된 가족·동료 없음"));
   if(w.preferred===loc.name)detail.append(el("p","wm-note",eligibleDestinations().some(x=>x.name===loc.name)?"다음 이동 사건의 우선 목적지로 지정됨":"기존 지정이 현재 이동 가능한 항로 범위를 벗어났습니다."));
