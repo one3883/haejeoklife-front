@@ -1,0 +1,145 @@
+/* Persistent island consequences and a small deterministic naval game. */
+(function(root){
+"use strict";
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),n=v=>Number(v)||0;
+const F=P=>P.flags||{}, B=P=>F(P).islandActions;
+const protectedNames=new Set(["성지 마리조아","마리조아","마린포드","에니에스 로비","임펠다운","임펠 다운","리버스 마운틴","라프텔","오하라","에레지아","플레반스","펑크 해저드","에그헤드","조우","엘바프","엘바프 항구","아마존 릴리","어인섬","스카이피아","엔젤 아일랜드","어퍼 야드","쿠라이가나 섬","스릴러 바크","G-8 나바론"]);
+const PROJECTS={
+ port:{name:"항구 확장",price:1800000,years:2,prosperity:18,security:5,approval:12},
+ hospital:{name:"병원 설립",price:1400000,years:2,prosperity:5,security:12,approval:18},
+ school:{name:"학교 설립",price:1000000,years:2,prosperity:9,security:5,approval:16},
+ market:{name:"시장·교역로 개척",price:1200000,years:2,prosperity:20,security:2,approval:10},
+ shipyard:{name:"조선소 건설",price:2500000,years:3,prosperity:22,security:6,approval:12},
+ guard:{name:"자경단 지원",price:700000,years:1,prosperity:3,security:23,approval:12}
+};
+function state(P){const f=P.flags||(P.flags={});return f.islandActions||(f.islandActions={v:1,islands:{},history:[],serial:0});}
+function existing(P,name=P.place?.name){return B(P)?.islands?.[name]||null;}
+function island(P,name=P.place?.name){return existing(P,name)||{prosperity:50,security:50,approval:50,raids:0,buildings:{},project:null,lastFate:null,lastAction:null,lockUntil:0};}
+function touch(P,name=P.place.name){const s=state(P);return s.islands[name]||(s.islands[name]=island(P,name));}
+function allowed(P){return !!P&&!P.story&&!F(P).storyFinale?.completed&&!F(P).tokiFuture&&!F(P).impelDown&&!F(P).pendingDeath&&!F(P).cpInfiltration&&!F(P).cpDispatch&&!P.worldMap?.voyage&&P.age>=16&&P.health>0&&P.job!=="노예"&&!/수감/.test(P.job||"")&&!!P.place?.name;}
+function localAllowed(P){return allowed(P)&&!protectedNames.has(P.place.name)&&!/근해|해역|레드라인|무인도|군함섬 근해/.test(P.place.name)&&P.sea!=="레드라인";}
+function canRaid(P){return allowed(P)&&localAllowed(P)&&P.status==="해적"&&!!P.vessel&&n(P.vessel.hull)>=8&&n(P.vessel.crew)>=2&&!F(P).warlord&&!F(P).retired;}
+function owner(P){return P.status==="해적"&&P.rankTitle==="선장"&&F(P).ownCrew&&P.crew&&!F(P).yonkoUnder&&!F(P).warlord;}
+function current(P,name=P.place?.name){return P.world?.control?.[name]||"주민 자치";}
+function left(P){return B(P)?.usedAge===P.age?0:1;}
+function use(P){state(P).usedAge=P.age;}
+function mod(i,k,d){i[k]=clamp(n(i[k])+d,0,100);}
+function describe(P,name=P.place?.name){
+ const i=existing(P,name);if(!i)return "";
+ return (i.prosperity>=75?"번영하는 항구":i.prosperity<=25?"황폐해진 섬":"평범한 생활권")+" · 치안 "+i.security+" · 경제 "+i.prosperity+" · 주민 평가 "+i.approval+" · 지배: "+current(P,name);
+}
+function incomeFactor(P){const i=existing(P);return !P.story&&i&&P.status==="민간인"?clamp(1+(i.prosperity-50)*.005,.75,1.25):1;}
+function frozen(P,name){return (existing(P,name)?.lockUntil||0)>P.age;}
+function fateOptions(P,merit,canonicalBlocked){
+ if(!localAllowed(P)||canonicalBlocked||!left(P))return [];
+ const i=island(P),c=current(P);
+ if(i.lockUntil>P.age)return [];
+ const out=[];
+ if(c!=="주민 자치"&&c!=="세계정부"&&c!=="혁명군"&&c!==P.crew&&n(P.combat)>=40)out.push({id:"liberate",name:"지배 세력을 몰아내고 주민에게 돌려주기",cost:300000,control:"주민 자치"});
+ if(c!=="세계정부"&&P.status==="해군"&&n(P.rankLevel)>=6)out.push({id:"navy",name:"해군의 보호 아래 두기",cost:500000,control:"세계정부"});
+ if(c!=="혁명군"&&P.status==="혁명군"&&n(P.rankLevel)>=2)out.push({id:"revo",name:"혁명군 해방구로 만들기",cost:500000,control:"혁명군"});
+ if(c!==P.crew&&owner(P)&&!P.territory&&n(P.vessel?.crew)>=4&&merit>=40)out.push({id:"occupy",name:"자신의 해적단 영토로 점령",cost:500000,control:P.crew});
+ return out;
+}
+function fateOdds(P,i,choice,merit){return clamp(.35+(n(P.combat)-40)/150+merit/350+Math.min(30,n(P.vessel?.crew))/150+(i.approval-50)/300-(i.security-50)/220-(choice.id==="occupy"?.12:0),.12,.85);}
+function projectAllowed(P,id){const i=island(P),x=PROJECTS[id];return localAllowed(P)&&left(P)&&!!x&&!i.project&&!i.buildings?.[id]&&n(P.money)>=x.price;}
+function create(api){
+ const P=()=>api.player(),rnd=()=>api.random?api.random():Math.random();
+ function record(p,name,title,body,news=true){
+  const s=state(p);s.history.push({age:p.age,place:name,title,body});s.history=s.history.slice(-60);
+  api.log(title+" — "+body);if(news)api.news(title+" — "+body);
+ }
+ function startRaid(kind){
+  const p=P();if(!canRaid(p)||!left(p)||!["merchant","coast"].includes(kind)||B(p)?.raid)return null;
+  const i=touch(p),s=state(p);use(p);p.vessel.food=Math.max(0,n(p.vessel.food)-8);
+  const spec={id:++s.serial,age:p.age,place:p.place.name,kind,shipName:p.vessel.name,shipType:p.vessel.type,initialHull:p.vessel.hull,maxHull:p.vessel.maxHull,speed:p.vessel.speed,crew:p.vessel.crew,upgraded:!!p.vessel.upgraded,danger:api.danger(),security:i.security};
+  s.raid=spec;return spec;
+ }
+ function finishRaid(id,result){
+  const p=P(),s=B(p),a=s?.raid;if(!a||a.id!==id)return false;
+  delete s.raid;
+  if(!p.vessel||p.vessel.name!==a.shipName||p.vessel.type!==a.shipType||p.age!==a.age)return false;
+  const won=result?.won===true,i=touch(p,a.place),damage=clamp(Math.ceil(n(result?.damage)),0,a.initialHull-1);
+  p.vessel.hull=Math.max(1,p.vessel.hull-damage);
+  if(won){
+   const loot=Math.round((a.kind==="coast"?650000:450000)*(1+.25*(a.danger-1))*(.5+i.prosperity/100)*(1+api.merit()/150));
+   p.money+=loot;i.raids++;mod(i,"prosperity",a.kind==="coast"?-17:-9);mod(i,"security",-12);mod(i,"approval",-22);
+   i.lastRaid=p.age;i.lastAction="약탈";p.flags.plundered=n(p.flags.plundered)+1;
+   p.bounty=Math.max(n(p.bounty),1000000)+Math.round(loot*1.4);p.bountyIssued=true;
+   api.gain(a.kind==="coast"?6:4);api.shift("marineAlert",1);api.shift("piratePower",1);api.shift("trade",-1);
+   record(p,a.place,a.place+" 근해 약탈 피해",p.name+"의 습격으로 "+loot.toLocaleString()+" 베리의 물자가 사라지고 상선과 주민의 피해가 커졌습니다.");
+  }else{
+   mod(i,"security",4);api.shift("marineAlert",1);
+   record(p,a.place,"약탈 실패",a.place+" 근해에서 "+p.name+"의 배가 물러났습니다.",false);
+  }
+  return true;
+ }
+ function abandonRaid(){const a=B(P())?.raid;if(!a)return false;return finishRaid(a.id,{won:false,damage:Math.max(1,Math.ceil(a.initialHull*.12))});}
+ function fate(id){
+  const p=P(),o=fateOptions(p,api.merit(),api.canonicalBlocked()).find(x=>x.id===id);
+  if(!o||p.money<o.cost)return false;const i=touch(p),name=p.place.name;use(p);p.money-=o.cost;
+  if(rnd()>=fateOdds(p,i,o,api.merit())){
+   p.health=Math.max(1,p.health-8);mod(i,"security",-5);
+   record(p,name,"섬의 운명 개입 실패","현지 세력의 저항으로 "+p.name+"의 계획이 좌절되었습니다.");return true;
+  }
+  const before=current(p);api.control(name,o.control);
+  i.lastFate={age:p.age,by:p.name,from:before,to:o.control};i.lockUntil=p.age+6;i.lastAction="운명 변경";
+  mod(i,"security",id==="occupy"?-6:12);mod(i,"approval",id==="occupy"?-15:22);
+  mod(i,"prosperity",id==="occupy"?-5:5);
+  if(id==="occupy"){p.territory=name;api.territory(name);api.gain(10);api.achieve("섬을 점령함");api.shift("piratePower",1);}
+  else{api.gain(5);api.shift("unrest",id==="revo"?1:-1);api.achieve("섬의 운명을 바꿈");}
+  record(p,name,name+"의 새로운 질서",p.name+"의 개입으로 "+before+"에서 "+o.control+"(으)로 지배권이 바뀌었습니다.");return true;
+ }
+ function develop(id){
+  const p=P();if(!projectAllowed(p,id))return false;
+  const x=PROJECTS[id],i=touch(p);use(p);p.money-=x.price;i.project={id,due:p.age+x.years,by:p.name};i.lastAction="개발";
+  record(p,p.place.name,x.name+" 착공",p.name+"의 지원으로 "+x.years+"년 뒤 완공될 예정입니다.",false);return true;
+ }
+ function annual(){
+  const p=P(),s=B(p);if(!s||p.story||F(p).storyFinale?.completed||F(p).tokiFuture||s.lastAnnual===p.age)return;
+  if(s.raid)abandonRaid();s.lastAnnual=p.age;
+  for(const [name,i] of Object.entries(s.islands)){
+   if(i.project&&i.project.due<=p.age){
+    const a=i.project,x=PROJECTS[a.id];i.project=null;
+    if(x){i.buildings[a.id]={age:p.age,by:a.by};mod(i,"prosperity",x.prosperity);mod(i,"security",x.security);mod(i,"approval",x.approval);api.shift("trade",a.id==="market"||a.id==="port"||a.id==="shipyard"?1:0);record(p,name,name+" "+x.name+" 완공",a.by+"의 투자로 주민 생활과 섬의 기반 시설이 개선되었습니다.");}
+   }
+   const b=i.buildings||{};
+   if(i.prosperity<50&&p.age%3===0)mod(i,"prosperity",2);
+   if(i.security<50&&p.age%2===0)mod(i,"security",2);
+   if(i.approval<50&&p.age%4===0)mod(i,"approval",1);
+   if(p.age%3===0){if(b.port||b.market)mod(i,"prosperity",1);if(b.guard||b.hospital)mod(i,"security",1);}
+   if(name===p.place?.name&&!F(p).impelDown&&p.job!=="노예"&&!p.worldMap?.voyage){
+    if(b.hospital)p.health=clamp(p.health+2,0,100);
+    if(b.school)p.knowledge=clamp(n(p.knowledge)+1,0,100);
+    if(i.prosperity<=30||i.security<=25)p.happiness=clamp(n(p.happiness)-2,0,100);
+    else if(i.prosperity>=75&&i.approval>=65)p.happiness=clamp(n(p.happiness)+2,0,100);
+   }
+  }
+ }
+ return {startRaid,finishRaid,abandonRaid,fate,develop,annual};
+}
+const W=520,H=320,TIME=38;
+function game(spec){
+ const hp=Math.max(12,n(spec.initialHull)),enemyHp=Math.round(24+spec.danger*8+spec.security*.12+(spec.kind==="coast"?8:0));
+ return {t:0,status:"play",player:{x:95,y:235,a:-.55,hp,max:hp},enemy:{x:410,y:80,a:2.2,hp:enemyHp,max:enemyHp},shots:[],cool:0,enemyCool:1.4,damage:0,spec};
+}
+function step(g,input,dt){
+ if(g.status!=="play")return g;dt=clamp(dt,0,.05);g.t+=dt;const p=g.player,e=g.enemy,s=g.spec;
+ const turn=2.4+(s.upgraded?.25:0),speed=58+n(s.speed)*13+(s.upgraded?8:0);
+ p.a+=((input.right?1:0)-(input.left?1:0))*turn*dt;
+ function move(o,v){o.x=clamp(o.x+Math.cos(o.a)*v*dt,17,W-17);o.y=clamp(o.y+Math.sin(o.a)*v*dt,17,H-17);}
+ move(p,input.brake?speed*.35:speed);
+ const desired=Math.atan2(p.y-e.y,p.x-e.x),d=Math.hypot(p.x-e.x,p.y-e.y);
+ const target=desired+(d<115?1.1:0),delta=Math.atan2(Math.sin(target-e.a),Math.cos(target-e.a));e.a+=clamp(delta,-1.65*dt,1.65*dt);move(e,48+s.danger*7);
+ const fire=(o,a,owner,damage)=>g.shots.push({x:o.x+Math.cos(a)*16,y:o.y+Math.sin(a)*16,vx:Math.cos(a)*270,vy:Math.sin(a)*270,life:.95,owner,damage});
+ g.cool=Math.max(0,g.cool-dt);g.enemyCool-=dt;
+ if(input.fire&&g.cool<=0){const dmg=8+Math.min(10,Math.floor(n(s.crew)/5))+(s.upgraded?2:0);fire(p,p.a+Math.PI/2,"p",dmg);fire(p,p.a-Math.PI/2,"p",dmg);g.cool=Math.max(.55,1.1-n(s.crew)*.006);}
+ if(g.enemyCool<=0&&d<235){fire(e,desired,"e",3+s.danger);g.enemyCool=1.55;}
+ for(const q of g.shots){q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt;const o=q.owner==="p"?e:p;if(q.life>0&&Math.hypot(q.x-o.x,q.y-o.y)<20){o.hp=Math.max(0,o.hp-q.damage);if(q.owner==="e")g.damage+=q.damage;q.life=0;}}
+ g.shots=g.shots.filter(q=>q.life>0&&q.x>=0&&q.x<=W&&q.y>=0&&q.y<=H);
+ if(e.hp<=0)g.status="won";else if(p.hp<=0||g.t>=TIME)g.status="lost";
+ return g;
+}
+root.IslandActionCore={create,allowed,localAllowed,canRaid,left,island,existing,current,describe,projectAllowed,fateOptions,fateOdds,incomeFactor,frozen,PROJECTS,game,step,W,H,TIME};
+if(typeof module!=="undefined"&&module.exports)module.exports=root.IslandActionCore;
+})(typeof window!=="undefined"?window:globalThis);
