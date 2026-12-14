@@ -212,8 +212,14 @@ function returnSpy(success){
  }else if(!success){
   p().bounty=Math.max(p().bounty||0,30000000);p().bountyIssued=true;
  }
+ if(x.origin===REVO&&x.cover===JOB){f().cpFormer=true;f().cpInterest=false;delete f().cpInfiltration;}
  if(success){api.gainMerit(Math.min(20,8+x.intel*2));api.achieve("이중 신분 잠입 임무 완수");}
  api.log(success?"기밀을 전달하고 "+x.origin+"에 복귀함":"정체가 발각되어 "+x.origin+"에 복귀함");
+}
+function capturedSpy(){
+ const x=spy();if(!x)return;finishSpy("captured");api.restoreCareer(x.original);
+ if(x.origin===REVO){f().cpFormer=true;f().cpInterest=false;p().bounty=Math.max(p().bounty||0,30000000);p().bountyIssued=true;api.captureSpy();}
+ else{p().bounty=x.original.bounty;p().bountyIssued=x.original.wanted;change("health",-10);loyal(-15);api.log("혁명군에 붙잡혔으나 세계정부의 구출로 복귀함. 잠입 임무는 실패함");}
 }
 function spyOffer(){
  const q=p(),from=q.status;
@@ -236,13 +242,14 @@ function spyOffer(){
   const old={job:REVO,status:REVO,track:REVO,rank:0,start:p().age,promotion:p().age,bounty:0,wanted:false};
   beginSpy(REVO,JOB,old);
  }],
+ ["혁명군으로 완전히 전향한다","세계정부 수배 · 정식 혁명군 합류",()=>{f().doubleAgentOffered=true;api.defect(true);}],
  ["제안을 거절한다","현재 직업 유지",decline]]);
 }
 function spyScene(){
  const x=spy();if(!spyActive()||!spyFree()||p().age-x.lastAge<1)return null;
  const ready=()=>spyFree()&&spyActive()&&spy()?.origin===x.origin&&spy()?.cover===x.cover&&p().age-spy().lastAge>=1;
  const step=(trust,risk,intel=0)=>{
-  x.lastAge=p().age;x.trust=clamp(x.trust+trust);x.risk=clamp(x.risk+risk);x.intel+=intel;
+  const state=spy();state.lastAge=p().age;state.trust=clamp(state.trust+trust);state.risk=clamp(state.risk+risk);state.intel+=intel;
  };
  const cover=x.cover,origin=x.origin===JOB?"세계정부":x.origin;
  const make=(id,title,body,choices)=>{
@@ -251,9 +258,9 @@ function spyScene(){
  if(x.risk>=75||x.trust<=15||(cover===JOB&&p().bountyIssued))return make("exposed","정체 발각","위장 조직이 당신의 정체를 밝혀냈습니다. 무장한 추격자들이 퇴로를 막습니다.",[
  ["추격자를 물리치고 본래 조직으로 돌아간다","전투 · 패배 시 부상 또는 체포",()=>{
   const won=api.battle({foe:cover===JOB?"사이퍼 폴 추격 요원":"혁명군 추격 부대",base:-.12,nonFatal:true,loseHp:[15,30]});
-  if(won)returnSpy(false);else{finishSpy("captured");api.captureSpy();}
+  if(won)returnSpy(false);else capturedSpy();
  }],
- ["투항한다","잠입 실패 · 수감",()=>{finishSpy("captured");api.captureSpy();}]
+ ["투항한다",cover===JOB?"잠입 실패 · 임펠다운 수감":"잠입 실패 · 구출 후 복귀",capturedSpy]
  ]);
  if(x.intel>=3)return make("decision","잠입 임무의 갈림길","충분한 기밀을 모았습니다. "+origin+"에서는 복귀를 허락하지만, 더 깊은 기밀을 얻기 위해 남을 수도 있습니다.",[
  ["기밀을 전달하고 본래 조직으로 복귀한다","원래 직급 복원 · 공적 보상",()=>returnSpy(true)],
@@ -342,7 +349,7 @@ if(typeof window!=="undefined"&&window.createCipherPol){
  shipwrightJob:()=>setCareer("조선공","민간인"),
  joinRevoCover:()=>setCareer("혁명군","혁명군"),
  restoreCareer:old=>{setCareer(old.job,old.status);p.careerTrack=old.track||old.job;p.rankLevel=old.rank;if(old.title)p.rankTitle=old.title;p.careerStartAge=old.start??p.age;p.flags.rankPromotionAge=old.promotion??p.age;},
- captureSpy:()=>{setCareer("수감자","민간인");p.bounty=Math.max(p.bounty||0,30000000);p.bountyIssued=true;log("스파이 활동이 발각되어 수감됨");},
+ captureSpy:()=>window.ImpelDownCapture("사이퍼 폴 추격 요원"),
  join:()=>{setCareer("사이퍼 폴","사이퍼 폴");p.rankLevel=0;p.rankTitle="후보생";p.careerStartAge=p.age;p.flags.rankPromotionAge=p.age;p.standing||={};p.standing["사이퍼 폴"]=0;},
  defect:revo=>{
   p.flags.cpFormer=true;p.flags.cpInterest=false;delete p.flags.cpInfiltration;
