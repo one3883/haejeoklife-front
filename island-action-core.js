@@ -95,6 +95,21 @@ function create(api){
   const x=PROJECTS[id],i=touch(p);use(p);p.money-=x.price;i.project={id,due:p.age+x.years,by:p.name};i.lastAction="개발";
   record(p,p.place.name,x.name+" 착공",p.name+"의 지원으로 "+x.years+"년 뒤 완공될 예정입니다.",false);return true;
  }
+ // A six-turn construction plan is replayed and priced on commit, not trusted from the UI.
+ function developGrid(commands,origin,age){
+  const p=P(),D=root.IslandDevelopment;
+  if(!D||!localAllowed(p)||!left(p)||p.place.name!==origin||p.age!==age)return false;
+  const plan=D.validate(island(p),origin,commands,n(p.money));if(!plan)return false;
+  const i=touch(p);use(p);p.money-=plan.cost;
+  i.grid={v:1,tiles:plan.tiles};i.buildings=i.buildings||{};
+  for(const {k} of plan.added)if(!i.buildings[k])i.buildings[k]={age:p.age,by:p.name};
+  for(const [k,v] of Object.entries(plan.effects))mod(i,k,v);
+  i.lastAction="개발";
+  if(plan.added.some(x=>["market","port","shipyard"].includes(x.k)))api.shift("trade",1);
+  const names=plan.added.map(x=>D.TYPES[x.k].name).join(", ");
+  record(p,origin,origin+" 섬 발전",p.name+"의 투자로 "+names+" 시설이 완공되었습니다. 경제·치안·주민 생활에 변화가 생겼습니다.");
+  return true;
+ }
  function annual(){
   const p=P(),s=B(p);if(!s||p.story||F(p).storyFinale?.completed||F(p).tokiFuture||s.lastAnnual===p.age)return;
   if(s.raid)abandonRaid();s.lastAnnual=p.age;
@@ -111,12 +126,13 @@ function create(api){
    if(name===p.place?.name&&!F(p).impelDown&&p.job!=="노예"&&!p.worldMap?.voyage){
     if(b.hospital)p.health=clamp(p.health+2,0,100);
     if(b.school)p.knowledge=clamp(n(p.knowledge)+1,0,100);
+    if(b.training&&Number.isFinite(p.combat)&&p.combat<100)p.combat=Math.min(100,p.combat+1);
     if(i.prosperity<=30||i.security<=25)p.happiness=clamp(n(p.happiness)-2,0,100);
     else if(i.prosperity>=75&&i.approval>=65)p.happiness=clamp(n(p.happiness)+2,0,100);
    }
   }
  }
- return {startRaid,finishRaid,abandonRaid,fate,develop,annual};
+ return {startRaid,finishRaid,abandonRaid,fate,develop,developGrid,annual};
 }
 const W=520,H=320,TIME=38;
 function game(spec){
