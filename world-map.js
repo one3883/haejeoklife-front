@@ -103,6 +103,7 @@ function init(P){
  const here=nameOf(P.place),birth=nameOf(P.birthPlace),fresh=P.age===0;
  const known=uniqueNames([birth,...(Array.isArray(P.visitedPlaces)?P.visitedPlaces:[]),...(P.saga?.trips||[]),here]);
  P.visitedPlaces=known;
+ globalThis.VisitHistory?.record(P,P.birthPlace);globalThis.VisitHistory?.record(P,P.place);
  // Old saves did not store a residence or a chronological route. Never connect inferred stops.
  P.worldMap={v:1,residence:fresh?(here||birth):null,settledAt:fresh?P.age:null,lastPlace:here,
   route:birth?[{from:null,to:birth,age:0,kind:"출생"}]:[],voyage:null,drift:null,preferred:null,partial:!fresh,reunionAt:null,lastCrew:P.crew||null,lastStatus:P.status||null};
@@ -165,8 +166,8 @@ function sync(P,{settle=false,created=false}={}){
  }
  w.lastCrew=P.crew||null;w.lastStatus=P.status||null;
  if(inPrison(P)){w.voyage=null;w.drift=null;w.reunionAt=null;}
- if(!Array.isArray(P.visitedPlaces))P.visitedPlaces=[];
- if(here&&!P.visitedPlaces.includes(here))P.visitedPlaces.push(here);
+ if(globalThis.VisitHistory)globalThis.VisitHistory.record(P,P.place);
+ else {if(!Array.isArray(P.visitedPlaces))P.visitedPlaces=[];if(here&&!P.visitedPlaces.includes(here))P.visitedPlaces.push(here);}
  return w;
 }
 // Explicit settlement is independent from historical residence, so old saves never start locked.
@@ -290,11 +291,11 @@ if(typeof document==="undefined"){globalThis.WorldMapModel=model;return;}
 let labelEntries=[],resizeMap=null,lastLabelZoom=null;
 let initializing=false,overlay=null,clockBackup=null,selected=null,routeVisible=true,peopleVisible=true,observer=null,viewport=null,stage=null,pan={x:0,y:0,z:1},activePointers=new Map(),dragged=false,focusReturn=null;
 const current=()=>typeof p==="undefined"?null:p;
-const api={model,isSettled:()=>isSettled(current()),hancockReunionHint:n=>hancockReunionHint(current(),n),setFollowing:(n,follow)=>{const P=current();if(!P||!n)return;initializeNpc(P,n);n.mapEverCompanion=true;n.mapFollow=!!follow&&canFollow(P,n);if(n.mapFollow)n.home=nameOf(P.place);n.mapLink=signature(P,n);},restore:P=>{if(typeof syncVisitedPlaces==="function"&&!P.worldMap)syncVisitedPlaces();return sync(P);},recordTrip:dest=>{const P=current();if(!P||!dest?.name)return;const w=update(),here=nameOf(P.place);if(!w||!here||here===dest.name)return;w.route.push({from:here,to:dest.name,age:P.age,kind:"여행"},{from:dest.name,to:here,age:P.age,kind:"귀환"});if(!P.visitedPlaces.includes(dest.name))P.visitedPlaces.push(dest.name);},preferred:candidates=>requested(current(),eligibleDestinations().filter(x=>Array.isArray(candidates)&&candidates.some(c=>c.name===x.name))),present:n=>{const P=current();return !!P&&present(P,n);},follows:n=>{const P=current();return !!P&&follows(P,n);},location:n=>{const P=current();return P?location(P,n):null;},settle:()=>sync(current(),{settle:true}),open:openMap};
+const api={model,isSettled:()=>isSettled(current()),hancockReunionHint:n=>hancockReunionHint(current(),n),setFollowing:(n,follow)=>{const P=current();if(!P||!n)return;initializeNpc(P,n);n.mapEverCompanion=true;n.mapFollow=!!follow&&canFollow(P,n);if(n.mapFollow)n.home=nameOf(P.place);n.mapLink=signature(P,n);},restore:P=>{if(typeof syncVisitedPlaces==="function"&&!P.worldMap)syncVisitedPlaces();return sync(P);},recordTrip:dest=>{const P=current();if(!P||!dest?.name)return;const w=update(),here=nameOf(P.place);if(!w||!here||here===dest.name)return;w.route.push({from:here,to:dest.name,age:P.age,kind:"여행"},{from:dest.name,to:here,age:P.age,kind:"귀환"});if(globalThis.VisitHistory)globalThis.VisitHistory.record(P,dest);else if(!P.visitedPlaces.includes(dest.name))P.visitedPlaces.push(dest.name);},preferred:candidates=>requested(current(),eligibleDestinations().filter(x=>Array.isArray(candidates)&&candidates.some(c=>c.name===x.name))),present:n=>{const P=current();return !!P&&present(P,n);},follows:n=>{const P=current();return !!P&&follows(P,n);},location:n=>{const P=current();return P?location(P,n):null;},settle:()=>sync(current(),{settle:true}),open:openMap};
 window.WorldMap=api;
 // Reconstructing a saved annual queue must use the same map hooks as live generation.
 api.rebuildYear=build=>{const before=initializing;initializing=false;try{return build();}finally{initializing=before;}};
-function update(opts){if(initializing)return null;const P=current();if(P&&!P.worldMap&&typeof syncVisitedPlaces==="function")syncVisitedPlaces();return sync(P,opts);}
+function update(opts){if(initializing)return null;const P=current();if(P&&typeof syncVisitedPlaces==="function")syncVisitedPlaces();return sync(P,opts);}
 function catalog(P){
  const list=[...places];
  if(typeof MARIJOA!=="undefined")list.push(MARIJOA);
@@ -388,7 +389,7 @@ render=function(){update();const v=oldRender.apply(this,arguments);update();retu
 const oldVoyage=voyage;
 voyage=function(dest){if(isSettled(current())&&!current()?.story)return;if(current()?.vessel)startVoyage(current(),dest);return oldVoyage.apply(this,arguments);};
 const oldWreck=shipwreck;
-shipwreck=function(){startDrift(current());const r=oldWreck.apply(this,arguments);update();return r;};
+shipwreck=function(){const P=current();if(!P?.vessel)return;startDrift(P);const r=oldWreck.apply(this,arguments);if(P.health<=0&&P.worldMap)P.worldMap.drift=null;update();return r;};
 const oldArrive=arrive;
 arrive=function(dest){
  const isMove=String(scenes?.[sceneIndex]?.key)==="island_move_offer";
