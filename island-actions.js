@@ -208,5 +208,5 @@ function offer(){
   {title:details[2],desc:"전용 화면에서 직접 진행",run:()=>{},after:()=>{if(!valid()||!open(item.id,()=>finishScene()))finishScene();}},
   {title:"이번에는 지나친다",desc:"올해 행동 기회를 사용하지 않는다",run:()=>{}}]};
 }
-root.IslandActions={open,refresh,isOpen,entries,governanceScene,offer,beginOccupation:name=>E.beginOccupation(name),ownsIsland:C.ownsIsland,policy:C.policy,annual:()=>E.annual(),describe:(P,name)=>C.describe(P,name),incomeFactor:P=>C.incomeFactor(P),frozen:(P,name)=>C.frozen(P,name),resolveInterrupted:()=>{if(p.flags?.islandActions?.raid){E.abandonRaid();return true;}return false;}};
+root.IslandActions={open,refresh,isOpen,entries,governanceScene,offer,canonicalBlocked:api.canonicalBlocked,beginOccupation:name=>E.beginOccupation(name),ownsIsland:C.ownsIsland,policy:C.policy,annual:()=>E.annual(),describe:(P,name)=>C.describe(P,name),incomeFactor:P=>C.incomeFactor(P),frozen:(P,name)=>C.frozen(P,name),resolveInterrupted:()=>{if(p.flags?.islandActions?.raid){E.abandonRaid();return true;}return false;}};
 })(window);
