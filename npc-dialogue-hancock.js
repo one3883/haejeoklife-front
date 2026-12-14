@@ -178,7 +178,7 @@
     age,
     present,
     annualInvitation,
-    initialTrust: 40,
+    initialTrust: 28,
     rewardCooldown: 1,
     onDialogueUpdate: updateBoundaries,
     relationship: {
@@ -216,7 +216,7 @@
     artTags,
     npc: () => ({
       name, gender: "여성", role: "지인", personality: "자존심이 강한",
-      age: age(), aff: "해적", job: "아마존 릴리의 황제", power: 93, rel: 34,
+      age: age(), aff: "해적", job: "아마존 릴리의 황제", power: 93, rel: 24,
     }),
     opening: byRelationship(
       "그대가 섬에 발을 들였다는 보고를 받았다. 무슨 용건인지는 여기서 말하라.",
