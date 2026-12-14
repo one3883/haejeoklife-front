@@ -40,7 +40,7 @@ return q.combat>=35||q.knowledge>=60||(q.status==="해군"&&years(q)>=5&&api.mer
 function scout(){
 const ready=()=>eligible()&&f().cpInterest===true&&gap("cpWitnessAge",1)&&gap("cpScoutAge",2)&&qualified();
 return scene("scout","세계정부의 비밀 제안","검은 정장을 입은 사람이 접근합니다. 당신이 비밀 요원에 관심을 보였고 자질도 갖추었다는 이야기를 들었다고 합니다. 신분을 숨기고 세계정부를 위해 일할 것인지 묻습니다.",ready,[
-["사이퍼 폴의 제안을 받아들인다","기존 직업을 떠나 후보생으로 입문한다.",()=>{mark("cpScoutAge");api.join();f().cpLoyalty=60;f().cpMissionWins=0;f().cpFailures=0;f().cpFailureStreak=0;api.log("사이퍼 폴 후보생으로 영입됨");api.achieve("사이퍼 폴에 입문함");}],
+["사이퍼 폴의 제안을 받아들인다","기존 직업을 떠나 후보생으로 입문한다.",()=>{mark("cpScoutAge");const restored=api.join()?.restored;if(!restored){resetCP();api.log("사이퍼 폴 후보생으로 영입됨");api.achieve("사이퍼 폴에 입문함");}else{f().cpLoyalty??=60;f().cpMissionWins??=0;f().cpFailures??=0;f().cpFailureStreak??=0;if(rank()===0)api.log("사이퍼 폴 후보생으로 복귀함");}}],
 ["지금은 거절한다","2년 뒤 다시 영입 제안 가능",()=>mark("cpScoutAge")],
 ["그 길은 포기한다","이후 스카우트 차단",()=>{f().cpInterest=false;mark("cpScoutAge");}]
 ],12);
@@ -179,6 +179,24 @@ return scene("final","세계정부 최정예 요원 — 최종 시험","가면 �
 }
 // Cross-faction undercover career. Kept separate from the Water Seven mission.
 const REVO="혁명군";
+const cpCareerKeys=["cpLoyalty","cpMissionWins","cpFailures","cpFailureStreak","cpFinalWon"];
+function resetCP(){
+ f().cpLoyalty=60;f().cpMissionWins=0;f().cpFailures=0;f().cpFailureStreak=0;delete f().cpFinalWon;
+ p().standing||={};p().standing[JOB]=0;
+}
+function captureCover(cover){
+ const prior={standing:p().standing?.[cover],cp:{}};
+ if(cover===JOB)for(const k of cpCareerKeys)if(f()[k]!==undefined)prior.cp[k]=f()[k];
+ return prior;
+}
+function restoreCover(x){
+ const prior=x.coverPrevious;if(!prior)return;
+ p().standing||={};
+ if(prior.standing===undefined)delete p().standing[x.cover];else p().standing[x.cover]=prior.standing;
+ if(x.cover===JOB)for(const k of cpCareerKeys){
+  if(prior.cp?.[k]===undefined)delete f()[k];else f()[k]=prior.cp[k];
+ }
+}
 const spy=()=>f().doubleAgent;
 const spyActive=()=>!!spy()&&p().status===spy().cover&&p().job===spy().cover;
 const spyFree=()=>free()&&p().age>=18;
@@ -186,6 +204,7 @@ const snapshot=()=>({job:p().job,status:p().status,track:p().careerTrack,rank:p(
 const finishSpy=(outcome)=>{
  const x=spy();if(!x)return;
  f().doubleAgentResult={origin:x.origin,cover:x.cover,outcome,age:p().age,intel:x.intel};
+ if(outcome!=="betrayed")restoreCover(x);
  delete f().doubleAgent;
 };
 function syncSpy(){
@@ -194,9 +213,9 @@ function syncSpy(){
   finishSpy("interrupted");api.log("이중 신분 잠입 임무가 중단됨");
  }
 }
-function beginSpy(origin,cover,original){
+function beginSpy(origin,cover,original,coverPrevious){
  f().doubleAgentOffered=true;
- f().doubleAgent={origin,cover,original,trust:60,risk:15,intel:0,lastAge:p().age};
+ f().doubleAgent={origin,cover,original,coverPrevious,trust:60,risk:15,intel:0,lastAge:p().age};
  api.log(origin+" 소속의 비밀 요원으로 "+cover+"에 잠입함");
 }
 function returnSpy(success){
@@ -231,12 +250,12 @@ function spyOffer(){
  const decline=()=>{f().doubleAgentOffered=true;api.log("이중 신분 제안을 거절함");};
  if(from===REVO)return scene("spy_offer_revo","혁명군의 비밀 임무","혁명군 간부가 당신을 부릅니다. 아직 세계정부의 수배를 받지 않은 당신에게 사이퍼 폴 내부에 잠입할 임무를 제안합니다.",ready,[
  ["세계정부 요원으로 위장한다","실제 소속 혁명군 · CP 후보생으로 시작",()=>{
-  const old=snapshot();api.join();f().cpInterest=true;f().cpLoyalty=60;f().cpMissionWins=0;f().cpFailures=0;f().cpFailureStreak=0;
-  beginSpy(REVO,JOB,old);
+  const old=snapshot(),prior=captureCover(JOB);api.join(true);f().cpInterest=true;resetCP();
+  beginSpy(REVO,JOB,old,prior);
  }],["위험한 임무를 거절한다","현재 직업 유지",decline]]);
  return scene("spy_offer_cp","어둠 속에서 건네진 손","임무를 마치고 돌아오던 당신에게 혁명군 연락원이 접근합니다. 그는 세계정부의 명령에 의문을 품은 적이 없는지 묻고, 혁명군에 함께할 것을 제안합니다.",ready,[
  ["합류하는 척하고 혁명군에 잠입한다","실제 소속 세계정부 · 혁명군 대원으로 위장",()=>{
-  const old=snapshot();api.joinRevoCover();beginSpy(JOB,REVO,old);
+  const old=snapshot(),prior=captureCover(REVO);api.joinRevoCover();p().standing||={};p().standing[REVO]=0;beginSpy(JOB,REVO,old,prior);
  }],
  ["혁명군의 뜻에 공감하고 CP에 남아 정보를 전한다","실제 소속 혁명군 · 기존 CP 직급 유지",()=>{
   const old={job:REVO,status:REVO,track:REVO,rank:0,start:p().age,promotion:p().age,bounty:0,wanted:false};
@@ -347,10 +366,10 @@ if(typeof window!=="undefined"&&window.createCipherPol){
  travel:name=>{if(p.place.name===name)return true;if(window.WorldMap?.isSettled())return false;const d=travelPlaces().find(x=>x.name===name);if(!d)return false;arrive(d);return true;},
  canonMentor:()=>{const candidates=CANON_FOES.filter(x=>x.k==="cp"&&canonFoeActive(x)&&((p.rankLevel>=5&&x.g==="CP0")||(p.rankLevel===4&&x.g==="CP9")));return candidates[0]?.n||null;},
  shipwrightJob:()=>setCareer("조선공","민간인"),
- joinRevoCover:()=>setCareer("혁명군","혁명군"),
- restoreCareer:old=>{setCareer(old.job,old.status);p.careerTrack=old.track||old.job;p.rankLevel=old.rank;if(old.title)p.rankTitle=old.title;p.careerStartAge=old.start??p.age;p.flags.rankPromotionAge=old.promotion??p.age;},
+ joinRevoCover:()=>setCareer("혁명군","혁명군",undefined,{fresh:true}),
+ restoreCareer:old=>{setCareer(old.job,old.status,undefined,{fresh:true,skipRemember:true});p.careerTrack=old.track||old.job;p.rankLevel=old.rank;if(old.title)p.rankTitle=old.title;p.careerStartAge=old.start??p.age;p.flags.rankPromotionAge=old.promotion??p.age;},
  captureSpy:()=>window.ImpelDownCapture("사이퍼 폴 추격 요원"),
- join:()=>{setCareer("사이퍼 폴","사이퍼 폴");p.rankLevel=0;p.rankTitle="후보생";p.careerStartAge=p.age;p.flags.rankPromotionAge=p.age;p.standing||={};p.standing["사이퍼 폴"]=0;},
+ join:fresh=>setCareer("사이퍼 폴","사이퍼 폴",undefined,{fresh:!!fresh}),
  defect:revo=>{
   p.flags.cpFormer=true;p.flags.cpInterest=false;delete p.flags.cpInfiltration;
   if(revo)joinRevolution();else setCareer("구직 준비생","민간인");
