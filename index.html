@@ -2357,6 +2357,7 @@
                   onclick="openGuide()"
                 >
                   📖 게임 설명</button
+                ><button class="btn secondary" onclick="window.FactionBoard?.open()" id="factionBoardBtn" hidden>⚑ 세력·조직</button
                 ><button class="btn secondary action-shop" onclick="openShop()">
                   💰 지출</button
                 ><button
@@ -2467,6 +2468,8 @@
     <script src="crew-policy.js?v=20261213fullship"></script>
     <script src="civilian-career-events.js?v=1"></script>
     <script src="navy-warship-missions.js?v=2warship"></script>
+    <script src="faction-board-core.js?v=1"></script>
+    <script src="faction-board.js?v=1"></script>
     <script>
       const STORY_PAGE = new URLSearchParams(location.search).get("mode") === "story";
       const places = [
@@ -3575,6 +3578,7 @@
         conquerorCheck();
         nobleAfterImu();
         updateFocusUI();
+        window.FactionBoard?.refresh();
         $("age").textContent = realAge() + "세";
         $("money").textContent = Math.floor(p.money).toLocaleString() + " 베리";
         $("job").textContent =
@@ -4363,7 +4367,7 @@
           armAutoAdvance();
       }
       function continueLife() {
-        if (finished || awaiting || shopTimePaused()) return;
+        if (finished || awaiting || shopTimePaused() || window.FactionBoard?.isOpen()) return;
         if (p?.story) { if (p.story.index < LuffyStory.story.length || scenes.length) storyFinish(); return; }
         if (p.flags.pendingDeath || forcedDeathCause()) {
           die();
@@ -4413,7 +4417,7 @@
             stopClock();
             return;
           }
-          if (shopTimePaused()) return;
+          if (shopTimePaused() || window.FactionBoard?.isOpen()) return;
           yearElapsed += 200;
           let pct = Math.min(100, (yearElapsed / (yearMs / rate)) * 100);
           $("yearProgress").style.width = pct + "%";
@@ -4431,7 +4435,7 @@
         }
       }
       function newYear() {
-        if (p?.story || shopTimePaused()) return;
+        if (p?.story || shopTimePaused() || window.FactionBoard?.isOpen()) return;
         if(!finished&&typeof NativeLuffyStory!=="undefined"&&NativeLuffyStory.resumePostWar(p)){document.body.classList.add("story-forced");storyPresent();return;}
         if (finished) return;
         if (p.flags.pendingDeath || forcedDeathCause()) {
@@ -4458,11 +4462,14 @@
         p.annualFinances = {age:p.age,salary:0,pension:0,living:0,maintenance:0,otherNet:0,net:0};
         annualDrift();
         if (!worldFreed()) window.ImuTrust?.annual(p);
+        const organizationNet=window.FactionBoard?.annual()||0;
         if (p.annualFinances?.age === p.age) {
+          p.annualFinances.organization=organizationNet;
           const f = p.annualFinances;
           f.net = (Number(p.money) || 0) - annualOpeningMoney;
           f.otherNet = f.net - f.salary - f.pension - (f.investment||0) - (f.retirementFocus||0) + f.living + f.maintenance;
         }
+        if (p.annualFinances?.age===p.age) p.annualFinances.otherNet-=(p.annualFinances.organization||0);
         if (p.health <= 0 || Math.random() < deathRisk()) {
           die();
           if (finished || p.flags.pendingDeath) return;
@@ -4694,11 +4701,13 @@
         if (p.story) {el.textContent = "스토리 본편은 일반 연간 수입·생활비 정산을 사용하지 않습니다.";return;}
         const actual = p.annualFinances?.age === p.age ? p.annualFinances : null;
         const f = actual || annualFinanceEstimate();
+        if(!actual){f.organization=window.FactionBoard?.projected(p)||0;f.net+=f.organization;}
         const signed = n => (n > 0 ? "+" : n < 0 ? "−" : "") + money(Math.abs(n));
         const row = (label,value) => '<div style="display:flex;justify-content:space-between;gap:8px;margin:3px 0"><span>'+label+'</span><b>'+value+'</b></div>';
         el.innerHTML = '<div style="opacity:.75;margin-bottom:5px">'+(actual?"올해 실제 자동 정산":"현재 조건 기준 예상 정산")+'</div>'+
           row("연봉",money(f.salary))+(f.pension?row("연금",money(f.pension)):"")+
           (f.investment?row("투자 순수입",signed(f.investment)):"")+(f.retirementFocus?row("은퇴 활동 수입",signed(f.retirementFocus)):"")+
+          (f.organization?row(actual?"조직·외교 순변동":"조직 예상 순수입",signed(f.organization)):"")+
           row("생활비",signed(-f.living))+row("유지비",signed(-f.maintenance))+
           (actual&&f.otherNet?row("기타 연간 변동",signed(f.otherNet)):"")+
           '<div style="border-top:1px solid var(--line);margin-top:5px;padding-top:3px">'+row("연간 순수익",'<span style="color:'+(f.net<0?"var(--red)":"var(--green)")+'">'+signed(f.net)+'</span>')+'</div>'+
@@ -6228,7 +6237,7 @@
         const key=String(sceneKey(s));
         if(/^(?:voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
-        return key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
+        return key==="alliance_betray" || key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
       }
       function currentSceneEligibility(s) {
@@ -15076,9 +15085,10 @@
         if (_tacPeek && _tacPeek.foe) foe = _tacPeek.foe;
         const luffyRematch = luffyAlreadyWon && isLuffy(foe);
         if (p.story || /쿠마/.test(String(foe))) nonFatal = true;
+        const factionSupport=!p.story&&!sparring&&!swordDuel?(window.FactionBoard?.support(p,foe)||0):0;
         const raw = Math.min(
             0.97 + yubashiriBonus(),
-            swordDuel ? swordDuelChance(base, p, skv("검술"), diff().odds) : winChance(base, { ignoreRaftelAutoWin, crewCombat: crewCombat && !sparring && !swordDuel, storyPowerAdjustment:p.story ? storyPowerAdjustment : 0, storyFruitFactor:p.story && foe==="검은수염" ? storyFruitFactor : 1 }) + bonusChance + (raceSulong(foe, base) ? 0.10 : 0),
+            swordDuel ? swordDuelChance(base, p, skv("검술"), diff().odds) : winChance(base, { ignoreRaftelAutoWin, crewCombat: crewCombat && !sparring && !swordDuel, storyPowerAdjustment:p.story ? storyPowerAdjustment : 0, storyFruitFactor:p.story && foe==="검은수염" ? storyFruitFactor : 1 }) + bonusChance + factionSupport + (raceSulong(foe, base) ? 0.10 : 0),
           ),
           floor =
             minChance == null
@@ -17160,8 +17170,9 @@
               }
             : null,
         alliance_betray: (d) =>
-          p.flags.alliance
+          p.flags.alliance===d.crew
             ? {
+                callbackValid:()=>p.flags.alliance===d.crew,
                 essential: true,
                 key: "alliance_betray",
                 title: "[과거의 선택] 동맹의 배신",
@@ -17171,6 +17182,7 @@
                     title: "반격한다",
                     desc: "배신의 대가를 치르게 한다." + oddsText(0.25),
                     run: () => {
+                      if(p.flags.alliance!==d.crew)return;
                       p.flags.alliance = false;
                       if (battle({ foe: d.crew, base: 0.25, loseHp: [10, 25] }))
                         gainStanding(5);
@@ -17181,6 +17193,7 @@
                     title: "보물을 내주고 빠져나간다",
                     desc: "목숨은 지킨다.",
                     run: () => {
+                      if(p.flags.alliance!==d.crew)return;
                       p.flags.alliance = false;
                       p.money -= ri(300000, 1000000);
                       log("동맹의 배신으로 보물을 빼앗김");
@@ -30540,7 +30553,7 @@
           const now = Date.now(),
             el = Math.min(250, now - autoAdvanceLastTick);
           autoAdvanceLastTick = now;
-          if (userPaused || !autoPlay || finished || awaiting || shopTimePaused()) return;
+          if (userPaused || !autoPlay || finished || awaiting || shopTimePaused() || window.FactionBoard?.isOpen()) return;
           autoAdvanceRemaining -= el * rate;
           if (autoAdvanceRemaining <= 0) {
             clearInterval(autoAdvanceTimer);
