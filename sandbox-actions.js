@@ -20,7 +20,7 @@ function state(P){
 function eligible(P){
   return !!P&&!P.story&&!flags(P).storyFinale?.completed&&!flags(P).tokiFuture?.active&&
     P.age>=16&&num(P.health)>0&&!flags(P).pendingDeath&&!flags(P).deathCause?.fatal&&
-    !flags(P).impelDown&&!flags(P).cpInfiltration&&P.job!=="노예"&&!/수감|노예/.test(P.job||"")&&
+    !flags(P).impelDown&&!flags(P).cpInfiltration&&!flags(P).cpDispatch&&P.job!=="노예"&&!/수감|노예/.test(P.job||"")&&
     !!P.place?.name;
 }
 function ordinary(P){return eligible(P)&&!flags(P).retired&&P.job!=="은퇴자";}
@@ -73,10 +73,10 @@ function release(P,t,restore=true){
   syncPrimary(P);
 }
 function leaveCrew(P){
-  if(!P)return;
+  if(!P||P.story||flags(P).storyFinale?.completed)return;
   migrate(P);
   for(const t of [...territories(P)])release(P,t);
-  if(data(P))data(P).territories=[];
+  if(data(P)){data(P).territories=[];data(P).subordinates=[];}
   P.territory=null;
   removeMod("territory");
 }
@@ -108,7 +108,7 @@ function notice(title,body,immediate=true){
   }else addNews(title+" — "+body);
 }
 function annual(P){
-  if(!P||P.story||flags(P).storyFinale?.completed)return;
+  if(!P||P.story||flags(P).storyFinale?.completed||root.FutureTimeRoute?.active(P))return;
   if(!data(P)&&!P.territory)return;
   migrate(P);
   const s=data(P);if(!s)return;
@@ -182,7 +182,7 @@ function permitted(P,id,context={}){
   if(id==="alliance")return captain(P)&&!flags(P).alliance;
   if(id==="occupy")return canOccupy(P,context.merit);
   if(territoryIds.has(id))return captain(P)&&territories(P).some(t=>t.name===context.target);
-  if(id==="emperor")return captain(P)&&highPirate(P)&&!flags(P).yonkoUnder;
+  if(id==="emperor")return captain(P)&&highPirate(P)&&!flags(P).yonkoUnder&&(data(P)?.subordinates||[]).length<5;
   if(id==="fleet")return st==="해군"&&rank>=8;
   if(id==="navyPolicy")return st==="해군"&&rank>=10;
   if(id==="revoCell")return st==="혁명군"&&rank>=2&&!free&&normalIsland(P);
@@ -249,7 +249,7 @@ function make(spec){
     choices=(spec.routes||[]).map(r=>c(r.name+"(으)로 출항한다",r.paid?"장거리 항로 · 50만 베리":"인접 항로",()=>{
       const dest=travelPlaces().find(x=>x.name===r.name);if(!dest)return;
       if(r.paid&&!spend(root.IslandRoutes.passagePrice))return;
-      p.flags.lastVoyagePlan=p.age;voyage(dest);
+      p.flags.lastVoyagePlan=p.age;voyage(dest,{sandbox:true});
     },r.paid?500000:0,()=>{
       const api=root.IslandRoutes,dest=travelPlaces().find(x=>x.name===r.name);
       if(!dest||!p.vessel||!voyagePlanEligible()||api.king(p)||!(r.paid?api.passageAllowed(p,travelPlaces(),dest):api.allowed(p,travelPlaces(),dest)))return "현재 항로를 이용할 수 없습니다";
@@ -317,7 +317,22 @@ function make(spec){
   return {key:"sandbox_action_"+id,title:"직접 행동 — "+d.label,body,choices,essential:true,
     sandboxSpec:{...spec},callbackValid:()=>valid(spec)};
 }
+function captureVoyage(type,dest,dg,factory){
+  const rolls=[],random=Math.random;let x;
+  Math.random=()=>{const n=random();rolls.push(n);return n;};
+  try{x=factory();}finally{Math.random=random;}
+  x.sandboxSpec={kind:"voyage",type,dest:dest.name,dg,rolls};return x;
+}
 function restore(d){
+  if(d?.sandboxSpec?.kind==="voyage"){
+    const v=d.sandboxSpec,dest=travelPlaces().find(x=>x.name===v.dest);
+    if(!dest||!p.vessel||!Array.isArray(v.rolls))return null;
+    const random=Math.random;let i=0,x;
+    Math.random=()=>v.rolls[i++]??.5;
+    try{x=v.type==="hazard"?hazardScene(dest,v.dg):v.type==="island"?desertIslandScene():v.type==="arrival"?arrivalScene(dest):null;}finally{Math.random=random;}
+    if(!x||x.key!==d.key||i!==v.rolls.length)return null;
+    x.sandboxSpec=v;return x;
+  }
   if(d?.sandboxSpec?.kind==="news")return newsScene(d.sandboxSpec.item);
   if(d?.sandboxSpec?.kind==="action")return make(d.sandboxSpec);
   return null;
@@ -371,7 +386,7 @@ function open(){
   text(head,"h2","직접 행동");const closeBtn=text(head,"button","닫기");closeBtn.className="btn secondary";closeBtn.onclick=close;
   const used=data(p)?.usedAge===p.age;
   text(box,"p",p.place.name+" · "+jobTitle()+" · 올해 남은 행동 "+(used?0:LIMIT)+"/"+LIMIT,"font-size:13px");
-  text(box,"p","중요한 사건은 건너뛰지 않습니다. 진행 중인 사건이 끝난 다음 실행되며, 연간 1회 행동할 수 있습니다.","font-size:12px;opacity:.8");
+  text(box,"p","중요한 사건은 건너뛰지 않습니다. 진행 중인 사건이 끝난 다음 실행되며, 연간 1회 행동할 수 있습니다. 조건이 달라지면 예약이 취소됩니다.","font-size:12px;opacity:.8");
   const addButton=(parent,id,target)=>{
     const b=text(parent,"button",definitions[id].label+" — "+definitions[id].desc);
     b.className="choice";b.style.cssText="display:block;width:100%;text-align:left;margin:5px 0";
@@ -390,13 +405,17 @@ function open(){
   }
   const s=data(p);
   if(s?.businesses?.length)text(box,"p","보유 사업체: "+s.businesses.map(x=>x.name).join(", "),"font-size:13px");
-  if(s?.subordinates?.length)text(box,"p","산하 해적단: "+s.subordinates.join(", "),"font-size:13px");
+  if(captain(p)&&s?.subordinates?.length)text(box,"p","산하 해적단: "+s.subordinates.join(", "),"font-size:13px");
   if(s?.bulletins?.length){
     text(box,"h3","플레이어가 만든 세계의 소식","margin:16px 0 6px");
     for(const n of s.bulletins.slice(-8).reverse()){
       text(box,"strong",n.age+"세 · "+n.title);text(box,"p",n.body,"font-size:12px;margin:4px 0 12px");
     }
   }
+}
+function cancelQueued(x){
+  if(x?.sandboxSpec?.kind!=="action")return;
+  const s=data(p);if(s?.usedAge===p.age){s.usedAge=null;log("행동 조건이 바뀌어 예약을 취소했습니다. 올해 다시 행동할 수 있습니다.");}
 }
 function refresh(){
   const b=document.getElementById("sandboxActionsBtn");if(!b)return;
@@ -405,5 +424,5 @@ function refresh(){
   b.disabled=!liveEligible();
   b.textContent="⚓ 행동"+(data(p)?.usedAge===p?.age?" · 사용 완료":"");
 }
-root.SandboxActions={eligible,captain,limit,territories,owned,canOccupy,permitted,territoryNet,income,controlChanged,leaveCrew,annual,occupationScene,isNews,restore,open,refresh};
+root.SandboxActions={eligible,captain,limit,territories,owned,canOccupy,permitted,territoryNet,income,controlChanged,leaveCrew,annual,occupationScene,isNews,restore,captureVoyage,cancelQueued,queue,open,refresh};
 })(typeof window!=="undefined"?window:globalThis);
