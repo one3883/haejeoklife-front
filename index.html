@@ -2357,7 +2357,6 @@
                   onclick="openGuide()"
                 >
                   📖 게임 설명</button
-                ><button class="btn secondary" onclick="window.IslandActions?.open()" id="islandActionsBtn" hidden>⚓ 행동</button
                 ><button class="btn secondary" onclick="window.FactionBoard?.open()" id="factionBoardBtn" hidden>⚑ 세력·조직</button
                 ><button class="btn secondary action-shop" onclick="openShop()">
                   💰 지출</button
@@ -2471,9 +2470,9 @@
     <script src="navy-warship-missions.js?v=2warship"></script>
     <script src="faction-board-core.js?v=1"></script>
     <script src="faction-board.js?v=1"></script>
-    <script src="island-action-core.js?v=2grid"></script>
+    <script src="island-action-core.js?v=3governance"></script>
     <script src="island-development-grid.js?v=1"></script>
-    <script src="island-actions.js?v=2grid"></script>
+    <script src="island-actions.js?v=3governance"></script>
     <script>
       const STORY_PAGE = new URLSearchParams(location.search).get("mode") === "story";
       const places = [
@@ -2954,7 +2953,7 @@
         awaiting = false,
         finished = false,
         autoEvent = false;
-      let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null;
+      let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null, islandAccessLegacyReplay=false;
       const shopTimePaused = () => !!window.IslandActions?.isOpen() || !!document.getElementById("companionManagementOverlay") || !!document.getElementById("shopOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
       const surnames = [
         "몽키",
@@ -6244,7 +6243,7 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
-        if(/^(?:voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
+        if(/^(?:island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
         return key.startsWith("world_control_") || key==="alliance_betray" || key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
@@ -6690,6 +6689,7 @@
             ),
           );
         buildExtraScenes();
+        const islandOpportunity=!islandAccessLegacyReplay&&window.IslandActions?.offer();if(islandOpportunity)scenes.push(islandOpportunity);
         const racial = raceContentScene();
         if (racial) scenes.push(racial);
         scenes = finalizeScenes(scenes);
@@ -7847,6 +7847,7 @@
             p.ship = null;
           }
           p.territory = null;
+          if(p.flags.islandActions)delete p.flags.islandActions.governance;
           if (typeof removeMod === "function") {
             removeMod("territory");
             removeMod("yonko");
@@ -8897,6 +8898,7 @@
       // Only explicitly repeatable ordinary activities bypass unique-story limits.
       function annualRepeatCooldown(s) {
         const k=String(sceneKey(s));
+        if (k.startsWith("island_opportunity_")) return 4;
         if (k === "voyage" && !s.major) return s.minCooldown ?? 5;
         if (/^annual_extra_|^pl_weatheria_/.test(k)) return s.minCooldown ?? 5;
         if (/^(job_community|job_navytrain|sea_gl_weather|sea_eb_calm|sea_nb_cold|sea_sb_trade)$/.test(k)) return 5;
@@ -18671,7 +18673,7 @@
           if (p.rankTitle === "선장") {
             const recruitment=recruitScene();if(recruitment)pool.push(recruitment);
             pool.push(crewWarScene());
-            if (sd >= 40 && !p.territory) pool.push(occupyScene());
+            if (sd >= 40 && !p.territory && (islandAccessLegacyReplay||window.IslandActionCore?.fateOptions(p,sd,window.IslandActions?.canonicalBlocked?.()??true).some(o=>o.id==="occupy"))) pool.push(occupyScene());
           }
           pool.push(raidScene(), treasureScene());
           if (!p.flags.alliance && !p.flags.allianceRefused)
@@ -19199,12 +19201,14 @@
         return {
           key: "job_occupy",
           title: "섬 점령",
+          callbackValid:()=>islandAccessLegacyReplay||!!window.IslandActionCore?.fateOptions(p,standing(),window.IslandActions?.canonicalBlocked?.()??true).some(o=>o.id==="occupy"),
           body: `${p.place.name}의 수비대는 허술합니다. 섬을 손에 넣으면 꾸준한 상납금이 들어올 것입니다.`,
           choices: [
             {
               title: "섬을 점령한다",
               desc: "세계정부의 보복을 각오해야 한다." + oddsText(0.2),
               run: () => {
+                if(!window.IslandActionCore?.fateOptions(p,standing(),window.IslandActions?.canonicalBlocked?.()??true).some(o=>o.id==="occupy"))return;
                 if (
                   battle({
                     foe: `${p.place.name} 수비대`,
@@ -19221,6 +19225,7 @@
                     mult: 1.4,
                     statuses: ["해적"],
                   });
+                  window.IslandActions?.beginOccupation(p.place.name);
                   gainStanding(10);
                   achieve("섬을 점령함");
                   addNews(
@@ -22108,6 +22113,7 @@
         p.world = p.world || { control: {} };
         p.world.control = p.world.control || {};
         p.world.control[name] = faction;
+        if(p.territory===name&&faction!==p.crew){delete p.flags?.islandActions?.governance;}
         removeMod("ctrl_" + name);
         removeMod("ctrlp_" + name);
         if (faction === "주민 자치") return;
@@ -22748,7 +22754,7 @@
       }
       function buildResumableYear() {
         const start = lifeSaveClone(p), rolls = [], random = Math.random;
-        lifeYearReplay = {owner:p,age:p.age,start,rolls};
+        lifeYearReplay = {owner:p,age:p.age,start,rolls,islandAccess:1};
         Math.random = () => {const v=random();rolls.push(v);return v;};
         lifeResumeRestoring=true;
         try {buildYearScenes();}
@@ -22770,7 +22776,7 @@
       }
       function lifeYearSave() {
         if (p.story || !scenesPending() || !lifeYearReplay || lifeYearReplay.owner!==p || lifeYearReplay.age!==p.age) return null;
-        return {v:1,age:p.age,start:lifeYearReplay.start,rolls:lifeYearReplay.rolls,
+        return {v:1,age:p.age,start:lifeYearReplay.start,rolls:lifeYearReplay.rolls,islandAccess:lifeYearReplay.islandAccess||0,
           pending:scenes.slice(sceneIndex).filter(Boolean).map(lifeSceneDescriptor)};
       }
       // 생성한 선택지의 NPC/자산 참조를 유지하면서 최신 저장 상태를 복원한다.
@@ -22828,6 +22834,7 @@
         const replayRolls=[];
         let pos=0, success=false, overrun=false, missing=0;
         lifeResumeRestoring=true;
+        islandAccessLegacyReplay=data.islandAccess!==1;
         try {
           // 시작 스냅샷에는 이미 연간 수입·성장 및 지도 상태가 반영되어 있다.
           p=lifeSaveClone(data.start);
@@ -22894,6 +22901,10 @@
             if(d.key==="imu_trust_rebellion_final") x=imuTrustRebellionFinal();
             if(!x && /^toki_future_(?:cast|reuse)_result_/.test(d.key) && d.choices===null) x={key:d.key,title:d.title,body:d.body,choices:null,essential:true,sdId:d.sdId,sdFoe:d.sdFoe,sdFoeName:d.sdFoeName};
             if(!x && /^(toki_future_|canon_future_|toki_practice$|toki_departure$)/.test(d.key))x=window.FutureTimeRoute?.restore(d.key)||null;
+            if(/^island_(?:governance$|opportunity_)/.test(d.key)){
+              x=window.IslandActions?.restore(d.key)||null;
+              if(!x||x.title!==d.title||(d.islandPlace&&d.islandPlace!==x.islandPlace)){missing++;continue;}
+            }
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
             if(!x && d.key.startsWith("cp_dispatch_")) x=window.CipherPol?.restoreDispatch(d.key)||null;
@@ -22965,13 +22976,13 @@
           }
           if(!queue.length)throw Error("no recoverable scenes");
           scenes=queue;sceneIndex=0;
-          lifeYearReplay={owner:p,age:p.age,start:data.start,rolls:migrating?replayRolls:data.rolls};
+          lifeYearReplay={owner:p,age:p.age,start:data.start,rolls:migrating?replayRolls:data.rolls,islandAccess:data.islandAccess||0};
           success=true;
         } catch(e) {
           console.warn("Saved scene reconstruction incomplete",e);
         } finally {
           Math.random=random;
-          lifeResumeRestoring=false;
+          lifeResumeRestoring=false;islandAccessLegacyReplay=false;
           if(!success){p=latest;scenes=originalScenes;sceneIndex=originalIndex;lifeYearReplay=null;}
           $("log").innerHTML=p.history.slice(0,30).map(x=>"<div>"+EventTextPolish.html(x)+"</div>").join("");
         }
@@ -33588,6 +33599,8 @@
           const fanLetter=window.FanLetter?.offer();
           if(fanLetter)scenes.splice(sceneIndex+1,0,fanLetter);
         }
+        const governance=window.IslandActions?.governanceScene();
+        if(governance&&previous?.key!=="island_governance"&&!scenes.slice(sceneIndex+1).some(sc=>sc?.key==="island_governance"))scenes.splice(sceneIndex+1,0,governance);
         completeCanonLocal(previous);
         // 실제로 표시된 사건 직후, 현재 위치가 열린 원작 구간과 맞으면 바로 개입한다.
         // 뉴스 결과 예약과 무관하며, 이미 확장된 지역 장면은 기존 순서대로 처리한다.
@@ -50454,7 +50467,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="island-routes.js?v=6randomPassage" defer></script>
-    <script src="world-map.js?v=20261214islandactions" defer></script>
+    <script src="world-map.js?v=governance20261214" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="story-mode.js?v=20261213utaRescue" defer></script>

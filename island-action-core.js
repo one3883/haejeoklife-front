@@ -21,12 +21,19 @@ function localAllowed(P){return allowed(P)&&!protectedNames.has(P.place.name)&&!
 function canRaid(P){return allowed(P)&&localAllowed(P)&&P.status==="해적"&&!!P.vessel&&n(P.vessel.hull)>=8&&n(P.vessel.crew)>=2&&!F(P).warlord&&!F(P).retired;}
 function owner(P){return P.status==="해적"&&P.rankTitle==="선장"&&F(P).ownCrew&&P.crew&&!F(P).yonkoUnder&&!F(P).warlord;}
 function current(P,name=P.place?.name){return P.world?.control?.[name]||"주민 자치";}
+function ownsIsland(P,name=P.territory){return !!name&&P.territory===name&&P.status==="해적"&&!!P.crew&&current(P,name)===P.crew;}
+function policy(P,name=P.territory){const g=B(P)?.governance;return ownsIsland(P,name)&&g?.place===name&&g.crew===P.crew?g.mode||null:null;}
+function canDevelop(P){return localAllowed(P)&&ownsIsland(P,P.place.name)&&policy(P)==="develop";}
+function taxIncome(P){if(!ownsIsland(P)||!policy(P)||P.story||F(P).tokiFuture||F(P).storyFinale?.completed||F(P).impelDown||P.job==="노예"||F(P).retired)return 0;
+ const i=island(P,P.territory),dev=policy(P)==="develop",count=Array.isArray(i.grid?.tiles)?i.grid.tiles.filter(Boolean).length:Object.keys(i.buildings||{}).length;
+ return Math.round((dev?80000:200000)+i.prosperity*(dev?4500:3000)+ (dev?count*25000:0));}
 function left(P){return B(P)?.usedAge===P.age?0:1;}
 function use(P){state(P).usedAge=P.age;}
 function mod(i,k,d){i[k]=clamp(n(i[k])+d,0,100);}
 function describe(P,name=P.place?.name){
- const i=existing(P,name);if(!i)return "";
- return (i.prosperity>=75?"번영하는 항구":i.prosperity<=25?"황폐해진 섬":"평범한 생활권")+" · 치안 "+i.security+" · 경제 "+i.prosperity+" · 주민 평가 "+i.approval+" · 지배: "+current(P,name);
+ const i=existing(P,name);if(!i&&!ownsIsland(P,name))return "";
+ const z=i||island(P,name);
+ return (z.prosperity>=75?"번영하는 항구":z.prosperity<=25?"황폐해진 섬":"평범한 생활권")+" · 치안 "+z.security+" · 경제 "+z.prosperity+" · 주민 평가 "+z.approval+" · 지배: "+current(P,name)+(ownsIsland(P,name)?" · "+(policy(P,name)==="develop"?"직접 발전":policy(P,name)==="tax"?"세금만 징수":"통치 방침 미정")+" · 연간 세금 "+taxIncome(P).toLocaleString()+" 베리":"");
 }
 function incomeFactor(P){const i=existing(P);return !P.story&&i&&P.status==="민간인"?clamp(1+(i.prosperity-50)*.005,.75,1.25):1;}
 function frozen(P,name){return (existing(P,name)?.lockUntil||0)>P.age;}
@@ -48,6 +55,17 @@ function create(api){
  function record(p,name,title,body,news=true){
   const s=state(p);s.history.push({age:p.age,place:name,title,body});s.history=s.history.slice(-60);
   api.log(title+" — "+body);if(news)api.news(title+" — "+body);
+ }
+ function beginOccupation(name){
+  const p=P();if(!ownsIsland(p,name))return false;
+  state(p).governance={place:name,crew:p.crew,mode:null,age:p.age};
+  touch(p,name);api.removeTerritoryMod?.();return true;
+ }
+ function choosePolicy(mode,name=P().territory){
+  const p=P();if(!allowed(p)||!ownsIsland(p,name)||policy(p,name)||!["tax","develop"].includes(mode))return false;
+  state(p).governance={place:name,crew:p.crew,mode,age:p.age};
+  touch(p,name);api.removeTerritoryMod?.();
+  record(p,name,"섬의 통치 방침",mode==="tax"?"세금만 걷고 주민의 운영에 맡기기로 했습니다.":"세금을 재투자하며 직접 섬을 발전시키기로 했습니다.",false);return true;
  }
  function startRaid(kind){
   const p=P();if(!canRaid(p)||!left(p)||!["merchant","coast"].includes(kind)||B(p)?.raid)return null;
@@ -86,7 +104,7 @@ function create(api){
   i.lastFate={age:p.age,by:p.name,from:before,to:o.control};i.lockUntil=p.age+6;i.lastAction="운명 변경";
   mod(i,"security",id==="occupy"?-6:12);mod(i,"approval",id==="occupy"?-15:22);
   mod(i,"prosperity",id==="occupy"?-5:5);
-  if(id==="occupy"){p.territory=name;api.territory(name);api.gain(10);api.achieve("섬을 점령함");api.shift("piratePower",1);}
+  if(id==="occupy"){p.territory=name;api.territory(name);beginOccupation(name);api.gain(10);api.achieve("섬을 점령함");api.shift("piratePower",1);}
   else{api.gain(5);api.shift("unrest",id==="revo"?1:-1);api.achieve("섬의 운명을 바꿈");}
   record(p,name,name+"의 새로운 질서",p.name+"의 개입으로 "+before+"에서 "+o.control+"(으)로 지배권이 바뀌었습니다.");return true;
  }
@@ -98,7 +116,7 @@ function create(api){
  // A six-turn construction plan is replayed and priced on commit, not trusted from the UI.
  function developGrid(commands,origin,age){
   const p=P(),D=root.IslandDevelopment;
-  if(!D||!localAllowed(p)||!left(p)||p.place.name!==origin||p.age!==age)return false;
+  if(!D||!canDevelop(p)||!left(p)||p.place.name!==origin||p.age!==age)return false;
   const plan=D.validate(island(p),origin,commands,n(p.money));if(!plan)return false;
   const i=touch(p);use(p);p.money-=plan.cost;
   i.grid={v:1,tiles:plan.tiles};i.buildings=i.buildings||{};
@@ -113,6 +131,8 @@ function create(api){
  function annual(){
   const p=P(),s=B(p);if(!s||p.story||F(p).storyFinale?.completed||F(p).tokiFuture||s.lastAnnual===p.age)return;
   if(s.raid)abandonRaid();s.lastAnnual=p.age;
+  if(s.governance&&!ownsIsland(p,s.governance.place))delete s.governance;
+  const tax=taxIncome(p);if(tax>0){api.removeTerritoryMod?.();p.money+=tax;api.log(p.territory+" 연간 세금 +"+tax.toLocaleString()+" 베리");const i=touch(p,p.territory);if(policy(p)==="tax"){mod(i,"approval",-1);if(p.age%3===0)mod(i,"prosperity",-1);}}
   for(const [name,i] of Object.entries(s.islands)){
    if(i.project&&i.project.due<=p.age){
     const a=i.project,x=PROJECTS[a.id];i.project=null;
@@ -132,7 +152,7 @@ function create(api){
    }
   }
  }
- return {startRaid,finishRaid,abandonRaid,fate,develop,developGrid,annual};
+ return {startRaid,finishRaid,abandonRaid,fate,develop,developGrid,beginOccupation,choosePolicy,annual};
 }
 const W=520,H=320,TIME=38;
 function game(spec){
@@ -156,6 +176,6 @@ function step(g,input,dt){
  if(e.hp<=0)g.status="won";else if(p.hp<=0||g.t>=TIME)g.status="lost";
  return g;
 }
-root.IslandActionCore={create,allowed,localAllowed,canRaid,left,island,existing,current,describe,projectAllowed,fateOptions,fateOdds,incomeFactor,frozen,PROJECTS,game,step,W,H,TIME};
+root.IslandActionCore={create,allowed,localAllowed,canRaid,ownsIsland,policy,canDevelop,taxIncome,left,island,existing,current,describe,projectAllowed,fateOptions,fateOdds,incomeFactor,frozen,PROJECTS,game,step,W,H,TIME};
 if(typeof module!=="undefined"&&module.exports)module.exports=root.IslandActionCore;
 })(typeof window!=="undefined"?window:globalThis);
