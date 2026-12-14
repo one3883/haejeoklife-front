@@ -1,0 +1,167 @@
+/* Action panel: persistent island decisions and live naval battle. */
+(function(root){
+"use strict";
+const C=root.IslandActionCore;if(!C)return;
+const api={
+ player:()=>p,merit:()=>standing(),danger:()=>seaDanger(p.sea),
+ canonicalBlocked:()=>{
+  const name=p.place.name;
+  return (/코코야시|아론 파크/.test(name)&&!seenCanon("crocodile"))||
+   (/알라바스타|알루바르나|나노하나|유바|레인 베이스/.test(name)&&!seenCanon("crocodile"))||
+   (/드레스로자|그린 비트/.test(name)&&!seenCanon("dressrosa"))||
+   (/와노|꽃의 도읍|오니가시마|쿠리|우동|하쿠마이|링고|키비/.test(name)&&!seenCanon("wano"))||
+   (/홀케이크|토트랜드/.test(name)&&!seenCanon("wano"));
+ },
+ control:(name,faction)=>setControl(name,faction),log:s=>log(s),news:s=>addNews(s),
+ gain:n=>gainStanding(n),shift:(k,n)=>shiftWorld(k,n),achieve:s=>achieve(s),
+ territory:name=>{
+  addMod({id:"territory",label:name+" 지배 — 상납금",until:lifeCalendarYear()+60,mult:1.4,statuses:["해적"]});
+  schedule("occupy_retaliation",ri(2,4),{place:name});
+ }
+};
+const E=C.create(api);
+const id="islandActionsOverlay";
+let tab="raid",gameActive=false;
+function isOpen(){return !!document.getElementById(id);}
+function live(){return C.allowed(p)&&!finished&&!lifeResumeUnresolved&&!lifeResumeRestoring&&!root.FutureTimeRoute?.active(p)&&!root.CipherPol?.spyActive?.()&&!(typeof TAC!=="undefined"&&TAC.active)&&!root.FactionBoard?.isOpen()&&!document.getElementById("shopOverlay")&&!document.getElementById("companionManagementOverlay");}
+function refresh(){
+ const b=document.getElementById("islandActionsBtn");if(!b)return;
+ b.hidden=!C.allowed(p)||finished||!!root.FutureTimeRoute?.active(p);b.style.display=b.hidden?"none":"";b.disabled=!live();
+}
+const el=(parent,tag,t,css)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;if(css)x.style.cssText=css;parent.appendChild(x);return x;};
+const fmt=n=>Math.round(n).toLocaleString()+" 베리";
+function open(){
+ if(!live()||isOpen())return;
+ if(p.flags?.islandActions?.raid){E.abandonRaid();saveGame(false);}
+ const ov=document.createElement("div");ov.id=id;ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","행동");
+ ov.style.cssText="position:fixed;inset:0;z-index:10002;background:#000c;display:flex;align-items:center;justify-content:center;padding:10px";
+ const box=el(ov,"section",undefined,"width:min(600px,100%);max-height:90vh;overflow:auto;padding:14px;border-radius:12px;background:var(--panel,#252936)");
+ box.className="panel";document.body.appendChild(ov);
+ function close(){if(gameActive)return;ov.remove();document.removeEventListener("keydown",escape,true);}
+ function escape(ev){if(ev.key==="Escape"){ev.preventDefault();ev.stopImmediatePropagation();close();}}
+ document.addEventListener("keydown",escape,true);ov.onclick=e=>{if(e.target===ov)close();};
+ const head=el(box,"div",undefined,"display:flex;align-items:center;justify-content:space-between;gap:8px");
+ el(head,"h2","행동 — "+p.place.name);const closeBtn=el(head,"button","닫기");closeBtn.className="btn secondary";closeBtn.onclick=close;
+ const tabs=el(box,"div",undefined,"display:flex;gap:5px;margin:8px 0");
+ const content=el(box,"div"),message=el(box,"p","","font-size:13px");
+ const info=el(box,"div");
+ function button(parent,label,fn,disabled=false){
+  const b=el(parent,"button",label,"display:block;width:100%;text-align:left;margin:6px 0");b.className="choice";b.disabled=disabled;b.onclick=fn;return b;
+ }
+ function meter(parent,label,value){
+  el(parent,"div",label+" "+value+"/100","font-size:12px;margin:6px 0 2px");
+  const rail=el(parent,"div",undefined,"height:7px;background:#8884;border-radius:6px;overflow:hidden");
+  el(rail,"div",undefined,"height:100%;background:var(--green,#44b392);width:"+Math.max(0,Math.min(100,value))+"%");
+ }
+ function apply(fn,text){
+  if(!live()||gameActive||!root.confirm(text))return;
+  const ok=fn();
+  if(ok){normalize();render();saveGame(false);message.textContent="행동을 완료했습니다. 결과는 아래 섬 기록에서 확인하세요.";}
+  else message.textContent="지금은 실행할 수 없습니다.";
+  update();
+ }
+ function update(){
+  content.replaceChildren();info.replaceChildren();
+  for(const b of tabs.children)b.style.opacity=b.dataset.tab===tab?"1":".65";
+  const i=C.island(p),left=C.left(p),s=p.flags?.islandActions;
+  const summary=el(content,"section",undefined,"border:1px solid #8886;border-radius:9px;padding:9px;margin-bottom:9px");
+  el(summary,"strong","지배 세력: "+C.current(p));
+  el(summary,"p","올해 행동 기회 "+left+"/1 · 현재 섬에서만 실행","font-size:12px");
+  meter(summary,"경제",i.prosperity);meter(summary,"치안",i.security);meter(summary,"주민 평가",i.approval);
+  if(tab==="raid"){
+   el(content,"p","배를 직접 조종해 상선 또는 해안 수비선을 무력화합니다. 좌·우 선회, 감속 및 양현 포격으로 38초 안에 승리하세요.","font-size:13px");
+   if(!C.canRaid(p))el(content,"p","해적 신분, 선박 내구도 8 이상, 선원 2명 이상이 필요합니다. 특수 섬과 칠무해는 제외됩니다.","font-size:12px");
+   else el(content,"p",p.vessel.type+" · "+p.vessel.name+" · 선체 "+p.vessel.hull+"/"+p.vessel.maxHull+" · 선원 "+p.vessel.crew+"명","font-size:13px");
+   for(const [kind,label] of [["merchant","상선 습격 — 교역 피해 · 보통 보상"],["coast","해안 수비선 습격 — 더 큰 경제 피해 · 높은 보상"]]){
+    button(content,label,()=>{
+     if(!live()||!root.confirm("행동 기회 1회를 사용합니다. 전투를 시작할까요?"))return;
+     const spec=E.startRaid(kind);if(!spec)return;
+     if(!saveGame(false)){E.abandonRaid();message.textContent="저장할 수 없어 약탈을 중단했습니다.";render();update();return;}
+     startGame(spec);
+    },!left||!C.canRaid(p));
+   }
+  }else if(tab==="fate"){
+   const options=C.fateOptions(p,standing(),api.canonicalBlocked());
+   el(content,"p","지배권이 변경되면 지도와 세계 상태에 반영되고, 이후에도 기록이 남습니다. 성공 여부는 전투력·평판·선원·섬의 치안에 따라 달라집니다.","font-size:13px");
+   if(!options.length)el(content,"p",C.frozen(p,p.place.name)?"최근 질서가 바뀌어 당분간 재개입할 수 없습니다.":api.canonicalBlocked()?"현재 원작 사건과 충돌할 수 있어 아직 지배권을 바꿀 수 없습니다.":"지금은 개입할 대상이나 직급·평판 조건이 부족합니다. 해적 선장은 평판 40 이상과 선원 4명, 해군은 소령 이상, 혁명군은 공작원 이상, 해방은 적대 지배와 전투력 40 이상이 필요합니다.","font-size:12px");
+   for(const o of options)button(content,o.name+" · "+fmt(o.cost)+" · 성공률 "+Math.round(C.fateOdds(p,i,o,standing())*100)+"%",()=>apply(()=>E.fate(o.id),"개입을 실행할까요? 실패해도 비용과 행동 기회는 소모됩니다."),p.money<o.cost);
+  }else{
+   el(content,"p","재산을 투자해 시설을 건설합니다. 다른 섬으로 이동해도 공사는 계속되고, 완공 후에는 섬의 생활환경이 달라집니다.","font-size:13px");
+   if(i.project){const x=C.PROJECTS[i.project.id];el(content,"p","공사 중: "+x.name+" · "+Math.max(0,i.project.due-p.age)+"년 남음","font-weight:bold");}
+   for(const [k,x] of Object.entries(C.PROJECTS)){
+    const done=!!i.buildings?.[k];
+    button(content,x.name+" · "+(done?"완공":fmt(x.price)+" · "+x.years+"년 · 경제 +"+x.prosperity+" / 치안 +"+x.security),()=>apply(()=>E.develop(k),x.name+"에 "+fmt(x.price)+"을 투자할까요?"),!C.projectAllowed(p,k));
+   }
+  }
+  const known=Object.entries(s?.islands||{});
+  if(known.length){
+   const details=el(info,"details");el(details,"summary","내가 바꾼 섬 "+known.length+"곳");
+   for(const [name,z] of known){
+    el(details,"p",name+" — "+C.describe(p,name)+(z.project?" · 공사 중":"")+(z.lastFate?" · "+z.lastFate.by+"의 개입":"")+" · 시설 "+Object.keys(z.buildings||{}).length+"개","font-size:12px");
+   }
+  }
+  const hist=(s?.history||[]).slice(-8).reverse();
+  if(hist.length){const d=el(info,"details");el(d,"summary","최근 행동 기록");for(const h of hist){el(d,"p",realAge(h.age)+"세 · "+h.title+" — "+h.body,"font-size:12px");}}
+ }
+ function startGame(spec){
+  gameActive=true;closeBtn.disabled=true;tabs.style.display="none";message.textContent="";content.replaceChildren();info.replaceChildren();
+  const g=C.game(spec),input={left:false,right:false,fire:false,brake:false},keyMap={ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"," ":"fire",ArrowDown:"brake",s:"brake"};
+  const bar=el(content,"div",undefined,"display:flex;justify-content:space-between;gap:5px;font-size:12px;margin:6px 0");
+  const playerLabel=el(bar,"span"),timeLabel=el(bar,"strong"),enemyLabel=el(bar,"span");
+  const canvas=el(content,"canvas",undefined,"display:block;width:100%;max-height:48vh;object-fit:contain;background:#145071;border-radius:8px;touch-action:none");canvas.width=C.W;canvas.height=C.H;
+  const ctx=canvas.getContext("2d");if(!ctx){E.abandonRaid();gameActive=false;closeBtn.disabled=false;tabs.style.display="";saveGame(false);render();update();return;}
+  const controls=el(content,"div",undefined,"display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0;touch-action:none");
+  for(const [k,label] of [["left","↶ 좌회전"],["brake","감속"],["fire","💣 포격"],["right","↷ 우회전"]]){
+   const b=el(controls,"button",label,"min-height:48px;padding:6px;touch-action:none;user-select:none");b.className="btn secondary";
+   b.onpointerdown=e=>{e.preventDefault();input[k]=true;try{b.setPointerCapture(e.pointerId);}catch{}};
+   b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{input[k]=false;};
+  }
+  const surrender=button(content,"후퇴하기",()=>{if(root.confirm("후퇴하면 약탈에 실패합니다. 후퇴할까요?"))finish(false);});
+  function key(e,on){const k=keyMap[e.key];if(k){e.preventDefault();input[k]=on;}}
+  const down=e=>key(e,true),up=e=>key(e,false),blur=()=>Object.keys(input).forEach(k=>input[k]=false);
+  root.addEventListener("keydown",down);root.addEventListener("keyup",up);root.addEventListener("blur",blur);
+  el(content,"p","키보드: ← → 선회 / ↓ 감속 / Space 포격. 배 옆면을 적에게 향하게 하세요.","font-size:12px");
+  let raf=0,last=null,ended=false;
+  function finish(won){
+   if(ended)return;ended=true;cancelAnimationFrame(raf);
+   root.removeEventListener("keydown",down);root.removeEventListener("keyup",up);root.removeEventListener("blur",blur);
+   E.finishRaid(spec.id,{won,damage:g.damage});normalize();render();saveGame(false);
+   gameActive=false;closeBtn.disabled=false;tabs.style.display="";
+   message.textContent=won?"약탈 성공! 전리품과 섬의 피해가 기록되었습니다.":"약탈 실패. 전리품 없이 물러났습니다.";
+   update();
+  }
+  function ship(o,enemy){
+   ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.a+Math.PI/2);
+   ctx.fillStyle="#abdeec44";ctx.beginPath();ctx.ellipse(0,9,17,26,0,0,7);ctx.fill();
+   ctx.fillStyle=enemy?"#6c3d30":"#98633b";ctx.strokeStyle="#e8b978";ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(0,-22);ctx.quadraticCurveTo(19,-6,12,18);ctx.lineTo(-12,18);ctx.quadraticCurveTo(-19,-6,0,-22);ctx.fill();ctx.stroke();
+   ctx.fillStyle=enemy?"#d77c70":"#f8e5bf";ctx.fillRect(-10,-7,20,13);ctx.fillRect(-8,8,16,6);
+   ctx.fillStyle="#292b30";for(const x of [-17,12])for(const y of [-7,8])ctx.fillRect(x,y,5,4);
+   ctx.restore();
+   ctx.fillStyle="#1119";ctx.fillRect(o.x-18,o.y-31,36,4);ctx.fillStyle=enemy?"#ff766c":"#5fdf9a";ctx.fillRect(o.x-18,o.y-31,36*o.hp/o.max,4);
+  }
+  function draw(){
+   ctx.fillStyle="#184d70";ctx.fillRect(0,0,C.W,C.H);ctx.strokeStyle="#9ae0ee26";ctx.lineWidth=2;
+   for(let y=20;y<C.H;y+=36)for(let x=0;x<C.W;x+=49){ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+10,y-5,x+20,y);ctx.stroke();}
+   ctx.strokeStyle="#b9e4ec66";ctx.setLineDash([5,9]);ctx.beginPath();
+   for(const a of [g.player.a+Math.PI/2,g.player.a-Math.PI/2]){ctx.moveTo(g.player.x,g.player.y);ctx.lineTo(g.player.x+Math.cos(a)*90,g.player.y+Math.sin(a)*90);}
+   ctx.stroke();ctx.setLineDash([]);
+   for(const q of g.shots){ctx.fillStyle=q.owner==="p"?"#ffe097":"#ff8773";ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.fill();}
+   ship(g.enemy,true);ship(g.player,false);
+   playerLabel.textContent="내 선체 "+Math.ceil(g.player.hp)+"/"+g.player.max;enemyLabel.textContent="적 선체 "+Math.ceil(g.enemy.hp)+"/"+g.enemy.max;
+   timeLabel.textContent=Math.max(0,Math.ceil(C.TIME-g.t))+"초";
+  }
+  function tick(ts){
+   if(ended)return;if(last===null)last=ts;const dt=Math.min(.05,(ts-last)/1000);last=ts;
+   if(!document.hidden)C.step(g,input,dt);draw();
+   if(g.status!=="play"){finish(g.status==="won");return;}raf=requestAnimationFrame(tick);
+  }
+  draw();raf=requestAnimationFrame(tick);
+ }
+ for(const [key,label] of [["raid","약탈하기"],["fate","섬의 운명"],["develop","발전시키기"]]){
+  const b=el(tabs,"button",label,"flex:1;min-width:0;padding:7px 3px");b.className="btn secondary";b.dataset.tab=key;b.onclick=()=>{tab=key;message.textContent="";update();};
+ }
+ update();
+}
+root.IslandActions={open,refresh,isOpen,annual:()=>E.annual(),describe:(P,name)=>C.describe(P,name),incomeFactor:P=>C.incomeFactor(P),frozen:(P,name)=>C.frozen(P,name),resolveInterrupted:()=>{if(p.flags?.islandActions?.raid){E.abandonRaid();return true;}return false;}};
+})(window);
