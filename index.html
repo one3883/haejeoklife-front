@@ -14436,7 +14436,16 @@
       function placeScene() {
         const here=p.place.name, sea=p.sea;
         const guarded=(s,valid)=>{const prior=s.callbackValid;return {...s,callbackValid:()=>valid()&&(!prior||prior.call(s))};};
+        const changed=window.IslandActionCore?.existing(p,here), newLocal=[];
+        if(changed&&!p.story&&!p.flags?.tokiFuture&&!p.flags?.storyFinale?.completed){
+          if(changed.prosperity<=35)newLocal.push(PA("pl_player_decline_"+here,"약탈의 흔적",here+"의 상점들은 문을 닫고 물자 부족을 호소합니다. 과거의 약탈이 주민들의 삶에 아직 남아 있습니다.",()=>{p.happiness-=2;},"섬의 경제 침체를 목격함"));
+          if(changed.prosperity>=70)newLocal.push(PA("pl_player_growth_"+here,"달라진 거리",here+"의 부두와 시장이 활기를 띱니다. 투자와 개발로 새로운 일자리가 생겼습니다.",()=>{p.happiness+=2;p.relationship+=1;},"번영한 섬의 모습을 봄"));
+          if(changed.buildings?.school)newLocal.push(PA("pl_player_school_"+here,"새로운 학교",here+"에 세워진 학교에서 아이들과 어른들이 글과 기술을 배웁니다.",()=>{p.knowledge+=2;},"학교에서 새로운 지식을 접함"));
+          if(changed.buildings?.hospital)newLocal.push(PA("pl_player_hospital_"+here,"새로운 병원",here+"에 들어선 병원에서 주민들이 진료를 받고 있습니다.",()=>{p.health=clamp(p.health+3);},"새 병원의 도움을 받음"));
+          if(changed.lastFate)newLocal.push(PA("pl_player_fate_"+here,"변화한 섬의 역사",here+"의 주민들이 과거 지배권이 바뀌던 날을 이야기합니다. 지금의 지배 세력은 "+(getControl(here)||"주민 자치")+"입니다.",()=>{p.relationship+=1;},"섬의 변화에 대한 이야기를 들음"));
+        }
         const list = [
+          ...newLocal.map(s=>guarded(s,()=>p.place?.name===here)),
           ...(PLACE_EVENTS[here] || (() => []))().filter(Boolean).map(s=>guarded(s,()=>p.place?.name===here)),
           ...(here==="에레지아"&&elegiaRuined()&&!p.worldMap?.voyage?[]:(SEA_EVENTS[sea] || (() => []))()).filter(Boolean).map(s=>guarded(s,()=>p.sea===sea)),
         ];
