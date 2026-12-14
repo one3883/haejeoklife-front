@@ -33289,7 +33289,7 @@
             p.rankLevel=Math.min(L.length-1,Math.max(0,m.rankLevel||0));
             p.rankTitle=L[p.rankLevel];
             p.careerStartAge=p.age-(m.years||0);
-            p.flags.rankPromotionAge=p.age-(m.rankYears??m.years??0);
+            p.flags.rankPromotionAge=p.age-(m.rankYears??0);
             if(key==="해적"){
               p.bounty=Math.max(p.bounty||0,m.bounty||0);
               p.bountyIssued=!!m.bountyIssued||p.bounty>0;
