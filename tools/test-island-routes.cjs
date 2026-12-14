@@ -56,7 +56,12 @@ migrate(save);
 assert.equal(save.p.place.name,"드럼섬");
 assert.equal(save.p.birthPlace.country,"드럼 왕국");
 assert.equal(save.yearResume.start.place.name,"드럼섬");
-assert.equal(save.p.visitedPlaces.length,1);
+assert.deepEqual(Array.from(save.p.visitedPlaces),["오마츠리성","드럼섬"]);
+const historical={p:{place:{...drum,name:"위스키 피크"},visitedPlaces:["오마츠리성"],saga:{trips:["오마츠리성"]},worldMap:{route:[{from:"위스키 피크",to:"오마츠리성"},{from:"오마츠리성",to:"위스키 피크"}]}}};
+migrate(historical);
+assert.deepEqual(Array.from(historical.p.visitedPlaces),["오마츠리성"]);
+assert.deepEqual(Array.from(historical.p.saga.trips),["오마츠리성"]);
+assert.equal(historical.p.worldMap.route.length,0);
 assert.equal(save.p.history[0],"오마츠리성에서 태어남");
 // Every ordinary birthplace can travel backwards, even before visiting another island.
 for(const [from,to] of [["쉘즈 타운","후샤 마을"],["오렌지 마을","쉘즈 타운"],["엘바프","에그헤드"],["에그헤드","꽃의 도읍"],["펑크 해저드","어인섬"],["어인섬","샤본디 제도"],["위스키 피크","리버스 마운틴"]]){

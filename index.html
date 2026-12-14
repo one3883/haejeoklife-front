@@ -8846,26 +8846,19 @@
         p.vessel.crew = Math.min(p.vessel.cap, ri(5, 14));
         const routes=window.IslandRoutes,pool=travelPlaces();
         const dest=window.WorldMap?.isSettled()?null:routes?.applies(p)?rand(routes.choices(p,pool,{sameSea:p.age<16}).map(r=>r.dest)):rand(pool.filter(x=>x.sea!==p.sea));
-        if(dest){p.place=dest;p.sea=dest.sea;markSea();syncVisitedPlaces();}
+        if(dest){p.place=dest;p.sea=dest.sea;markSea();}
         p.money += 250;
-        log(dest?`${p.crew}에 합류해 고향을 떠남. ${dest.name} 근해로 항해 시작`:`${p.crew}에 합류함. 현재 섬에 머무름`);
+        log(dest?`${p.crew}에 합류해 고향을 떠남. ${dest.name}에 도착함`:`${p.crew}에 합류함. 현재 섬에 머무름`);
       }
       // 과거 저장은 고향·여행 기록·명시적 도착 기록에서 복원한다.
       function syncVisitedPlaces() {
         if (!p) return [];
-        if (!Array.isArray(p.visitedPlaces)) {
-          const records = p.history || [];
-          const old = places.filter(x =>
-            records.some(line => typeof line === "string" && (
-              line.includes(`${x.name}에 도착함`) || line.includes(`${x.name}에 기항함`) ||
-              line.includes(`${x.name}에 표류함`) || line.includes(`${x.name}으로 이동함`) ||
-              line.includes(`${x.name}${ro(x.name)} 이주함`) || line.includes(`${x.name}(으)로 이주함`)
-            ))).map(x => x.name);
-          p.visitedPlaces = [...new Set([p.birthPlace?.name, ...(p.saga?.trips || []), ...old].filter(Boolean))];
-        }
-        for (const name of [p.birthPlace?.name, p.place?.name, ...(p.saga?.trips || [])])
-          if (name && !p.visitedPlaces.includes(name)) p.visitedPlaces.push(name);
-        return p.visitedPlaces;
+        const catalog=[...places];
+        if(typeof MARIJOA!=="undefined")catalog.push(MARIJOA);
+        if(typeof RAFTEL!=="undefined")catalog.push(RAFTEL);
+        if(typeof STORY_ONLY_PLACES!=="undefined")catalog.push(...Object.values(STORY_ONLY_PLACES));
+        catalog.push({name:"임펠다운",sea:"그랜드 라인 전반부"});
+        return window.VisitHistory.sync(p,catalog);
       }
       function travelToRandom() {
         if (p.job === "노예") {
@@ -16266,9 +16259,6 @@
       }
       function markSea() {
         syncVisitedPlaces();
-        p.visitedSeas = p.visitedSeas || [];
-        if (p.sea && p.sea !== "레드라인" && (p.story||p.place?.name!=="리버스 마운틴") && !p.visitedSeas.includes(p.sea))
-          p.visitedSeas.push(p.sea);
       }
       function schedule(id, years, data = {}) {
         p.delayed = p.delayed || [];
@@ -20441,24 +20431,28 @@
       }
       function shipwreck() {
         const v = p.vessel;
+        if(!v)return;
+        const origin=p.place;
         p.vessel = null;
         if (p.ship === v.name) p.ship = null;
         scenes = scenes.filter(
-          (s, i) =>
-            i <= sceneIndex || !String(sceneKey(s)).startsWith("arrive_"),
+          (s, i) => i <= sceneIndex || !/^(arrive_|hz_|isle_)/.test(String(sceneKey(s))),
         );
         p.health -= Math.round(ri(10, 25) * (!p.fruit && p.race === "인어" ? 0.25 : !p.fruit && p.race === "어인" ? 0.6 : 1));
-        const d = rand(travelPlaces().filter((x) => x.name !== p.place.name));
-        p.place = d;
-        p.sea = d.sea;
-        markSea();
         failRecord(`배 '${v.name}'을(를) 잃음`);
-        log(`'${v.name}'이(가) 침몰해 ${d.name}에 표류함`);
-        if (p.health <= 0)
+        if (p.health <= 0) {
           p.flags.deathCause = {
             type: "난파",
             detail: `'${v.name}'이(가) 거센 바다에서 부서졌고, 차가운 바닷물 속에서 끝내 육지에 닿지 못했습니다.`,
           };
+          log(`'${v.name}'이(가) 침몰함 — 육지에 도달하지 못함`);
+          return;
+        }
+        const nearby=window.WorldMap?.model?.nearbyPlaces;
+        const candidates=window.VisitHistory.driftCandidates(origin,travelPlaces(),nearby);
+        const d=candidates.length?rand(candidates):null;
+        if(d){p.place=d;p.sea=d.sea;markSea();log(`'${v.name}'이(가) 침몰해 ${d.name}에 표류함`);}
+        else log(`'${v.name}'이(가) 침몰했지만 출발지 부근에서 구조됨`);
       }
       function hullHit(n) {
         const v = p.vessel;
@@ -20766,12 +20760,14 @@
         };
       }
       function arrive(dest) {
-        const first = (p.story||dest.name!=="리버스 마운틴")&&!(p.visitedSeas || []).includes(dest.sea);
+        if(!dest?.name||p.health<=0||p.flags?.pendingDeath)return;
+        const sea=window.VisitHistory.seaOf(dest);
+        const first = !!sea&&!(p.visitedSeas || []).includes(sea);
         p.place = dest;
         p.sea = dest.sea;
         markSea();
         p.flags.voyages = (p.flags.voyages || 0) + 1;
-        if (first && p.visitedSeas.length > 1) achieve(`${dest.sea} 첫 항해`);
+        if (first && p.visitedSeas.includes(sea) && p.visitedSeas.length > 1) achieve(`${sea} 첫 항해`);
         log(`${dest.name}에 도착함`);
         window.ZoroRoute?.onArrival(dest);
         window.AceRoute?.onArrival(dest);
@@ -23057,10 +23053,13 @@
             Object.assign(value, fallback);
           }
           if (Array.isArray(value)) {
+            // A retired location is historical evidence, not a visit to its replacement.
+            if(key==="visitedPlaces"||key==="trips")return [...new Set(value)];
+            if(key==="route")return value.filter(e=>!removed.has(e?.from)&&!removed.has(e?.to)).map((v,i)=>visit(v,String(i)));
             value.forEach((v,i)=>{value[i]=visit(v,String(i));});
-            if (key==="visitedPlaces" || key==="trips") return [...new Set(value)];
             return value;
           }
+          if(key==="visitSeaByPlace")return value;
           for (const k of Object.keys(value)) {
             value[k] = visit(value[k],k);
             if (removed.has(k)) {
@@ -42896,7 +42895,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                   };
                 if (!p.ship && !["해적", "해군"].includes(p.status))
                   o["여행 떠나기"] = {
-                    desc: "견문·행복↑ · 돈↓ · 새 인연",
+                    desc: "같은 바다의 가까운 섬을 다녀옴 · 견문·행복↑ · 여비 지출",
                     effect: () => sagaTravelYear(),
                   };
               }
@@ -42964,17 +42963,21 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             p.happiness = clamp(p.happiness + 1);
             return;
           }
+          const s = S();
+          const routes=window.IslandRoutes,pool=travelPlaces();
+          const local=window.VisitHistory.driftCandidates(p.place,pool,window.WorldMap?.model?.nearbyPlaces);
+          const choices=routes?.applies(p)&&!routes.king(p)?routes.choices(p,pool,{sameSea:true}).map(r=>r.dest).filter(x=>local.some(y=>y.name===x.name)):local;
+          const dest=choices.length?pick(choices):null;
+          if (!dest) return;
           p.money -= cost;
           p.knowledge = clamp(p.knowledge + 2);
           p.happiness = clamp(p.happiness + 3);
-          const s = S();
-          const routes=window.IslandRoutes,pool=travelPlaces();
-          const dest=routes?.applies(p)&&!routes.king(p)?pick(routes.choices(p,pool,{sameSea:true}).map(r=>r.dest)):pick(pool.filter(x=>x.name!==p.place.name&&x.sea===p.sea))||pick(pool.filter(x=>x.name!==p.place.name));
-          if (!dest) return;
           s.trips = s.trips || [];
           if (!s.trips.includes(dest.name)) s.trips.push(dest.name);
           s.lastTrip = dest.name;
+          window.VisitHistory.record(p,dest);
           window.WorldMap?.recordTrip(dest);
+          log("올해 초점 — "+dest.name+"에 여행을 다녀와 "+p.place.name+"으로 돌아옴");
           if (chance(0.22) && npcsBy((n) => n.tripFriend).length < 3) {
             const n = peer({
               role: "친구",
@@ -50467,7 +50470,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="island-routes.js?v=6randomPassage" defer></script>
-    <script src="world-map.js?v=governance20261214" defer></script>
+    <script src="visit-history.js?v=1"></script>
+    <script src="world-map.js?v=verifiedVisits1" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="story-mode.js?v=20261213utaRescue" defer></script>
