@@ -186,13 +186,13 @@ function onMilestone(key){
  const s=milestone({p,n:npc()},k);
  if(s&&!scenes.slice(sceneIndex+1).some(x=>x?.key===s.key))scenes.splice(sceneIndex+1,0,s);
 }
-NpcDialogue.register({id,name,scenes:[meeting],exclusiveRomance:true,age,present,initialTrust:30,rewardCooldown:1,encounterChance:({p:P,n})=>n?.dialogue?.visits? .35 : capable(P)? .30 : .18,
+NpcDialogue.register({id,name,scenes:[meeting],exclusiveRomance:true,age,present,initialTrust: 20,rewardCooldown:1,encounterChance:({p:P,n})=>n?.dialogue?.visits? .35 : capable(P)? .30 : .18,
  annualInvitation:({n})=>priority()||!!n?.dialogue?.visits,
  relationship:{eligible,allowExistingWithoutDream:true,directMilestones:true,allowEarlyConfession:true,confessLabel:"크로커다일에게 고백한다",proposeLabel:"크로커다일에게 청혼한다",thresholds:()=>({rel:75,trust:85,marryRel:90,marryTrust:95,minYears:2}),
  lines:{reject:"그 마음이 진짜인지 판단하려면 시간이 더 필요하겠군.",accept:"네가 없는 날에는 일이 손에 잡히지 않더군. 내 곁에 남아라. 이번에는 거래가 아니다.",wait:"평생이라는 계약을 쉽게 체결할 생각은 없다. 조금 더 기다려.",marry:"좋다. 이번만큼은 손익 따위 계산하지 않겠다. 평생의 동업자가 되어 주지.",repair:"네 말을 들어 보지. 이번에는 내 판단만 고집하지 않겠다.",jealous:"신뢰 없는 관계는 오래가지 못한다. 서로 믿어야 하지 않겠나?",separate:"…네 선택이라면 존중하겠다."},
  onMarry:ctx=>{const {p:P,n,data}=ctx;delete data.crocodileTravel;delete data.crocodileHomeChosen;data.travel="stay";n.home=P.place.name;window.WorldMap?.setFollowing(n,false);const s=travelScene(ctx);if(s&&!scenes.slice(sceneIndex+1).some(x=>x.key===s.key))scenes.splice(sceneIndex+1,0,s);},
  onSeparate:({n,data})=>{data.travel="stay";delete data.crocodileTravel;delete data.crocodileHome;delete data.crocodileHomeChosen;window.WorldMap?.setFollowing(n,false);}},
- npc:()=>({name,gender:"남성",race:"인간",role:"지인",personality:"야심가인",age:age(),aff:"해적",job:job(),power:90,rel:30}),
+ npc:()=>({name,gender:"남성",race:"인간",role:"지인",personality:"야심가인",age:age(),aff:"해적",job:job(),power:90,rel:20}),
  artTags:tags,opening:lines("거래 조건부터 말해 봐라.","왔나. 네 자리는 비워 뒀다.","돌아왔군. 오늘은 일을 조금 미뤄 두지."),recall:lines("약속을 기억하고 있었군.","기다린 건 아니다. 앉아라.","오늘은 네 이야기부터 듣지."),
  onDialogueUpdate:({p:P,n})=>{if(!married(n,P)||!n.dialogue?.crocodileHome)n.home=P.place.name;n.dialogueCanonical=true;n.age=age();n.scale=1;n.aff="해적";n.job=job();},
  actions:{
