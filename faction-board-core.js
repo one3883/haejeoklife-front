@@ -59,9 +59,9 @@ function relationDefault(a,t){
 function relation(P,t,create=false){
  const a=owner(P);if(!a)return null;
  const l=ledger(P,create),r=l?.relations?.[t.id];
- if(r)return r;
+ if(r){if(r.legacy&&P.flags?.alliance!==t.name){r.legacy=false;r.pact=null;r.score=Math.min(r.score,40);}return r;}
  const legacy=P.status==="해적"&&P.flags?.alliance===t.name;
- const v={name:t.name,kind:t.kind,score:legacy?80:relationDefault(a,t),pact:legacy?"alliance":null,truceUntil:0,lastAge:null};
+ const v={name:t.name,kind:t.kind,score:legacy?80:relationDefault(a,t),pact:legacy?"alliance":null,legacy,truceUntil:0,lastAge:null};
  if(create)l.relations[t.id]=v;
  return v;
 }
@@ -111,7 +111,7 @@ function support(P,foe){
  const a=owner(P),l=ledger(P);if(!a||!l)return 0;
  let count=0;
  for(const [id,r] of Object.entries(l.relations)){
-  if(r.pact!=="alliance"||r.score<65||activeWars(l).some(w=>w.target===id)||r.name===P.flags?.alliance||String(foe||"").includes(r.name))continue;
+  if(r.pact!=="alliance"||r.legacy&&P.flags?.alliance!==r.name||r.score<65||activeWars(l).some(w=>w.target===id)||r.name===P.flags?.alliance||String(foe||"").includes(r.name))continue;
   // A pact is bilateral, not a universal buff; allies join wars against their common enemy.
   if(activeWars(l).some(w=>String(foe||"").includes(w.name)&&w.allyIds?.includes(id)))count++;
  }
@@ -173,7 +173,7 @@ function create(api){
    r.score=clamp(r.score+15,0,100);
   }else if(action==="pact"){
    if(war||r.pact||r.score<70||!canPact(a,t)||Object.values(l.relations).filter(x=>x.pact==="alliance").length>=3||!pay(P,300000))return false;
-   r.pact="alliance";r.score=clamp(r.score+8,0,100);
+   r.pact="alliance";r.legacy=false;r.score=clamp(r.score+8,0,100);
    announce(P,"동맹 체결",a.name+"과 "+t.name+"이(가) 상호 지원 협정을 맺었습니다.");
   }else if(action==="break"){
    if(!r.pact||war)return false;r.pact=null;r.score=clamp(r.score-35,0,100);changeLegacy(P,t,r);
@@ -209,7 +209,7 @@ function create(api){
     if(island)api.control(island,f);
    }
   }else if(result==="defeat"){
-   P.money=Math.max(0,N(P.money)-Math.min(Math.max(0,N(P.money)),400000));
+   P.money=N(P.money)-Math.min(Math.max(0,N(P.money)),400000);
    api.gain(-3);api.shift("unrest",1);
    if(a.kind==="pirate"){
     const island=Object.keys(P.world?.control||{}).find(n=>!SPECIAL.has(n)&&P.world.control[n]===P.crew);
@@ -258,6 +258,7 @@ function create(api){
     const w=l.wars[id];if(w?.state==="war"){w.state="withdrawn";w.ended=P.age;announce(P,"전쟁 종료",r.name+"의 시대 또는 세력 상황이 바뀌어 전쟁을 종료했습니다.");}
     continue;
    }
+   if(r.legacy&&r.name!==P.flags?.alliance){r.legacy=false;r.pact=null;r.score=Math.min(r.score,40);}
    if(r.pact==="alliance"){
     if(r.name===P.flags?.alliance)continue; // legacy betrayal scene owns this pact
     r.score=clamp(r.score-(activeWars(l).length?2:1),0,100);
