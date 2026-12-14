@@ -30,13 +30,14 @@ function encounter({p:P,n}){
  const place=P.place.name,turn=P.age,ready=()=>p===P&&P.age===turn&&P.place.name===place&&present({p:P,n});
  return {key:meeting,title:!n?"모래 위의 거래":bonded(n)?"크로커다일과의 재회":"크로커다일의 제안",
  body:!n?(news("wano")?"크로스 길드의 본거지에서 크로커다일이 서류를 덮고 당신을 살핀다. \"거래할 만한 상대인지 알아보지.\"":"시가 연기 너머로 크로커다일이 당신을 살핀다. \"거래에는 관심 있나?\""):"크로커다일이 시가를 내려놓고 옆자리를 비운다. \"마침 시간이 좀 남았군.\"",
- tags:[...tags({n}),news("wano")?"Cross Guild":"Crocodile Alabasta"],specialPlace:place,minAge:18,essential:true,callbackValid:ready,
+ tags:[...tags({n}),...(news("wano")?["Cross Guild"]:news("marineford")?[]:["Crocodile Alabasta"])],specialPlace:place,minAge:18,essential:true,callbackValid:ready,
  choices:[choice("오늘은 거래에 관심 없다고 말한다","대화하지 않고 떠난다",()=>{if(ready())log("크로커다일의 제안을 지나침");})]};
 }
 function milestone(ctx,key){
  const {p:P,n}=ctx,d=n?.dialogue;
  if(!free(P)||!alive()||!d?.visits)return null;
- const checks={capture:()=>jailed(),return:()=>news("marineford")&&!news("wano"),guild:()=>news("wano")&&P.place?.name===base&&!jailed()};
+ const localWar=key==="return"&&P.place?.name==="마린포드";
+ const checks={capture:()=>jailed(),return:()=>news("marineford")&&!news("wano")&&(!localWar||P.place?.name==="마린포드"),guild:()=>news("wano")&&P.place?.name===base&&!jailed()};
  const ready=()=>p===P&&free(P)&&alive()&&n.alive&&!!d.visits&&!d.crocodileEvents?.[key]&&checks[key]?.();
  // age zero is not an adult; explicit own-property check also supports old saves.
  const valid=()=>ready()&&!Object.hasOwn(d.crocodileEvents||{},key);
@@ -46,14 +47,15 @@ function milestone(ctx,key){
  capture:["무너진 야망","신문에는 크로커다일의 체포 소식이 실려 있다. 당분간 그와 만날 방법은 없다.",["Crocodile Alabasta","Crocodile"],[
  choice("다시 만날 날을 기다린다","호감도 · 신뢰도 상승",finish("크로커다일이 돌아올 날을 기다리기로 함",4,12)),
  choice("그의 일과 거리를 두기로 한다","신뢰도 감소",finish("크로커다일의 야망과 거리를 두기로 함",-4,-5))]],
- return:["모래의 귀환","정상전쟁 뒤 크로커다일이 살아서 전장을 떠났다는 소식이 전해졌다. 그에게 편지를 전할 방법을 알아냈다.",["Crocodile Summit War","Summit War","Crocodile"],[
+ return:["모래의 귀환",localWar?"정상전쟁이 끝난 마린포드에서 크로커다일과 마주친다. 그는 무너진 건물 너머로 안전한 퇴로를 가리킨다.":"정상전쟁 뒤 크로커다일이 살아서 전장을 떠났다는 소식이 전해졌다. 그에게 편지를 전할 방법을 알아냈다.",["Crocodile Summit War","Summit War","Crocodile"],[
+ ...(localWar?[choice("크로커다일과 함께 전장에서 벗어난다","신뢰도 크게 상승",finish("정상전쟁 후 크로커다일과 안전한 곳으로 빠져나옴",8,12))]:[]),
  choice("무사해서 다행이라는 편지를 보낸다","신뢰도 상승",finish("크로커다일에게 안부를 전함",6,9)),
  choice("다음 항구에서 만날 것을 약속한다","호감도 · 신뢰도 상승",finish("크로커다일과 재회를 약속함",5,7))]],
  guild:["새로운 야망","크로스 길드의 새 본부. 크로커다일이 사업 계획서를 내밀며 당신의 의견을 묻는다.",["Cross Guild","Crocodile"],[
  choice("사업 파트너로 힘을 보탠다","신뢰도 상승",finish("크로커다일의 새 사업에 협력하기로 함",5,10,()=>{d.crocodilePartner=true;})),
  choice("각자의 길을 가되 서로를 지지한다","호감도 · 신뢰도 상승",finish("크로커다일과 독립적인 관계를 이어가기로 함",7,8))]]
  }[key];
- return {key:prefix+key,title:data[0],body:data[1],tags:data[2],minAge:18,essential:true,callbackValid:valid,choices:data[3]};
+ return {key:prefix+key,title:data[0],body:data[1],tags:data[2],...(localWar||key==="guild"?{specialPlace:P.place.name}:{}),minAge:18,essential:true,callbackValid:valid,choices:data[3]};
 }
 function events(ctx){
  const {p:P,n}=ctx,d=n?.dialogue;if(!d?.visits||!present(ctx))return [];
@@ -118,7 +120,7 @@ function onMilestone(key){
  const s=milestone({p,n:npc()},k);
  if(s&&!scenes.slice(sceneIndex+1).some(x=>x?.key===s.key))scenes.splice(sceneIndex+1,0,s);
 }
-NpcDialogue.register({id,name,scenes:[meeting],exclusiveRomance:true,age,present,initialTrust:30,rewardCooldown:1,encounterChance:.25,
+NpcDialogue.register({id,name,scenes:[meeting],exclusiveRomance:true,age,present,initialTrust:30,rewardCooldown:1,encounterChance:({p:P,n})=>n?.dialogue?.visits? .35 : capable(P)? .30 : .18,
  annualInvitation:({n})=>priority()||!!n?.dialogue?.visits,
  relationship:{eligible,allowExistingWithoutDream:true,directMilestones:true,allowEarlyConfession:true,confessLabel:"크로커다일에게 고백한다",proposeLabel:"크로커다일에게 청혼한다",thresholds:()=>({rel:75,trust:85,marryRel:90,marryTrust:95,minYears:2}),
  lines:{reject:"그 마음이 진짜인지 판단하려면 시간이 더 필요하겠군.",accept:"네가 없는 날에는 일이 손에 잡히지 않더군. 내 곁에 남아라. 이번에는 거래가 아니다.",wait:"평생이라는 계약을 쉽게 체결할 생각은 없다. 조금 더 기다려.",marry:"좋다. 이번만큼은 손익 따위 계산하지 않겠다. 평생의 동업자가 되어 주지.",repair:"네 말을 들어 보지. 이번에는 내 판단만 고집하지 않겠다.",jealous:"신뢰 없는 관계는 오래가지 못한다. 서로 믿어야 하지 않겠나?",separate:"…네 선택이라면 존중하겠다."},
