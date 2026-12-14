@@ -4297,6 +4297,7 @@
             b.onclick = () => {
               if (!awaiting || lock) return;
               if (!dialogue && phase==="올해의 사건" && scenes[sceneIndex] && sceneNeedsCurrentEligibility(scenes[sceneIndex]) && !currentSceneEligibility(scenes[sceneIndex])) {
+                window.SandboxActions?.cancelQueued(scenes[sceneIndex]);
                 awaiting=false;scenes.splice(sceneIndex,1);showScene();return;
               }
               if (c.dialogue) return c.dialogue();
@@ -16034,6 +16035,7 @@
       }
       function lockReason(c) {
         if (!p || c._forceOpen) return null;
+        if(typeof c._lock==="function"){const reason=c._lock();if(reason)return reason;}
         const r = c.req || {};
         if (hasIssuedBounty() && !worldFreed() && /^(해군에 지원한다|해군에 입대한다|해군에 입대|해군 후보생이 된다)$/.test(c.title || ""))
           return "현상금이 걸려 해군에 지원할 수 없음";
@@ -20358,9 +20360,10 @@
               ? 2
               : 1
             : 0;
-        for (let i = 0; i < n; i++) list.push(hazardScene(dest, dg));
-        if (opt.isle || Math.random() < 0.18) list.push(desertIslandScene());
-        list.push(arrivalScene(dest));
+        const voyagePart=(type,factory)=>opt.sandbox&&window.SandboxActions?window.SandboxActions.captureVoyage(type,dest,dg,factory):factory();
+        for (let i = 0; i < n; i++) list.push(voyagePart("hazard",()=>hazardScene(dest, dg)));
+        if (opt.isle || Math.random() < 0.18) list.push(voyagePart("island",()=>desertIslandScene()));
+        list.push(voyagePart("arrival",()=>arrivalScene(dest)));
         scenes.splice(sceneIndex + 1, 0, ...list);
         if (v.food <= 0) {
           p.health -= ri(8, 18);
@@ -22814,7 +22817,7 @@
                 }
               }
             }
-            if(!x && d.key.startsWith("sandbox_"))x=window.SandboxActions?.restore(d)||null;
+            if(!x && (d.sandboxSpec || d.key.startsWith("sandbox_")))x=window.SandboxActions?.restore(d)||null;
             if(!x && /^(?:elegia_(?:pre|post)_|(?:pe|pk|pf)_p57(?:_|$)|pl_elegia$)/.test(d.key)){
               x=window.restoreElegiaScene?.(d.key)||null;
               if(x&&d.title==="에레지아 — "+x.title)x.title=d.title;
@@ -33405,6 +33408,7 @@
         if(!resumed)window.RomanceRoute?.prepareMove(x);
         // Saved auto scenes that already applied are only shown as history; pending choices must still be valid.
         if (x && (!resumed || (x.choices && sceneNeedsCurrentEligibility(x))) && x.key !== "year_minimum_event" && !fitScene(x)) {
+          window.SandboxActions?.cancelQueued(x);
           scenes.splice(sceneIndex, 1);
           showScene();
           return;
