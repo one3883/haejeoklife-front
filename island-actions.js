@@ -86,18 +86,22 @@ function open(){
    if(!options.length)el(content,"p",C.frozen(p,p.place.name)?"최근 질서가 바뀌어 당분간 재개입할 수 없습니다.":api.canonicalBlocked()?"현재 원작 사건과 충돌할 수 있어 아직 지배권을 바꿀 수 없습니다.":"지금은 개입할 대상이나 직급·평판 조건이 부족합니다. 해적 선장은 평판 40 이상과 선원 4명, 해군은 소령 이상, 혁명군은 공작원 이상, 해방은 적대 지배와 전투력 40 이상이 필요합니다.","font-size:12px");
    for(const o of options)button(content,o.name+" · "+fmt(o.cost)+" · 성공률 "+Math.round(C.fateOdds(p,i,o,standing())*100)+"%",()=>apply(()=>E.fate(o.id),"개입을 실행할까요? 실패해도 비용과 행동 기회는 소모됩니다."),p.money<o.cost);
   }else{
-   el(content,"p","재산을 투자해 시설을 건설합니다. 다른 섬으로 이동해도 공사는 계속되고, 완공 후에는 섬의 생활환경이 달라집니다.","font-size:13px");
-   if(i.project){const x=C.PROJECTS[i.project.id];el(content,"p","공사 중: "+x.name+" · "+Math.max(0,i.project.due-p.age)+"년 남음","font-weight:bold");}
-   for(const [k,x] of Object.entries(C.PROJECTS)){
-    const done=!!i.buildings?.[k];
-    button(content,x.name+" · "+(done?"완공":fmt(x.price)+" · "+x.years+"년 · 경제 +"+x.prosperity+" / 치안 +"+x.security),()=>apply(()=>E.develop(k),x.name+"에 "+fmt(x.price)+"을 투자할까요?"),!C.projectAllowed(p,k));
-   }
+   el(content,"p","5×5 섬 지도에 건물을 직접 배치합니다. 6턴 동안 계획하고 확정하면 재산과 섬의 상태에 반영됩니다. 건물은 다음 해에도 남습니다.","font-size:13px");
+   if(i.project){const x=C.PROJECTS[i.project.id];if(x)el(content,"p","기존 공사 중: "+x.name+" · "+Math.max(0,i.project.due-p.age)+"년 남음","font-weight:bold");}
+   const D=root.IslandDevelopment,origin=p.place.name,age=p.age;
+   if(D)D.mount(content,{island:i,name:origin,budget:Math.max(0,Number(p.money)||0),enabled:!!left&&C.localAllowed(p),commit:commands=>{
+    if(!live()||gameActive||!E.developGrid(commands,origin,age))return false;
+    normalize();render();saveGame(false);
+    message.textContent="섬 발전 완료! 건물 배치와 투자 효과가 저장되었습니다.";
+    update();return true;
+   }});
+   else el(content,"p","건설 지도를 불러오지 못했습니다. 페이지를 새로고침해 주세요.");
   }
   const known=Object.entries(s?.islands||{});
   if(known.length){
    const details=el(info,"details");el(details,"summary","내가 바꾼 섬 "+known.length+"곳");
    for(const [name,z] of known){
-    el(details,"p",name+" — "+C.describe(p,name)+(z.project?" · 공사 중":"")+(z.lastFate?" · "+z.lastFate.by+"의 개입":"")+" · 시설 "+Object.keys(z.buildings||{}).length+"개","font-size:12px");
+    el(details,"p",name+" — "+C.describe(p,name)+(z.project?" · 공사 중":"")+(z.lastFate?" · "+z.lastFate.by+"의 개입":"")+" · 시설 "+(Array.isArray(z.grid?.tiles)?z.grid.tiles.filter(Boolean).length:Object.keys(z.buildings||{}).length)+"개","font-size:12px");
    }
   }
   const hist=(s?.history||[]).slice(-8).reverse();
