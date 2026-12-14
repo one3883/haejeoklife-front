@@ -33,7 +33,7 @@ function frozen(P,name){return (existing(P,name)?.lockUntil||0)>P.age;}
 function fateOptions(P,merit,canonicalBlocked){
  if(!localAllowed(P)||canonicalBlocked||!left(P))return [];
  const i=island(P),c=current(P);
- if(i.lockUntil>P.age)return [];
+ if(i.lockUntil>P.age||P.territory===P.place.name)return [];
  const out=[];
  if(c!=="주민 자치"&&c!=="세계정부"&&c!=="혁명군"&&c!==P.crew&&n(P.combat)>=40)out.push({id:"liberate",name:"지배 세력을 몰아내고 주민에게 돌려주기",cost:300000,control:"주민 자치"});
  if(c!=="세계정부"&&P.status==="해군"&&n(P.rankLevel)>=6)out.push({id:"navy",name:"해군의 보호 아래 두기",cost:500000,control:"세계정부"});
@@ -58,7 +58,7 @@ function create(api){
  function finishRaid(id,result){
   const p=P(),s=B(p),a=s?.raid;if(!a||a.id!==id)return false;
   delete s.raid;
-  if(!p.vessel||p.vessel.name!==a.shipName||p.vessel.type!==a.shipType||p.age!==a.age)return false;
+  if(!p.vessel||p.vessel.name!==a.shipName||p.vessel.type!==a.shipType||p.age<a.age)return false;
   const won=result?.won===true,i=touch(p,a.place),damage=clamp(Math.ceil(n(result?.damage)),0,a.initialHull-1);
   p.vessel.hull=Math.max(1,p.vessel.hull-damage);
   if(won){
