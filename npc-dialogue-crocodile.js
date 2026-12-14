@@ -2,7 +2,7 @@
 (()=>{
 "use strict";
 const id="crocodile",name="크로커다일",prefix="dialogue_crocodile_",meeting=prefix+"meeting",base="카라이 바리 섬";
-const news=k=>canonNewsApplied(k), age=()=>Math.max(0,canonYear()-1478);
+const news=k=>canonNewsApplied(k), age=()=>Math.max(0,Math.max(canonYear(),news("wano")&&Number.isFinite(p.canonSeen?.wano)?1524+Math.max(0,p.age-p.canonSeen.wano):0)-1478);
 const npc=()=>(p.npcs||[]).find(n=>n.dialogueProfile===id||n.name===name);
 const alive=()=>!p.flags?.crocodileDead&&npc()?.alive!==false;
 const jailed=()=>news("crocodile")&&!news("marineford");
@@ -126,7 +126,8 @@ function events(ctx){
  warm("크로커다일이 특별한 사람이라고 말한다","호감도 상승","크로커다일에게 마음을 표현함",8,4)],()=>d.trust>=70),
  E("priority","계획에 없던 사람","바쁜 하루에도 크로커다일이 회의를 미루고 당신의 이야기를 먼저 듣는다.",[
  warm("시간을 내 줘서 고맙다고 한다","호감도 · 신뢰도 상승","크로커다일과 특별한 하루를 보냄",8,9),
- warm("일이 끝나면 함께 쉬자고 제안한다","신뢰도 상승","크로커다일의 일과 꿈을 존중함",5,8)],()=>d.trust>=75),
+ warm("일이 끝나면 함께 쉬자고 제안한다","신뢰도 상승","크로커다일의 일과 꿈을 존중함",5,8),
+ ...(couple()?[warm("오늘만큼은 일보다 서로를 먼저 생각하자고 한다","호감도 · 신뢰도 상승","크로커다일과 사업보다 소중한 사람을 선택함",8,7)]:[])],()=>d.trust>=75),
  E("special","사장의 특별 대우","크로스 길드의 직원들이 당신에게만 회의실을 자유롭게 드나들 수 있다고 전한다.",[
  warm("그와 단둘이 차를 마신다","호감도 상승","크로커다일과 본부에서 데이트함",7,5),
  warm("업무에 방해되지 않도록 기다린다","신뢰도 상승","크로커다일의 업무를 존중함",4,8)],()=>couple()&&atGuild(),6,["Cross Guild"]),
@@ -154,7 +155,7 @@ function events(ctx){
  E("adopt","사장의 아이","항구에서 보호자를 잃은 아이를 만난다. 크로커다일은 잠시 고민하다 당신에게 묻는다. “우리가 맡을 생각이라면 끝까지 책임져야 한다.”",[
  choice("아이를 가족으로 맞이한다","10만 베리 · 실제 자녀 입양",()=>adopt(P,n),{money:100000}),
  warm("지금은 둘만의 시간을 보낸다","8년 뒤 다시 이야기할 수 있음","크로커다일과 가족 계획을 보류함",3,4)],()=>married()&&canAdopt(P,n)&&P.age-(d.marriageAge??P.flags.marriedAge??P.age)>=1,8),
- E("child","아버지가 된 크로커다일","아이에게 일찍 잠자리에 들라고 하던 크로커다일이 결국 옆에 앉아 이야기를 읽어 준다. 당신과 눈이 마주치자 시선을 돌린다.",[
+ E("child","아버지가 된 크로커다일","크로커다일이 자녀와 시간을 보낸다. 일에 대해서는 엄격하지만 가족의 이야기를 들을 때는 장부를 덮는다.",[
  warm("함께 아이를 돌본다","자녀 친밀도 +5 · 행복 상승","크로커다일과 아이를 돌봄",5,5,()=>{for(const x of children(P,n))x.rel=clamp(x.rel+5);}),
  warm("아이의 꿈을 함께 들어 준다","자녀 친밀도 +3 · 신뢰도 상승","크로커다일과 아이의 꿈을 응원함",4,7,()=>{for(const x of children(P,n))x.rel=clamp(x.rel+3);})],()=>married()&&children(P,n).length>0,8),
  E("guard","건드려서는 안 될 가족","크로커다일의 옛 원한을 품은 해적들이 가족을 위협한다. 그는 가족부터 대피시키자고 말한다.",[
@@ -166,15 +167,15 @@ function events(ctx){
  E("retire","은퇴를 생각하는 남자","오랜 세월 사업을 이어 온 크로커다일이 장부를 덮는다. “남은 시간까지 전부 일에 쓰고 싶지는 않군.”",[
  warm("함께 조용한 시간을 보내자고 한다","부부의 추억 · 신뢰 상승","크로커다일과 노년의 삶을 의논함",6,8,()=>{d.crocodileRetirementTalk=true;}),
  warm("각자의 꿈도 계속 응원하자고 한다","부부의 추억 · 신뢰 상승","크로커다일과 남은 꿈을 이야기함",5,8,()=>{d.crocodileRetirementTalk=true;})],()=>married()&&P.age>=60&&age()>=60&&P.age-(d.marriageAge??P.flags.marriedAge??P.age)>=10),
- E("ending","마지막 계약","세상을 손에 넣으려 했던 남자가 이제는 계산할 수 없는 가치를 지닌 한 사람과 새로운 시대를 맞이한다. \"앞으로도 내 곁에 있어라. 거래가 아니라 약속이다.\"",[
+ E("last_contract","마지막 계약","세상을 손에 넣으려 했던 남자가 이제는 계산할 수 없는 가치를 지닌 한 사람과 새로운 시대를 맞이한다. \"앞으로도 내 곁에 있어라. 거래가 아니라 약속이다.\"",[
  warm("평생 함께하겠다고 약속한다","부부의 추억 · 인생은 계속됨","크로커다일과 평생의 약속을 나눔",8,10,()=>{d.crocodileLifeEnding=true;achieve("마지막 계약 — 크로커다일");}),
  warm("각자의 꿈을 이루며 함께하자고 한다","부부의 추억 · 인생은 계속됨","크로커다일과 서로의 꿈을 약속함",6,10,()=>{d.crocodileLifeEnding=true;achieve("마지막 계약 — 크로커다일");})],()=>married()&&P.age>=65&&age()>=65&&P.age-(d.marriageAge??P.flags.marriedAge??P.age)>=10&&d.crocodileRetirementTalk&&d.trust>=85&&n.rel>=85&&!d.crocodileLifeEnding)
  ].filter(Boolean);
 }
-function pendingScene(ctx){return milestone(ctx,"capture")||milestone(ctx,"return")||milestone(ctx,"guild")||travelScene(ctx);}
+function pendingScene(ctx){if(married(ctx.n)&&ctx.n.dialogue?.crocodileTravel==="together"&&ctx.n.dialogue.travel!==(free(ctx.p)&&!jailed()&&alive()?"together":"stay"))syncTravel(ctx.n);return milestone(ctx,"capture")||milestone(ctx,"return")||milestone(ctx,"guild")||travelScene(ctx);}
 function parallelEncounter(ctx){
  const pool=events(ctx);
- for(const k of ["ending","retire","home","adopt","child"]){const s=pool.find(x=>x.key===prefix+k);if(s&&(k!=="child"||!Object.hasOwn(ctx.n.dialogue.crocodileEvents||{},"child")))return s;}
+ for(const k of ["last_contract","retire","home","adopt","child"]){const s=pool.find(x=>x.key===prefix+k);if(s&&(k!=="child"||!Object.hasOwn(ctx.n.dialogue.crocodileEvents||{},"child")))return s;}
  const fresh=pool.filter(x=>!Object.hasOwn(ctx.n.dialogue.crocodileEvents||{},x.key.slice(prefix.length)));
  const candidates=fresh.length?fresh:pool;return candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:null;
 }
