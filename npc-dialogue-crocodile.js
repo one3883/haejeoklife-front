@@ -30,7 +30,7 @@ function encounter({p:P,n}){
  const place=P.place.name,turn=P.age,ready=()=>p===P&&P.age===turn&&P.place.name===place&&present({p:P,n});
  return {key:meeting,title:!n?"모래 위의 거래":bonded(n)?"크로커다일과의 재회":"크로커다일의 제안",
  body:!n?(news("wano")?"크로스 길드의 본거지에서 크로커다일이 서류를 덮고 당신을 살핀다. \"거래할 만한 상대인지 알아보지.\"":"시가 연기 너머로 크로커다일이 당신을 살핀다. \"거래에는 관심 있나?\""):"크로커다일이 시가를 내려놓고 옆자리를 비운다. \"마침 시간이 좀 남았군.\"",
- tags:[...tags({n}),...(news("wano")?["Cross Guild"]:news("marineford")?[]:["Crocodile Alabasta"])],specialPlace:place,minAge:18,essential:true,callbackValid:ready,
+ tags:bonded(n)?tags({n}):[...(news("wano")?["Cross Guild"]:news("marineford")?[]:["Crocodile Alabasta"]),...tags({n})],specialPlace:place,minAge:18,essential:true,callbackValid:ready,
  choices:[choice("오늘은 거래에 관심 없다고 말한다","대화하지 않고 떠난다",()=>{if(ready())log("크로커다일의 제안을 지나침");})]};
 }
 function milestone(ctx,key){
@@ -64,7 +64,7 @@ function events(ctx){
  const E=(k,title,body,options,condition=()=>true,cd=Infinity,art=[])=>{
  const ready=()=>p===P&&P.age===turn&&P.place.name===place&&present(ctx)&&condition()&&P.age-(d.crocodileEvents?.[k]??-Infinity)>=cd&&P.age-(d.crocodileLastEvent??-Infinity)>=2;
  if(!ready())return null;
- return {key:prefix+k,title,body,tags:[...tags({n}),...art],specialPlace:place,minAge:18,essential:true,callbackValid:ready,choices:options.map(c=>({...c,run:()=>{if(!ready()||(c.req?.money||0)>P.money)return;(d.crocodileEvents||={})[k]=P.age;d.crocodileLastEvent=P.age;c.run();}}))};
+ return {key:prefix+k,title,body,tags:[...art,...tags({n})],specialPlace:place,minAge:18,essential:true,callbackValid:ready,choices:options.map(c=>({...c,run:()=>{if(!ready()||(c.req?.money||0)>P.money)return;(d.crocodileEvents||={})[k]=P.age;d.crocodileLastEvent=P.age;c.run();}}))};
  };
  const couple=()=>bonded(n,P),married=()=>couple()&&n.role==="배우자";
  return [
