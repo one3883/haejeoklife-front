@@ -93,7 +93,7 @@
   window.LawRoute = { route };
   NpcDialogue.register({
     id:"law",name,scenes:[meetingKey],storyScenes:[travelKey,affectionKey,teamUpKey],
-    exclusiveRomance:true,age,present,annualInvitation,initialTrust:38,rewardCooldown:1,
+    exclusiveRomance:true,age,present,annualInvitation,initialTrust: 26,rewardCooldown:1,
     relationship:{
       eligible,allowExistingWithoutDream:true,ineligibleReason:()=>"현재 관계에서는 로에게 고백할 수 없습니다.",
       directMilestones:true,allowEarlyConfession:true,confessLabel:"로에게 고백한다",proposeLabel:"로에게 청혼한다",
@@ -108,7 +108,7 @@
       onMarry:ctx=>{delete ctx.data.travel;const s=travelScene(ctx);if(s&&!scenes.slice(sceneIndex+1).some(x=>x.key===travelKey))scenes.splice(sceneIndex+1,0,s);},
       onSeparate:({n,data})=>{data.travel="stay";window.WorldMap?.setFollowing(n,false);}
     },
-    npc:()=>({name,gender:"남성",role:"지인",personality:"냉정한",age:age(),aff:"해적",job:"하트 해적단 선장",power:90,rel:33}),
+    npc:()=>({name,gender:"남성",role:"지인",personality:"냉정한",age:age(),aff:"해적",job:"하트 해적단 선장",power:90,rel:23}),
     artTags,
     opening:lines("하트 해적단에 무슨 용건이지? 짧게 말해.","왔나. 네 몫의 차도 준비해 뒀어.","돌아왔군. 먼저 앉아. 다친 데는 없나?"),
     recall:({n,data})=>n.role==="배우자"?"무사히 돌아왔군. 항해 이야기는 천천히 들어주지.":n.role==="연인"?"기다린 건 아니야. …늦었으니 앉아.":data.trust>=65?"너라면 이야기해도 괜찮겠지.": "약속을 지켰군. 무슨 일이 있었지?",
