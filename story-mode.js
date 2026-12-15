@@ -1130,6 +1130,24 @@ function createAdapter(E,A){
     return altNode(P,n);
   }
   // Separate cursors keep all existing main story and childhood indices unchanged.
+  const deadEndOffer={id:"film_dead_end_offer",chapter:13,title:"특수 루트 — 데드 엔드의 모험",body:"알라바스타를 떠난 메리호에 해적들의 비밀 항해 경주 소문이 전해진다. 나미는 상금 3억 베리에 눈을 반짝이고, 로빈은 위험한 경주라는 사실을 알려 준다.",tags:["Dead End Adventure"],choices:[{label:"데드 엔드 레이스에 참가한다",deadEnd:true,desc:"극장판 4기 특별 스토리"},{label:"자야로 향한다",desc:"기존 원작 스토리 진행"}]};
+  const deadEndNodes=[
+    {id:"film_dead_end_port",title:"해적들의 비밀 항구",body:"해적들이 가득한 항구의 술집에서 경주 참가 신청을 마친다. 전직 해군 장교 가스파데의 이름이 유력한 우승 후보로 오르내린다.",choices:[{label:"로빈에게 경주의 규칙을 듣는다",effect:{knowledge:2}},{label:"나미와 항로를 점검한다",effect:{bond:2}}]},
+    {id:"film_dead_end_shuraiya",title:"해적 사냥꾼 슬라이어",body:"술집에서 가스파데의 부하들과 시비가 붙는다. 현상금 사냥꾼 슬라이어도 그들과 맞서고 있다. 가스파데는 나타나 슬라이어에게 자기 배에 타라고 권한다.",tags:["Shuraiya","Dead End Adventure"],battle:{foe:"가스파데 해적단의 부하",level:52,target:.75,nonlethal:true,win:"슬라이어와 함께 부하들을 물리쳤다."}},
+    {id:"film_dead_end_start",title:"데드 엔드 레이스 개막",body:"수많은 해적선이 거친 바다로 출항한다. 좁은 물길에서 속도를 내면 앞지를 수 있지만 메리호가 손상될 수도 있다.",choices:[{label:"나미의 지시에 따라 안전한 물길을 택한다",effect:{knowledge:2,health:2},deadEndPrep:1},{label:"거센 물살을 타고 앞선 배들을 추월한다",effect:{combat:2,health:-4}}]},
+    {id:"film_dead_end_anaguma",title:"메리호에 나타난 오소리",body:"가스파데의 배에서 일하던 어린 오소리가 일당을 습격하려다 붙잡힌다. 병든 비에라에게 약을 구해 주려고 현상금을 노렸다는 사실을 듣는다.",tags:["Anaguma","Dead End Adventure"],choices:[{label:"쵸파에게 비에라를 도울 방법을 물어본다",effect:{bond:3},deadEndPrep:1},{label:"오소리에게 마음을 털어놓게 한다",effect:{happiness:2,bond:2}}]},
+    {id:"film_dead_end_trap",title:"경주에 숨겨진 함정",body:"가스파데가 참가자들에게 거짓 항로를 알려 주었다는 사실을 깨닫는다. 해군의 공격을 피해 빠져나와 가스파데의 증기선을 추격한다.",choices:[{label:"나미와 함께 새로운 항로를 찾는다",effect:{knowledge:3},deadEndPrep:1},{label:"동료들과 힘을 합쳐 돌파한다",effect:{bond:3,health:-3}}]},
+    {id:"film_dead_end_revenge",title:"슬라이어의 복수",body:"슬라이어는 과거 가스파데에게 가족을 잃었다고 밝힌다. 가스파데에게 맞섰지만 끈적한 사탕 능력 때문에 공격이 통하지 않는다. 일당은 그를 구하기 위해 나선다.",tags:["Shuraiya","Gasparde","Dead End Adventure"],effect:{bond:2}},
+    {id:"film_dead_end_flour",title:"사탕사탕 열매의 약점",body:"가스파데의 몸에 공격이 닿아도 끈적한 사탕에 붙잡힌다. 상디는 밀가루를 가져와 그 몸을 굳히면 공격이 통할 것이라고 설명한다.",tags:["Gasparde","Dead End Adventure"],choices:[{label:"상디와 함께 밀가루를 충분히 준비한다",effect:{knowledge:2},deadEndPrep:1},{label:"밀가루를 챙겨 곧장 가스파데에게 맞선다",effect:{combat:1}}]},
+    {id:"film_dead_end_gasparde",title:"가스파데 장군과의 결전",body:"밀가루로 끈적한 몸을 굳힌 가스파데에게 이제 공격이 통한다. 폭풍 속에서 슬라이어와 오소리, 비에라를 지키며 마지막 승부를 벌인다.",tags:["Gasparde","Dead End Adventure"],battle:{foe:"가스파데",level:70,target:.55,win:"가스파데를 쓰러뜨리고 동료들과 함께 증기선에서 탈출했다."},world:{events:{gaspardeDefeated:true}}},
+    {id:"film_dead_end_reunion",title:"다시 만난 남매",body:"비에라는 오소리가 슬라이어의 잃어버린 여동생 아델이라는 사실을 밝힌다. 남매는 오랜 세월 끝에 재회하고 일당은 그들의 새로운 출발을 축하한다.",tags:["Shuraiya","Anaguma","Dead End Adventure"],effect:{happiness:5,bond:3}},
+    {id:"film_dead_end_finish",title:"상금보다 소중한 모험",body:"경주의 마지막까지 살아남은 메리호가 결승점에 다가가지만 해군이 나타난다. 나미는 아쉬워하지만 상금을 포기하고 일당은 무사히 바다로 향한다.",effect:{health:8,happiness:3},world:{events:{deadEndCompleted:true}}}
+  ].map(n=>({chapter:13,tags:["Dead End Adventure"],...n}));
+  function deadEndNode(P){
+    const s=state(P),n=deadEndNodes[s.deadEndStep];if(!n)return n;
+    if(n.id==="film_dead_end_gasparde")return {...n,battle:{...n.battle,powerAdjustment:Math.min(12,(s.deadEndPrep||0)*3)},body:n.body+"\\n\\n준비 보너스: "+Math.min(12,(s.deadEndPrep||0)*3)};
+    return n;
+  }
   const redOffer={id:"film_red_offer",chapter:33,title:"특수 루트 — 세계 최고의 가희",body:"와노쿠니를 떠나려던 중 우타가 에레지아에서 첫 공개 라이브 공연을 연다는 소식이 전해진다. 어린 시절 샹크스의 배에서 함께 놀았던 우타다. 그녀의 노래를 직접 들으러 갈까?",tags:["Film Red","Uta"],choices:[{label:"에레지아의 공연을 보러 간다",filmRed:true,desc:"극장판 필름 레드 특별 스토리"},{label:"에그헤드로 향한다",desc:"기존 원작 스토리 진행"}]};
   const redNodes=[
     {id:"film_red_arrive",title:"신시대",body:"폐허의 나라 에레지아에 모인 관객들 앞에서 우타가 노래한다. 오랜만에 재회한 그녀는 해적이 된 당신을 보고 놀란다.",tags:["Uta","Film Red"],choices:[{label:"어린 시절 나누었던 꿈을 이야기한다",redTrust:1,effect:{happiness:2}},{label:"노래가 대단하다고 칭찬한다",effect:{happiness:2}}]},
@@ -1202,9 +1220,11 @@ function createAdapter(E,A){
       if(base?.id==="gl_ace_death")return E.aceEscape;
       if(base?.id==="gl_war_end")return E.aceWarEnd;
     }
+    if(s.deadEndStep!==undefined)return deadEndNode(P);
     if(s.goldStep!==undefined)return goldNode(P);
     if(s.redStep!==undefined)return redNode(P);
     if(!base)return base;
+    if(E.finalSaga&&base.id==="gl_falling_ship"&&!s.deadEndDecided&&!(s.arrivedChapter>=14))return deadEndOffer;
     if(E.finalSaga&&base.id==="nw_egghead_arrive"&&!s.redDecided&&!(s.arrivedChapter>=34))return redOffer;
     if(E.finalSaga&&base.id==="nw_dress_depart")return {...base,title:"특수 루트 — 다음 항로",body:"드레스로자를 떠나 바르톨로메오의 배로 항해한다. 조우로 곧장 갈 수도 있고, 거대한 황금 카지노 선박 그랑 테소로에 들를 수도 있다.",choices:[{label:"조우로 향한다",desc:"기존 원작 스토리 진행"},{label:"그랑 테소로로 향한다",desc:"극장판 필름 골드 특별 스토리",filmGold:true}]};
     if(base.id==="coby_farewell"&&!s.swordPathChosen&&active(P).some(n=>n.name==="조로"))return swordOffer;
@@ -1244,6 +1264,7 @@ function createAdapter(E,A){
     const s=state(P),node=current(P),chapter=node?.chapter??E.chapters.length-1;
     if(s.earlyAceStep!==undefined)return {episode:s.earlyAceStep>=earlyIndex("pw_funeral")?"흰수염 해적단 IF — 새로운 시대":s.earlyAceStep<earlyIndex("moby")?"스페이드 해적단 IF":s.earlyAceStep<earlyIndex("capture")?"흰수염 해적단 IF":"정상전쟁 IF",region:P.place?.sea||"위대한 항로",percent:s.earlyAceEnding?100:Math.round(100*s.earlyAceStep/(earlyVoyage.length-1)),crew:active(P).length,changes:1};
     if(s.redStep!==undefined||node?.id==="film_red_offer")return {episode:"특수 루트 — 필름 레드",region:"신세계",percent:Math.round(100*(s.redStep??0)/redNodes.length),crew:active(P).length,changes:new Set(s.ifHistory.filter(r=>r.outcome==="success").map(r=>r.route)).size};
+    if(s.deadEndStep!==undefined||node?.id==="film_dead_end_offer")return {episode:"특수 루트 — 데드 엔드의 모험",region:"그랜드 라인 전반부",percent:Math.round(100*(s.deadEndStep??0)/deadEndNodes.length),crew:active(P).length,changes:new Set(s.ifHistory.filter(r=>r.outcome==="success").map(r=>r.route)).size};
     if(s.goldStep!==undefined)return {episode:"특수 루트 — 필름 골드",region:"신세계",percent:Math.round(100*s.goldStep/goldNodes.length),crew:active(P).length,changes:new Set(s.ifHistory.filter(r=>r.outcome==="success").map(r=>r.route)).size};
     if(s.prologueStep!==undefined)return {episode:"유년기 프롤로그",region:"이스트 블루",percent:Math.round(100*Math.max(0,s.prologueStep)/prologue.length),crew:0,changes:altRoute(P)?1:0};
     const list=E.story.filter(n=>n.chapter===chapter&&(!n.requiresWorld||meets(P,n.requiresWorld)));
@@ -1259,7 +1280,7 @@ function createAdapter(E,A){
     if(!node)return null;
     if(s.earlyAceStep!==undefined){prepareEarlyAce(P,node);return node;}
     if(s.prologueStep!==undefined){prepareChild(P,node);return node;}
-    A.place(P,s.redStep!==undefined?"에레지아":s.goldStep!==undefined?"그란 테소로":locations[node.chapter]);
+    if(node.id!=="film_dead_end_offer")A.place(P,s.deadEndStep!==undefined?"데드 엔드 레이스 항구":s.redStep!==undefined?"에레지아":s.goldStep!==undefined?"그란 테소로":locations[node.chapter]);
     if(node.rest){
       const pool=eligible(P);
       let g=pool.find(x=>x.id===s.pending);
@@ -1286,7 +1307,7 @@ function createAdapter(E,A){
     if(choosePrologue){P.story.prologueStep=-1;P.age=7;P.ageBand="아동기";P.job="아이";P.status="민간인";P.careerTrack=null;P.rankTitle="";P.rankLevel=0;P.combat=6;P.fruitMastery=0;P.hakiLv={};P.crew=null;P.ship=null;P.vessel=null;P.focus="운동";}
     else {A.career(P);A.fruit(P);P.combat=30;P.fruitMastery=8;P.flags.storyStrawHat=true;P.crew="밀짚모자 해적단";P.focus="운동";A.ship(P,"작은 배");}
   }
-  function valid(P){const s=P?.story;return !!s&&s.version===2&&Number.isInteger(s.index)&&s.index>=0&&s.index<=E.story.length&&(s.goldStep===undefined||(E.finalSaga&&E.story[s.index]?.id==="nw_dress_depart"&&Number.isInteger(s.goldStep)&&s.goldStep>=0&&s.goldStep<goldNodes.length&&Array.isArray(s.goldAway)&&s.goldAway.every(n=>goldCrew.includes(n))&&Number.isInteger(s.goldAttempts)&&s.goldAttempts>=0&&s.goldAttempts<=4&&s.prologueStep===undefined&&s.viviStep===undefined&&s.aceStep===undefined&&s.earlyAceStep===undefined))&&(s.prologueStep===undefined||s.index===0&&Number.isInteger(s.prologueStep)&&s.prologueStep>=-1&&s.prologueStep<prologue.length&&s.viviStep===undefined&&s.aceStep===undefined)&&(s.earlyAceStep===undefined||(s.index===0&&s.prologueStep===undefined&&s.viviStep===undefined&&s.aceStep===undefined&&Number.isInteger(s.earlyAceStep)&&s.earlyAceStep>=0&&s.earlyAceStep<earlyVoyage.length&&!!s.worldState?.events?.earlyAceVoyage&&(!s.earlyAceEnding||earlyVoyage[s.earlyAceStep].end===s.earlyAceEnding)))&&(s.redStep===undefined||(E.finalSaga&&E.story[s.index]?.id==="nw_egghead_arrive"&&s.redDecided===true&&Number.isInteger(s.redStep)&&s.redStep>=0&&s.redStep<redNodes.length&&Number.isInteger(s.redTrust)&&s.redTrust>=0&&s.redTrust<=3&&Number.isInteger(s.redHits)&&s.redHits>=0&&s.redHits<=3&&Number.isSafeInteger(s.redTurn)&&s.redTurn>=0&&s.goldStep===undefined&&s.prologueStep===undefined&&s.viviStep===undefined&&s.aceStep===undefined&&s.earlyAceStep===undefined))&&Array.isArray(s.seen)&&s.seen.every(id=>E.general.some(g=>g.id===id))&&Number.isInteger(s.attempts)&&s.attempts>=0&&s.attempts<=2&&(s.viviStep===undefined||(E.story[s.index]?.id==="gl_robin_join"&&Number.isInteger(s.viviStep)&&s.viviStep>=0&&s.viviStep<E.viviSail.length))&&(s.aceStep===undefined||(E.story[s.index]?.id==="gl_brothers"&&Number.isInteger(s.aceStep)&&s.aceStep>=0&&s.aceStep<E.aceAfter.length&&["success","revenge"].includes(s.worldState?.events?.aceRescue)))&&(s.ifHistory===undefined&&s.worldState===undefined||Array.isArray(s.ifHistory)&&s.worldState&&typeof s.worldState.characters?.ace?.alive==="boolean"&&typeof s.worldState.characters?.vivi?.alive==="boolean"&&s.worldState.events&&typeof s.worldState.events==="object")&&(s.attempts===0||!!current(P)?.battle)&&(s.pending===null||!!current(P)?.rest&&E.general.some(g=>g.id===s.pending));}
+  function valid(P){const s=P?.story;return !!s&&s.version===2&&Number.isInteger(s.index)&&s.index>=0&&s.index<=E.story.length&&(s.deadEndStep===undefined||(E.finalSaga&&E.story[s.index]?.id==="gl_falling_ship"&&s.deadEndDecided===true&&Number.isInteger(s.deadEndStep)&&s.deadEndStep>=0&&s.deadEndStep<deadEndNodes.length&&Number.isInteger(s.deadEndPrep)&&s.deadEndPrep>=0&&s.deadEndPrep<=4&&s.goldStep===undefined&&s.redStep===undefined&&s.prologueStep===undefined&&s.viviStep===undefined&&s.aceStep===undefined&&s.earlyAceStep===undefined))&&(s.goldStep===undefined||(E.finalSaga&&E.story[s.index]?.id==="nw_dress_depart"&&Number.isInteger(s.goldStep)&&s.goldStep>=0&&s.goldStep<goldNodes.length&&Array.isArray(s.goldAway)&&s.goldAway.every(n=>goldCrew.includes(n))&&Number.isInteger(s.goldAttempts)&&s.goldAttempts>=0&&s.goldAttempts<=4&&s.prologueStep===undefined&&s.viviStep===undefined&&s.aceStep===undefined&&s.earlyAceStep===undefined))&&(s.prologueStep===undefined||s.index===0&&Number.isInteger(s.prologueStep)&&s.prologueStep>=-1&&s.prologueStep<prologue.length&&s.viviStep===undefined&&s.aceStep===undefined)&&(s.earlyAceStep===undefined||(s.index===0&&s.prologueStep===undefined&&s.viviStep===undefined&&s.aceStep===undefined&&Number.isInteger(s.earlyAceStep)&&s.earlyAceStep>=0&&s.earlyAceStep<earlyVoyage.length&&!!s.worldState?.events?.earlyAceVoyage&&(!s.earlyAceEnding||earlyVoyage[s.earlyAceStep].end===s.earlyAceEnding)))&&(s.redStep===undefined||(E.finalSaga&&E.story[s.index]?.id==="nw_egghead_arrive"&&s.redDecided===true&&Number.isInteger(s.redStep)&&s.redStep>=0&&s.redStep<redNodes.length&&Number.isInteger(s.redTrust)&&s.redTrust>=0&&s.redTrust<=3&&Number.isInteger(s.redHits)&&s.redHits>=0&&s.redHits<=3&&Number.isSafeInteger(s.redTurn)&&s.redTurn>=0&&s.goldStep===undefined&&s.prologueStep===undefined&&s.viviStep===undefined&&s.aceStep===undefined&&s.earlyAceStep===undefined))&&Array.isArray(s.seen)&&s.seen.every(id=>E.general.some(g=>g.id===id))&&Number.isInteger(s.attempts)&&s.attempts>=0&&s.attempts<=2&&(s.viviStep===undefined||(E.story[s.index]?.id==="gl_robin_join"&&Number.isInteger(s.viviStep)&&s.viviStep>=0&&s.viviStep<E.viviSail.length))&&(s.aceStep===undefined||(E.story[s.index]?.id==="gl_brothers"&&Number.isInteger(s.aceStep)&&s.aceStep>=0&&s.aceStep<E.aceAfter.length&&["success","revenge"].includes(s.worldState?.events?.aceRescue)))&&(s.ifHistory===undefined&&s.worldState===undefined||Array.isArray(s.ifHistory)&&s.worldState&&typeof s.worldState.characters?.ace?.alive==="boolean"&&typeof s.worldState.characters?.vivi?.alive==="boolean"&&s.worldState.events&&typeof s.worldState.events==="object")&&(s.attempts===0||!!current(P)?.battle)&&(s.pending===null||!!current(P)?.rest&&E.general.some(g=>g.id===s.pending));}
   function effects(P,e={}){
     const cap=limits(P),caps={health:100,happiness:100,combat:cap.combat,knowledge:100,fruitMastery:cap.fruitMastery,money:1e12,bounty:1e12,relationship:100},changes=[];
     const gain=(old,v,max,min=0)=>v>=0?Math.max(old,Math.min(max,old+v)):Math.max(min,old+v);
@@ -1393,6 +1414,12 @@ function createAdapter(E,A){
       delete P.flags.pendingDeath;
       A.log(node.title+" — 장난감이 되어 모험 종료");
       return true; // do not advance the cursor or grant the canonical victory rewards
+    }
+    if(node.id==="film_dead_end_offer"){
+      const o=node.choices?.[i];if(!o)return false;
+      s.deadEndDecided=true;
+      if(o.deadEnd){s.deadEndStep=0;s.deadEndPrep=0;A.place(P,"데드 엔드 레이스 항구");worldPatch(P,{events:{deadEndVisited:true}});A.log("특수 루트 — 데드 엔드 레이스 참가");}
+      return true;
     }
     if(node.id==="film_red_offer"){
       const o=node.choices?.[i];if(!o)return false;
@@ -1511,6 +1538,10 @@ function createAdapter(E,A){
       const o=node.choices?.[i];if(node.choices&&!o||!node.choices&&i!==0)return false;
       if(o){selected=o;effects(P,o.effect);markMentor(P,o);if(o.hakiFocus)s.hakiFocus=o.hakiFocus;}effects(P,node.effect);if(scriptedLoss[node.id])insight(P,scriptedLoss[node.id]);A.log(node.title+(o?" — "+o.label:""));
     }
+    if(s.deadEndStep!==undefined){
+      if(selected?.deadEndPrep)s.deadEndPrep=Math.min(4,(s.deadEndPrep||0)+selected.deadEndPrep);
+      if(node.id==="film_dead_end_finish")redAchievement(P,"데드 엔드 레이스의 승자");
+    }
     if(s.redStep!==undefined){
       if(selected?.redTrust)s.redTrust+=selected.redTrust;
       if(node.id==="film_red_arrive")redAchievement(P,"신시대를 노래하는 소녀");
@@ -1599,7 +1630,8 @@ function createAdapter(E,A){
       const route=rule.character==="ace"?"ace_rescue":rule.character==="vivi"?"vivi_boarding":"world_followup";
       recordIF(P,route,node.id,selected?.label||node.title,"followup",{}, {},false,{unlocks:{[node.id]:true}});
     }
-    if(s.redStep!==undefined){if(++s.redStep>=redNodes.length){worldPatch(P,{events:{filmRedCompleted:true}});delete s.redStep;delete s.redTrust;delete s.redHits;delete s.redTurn;delete s.redFinal;}}
+    if(s.deadEndStep!==undefined){if(++s.deadEndStep>=deadEndNodes.length){delete s.deadEndStep;delete s.deadEndPrep;}}
+    else if(s.redStep!==undefined){if(++s.redStep>=redNodes.length){worldPatch(P,{events:{filmRedCompleted:true}});delete s.redStep;delete s.redTrust;delete s.redHits;delete s.redTurn;delete s.redFinal;}}
     else if(s.goldStep!==undefined){if(++s.goldStep>=goldNodes.length){syncCrew(P,{id:"film_gold_escape",away:s.goldAway,awayHome:"조우"});delete s.goldStep;delete s.goldAway;delete s.goldAttempts;delete s.goldVersion;s.index++;}}
     else if(s.viviStep!==undefined){if(++s.viviStep>=E.viviSail.length)delete s.viviStep;}
     else if(s.aceStep!==undefined){if(++s.aceStep>=E.aceAfter.length)delete s.aceStep;}
@@ -1617,7 +1649,7 @@ function createAdapter(E,A){
       P.flags.awakened=true;P.abilities ||= [];const skill=P.fruit+" 각성";if(!P.abilities.includes(skill))P.abilities.push(skill);
     }
   }
-  function needsArrival(P){const node=current(P),s=state(P);if(!node||s.prologueStep!==undefined||s.earlyAceStep!==undefined||s.goldStep!==undefined||s.redStep!==undefined||node.id==="film_red_offer")return false; if(!Number.isInteger(s.arrivedChapter))s.arrivedChapter=Math.max(0,P.place?.name===locations[node.chapter]||node.chapter===4&&P.place?.name==="바라티에"?node.chapter:node.chapter-1); return s.arrivedChapter<node.chapter;}
+  function needsArrival(P){const node=current(P),s=state(P);if(!node||s.prologueStep!==undefined||s.earlyAceStep!==undefined||s.goldStep!==undefined||s.redStep!==undefined||s.deadEndStep!==undefined||node.id==="film_red_offer"||node.id==="film_dead_end_offer")return false; if(!Number.isInteger(s.arrivedChapter))s.arrivedChapter=Math.max(0,P.place?.name===locations[node.chapter]||node.chapter===4&&P.place?.name==="바라티에"?node.chapter:node.chapter-1); return s.arrivedChapter<node.chapter;}
   function chips(e={}){const labels={health:"건강",happiness:"행복",combat:"전투력",knowledge:"지식",fruitMastery:"열매 숙련도",bond:"관계",money:"돈",bounty:"현상금",martial:"무투술",sword:"검술",arm:"무장색",obs:"견문색",king:"패왕색",hakiAll:"습득한 패기"};return Object.entries(e).filter(([k,v])=>labels[k]&&v).map(([k,v])=>[(v>0?"▲ ":"▼ ")+labels[k],v>0?"up":"down"]);}
   function scene(P){
     ensureIF(P);growthState(P);skipLocked(P);
@@ -1641,8 +1673,8 @@ function createAdapter(E,A){
     if(milestones.length&&list)for(const o of list)o.impact=[...(o.impact||[]),...milestones];
     const lesson=scriptedLoss[node.id]&&!state(P).growth.insights[scriptedLoss[node.id]]?"\n\n패배 후 깨달음: "+insightData[scriptedLoss[node.id]].text:"";
     const tags=node.tags|| (node.id==="dreams"?["The Dreams of Five People"]:node.battle?[node.battle.foe==="해왕류"?"seaking":"battle"]:node.id==="mihawk"?["mihawk"]:node.id==="join_zoro"?["zoro"]:node.id==="sanji"?["sanji"]:[]);
-    const cursor=s.index,viviStep=s.viviStep,aceStep=s.aceStep,training=s.trainingComboDone,endingMenu=s.endingMenu,prologueStep=s.prologueStep,earlyAceStep=s.earlyAceStep,redStep=s.redStep,redTurn=s.redTurn;
-    const run=i=>state(P).index===cursor&&state(P).viviStep===viviStep&&state(P).aceStep===aceStep&&state(P).trainingComboDone===training&&state(P).endingMenu===endingMenu&&state(P).prologueStep===prologueStep&&state(P).earlyAceStep===earlyAceStep&&state(P).redStep===redStep&&state(P).redTurn===redTurn&&current(P)?.id===node.id?advance(P,i):false;
+    const cursor=s.index,viviStep=s.viviStep,aceStep=s.aceStep,training=s.trainingComboDone,endingMenu=s.endingMenu,prologueStep=s.prologueStep,earlyAceStep=s.earlyAceStep,redStep=s.redStep,redTurn=s.redTurn,deadEndStep=s.deadEndStep;
+    const run=i=>state(P).index===cursor&&state(P).viviStep===viviStep&&state(P).aceStep===aceStep&&state(P).trainingComboDone===training&&state(P).endingMenu===endingMenu&&state(P).prologueStep===prologueStep&&state(P).earlyAceStep===earlyAceStep&&state(P).redStep===redStep&&state(P).redTurn===redTurn&&state(P).deadEndStep===deadEndStep&&current(P)?.id===node.id?advance(P,i):false;
     // SD-only metadata: never change scene image tags, encounter names, state or stats.
     const sdScenes={"nw_toys":"sugar","eb_loki":"loki","eb_nidhogg":"loki_nidhogg","eb_truth":"loki","eb_if_depart":"loki","fw_loki_support":"loki","ep_loki":"loki","early_ace_deuce":"deuce","early_ace_haki":"vista","film_gold_arrive":"baccarat","film_red_offer":"uta","film_red_arrive":"uta","film_red_dream":"uta","film_red_world":"uta","film_red_truth":"uta","film_red_tot":"tot_musica","film_red_sync":"tot_musica","film_red_last":"uta","film_red_end":"uta","barrel":"alvida","coby":"koby","coby_farewell":"koby","nami_meet":"nami","buggy_cage":"buggy","nami_temp":"nami","usopp":"usopp","kuro_plan":"kuro","protect_slope":"usopp","merry":"usopp","krieg_arrives":"krieg","nami_leaves":"nami","cocoyashi":"nami","hat":"nami","nami_joins":"nami","scaffold":"buggy","smoker":"smoker","gl_mountain":"nami","gl_vivi":"vivi","gl_robin_warning":"robin","gl_giant_trap":"mr3","gl_nami_fever":"nami","gl_doctor":"chopper","gl_chopper":"chopper","gl_desert":"vivi","gl_vivi_argument":"vivi","gl_water_weakness":"robin","gl_alabasta_feast":"vivi","gl_robin_join":"robin","gl_bellamy_mock":"bellamy","gl_foxy":"foxy","gl_franky_family":"franky","gl_usopp_duel":"usopp","gl_robin_depart":"robin","gl_flag":"robin","gl_sunny":"franky","gl_brook":"brook","gl_zombies":"oars","gl_brook_join":"brook","gl_brothers":"sabo","nw_shirahoshi":"shirahoshi","nw_hody_rebellion":"hody","nw_noah":"shirahoshi","nw_kinemon":"kinemon","nw_children":"chopper","nw_caesar_trap":"caesar","nw_momonosuke":"momonosuke","nw_shinokuni":"caesar","nw_punk_depart":"smoker","nw_sugar":"usopp","nw_grand_fleet":"bartolomeo","nw_dress_depart":"bartolomeo","nw_road_poneglyph":"robin","nw_zou_depart":"carrot","nw_wedding":"brook","nw_wano_reunite":"kinemon","nw_udon":"kid","nw_oden":"kinemon","nw_yamato":"yamato","nw_wano_free":"momonosuke","nw_egghead_arrive":"bonney","nw_bonney":"bonney","nw_vegapunk":"vegapunk","nw_broadcast":"vegapunk","eb_knights_arrive":"shamrock","eb_children":"killingham","eb_gunko":"gunko","early_ace_isuka":"isuka"};
     const sdPlayers={"gl_gear2":"luffy_gear2","gl_blueno":"luffy_gear2","gl_gear3":"luffy_gear3","gl_lucci":"luffy_gear3","nw_boundman":"luffy_boundman","nw_doffy":"luffy_boundman","nw_cracker":"luffy_boundman","nw_snakeman":"luffy_snakeman","nw_katakuri":"luffy_snakeman","nw_nika":"luffy_gear5","nw_kaido_final":"luffy_gear5","nw_egg_lucci":"luffy_gear5","nw_kizaru":"luffy_gear5"};
