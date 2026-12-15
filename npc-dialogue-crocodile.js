@@ -107,7 +107,7 @@ function events(ctx){
  warm("내 꿈에 대해 이야기한다","호감도 · 신뢰도 상승","크로커다일에게 자신의 꿈을 들려줌",4,7),
  warm("크로커다일의 취향을 묻는다","호감도 상승","크로커다일과 조용한 시간을 보냄",6,3)]),
  E("deal","위험한 거래","크로커다일이 복잡한 거래 장부를 내민다. 실력을 증명하거나 신중한 의견을 제시할 수 있다.",[
- ...(married()?[warm("공동 거래에 참여한다","50만 베리 투자 · 정산 80만 베리(순이익 30만)","크로커다일과 공동 거래를 성사시킴",3,7,()=>{P.money+=300000;sk("장사",2);},{money:500000}),warm("장부와 거래 조건을 분석한다","장사 +4 · 지식 +4","크로커다일과 거래 장부를 분석함",5,8,()=>{sk("장사",4);P.knowledge=clamp(P.knowledge+4);})]:[warm("장부의 문제점을 짚어 준다","신뢰도 상승","크로커다일의 거래를 도와줌",3,capable(P)?11:7,()=>{P.knowledge=clamp(P.knowledge+2);}),warm("조건을 공정하게 다시 정한다","호감도 · 신뢰도 상승","크로커다일과 공정한 조건에 합의함",5,8)])],()=>true,8),
+ ...(married()?[warm("공동 거래에 참여한다","50만 베리 투자 · 정산 80만 베리(순이익 30만)","크로커다일과 공동 거래를 성사시킴",3,7,()=>{P.money-=500000;P.money+=800000;sk("장사",2);},{money:500000}),warm("장부와 거래 조건을 분석한다","장사 +4 · 지식 +4","크로커다일과 거래 장부를 분석함",5,8,()=>{sk("장사",4);P.knowledge=clamp(P.knowledge+4);})]:[warm("장부의 문제점을 짚어 준다","신뢰도 상승","크로커다일의 거래를 도와줌",3,capable(P)?11:7,()=>{P.knowledge=clamp(P.knowledge+2);}),warm("조건을 공정하게 다시 정한다","호감도 · 신뢰도 상승","크로커다일과 공정한 조건에 합의함",5,8)])],()=>true,8),
  E("reward","돈으로 살 수 없는 것","거래가 끝난 뒤 크로커다일이 보수를 내민다. 그와 보낼 시간을 택할 수도 있다.",[
  warm("보수 대신 함께 식사하자고 한다","호감도 크게 상승","보수 대신 크로커다일과 시간을 보냄",9,5),
  warm("보수는 받되 다음 만남을 약속한다","5만 베리 · 신뢰도 상승","크로커다일과 다음 거래를 약속함",3,6,()=>{P.money+=50000;})],()=>d.trust>=45),
@@ -137,7 +137,7 @@ function events(ctx){
  warm("좋은 변화라며 웃는다","호감도 상승","미호크에게 크로커다일과의 인연을 이야기함",7,4),
  warm("서로가 서로에게 영향을 주고 있다고 답한다","신뢰도 상승","크로커다일과 함께한 시간을 돌아봄",4,7)],()=>couple()&&atGuild(),Infinity,["Cross Guild"]),
  E("business","둘만의 사업","크로커다일이 작은 공동 사업을 제안한다. 일회성 자금으로 거래를 마치거나 관계만 이어갈 수 있다.",[
- warm("500만 베리를 투자해 공동 사업을 시작한다","500만 투자 · 다음 해부터 연간 순수입 100만","크로커다일과 공동 사업을 시작함",5,8,()=>{P.money-=500000;d.crocodileJointBusinessAge=P.age;},{money:500000}),
+ warm("500만 베리를 투자해 공동 사업을 시작한다","500만 투자 · 다음 해부터 연간 순수입 100만","크로커다일과 공동 사업을 시작함",5,8,()=>{P.money-=5000000;d.crocodileJointBusinessAge=P.age;},{money:5000000}),
  warm("사업 계획을 검토하며 장사를 배운다","장사 +4 · 지식 +3 · 8년 뒤 재제안","크로커다일에게 사업 운영을 배움",4,5,()=>{sk("장사",4);P.knowledge=clamp(P.knowledge+3);})],()=>married()&&atGuild()&&!Number.isFinite(d.crocodileJointBusinessAge),8),
  E("vacation","둘만의 휴가","크로커다일이 하루 동안 업무를 미뤄 두었다. 바다가 보이는 조용한 곳에서 둘만의 시간을 보낸다.",[
  warm("손을 잡고 천천히 걷는다","호감도 · 신뢰도 상승","크로커다일과 둘만의 휴가를 보냄",8,6),
@@ -189,7 +189,7 @@ NpcDialogue.register({id,name,scenes:[meeting],exclusiveRomance:true,age,present
  annualInvitation:({n})=>priority()||!!n?.dialogue?.visits,
  relationship:{eligible,allowExistingWithoutDream:true,directMilestones:true,allowEarlyConfession:true,confessLabel:"크로커다일에게 고백한다",proposeLabel:"크로커다일에게 청혼한다",thresholds:()=>({rel:75,trust:85,marryRel:90,marryTrust:95,minYears:2}),
  lines:{reject:"그 마음이 진짜인지 판단하려면 시간이 더 필요하겠군.",accept:"네가 없는 날에는 일이 손에 잡히지 않더군. 내 곁에 남아라. 이번에는 거래가 아니다.",wait:"평생이라는 계약을 쉽게 체결할 생각은 없다. 조금 더 기다려.",marry:"좋다. 이번만큼은 손익 따위 계산하지 않겠다. 평생의 동업자가 되어 주지.",repair:"네 말을 들어 보지. 이번에는 내 판단만 고집하지 않겠다.",jealous:"신뢰 없는 관계는 오래가지 못한다. 서로 믿어야 하지 않겠나?",separate:"…네 선택이라면 존중하겠다."},
- onMarry:ctx=>{const {p:P,n,data}=ctx;delete data.crocodileTravel;delete data.crocodileHomeChosen;data.travel="stay";n.home=P.place.name;window.WorldMap?.setFollowing(n,false);const s=travelScene(ctx);if(s&&!scenes.slice(sceneIndex+1).some(x=>x.key===s.key))scenes.splice(sceneIndex+1,0,s);},
+ onMarry:ctx=>{const {p:P,n,data}=ctx;delete data.crocodileTravel;delete data.crocodileHomeChosen;delete data.crocodileJointBusinessAge;delete data.crocodileRetirementBusinessAge;delete data.crocodileRetirementTalk;data.travel="stay";n.home=P.place.name;window.WorldMap?.setFollowing(n,false);const s=travelScene(ctx);if(s&&!scenes.slice(sceneIndex+1).some(x=>x.key===s.key))scenes.splice(sceneIndex+1,0,s);},
  onSeparate:({n,data})=>{data.travel="stay";delete data.crocodileTravel;delete data.crocodileHome;delete data.crocodileHomeChosen;window.WorldMap?.setFollowing(n,false);}},
  npc:()=>({name,gender:"남성",race:"인간",role:"지인",personality:"야심가인",age:age(),aff:"해적",job:job(),power:90,rel:20}),
  artTags:tags,opening:lines("거래 조건부터 말해 봐라.","왔나. 네 자리는 비워 뒀다.","돌아왔군. 오늘은 일을 조금 미뤄 두지."),recall:lines("약속을 기억하고 있었군.","기다린 건 아니다. 앉아라.","오늘은 네 이야기부터 듣지."),
