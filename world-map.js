@@ -64,6 +64,7 @@ const tracked=n=>!!n&&(FAMILY.has(n.role)||CREW.has(n.role)||n.isCrewCompanion||
 const inPrison=P=>!!P?.flags?.impelDown||P?.status==="수감자";
 const restricted=n=>n?.aff==="해군"||n?.job==="임펠 다운 수감자"||n?.dispatched||n?.mission;
 const crewMember=(P,n)=>!!n.isCrewCompanion||(P.flags?.crewCompanions||[]).includes(n.id);
+const regularCompanion=(P,n)=>!!n&&n.isCrewCompanion!==false&&!n.companionManagement?.mode&&!n.dialogueCanonical&&!n.storyCrew&&!n.storyFormerCrew&&!n.storyAway&&(crewMember(P,n)||CREW.has(n.role))&&(!n.partyName||n.partyName===(P.status==="해적"?P.crew||"해적단":"모험 파티"));
 const affiliation=n=>[n.aff,n.partyName,n.job,n.rank].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(" · ")||"소속 미상";
 function signature(P,n){
  return {role:n.role||"",member:crewMember(P,n),aff:n.aff||"",party:n.partyName||"",indep:!!(n.indep||n.independent),travel:n.dialogue?.travel||"",restricted:!!restricted(n)};
@@ -71,7 +72,7 @@ function signature(P,n){
 function canFollow(P,n){
  if(n?.companionManagement?.mode==="ashore"||n?.companionManagement?.mode==="former")return false;
  if(P.story&&n?.storyCrew&&n.storyAway)return false;
- if(!isAlive(n)||inPrison(P)||P.job==="노예"||restricted(n)||n.role==="전 배우자")return false;
+ if(!isAlive(n)||inPrison(P)||P.job==="노예"||n.role==="전 배우자"||n.dispatched||n.mission||n.job==="임펠 다운 수감자"||(n.aff==="해군"&&!(regularCompanion(P,n)&&P.status==="해군")))return false;
  if(n.dialogueCanonical)return n.dialogue?.travel==="together"&&n.role==="배우자"&&n.id===P.spouseId;
  if(["해적","혁명군","천룡인"].includes(n.aff)&&n.aff!==P.status)return false;
  return true;
@@ -132,6 +133,7 @@ function sync(P,{settle=false,created=false}={}){
  if(!P||!P.place)return null;
  const w=init(P),here=nameOf(P.place),before=w.lastPlace;
  const moved=!!before&&here!==before;
+ (globalThis.CompanionManagement?.model||globalThis.CompanionManagementModel)?.migrate(P);
  for(const n of P.npcs||[]){
   initializeNpc(P,n,created);
   const sig=signature(P,n),prev=n.mapLink||sig;
@@ -147,6 +149,7 @@ function sync(P,{settle=false,created=false}={}){
   if(prev.role!==sig.role&&CREW.has(sig.role)&&canFollow(P,n)&&!n.dialogueCanonical)n.mapFollow=true;
   if(sig.indep&&!prev.indep&&!sig.member)n.mapFollow=false;
   if(w.lastCrew&&w.lastCrew!==P.crew&&n.partyName===w.lastCrew)n.mapFollow=false;
+  if(regularCompanion(P,n)&&canFollow(P,n))n.mapFollow=true;
   if(!canFollow(P,n))n.mapFollow=false;
   // Detach before teleportation to prison or other restricted destinations.
   if(n.mapFollow&&canFollow(P,n))n.home=here;
@@ -254,9 +257,9 @@ function selfTest(){
  const spouse={id:"wife",role:"배우자",aff:"해군",alive:true,home:"A"},crew={id:"crew",role:"동료",aff:"해적",isCrewCompanion:true,alive:true,home:"A"},family={id:"mother",role:"부모",alive:true,home:"A"},same={id:"friend",role:"동료",aff:"해적",isCrewCompanion:true,mapFollow:false,alive:true,home:"A"};
  let P={age:0,place:A,birthPlace:A,sea:A.sea,status:"해적",crew:"테스트단",flags:{crewCompanions:["crew","friend"]},spouseId:"wife",npcs:[spouse,crew,family,same],vessel:{name:"테스트호"}};
  sync(P);ok("출생·정착",state(P).label==="정착 중"&&P.visitedPlaces.length===1);
- ok("관계·소속·동행 분리",!follows(P,spouse)&&follows(P,crew)&&!follows(P,same)&&present(P,same));
+ ok("일반 동료 자동 동행·배우자 거처 유지",!follows(P,spouse)&&follows(P,crew)&&follows(P,same)&&present(P,same));
  P.age=20;startVoyage(P,B);ok("확정 목적지 항해",state(P).label==="항해 중"&&P.worldMap.voyage.to==="B");
- P.place=B;sync(P);ok("방문·거주지 보존",state(P).label==="방문 중"&&P.worldMap.residence==="A"&&location(P,crew)==="B"&&location(P,spouse)==="A");
+ P.place=B;sync(P);ok("방문·거주지 보존",state(P).label==="방문 중"&&P.worldMap.residence==="A"&&location(P,crew)==="B"&&location(P,same)==="B"&&location(P,spouse)==="A");
  P.place=A;sync(P);ok("재방문 중복 방지",P.visitedPlaces.length===2&&P.worldMap.route.length===3&&P.worldMap.reunionAt==="A");
  crew.isCrewCompanion=false;P.flags.crewCompanions=["friend"];sync(P);ok("동료 탈퇴",!follows(P,crew));
  spouse.alive=false;sync(P);ok("사망 NPC 동행 해제",!follows(P,spouse));
