@@ -11,7 +11,7 @@
       구하면 건강 5~12로 살아남고 2년간 다친 상태, 그 동료와의 인연이 깊어진다.
    4) 동료 사건 30개: 아래 CB([...]) — 동료가 있을 때 18개, 없을 때 12개 (place-events.js의 회수 사건 장치, pool "companion")
    5) 동료의 대가 — 동료가 '공짜 이득'이 되지 않게
-      - 함께 지내는 비용: 해마다 동료 한 명당 연봉의 1%(최대 3명)를 쓴다
+      - 정식 동료 급료: companion-management.js의 연간 정산에서 처리한다
       - 동료를 잃으면 더 아프다: 동료가 세상을 떠나면 기존 슬픔(행복 -8)에 행복 -6, 관계 -3이 더해진다
       - 동료가 빚·수배·징계에 휘말리거나 떠나려 하는 사건은 4)에 들어 있다
    6) 혼자인 길의 이득 — 동료가 없을 때만
@@ -73,11 +73,7 @@
             if (p.flags.injuredUntil > p.age && companions().length) p.flags.injuredUntil -= 1;
           } else if (p.relationship <= 25) p.happiness -= 1;
           const cnt = companions().length;
-          if (cnt) {
-            // 5) 함께 지내는 비용: 동료 한 명당 연봉의 1% (최대 3명)
-            const sal = typeof annualSalary === "function" ? annualSalary() : 0;
-            if (sal > 0) p.money = Math.max(0, p.money - Math.round(sal * 0.01 * Math.min(3, cnt)));
-          } else if (p.age <= 60 && Math.random() < 0.35) {
+          if (!cnt && p.age <= 60 && Math.random() < 0.35) {
             // 6) 혼자 단련: 기댈 사람이 없으니 스스로 몸을 만든다
             p.combat += 1;
           }
