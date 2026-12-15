@@ -4478,7 +4478,7 @@
           p.annualFinances.organization=organizationNet;
           const f = p.annualFinances;
           f.net = (Number(p.money) || 0) - annualOpeningMoney;
-          f.otherNet = f.net - f.salary - f.pension - (f.investment||0) - (f.marriageIncome||0) - (f.parentSupport||0) - (f.spouseSupport||0) - (f.childSupport||0) - (f.retirementFocus||0) + f.living + f.maintenance;
+          f.otherNet = f.net - f.salary - f.pension - (f.investment||0) - (f.marriageIncome||0) - (f.parentSupport||0) - (f.spouseSupport||0) - (f.childSupport||0) - (f.retirementFocus||0) + f.living + f.maintenance + (f.companionWages||0);
         }
         if (p.annualFinances?.age===p.age) p.annualFinances.otherNet-=(p.annualFinances.organization||0);
         if (p.health <= 0 || Math.random() < deathRisk()) {
@@ -4669,7 +4669,10 @@
         markSea();
         syncHaki();
         const maintenance = assetYearly() || 0;
-        p.annualFinances = {age:p.age, salary:workIncome, pension:pensionIncome, investment:investedIncome, marriageIncome,parentSupport,spouseSupport,childSupport,livingDiscount, retirementFocus:retirementFocusIncome, living:upkeep, maintenance, otherNet:0, net:workIncome+pensionIncome+investedIncome+marriageIncome+familyIncome+retirementFocusIncome-upkeep-maintenance};
+        const wageResult=window.CompanionManagement?.model.payWages(p)||{due:0,paid:0};
+        const companionWages=wageResult.paid,companionWagesDue=wageResult.due;
+        if(companionWagesDue)log("동료 연간 급료 "+money(companionWages)+(companionWages<companionWagesDue?" 지급 · 자금 부족으로 나머지 생략":" 지급"));
+        p.annualFinances = {age:p.age, salary:workIncome, pension:pensionIncome, investment:investedIncome, marriageIncome,parentSupport,spouseSupport,childSupport,livingDiscount, retirementFocus:retirementFocusIncome, living:upkeep, maintenance, companionWages,companionWagesDue,otherNet:0, net:workIncome+pensionIncome+investedIncome+marriageIncome+familyIncome+retirementFocusIncome-upkeep-maintenance-companionWages};
         conquerorCheck();
         if (p.status === "해군" && p.bountyIssued)
           dismissNavy("현상금이 걸린 수배범이 되어");
@@ -4735,7 +4738,8 @@
         const a = p.assets || {};
         const maintenance = p.age >= 16 ? (HOUSES[a.house]?.upkeep || 0) + (RIDES[a.ride]?.upkeep || 0) + (a.diet ? DIET_COST : 0) : 0;
         const {parentSupport,spouseSupport,childSupport,total:familyIncome}=window.FamilyEconomy.estimate(p,true);
-        return {salary,pension,investment,marriageIncome,parentSupport,spouseSupport,childSupport,livingDiscount,retirementFocus,living,maintenance,net:salary+pension+investment+marriageIncome+familyIncome+retirementFocus-living-maintenance};
+        const companionWages=window.CompanionManagement?.model.annualWages(p)||0;
+        return {salary,pension,investment,marriageIncome,parentSupport,spouseSupport,childSupport,livingDiscount,retirementFocus,living,maintenance,companionWages,net:salary+pension+investment+marriageIncome+familyIncome+retirementFocus-living-maintenance-companionWages};
       }
       function renderWealthBreakdown() {
         const el = $("wealthBreakdown");
@@ -4751,7 +4755,7 @@
           (f.investment?row("투자 순수입",signed(f.investment)):"")+(f.marriageIncome?row("배우자 공동 사업 순수입",signed(f.marriageIncome)):"")+(f.retirementFocus?row("은퇴 활동 수입",signed(f.retirementFocus)):"")+
           (f.parentSupport?row(p.age<16?"부모 용돈":"부모 지원금",signed(f.parentSupport)):"")+(f.spouseSupport?row("배우자 생활비 분담",signed(f.spouseSupport)):"")+(f.childSupport?row("자녀 지원금",signed(f.childSupport)):"")+
           (f.organization?row(actual?"조직·외교 순변동":"조직 예상 순수입",signed(f.organization)):"")+
-          row("생활비",signed(-f.living))+(f.livingDiscount?row("나미의 생활비 절감 (생활비에 반영)",signed(f.livingDiscount)):"")+row("유지비",signed(-f.maintenance))+
+          row("생활비",signed(-f.living))+(f.livingDiscount?row("나미의 생활비 절감 (생활비에 반영)",signed(f.livingDiscount)):"")+row("유지비",signed(-f.maintenance))+((f.companionWagesDue||f.companionWages)?row("동료 급료",signed(-(f.companionWages||0))):"")+(actual&&f.companionWagesDue>f.companionWages?row("자금 부족으로 생략",money(f.companionWagesDue-f.companionWages)):"")+
           (actual&&f.otherNet?row("기타 연간 변동",signed(f.otherNet)):"")+
           '<div style="border-top:1px solid var(--line);margin-top:5px;padding-top:3px">'+row("연간 순수익",'<span style="color:'+(f.net<0?"var(--red)":"var(--green)")+'">'+signed(f.net)+'</span>')+'</div>'+
           '<div style="opacity:.7;margin-top:4px">'+(actual?"연초 자동 정산 기준 · 이후 사건 보상 및 구매 제외":"다음 연간 정산 예상 · 생활비 평균 기준 · 식단 및 기타 사건에 따라 변동")+'</div>';
@@ -50745,7 +50749,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="canon-intervention.js?v=20261212factions" defer></script>
     <script src="impel-down.js?v=20261214doubleagent" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
-    <script src="companion-events.js?v=20261210companionManagement" defer></script>
+    <script src="companion-events.js?v=lightWages1" defer></script>
     <!-- 건강과 행복: 두 스탯이 사망 위험·싸움·수입에 실제로 영향을 준다. companion-events.js 뒤에 불러온다 -->
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
@@ -50773,7 +50777,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="story-mode.js?v=20261213utaRescue" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
-    <script src="companion-management.js?v=chatBubbles1" defer></script>
+    <script src="companion-management.js?v=lightWages1" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
     <script src="future-characters.js?v=3" defer></script>
     <script src="future-event-filter.js?v=5karai" defer></script>
