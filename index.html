@@ -20599,7 +20599,7 @@
         v.food = Math.max(0, v.food - ri(25, 45) - Math.floor(v.crew / 10) * 5);
         const list = [];
         const n =
-          Math.random() < (0.3 + dg * 0.12)*(p.flags?.namiNavigationTraining?.valueOf()?0.8:1)
+          Math.random() < (0.3 + dg * 0.12)*(p.flags?.namiNavigationTraining===true?0.8:1)
             ? Math.random() < dg * 0.12
               ? 2
               : 1
