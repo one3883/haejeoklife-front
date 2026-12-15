@@ -330,7 +330,7 @@
         if(!n.dialogue?.travel || p.age-(p.flags.hancockAffectionAge ?? p.flags.marriedAge ?? 0)<8)return null;
         const scene=affectionScene(p,n);
         // Keep the dialogue entry on the substantive spouse event, not a separate greeting.
-        return {...scene,key:meetingKey,callbackValid:()=>ready()&&scene.callbackValid(),effect:()=>{(p.seenScenes ||= {})[audienceKey]=p.age;}};
+        return {...scene,key:meetingKey,effect:()=>{(p.seenScenes ||= {})[audienceKey]=p.age;}};
       }
       const title = annualInvitation({ p, n }) ? "보아 핸콕의 초대" :
         n?.role === "연인" ? "핸콕과의 약속 장소" : n ? "다시 마주한 여제" : "쿠자 여제의 접견";
