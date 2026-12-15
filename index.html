@@ -35419,12 +35419,13 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const fresh=pool.filter(x=>p.seenScenes?.[x.key]===undefined);
         return fresh.length ? pickMajorFirst(fresh,8) : null;
       }
+      const NATION_FOUNDING_COST = 300000000;
       function nationFoundEligible() {
         const gold = p.fruit === "골드골드 열매" || (p.extraFruits || []).includes("골드골드 열매");
         return p.age >= 18 && p.health > 0 && !p.flags.pendingDeath && !p.flags.impelDown &&
           p.job !== "노예" && p.status !== "천룡인" && p.status !== "천룡인 소유 노예" &&
           !/수감/.test(p.job || "") && !p.flags.nation && (p.flags.nationStage ?? -1) === -1 &&
-          !p.flags.nationAsked && p.money >= 80000000 &&
+          !p.flags.nationAsked && p.money >= NATION_FOUNDING_COST &&
           (gold || ((dreamWasCompleted("rich") || p.dream?.id==="rich") && ["상인", "과학자"].includes(p.job)));
       }
       function nationSagaScene() {
@@ -35440,17 +35441,18 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             callbackValid: nationFoundEligible,
             tags: ["kingdom"],
             title: "나만의 나라",
-            body: `8천만 베리 이상의 재산. 이제 당신에게는 섬 하나를 사들여 사람을 모으고, 법과 깃발을 정할 힘이 있습니다. 당신만의 나라를 세우시겠습니까?`,
+            body: `3억 베리 이상의 소지금. 이제 당신에게는 섬 하나를 사들여 사람을 모으고, 법과 깃발을 정할 힘이 있습니다. 당신만의 나라를 세우시겠습니까?`,
             choices: [
               {
                 title: "자신의 나라 세우기",
-                desc: "8천만 베리가 들지만 직업이 왕으로 바뀐다.",
+                desc: "3억 베리가 들지만 직업이 왕으로 바뀐다.",
+                req: { money: NATION_FOUNDING_COST },
                 run: () => {
                   if (!nationFoundEligible()) {
                     log("건국 자격 또는 자금이 부족함");
                     return;
                   }
-                  p.money -= 80000000;
+                  p.money -= NATION_FOUNDING_COST;
                   const nm = `${p.name} 왕국`;
                   p.flags.nation = nm;
                   p.flags.nationStage = 1;
