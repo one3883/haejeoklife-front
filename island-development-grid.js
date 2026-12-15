@@ -1,38 +1,68 @@
-/* Island development: persistent 5x5 isometric construction board, six-turn planning. */
+/* Island development: persistent 5–7 tile isometric construction board, six-turn planning. */
 (function(root){
 "use strict";
 const SIZE=5,TURNS=6;
 const TYPES={
- house:{name:"주택",cost:250000,p:2,s:0,a:4,pop:8,food:0,icon:"house",color:"#d5a26a"},
- market:{name:"시장",cost:550000,p:7,s:0,a:3,pop:0,food:0,icon:"market",color:"#cf8551"},
- farm:{name:"농장",cost:300000,p:3,s:0,a:2,pop:0,food:12,icon:"farm",color:"#9eb64e"},
- port:{name:"항구",cost:850000,p:8,s:2,a:3,pop:0,food:0,icon:"port",color:"#669fb8"},
- guard:{name:"방어시설",cost:450000,p:1,s:8,a:2,pop:0,food:0,icon:"tower",color:"#899aa9"},
- training:{name:"훈련장",cost:400000,p:1,s:4,a:3,pop:0,food:0,icon:"training",color:"#b98b62"},
- hospital:{name:"병원",cost:700000,p:2,s:3,a:7,pop:0,food:0,icon:"house",color:"#d2e0d9"},
- school:{name:"학교",cost:500000,p:3,s:1,a:5,pop:0,food:0,icon:"house",color:"#e3c15e"},
- shipyard:{name:"조선소",cost:1000000,p:8,s:2,a:3,pop:0,food:0,icon:"port",color:"#b89466"}
+ house:{name:"주택",cost:250000,p:2,s:0,a:4,pop:8,food:0,icon:"house",color:"#d5a26a",benefit:"수용 인구 +8"},
+ market:{name:"시장",cost:550000,p:7,s:0,a:3,pop:0,food:0,icon:"market",color:"#cf8551",benefit:"세수 증가·무역 소식"},
+ farm:{name:"농장",cost:300000,p:3,s:0,a:2,pop:0,food:12,icon:"farm",color:"#9eb64e",benefit:"식량 생산"},
+ port:{name:"항구",cost:850000,p:8,s:2,a:3,pop:0,food:0,icon:"port",color:"#669fb8",benefit:"경제 및 교역 성장"},
+ guard:{name:"방어시설",cost:450000,p:1,s:8,a:2,pop:0,food:0,icon:"tower",color:"#899aa9",benefit:"영토 방어력 +12"},
+ training:{name:"훈련장",cost:400000,p:1,s:4,a:3,pop:0,food:0,icon:"training",color:"#b98b62",benefit:"현지 전투력 성장·영토 방어력 +6"},
+ hospital:{name:"병원",cost:700000,p:2,s:3,a:7,pop:0,food:0,icon:"house",color:"#d2e0d9",benefit:"현지 연간 체력 회복"},
+ school:{name:"학교",cost:500000,p:3,s:1,a:5,pop:0,food:0,icon:"house",color:"#e3c15e",benefit:"현지 연간 지식 성장"},
+ shipyard:{name:"조선소",cost:1000000,p:8,s:2,a:3,pop:0,food:0,icon:"port",color:"#b89466",benefit:"자신의 영토에서 연간 선체 수리"},
+ tavern:{name:"술집",cost:650000,p:4,s:0,a:5,pop:0,food:0,icon:"market",color:"#bf9163",tier:2,benefit:"선원 지원 사건"},
+ fortress:{name:"요새",cost:1800000,p:1,s:12,a:3,pop:0,food:0,icon:"tower",color:"#778896",tier:2,benefit:"영토 방어력 +22"},
+ tradeport:{name:"무역항",cost:2400000,p:12,s:3,a:5,pop:0,food:0,icon:"port",color:"#588c9e",tier:3,benefit:"연간 교역 수입 및 무역 사건"},
+ palace:{name:"궁전",cost:5000000,p:6,s:5,a:10,pop:0,food:0,icon:"tower",color:"#d4b579",tier:4,benefit:"주민 평가 유지 및 통치 수입"}
 };
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-function neighbors(i){const x=i%SIZE,y=Math.floor(i/SIZE);return [x>0?i-1:-1,x<4?i+1:-1,y>0?i-5:-1,y<4?i+5:-1].filter(n=>n>=0);}
-function terrain(name){
+const LEVELS=["작은 마을","번영하는 마을","무역 도시","해상 강국"];
+const sizeOf=tiles=>[25,36,49].includes(tiles?.length)?Math.sqrt(tiles.length):SIZE;
+const coast=k=>["port","shipyard","tradeport"].includes(k);
+const tierOf=island=>Math.max(1,Math.min(4,Math.floor(Number(island?.grid?.tier)||1)));
+function neighbors(i,size=SIZE){const x=i%size,y=Math.floor(i/size);return [x>0?i-1:-1,x<size-1?i+1:-1,y>0?i-size:-1,y<size-1?i+size:-1].filter(n=>n>=0);}
+function remap(i,from,to){return (Math.floor(i/from)+to-from)*to+i%from;}
+function expand(tiles,to){const from=sizeOf(tiles),out=Array(to*to).fill(null);for(let i=0;i<tiles.length;i++)out[remap(i,from,to)]=tiles[i];return out;}
+function stage(island,tiles){
+ const s=score(tiles),count=tiles.filter(Boolean).length;let level=tierOf(island);
+ if(!s.shortage){
+  if(count>=5&&s.population>=8&&island.prosperity>=60)level=Math.max(level,2);
+  if(count>=10&&s.population>=16&&island.prosperity>=75&&island.approval>=55)level=Math.max(level,3);
+  if(count>=17&&s.population>=24&&island.prosperity>=90&&island.approval>=70&&island.security>=65)level=4;
+ }
+ return level;
+}
+function upgrade(island){const grid=island.grid;if(!grid||!Array.isArray(grid.tiles))return false;
+ const before=tierOf(island),tier=stage(island,grid.tiles),size=Math.max(sizeOf(grid.tiles),Math.min(7,4+tier));
+ if(size>sizeOf(grid.tiles))grid.tiles=expand(grid.tiles,size);
+ grid.tier=tier;grid.v=2;return tier>before;
+}
+function unlocked(island,k){return own(TYPES,k)&&tierOf(island)>=(TYPES[k].tier||1);}
+function counts(island){const out={};for(const k of Array.isArray(island?.grid?.tiles)?island.grid.tiles:Object.keys(island?.buildings||{})){if(own(TYPES,k))out[k]=(out[k]||0)+1;}return out;}
+function requirements(island){return ["시설 5개 · 주민 8 · 경제 60 · 식량 충분","시설 10개 · 주민 16 · 경제 75 · 주민 평가 55 · 식량 충분","시설 17개 · 주민 24 · 경제 90 · 주민 평가 70 · 치안 65 · 식량 충분","최고 발전 단계"][tierOf(island)-1];}
+function terrain(name,size=SIZE){
  let h=0;for(const c of String(name))h=(Math.imul(h,31)+c.charCodeAt(0))>>>0;
  const t=Array(25).fill("land");
  for(let x=0;x<5;x++)t[20+x]="water";
  const candidates=[0,1,2,3,4,5,9,10,14];
  const first=h%candidates.length,second=(first+3+((h>>>8)%5))%candidates.length;
  t[candidates[first]]=t[candidates[second]]="mountain";
- return t;
+ if(size===SIZE)return t;
+ const out=Array(size*size).fill("land");for(let x=0;x<size;x++)out[(size-1)*size+x]="water";
+ for(let i=0;i<t.length;i++)if(t[i]==="mountain")out[remap(i,SIZE,size)]="mountain";
+ return out;
 }
-function fits(t,i,k){return Number.isInteger(i)&&i>=0&&i<25&&own(TYPES,k)&&t[i]==="land"&&(!["port","shipyard"].includes(k)||neighbors(i).some(j=>t[j]==="water"));}
+function fits(t,i,k){return Number.isInteger(i)&&i>=0&&i<t.length&&own(TYPES,k)&&t[i]==="land"&&(!coast(k)||neighbors(i,sizeOf(t)).some(j=>t[j]==="water"));}
 function layout(island,name){
- const t=terrain(name),old=island?.grid?.tiles;
- const tiles=Array(25).fill(null);
- if(Array.isArray(old))for(let i=0;i<25;i++)if(fits(t,i,old[i]))tiles[i]=old[i];
+ const old=island?.grid?.tiles,size=sizeOf(old),t=terrain(name,size);
+ const tiles=Array(size*size).fill(null);
+ if(Array.isArray(old))for(let i=0;i<tiles.length;i++)if(fits(t,i,old[i]))tiles[i]=old[i];
  // Import completed and pending legacy facilities exactly once, without charging or repeating effects.
  const legacy=new Set(Object.keys(island?.buildings||{}).filter(k=>own(TYPES,k)));
  if(own(TYPES,island?.project?.id))legacy.add(island.project.id);
- for(const k of [...legacy].sort((a,b)=>Number(["port","shipyard"].includes(b))-Number(["port","shipyard"].includes(a)))){
+ for(const k of [...legacy].sort((a,b)=>Number(coast(b))-Number(coast(a)))){
   if(tiles.includes(k))continue;
   const i=t.findIndex((_,i)=>!tiles[i]&&fits(t,i,k));
   if(i>=0)tiles[i]=k;
@@ -41,10 +71,10 @@ function layout(island,name){
 }
 function score(tiles){
  let population=0,food=0,market=0,guard=0,training=0,synergy=0;
- for(let i=0;i<25;i++){
+ for(let i=0;i<tiles.length;i++){
   const k=tiles[i],b=TYPES[k];if(!b||!own(TYPES,k))continue;
   population+=b.pop;food+=b.food;if(k==="market")market++;if(k==="guard")guard++;if(k==="training")training++;
-  for(const j of neighbors(i).filter(j=>j>i)){
+  for(const j of neighbors(i,sizeOf(tiles)).filter(j=>j>i)){
    const l=tiles[j],pair=[k,l].sort().join("/");
    if(pair==="farm/farm"){food+=3;synergy++;}
    if(pair==="house/market"||pair==="market/port"||pair==="port/shipyard"||pair==="guard/house"||pair==="guard/training"){synergy++;}
@@ -58,7 +88,7 @@ function validate(island,name,commands,budget){
  let cost=0,p=0,s=0,a=0;const added=[];
  for(const cmd of commands){
   if(cmd===null)continue;
-  if(!cmd||!fits(t,cmd.i,cmd.k)||tiles[cmd.i])return null;
+  if(!cmd||!unlocked(island,cmd.k)||!fits(t,cmd.i,cmd.k)||tiles[cmd.i])return null;
   const b=TYPES[cmd.k];cost+=b.cost;if(cost>budget)return null;
   tiles[cmd.i]=cmd.k;added.push({i:cmd.i,k:cmd.k});p+=b.p;s+=b.s;a+=b.a;
  }
@@ -72,14 +102,14 @@ function preview(island,name,commands,budget){
  return validate(island,name,filled,budget);
 }
 function mount(parent,{island,name,budget,enabled,commit}){
- const base=layout(island,name);let commands=[],selected=-1,type="house",done=false;
+ const base=layout(island,name),size=sizeOf(base.tiles);let commands=[],selected=-1,type="house",done=false;
  const make=(p,tag,text,style)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(style)x.style.cssText=style;p.appendChild(x);return x;};
  const button=(p,label,fn,disabled=false)=>{const b=make(p,"button",label,"min-height:38px;padding:6px;white-space:normal");b.className="btn secondary";b.type="button";b.disabled=disabled;b.onclick=fn;return b;};
  const wrap=make(parent,"section",undefined,"border:1px solid #83969a66;border-radius:10px;padding:8px;background:#15282c;color:#f2ead5;overflow:hidden");
  const head=make(wrap,"div",undefined,"display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:13px");
  const status=make(head,"strong"),money=make(head,"span");
  const hint=make(wrap,"p","","font-size:12px;margin:6px 0");
- const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 480 340");svg.setAttribute("aria-label","섬 건설 지도, 5행 5열");svg.style.cssText="display:block;width:100%;height:auto;max-height:42vh;background:#112127;border-radius:6px;touch-action:manipulation";wrap.appendChild(svg);
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox",`0 0 ${size*88+40} ${size*46+110}`);svg.setAttribute("aria-label",`섬 건설 지도, ${size}행 ${size}열`);svg.style.cssText="display:block;width:100%;height:auto;max-height:42vh;background:#112127;border-radius:6px;touch-action:manipulation";wrap.appendChild(svg);
  const stats=make(wrap,"div",undefined,"font-size:12px;line-height:1.6;margin:6px 0");
  const palette=make(wrap,"div",undefined,"display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px");
  const buttons=make(wrap,"div",undefined,"display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:8px");
@@ -103,12 +133,12 @@ function mount(parent,{island,name,budget,enabled,commit}){
  function draw(){
   const plan=preview(island,name,commands,budget),tiles=plan?.tiles||base.tiles,t=base.terrain,sp=plan?.stats||score(tiles);
   const remaining=budget-(plan?.cost||0),editable=enabled&&!done&&commands.length<TURNS;
-  status.textContent="건설 계획 "+Math.min(commands.length+1,TURNS)+"/"+TURNS+"턴 · 남은 행동 "+(TURNS-commands.length);
+  status.textContent=LEVELS[tierOf(island)-1]+" · "+size+"×"+size+" · 건설 계획 "+Math.min(commands.length+1,TURNS)+"/"+TURNS+"턴 · 남은 행동 "+(TURNS-commands.length);
   money.textContent="남은 예산 "+fmt(remaining);
   hint.textContent=!enabled?"올해 행동 기회를 사용했거나 건설할 수 없는 섬입니다.":commands.length===TURNS?"계획이 끝났습니다. 확정하면 실제 재산과 섬 상태에 반영됩니다.":"건물 선택 → 빈 타일 선택 → 건설. 한 턴에 하나씩 배치할 수 있습니다.";
   svg.replaceChildren();
-  for(let i=0;i<25;i++){
-   const col=i%5,row=Math.floor(i/5),x=240+(col-row)*44,y=59+(col+row)*23;
+  for(let i=0;i<tiles.length;i++){
+   const col=i%size,row=Math.floor(i/size),x=(size*88+40)/2+(col-row)*44,y=59+(col+row)*23;
    const g=node(svg,"g",{role:"button",tabindex:"0","aria-label":(row+1)+"행 "+(col+1)+"열 "+(tiles[i]?TYPES[tiles[i]].name:t[i]==="land"?"빈 땅":t[i]==="water"?"바다":"산"),"aria-pressed":String(selected===i)});
    g.style.cursor="pointer";
    const fill=t[i]==="water"?"#3d8195":t[i]==="mountain"?"#62746a":(col+row)%2?"#6d8859":"#789663";
@@ -123,13 +153,13 @@ function mount(parent,{island,name,budget,enabled,commit}){
    g.onclick=()=>{selected=i;draw();};g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selected=i;draw();svg.children[i]?.focus();}};
   }
   const ef=plan?.effects||{prosperity:0,security:0,approval:0};
-  stats.textContent="주민 "+sp.population+" · 식량 "+sp.food+" · 인접 보너스 "+sp.synergy+" · 경제 "+signed(ef.prosperity)+" / 치안 "+signed(ef.security)+" / 주민 평가 "+signed(ef.approval)+(sp.shortage?" · 식량 부족 "+sp.shortage:"");
+  stats.textContent="다음 단계: "+requirements(island)+" | 주민 "+sp.population+" · 식량 "+sp.food+" · 인접 보너스 "+sp.synergy+" · 경제 "+signed(ef.prosperity)+" / 치안 "+signed(ef.security)+" / 주민 평가 "+signed(ef.approval)+(sp.shortage?" · 식량 부족 "+sp.shortage:"");
   palette.replaceChildren();
   for(const [k,b] of Object.entries(TYPES)){
-   const btt=button(palette,b.name+" · "+(b.cost/10000)+"만",()=>{type=k;draw();},!editable||remaining<b.cost);
+   const btt=button(palette,b.name+" · "+(b.cost/10000)+"만"+(!unlocked(island,k)?" (단계 "+b.tier+")":""),()=>{type=k;draw();},!editable||remaining<b.cost||!unlocked(island,k));
    btt.style.fontSize="11px";btt.style.borderColor=type===k?"#f9d178":"#7c9290";btt.setAttribute("aria-pressed",String(type===k));btt.title=effectText(b);
   }
-  detail.textContent=selected<0?TYPES[type].name+" — "+effectText(TYPES[type]):(tiles[selected]?TYPES[tiles[selected]].name+(island?.project?.id===tiles[selected]?" (기존 공사 중)":" (배치됨)"):t[selected]==="mountain"?"산악 지형: 건설 불가":t[selected]==="water"?"바다: 건설 불가":!fits(t,selected,type)?"항구·조선소는 바다에 인접한 땅에만 건설할 수 있습니다.":TYPES[type].name+" 건설 가능 · "+effectText(TYPES[type]));
+  detail.textContent=selected<0?TYPES[type].name+" — "+effectText(TYPES[type]):(tiles[selected]?TYPES[tiles[selected]].name+(island?.project?.id===tiles[selected]?" (기존 공사 중)":" (배치됨)"):t[selected]==="mountain"?"산악 지형: 건설 불가":t[selected]==="water"?"바다: 건설 불가":!fits(t,selected,type)?"항구·조선소·무역항은 바다에 인접한 땅에만 건설할 수 있습니다.":TYPES[type].name+" 건설 가능 · "+effectText(TYPES[type]));
   buttons.replaceChildren();
   button(buttons,"건설하고 턴 종료",()=>{commands.push({i:selected,k:type});selected=-1;draw();},!editable||selected<0||!!tiles[selected]||!fits(t,selected,type)||remaining<TYPES[type].cost);
   button(buttons,"건설 없이 턴 넘기기",()=>{commands.push(null);selected=-1;draw();},!editable);
@@ -138,9 +168,9 @@ function mount(parent,{island,name,budget,enabled,commit}){
   confirm.style.borderColor="#dbb36a";
  }
  function signed(n){return (n>=0?"+":"")+n;}
- function effectText(b){return "경제 +"+b.p+" · 치안 +"+b.s+" · 주민 평가 +"+b.a+(b.pop?" · 주민 +"+b.pop:"")+(b.food?" · 식량 +"+b.food:"");}
+ function effectText(b){return "경제 +"+b.p+" · 치안 +"+b.s+" · 주민 평가 +"+b.a+(b.pop?" · 주민 +"+b.pop:"")+(b.food?" · 식량 +"+b.food:"")+(b.benefit?" · "+b.benefit:"");}
  draw();
 }
-root.IslandDevelopment={SIZE,TURNS,TYPES,terrain,neighbors,fits,layout,score,validate,preview,mount};
+root.IslandDevelopment={SIZE,TURNS,TYPES,LEVELS,tierOf,stage,upgrade,counts,requirements,terrain,neighbors,fits,layout,score,validate,preview,mount};
 if(typeof module!=="undefined"&&module.exports)module.exports=root.IslandDevelopment;
 })(typeof window!=="undefined"?window:globalThis);
