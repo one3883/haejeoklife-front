@@ -4213,11 +4213,12 @@
         return box;
       }
       // 성인 비정기 사건 순수입 50% 상향. 정기 급여·연금과 원금 이동은 제외.
-      function eventIncomeBonus(before, context = "", player = p) {
+      function eventIncomeBonus(before, context = "", player = p, huntBefore = player?.flags?.hunterPayoutTotal || 0) {
         if (!player || player !== p || player.age < 16) return 0;
         if (/^(?:loan_|npc_death_|inherit_|refund_|borrow_|debt_|asset_|retire_income_)/i.test(context) ||
             /대출|원금|환불|상속|유산|빌린 돈|빌려준 돈|빌려주었던|빌려 받|돈을 빌리|돈을 빌린|보증금|예금 인출|재산을 물려받|압류.*반환|몰수.*반환|빼앗긴 돈.*되찾|연봉 지급|연금 지급/.test(context)) return 0;
-        const gain = Number(player.money) - Number(before);
+        const huntPaid=Math.max(0,(Number(player.flags?.hunterPayoutTotal)||0)-huntBefore);
+        const gain = Number(player.money) - Number(before) - huntPaid;
         if (!Number.isFinite(gain) || gain <= 0) return 0;
         const bonus = Math.floor(gain * 0.5);
         if (bonus <= 0) return 0;
@@ -4317,7 +4318,7 @@
                   _src = String(c.run);
                 if (typeof tacRunChoice === "function") tacRunChoice(c);
                 else c.run();
-                eventIncomeBonus(_b.m, [sceneKey(scenes[sceneIndex] || {}), title, c.title].join(" "));
+                eventIncomeBonus(_b.m, [sceneKey(scenes[sceneIndex] || {}), title, c.title].join(" "),p,_b.huntPaid);
                 const _tr = traitFrom(c, _src);
                 normalize();
                 const _la = lastArchive();
@@ -4625,10 +4626,10 @@
         const opts = focusOptions();
         const focus = opts[p.focus] || opts[Object.keys(opts)[0]];
         if (focus) {
-          const beforeFocus = p.money;
+          const beforeFocus = p.money,huntBefore=Number(p.flags?.hunterPayoutTotal)||0;
           focus.effect();
           if(retirementActive()&&["소소한 돈벌이","후배 양성"].includes(p.focus)) retirementFocusIncome=Math.max(0,p.money-beforeFocus);
-          else eventIncomeBonus(beforeFocus, "연간 초점 활동");
+          else eventIncomeBonus(beforeFocus, "연간 초점 활동",p,huntBefore);
         }
         applyModYearly();
         if (p.fruit && Math.random() < 0.5)
@@ -5086,6 +5087,45 @@
         };
       }
 
+      // Final bounty hunter payouts (ordinary event-income multiplier excluded).
+      const HUNTER_REWARDS = {
+        "버기":1000000,"알비다":700000,"크로":1000000,"클리크":1000000,"아론":1000000,
+        "베라미":5000000,"폭시":3000000,"카리브":20000000,"호디 존스":10000000,"돈키호테 패밀리의 잔당":20000000,
+        "바르톨로메오":50000000,"캐번디시":70000000,"카포네 벳지":50000000,"트라팔가 로":150000000,
+        "바질 호킨스":55000000,"유스타스 키드":150000000,"쥬엘리 보니":50000000,"미스터 1":15000000,"X 드레이크":60000000,
+        "잭":200000000,"킹":300000000,"퀸":280000000,"샬롯 크래커":200000000,"샬롯 카타쿠리":250000000,
+        "죠즈":220000000,"마르코":300000000,"트레볼":50000000,"디아만테":50000000,"라피트":70000000,
+        "반 오거":120000000,"시류":250000000,"페이지원":40000000,"울티":50000000,"후즈 후":70000000,"사사키":50000000,"블랙마리아":60000000,
+        "크로커다일":180000000,"도플라밍고":150000000,"모리아":90000000,"핸콕":150000000,"미호크":400000000,"에이스":150000000,
+        "카이도":850000000,"빅맘":800000000,"샹크스":800000000,"검은수염":800000000,"흰수염":1000000000,"루피":500000000
+      };
+      const HUNTER_ALIASES={"쿠로":"크로","돈 크리크":"클리크","알베르":"킹","크래커":"샬롯 크래커","카타쿠리":"샬롯 카타쿠리","로":"트라팔가 로","키드":"유스타스 키드","보니":"쥬엘리 보니","드레이크":"X 드레이크","다즈 보네스":"미스터 1","후즈후":"후즈 후","블랙 마리아":"블랙마리아","카이도우":"카이도","빅 맘":"빅맘","샬롯 링링":"빅맘","마샬 D. 티치":"검은수염","에드워드 뉴게이트":"흰수염","몽키 D. 루피":"루피","밀짚모자 루피":"루피","사황 루피":"루피","쥬라큘 미호크":"미호크","보아 핸콕":"핸콕","겟코 모리아":"모리아","돈키호테 도플라밍고":"도플라밍고","포트거스 D. 에이스":"에이스"};
+      function hunterKnown(value) {
+        const raw=String(value||"").trim(), clean=v=>v.replace(/^['‘“"][^'’”"]+['’”"]\s*/,"").trim();
+        for(const v of [clean(raw),clean(raw.replace(/^.+?의 /,""))]){
+          const key=HUNTER_ALIASES[v]||v;
+          if(Object.hasOwn(HUNTER_REWARDS,key))return key;
+        }
+        return null;
+      }
+      function hunterRewardQuote(player,target,legacy=0) {
+        const known=hunterKnown(target.name||target.label),key=known||String(target.name==="선장"?target.group:target.name||target.label);
+        const full=Math.max(Math.floor(legacy),known?HUNTER_REWARDS[known]:({1:700000,2:10000000,3:45000000,4:200000000})[target.tier]||700000);
+        const previous=player.flags?.hunterClaims?.[key]||(player.history||[]).some(line=>{
+          const match=String(line).match(/의 (.+?) 관련 의뢰 성공 · 보상 /);
+          return !!match&&(hunterKnown(match[1])||match[1])===key;
+        });
+        return {key,full,repeat:!!previous,amount:previous?Math.floor(full*.1):full};
+      }
+      function hunterRewardPay(player,target,legacy=0) {
+        if(!player||player.job!=="현상금 사냥꾼"||player.story)return 0;
+        const q=hunterRewardQuote(player,target,legacy),flags=player.flags||={},claims=flags.hunterClaims||={};
+        claims[q.key]=(Number(claims[q.key])||0)+1;
+        flags.hunterPayoutTotal=(Number(flags.hunterPayoutTotal)||0)+q.amount;
+        player.money+=q.amount;
+        log(q.key+" 현상금 수령: "+q.amount.toLocaleString("ko-KR")+" 베리"+(q.repeat?" (재격파 보상 10%)":""));
+        return q.amount;
+      }
       function bountyHunterScene() {
         const targets = [
           { name: "버기", crew: "버기 해적단", bounty: 15000000, diff: 27 },
@@ -5129,11 +5169,10 @@
         let pool = targets.filter((t) => t.diff <= Math.max(28, power + 12));
         if (!pool.length) pool = targets.slice(0, 3);
         const target = rand(pool);
-        const reward = Math.max(
-          80000,
-          Math.floor((target.bounty || 3000000) * 0.28),
-        );
+        const legacy = Math.floor(Math.max(80000, Math.floor((target.bounty || 3000000) * 0.28)) * 1.5);
+        const quote = hunterRewardQuote(p,target,legacy), reward=quote.amount;
         const resolve = (prep) => {
+          if(p.job!=="현상금 사냥꾼")return false;
           if (
             battle({
               foe: target.name,
@@ -5141,7 +5180,7 @@
               loseHp: [4, 12],
             })
           ) {
-            p.money += reward;
+            const paid = hunterRewardPay(p,target,legacy);
             p.reputation = clamp(p.reputation + 5);
             p.combat = clamp(p.combat + ri(1, 4));
             p.huntContractsCompleted = (p.huntContractsCompleted || 0) + 1;
@@ -5157,7 +5196,7 @@
               .filter((x) => p.huntContractsCompleted >= x.n)
               .slice(-1)[0].t;
             log(
-              `${target.crew}의 ${target.name} 관련 의뢰 성공 · 보상 ${reward.toLocaleString()} 베리`,
+              `${target.crew}의 ${target.name} 관련 의뢰 성공 · 보상 ${paid.toLocaleString()} 베리`,
             );
             p.flags.lastHunt = `${target.name} / ${target.crew}`;
             enqueueCrewRecruitment(`${target.name} 현상금 의뢰를 완수함`);
@@ -5172,7 +5211,7 @@
           essential: true,
           title: "현상금 의뢰 — " + target.name,
           sdFoeName: target.name,
-          body: `해군 지부와 항구의 정보상이 현상금 수배서를 전달했습니다. 목표는 실제로 활동이 확인된 ${target.crew}의 ${target.name}입니다.\n공개 현상금: ${target.bounty ? target.bounty.toLocaleString() + " 베리" : "공식 현상금 확인 불가"}\n예상 의뢰 보수: 약 ${reward.toLocaleString()} 베리\n상대의 전투 위험도는 ${target.diff} 수준으로 평가됩니다. 현상금 사냥꾼으로서 의뢰를 맡을까요?`,
+          body: `해군 지부와 항구의 정보상이 현상금 수배서를 전달했습니다. 목표는 실제로 활동이 확인된 ${target.crew}의 ${target.name}입니다.\n공개 현상금: ${target.bounty ? target.bounty.toLocaleString() + " 베리" : "공식 현상금 확인 불가"}\n예상 의뢰 보수: ${reward.toLocaleString()} 베리${quote.repeat?" (재격파 보상 10%)":""}\n상대의 전투 위험도는 ${target.diff} 수준으로 평가됩니다. 현상금 사냥꾼으로서 의뢰를 맡을까요?`,
           choices: [
             {
               title: "정보를 모은 뒤 추적한다",
@@ -15426,6 +15465,7 @@
                     win: () => {
                       p.reputation += 4;
                       p.relationship += 4;
+                      if(p.job==="현상금 사냥꾼"&&hunterKnown(F.name))hunterRewardPay(p,F);
                       addNews(
                         `${p.place.name} 주민, ${F.group}${eul(F.group)} 몰아내다`,
                       );
@@ -18688,7 +18728,7 @@
             pool.push(commanderScene());
         } else if (p.job === "현상금 사냥꾼") {
           pool.push(rivalHunterScene(), trapContractScene());
-          if (sd >= 40) pool.push(bigBountyScene());
+          if (sd >= 40) {const hunt=bigBountyScene();if(hunt)pool.push(hunt);}
         } else if (
           st === "민간인" &&
           p.age >= 18 &&
@@ -19687,14 +19727,17 @@
               desc: "지식이 높으면 눈치챌 수 있다.",
               req: { knowledge: 40 },
               run: () => {
+                if(p.job!=="현상금 사냥꾼")return;
+                const target=canonFoe("pirate",1,2);
                 if (
                   battle({
-                    foe: canonFoe("pirate", 1, 2).label,
+                    foe: target.label,
                     base: 0.45,
                     loseHp: [6, 14],
                   })
                 ) {
-                  p.money += ri(432000, 1080000);
+                  if(hunterKnown(target.name))hunterRewardPay(p,target,1620000);
+                  else p.money += ri(432000,1080000);
                   gainStanding(5);
                 }
               },
@@ -19703,14 +19746,17 @@
               title: "그대로 의뢰를 수행한다",
               desc: "함정이라면 위험하다." + oddsText(0.15),
               run: () => {
+                if(p.job!=="현상금 사냥꾼")return;
+                const target=canonFoe("pirate",1,2);
                 if (
                   battle({
-                    foe: canonFoe("pirate", 1, 2).label,
+                    foe: target.label,
                     base: 0.15,
                     loseHp: [10, 25],
                   })
                 ) {
-                  p.money += ri(432000, 1080000);
+                  if(hunterKnown(target.name))hunterRewardPay(p,target,1620000);
+                  else p.money += ri(432000,1080000);
                   gainStanding(4);
                 }
               },
@@ -19726,25 +19772,30 @@
         };
       }
       function bigBountyScene() {
+        const candidates=CANON_FOES.filter(x=>x.k==="pirate"&&x.t>=3&&canonFoeActive(x)&&(!x.s||x.s.includes(p.sea)));
+        if(!candidates.length)return null;
+        const x=rand(candidates),target={name:x.n,group:x.g,label:x.g+"의 "+x.n,tier:x.t};
+        const base=Math.min(-0.1,TIER_BASE[x.t]),quote=hunterRewardQuote(p,target,45000000);
         return {
           key: "job_bigbounty",
           cooldown: 4,
           title: "고액 현상금 의뢰",
-          body: "현상금 1억 베리가 넘는 거물 해적의 위치가 확인되었습니다. 이름난 사냥꾼에게만 들어오는 의뢰입니다.",
+          sdFoeName:target.label,
+          body: `거물 해적 ${target.label}의 위치가 확인되었습니다. 이름난 사냥꾼에게만 들어오는 의뢰입니다.\n예상 의뢰 보수: ${quote.amount.toLocaleString("ko-KR")} 베리${quote.repeat?" (재격파 보상 10%)":""}`,
           choices: [
             {
               title: "사냥에 나선다",
-              desc: "성공하면 일생일대의 보상." + oddsText(-0.1),
+              desc: "성공하면 거물 해적의 현상금을 받는다." + oddsText(base,{foe:target.label}),
               run: () => {
+                if(p.job!=="현상금 사냥꾼"||!canonFoeActive(x))return;
                 if (
                   battle({
-                    foe: canonFoe("pirate", 3, 3).label,
-                    base: -0.1,
+                    foe: target.label,
+                    base,
                     loseHp: [15, 30],
                   })
                 ) {
-                  const g = ri(5000000, 30000000);
-                  p.money += g;
+                  const g = hunterRewardPay(p,target,45000000);
                   gainStanding(8);
                   achieve("억대 현상범 체포");
                   addNews(`현상금 사냥꾼 ${p.name}, 억대 현상범 체포`);
@@ -21465,6 +21516,7 @@
                 if (battle({ foe, base, loseHp: [15, 35] })) {
                   gainStanding(8);
                   p.reputation += 5;
+                  if(p.job==="현상금 사냥꾼"&&hunterKnown(foe))hunterRewardPay(p,{name:foe});
                   addNews(`${p.name}, ${foe}${eul(foe)} 물리치다`);
                   enqueueCrewRecruitment(`${foe}와의 전투에서 승리함`);
                 }
@@ -29836,6 +29888,7 @@
           c: p.combat,
           rep: p.reputation,
           m: p.money,
+          huntPaid: Number(p.flags?.hunterPayoutTotal)||0,
           sp: specialPower(),
           job: jobTitle(),
           rawJob: p.job,
@@ -30158,7 +30211,7 @@
           const dm = p.money - b.m;
           if (dm && Math.abs(dm) < 1000) p.money = b.m + dm * 1000;
         }
-        eventIncomeBonus(b.m, [sceneKey(x), x.title, x.summary].join(" "));
+        eventIncomeBonus(b.m, [sceneKey(x), x.title, x.summary].join(" "),p,b.huntPaid);
         normalize();
         let a = snapLife(),
           list = autoDiffChips(b, a, sb, p.age >= 16 ? annualSalary() : 0);
@@ -33539,9 +33592,9 @@
         if (x.effect && !x.applied) {
           if (!x.choices) applyAutoEffect(x);
           else {
-            const beforeEffect = p.money;
+            const beforeEffect = p.money,huntBefore=Number(p.flags?.hunterPayoutTotal)||0;
             x.effect();
-            eventIncomeBonus(beforeEffect, [sceneKey(x), x.title, x.summary].join(" "));
+            eventIncomeBonus(beforeEffect, [sceneKey(x), x.title, x.summary].join(" "),p,huntBefore);
           }
           x.applied = true;
           if (x.summary) log(x.summary);
