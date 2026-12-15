@@ -101,7 +101,9 @@ function open(entry,onClose){
    }
   }else{
    if(!C.canDevelop(p)){el(content,"p","직접 발전 방침을 선택한 자신의 영토에서만 건설할 수 있습니다.");return;}
-   el(content,"p","5×5 섬 지도에 건물을 직접 배치합니다. 6턴 동안 계획하고 확정하면 재산과 섬의 상태에 반영됩니다. 건물은 다음 해에도 남습니다.","font-size:13px");
+   el(content,"p","건물을 배치하고 6턴 계획을 확정하세요. 발전 단계에 따라 건설 영역과 신규 시설이 해금됩니다. 기존 건물은 보존됩니다.","font-size:13px");
+   el(content,"p","발전 단계: "+(root.IslandDevelopment?.LEVELS[C.tier(i)-1]||"작은 마을")+" · 방어력 "+C.defensePower(i)+" · 연간 세금 "+fmt(C.taxIncome(p)),"font-size:13px;font-weight:bold");
+   if(C.pending(p))el(content,"p","영토에 처리해야 할 소식이 있습니다. 인생 진행 중 해당 사건에서 대응할 수 있습니다.","font-size:12px");
    if(i.project){const x=C.PROJECTS[i.project.id];if(x)el(content,"p","기존 공사 중: "+x.name+" · "+Math.max(0,i.project.due-p.age)+"년 남음","font-weight:bold");}
    const D=root.IslandDevelopment,origin=p.place.name,age=p.age;
    if(D)D.mount(content,{island:i,name:origin,budget:Math.max(0,Number(p.money)||0),enabled:!!left&&C.canDevelop(p),commit:commands=>{
@@ -197,8 +199,17 @@ function governanceScene(){
   choices:[{title:"세금만 걷기",desc:"매년 세금 징수. 건설 관리 없음 · 주민 평가 감소",run:()=>{if(valid())E.choosePolicy("tax",name);}},
    {title:"직접 발전시키기",desc:"건설 지도 해금 · 경제와 시설에 따른 장기 세수 증가",run:()=>{if(valid())E.choosePolicy("develop",name);},after:()=>{if(C.canDevelop(p)&&open("develop",()=>finishScene()))return;finishScene();}}]};
 }
+function territoryScene(){
+ const e=C.pending(p);if(!e||!C.allowed(p))return null;
+ const names={raid:["영토의 위기 — 해상 습격",e.attacker+"의 함대가 섬을 위협합니다. 방어 방식과 시설에 따라 결과가 달라집니다."],revolt:["영토의 위기 — 주민들의 반란","낮은 주민 평가로 통치에 반대하는 움직임이 일어났습니다."],trade:["영토에 찾아온 무역선","상인들이 새로운 교역로를 제안했습니다."],recruit:["술집에 모인 지원자들","당신의 영토에서 바다로 나가고 싶은 청년들이 찾아왔습니다."],migrate:["번영하는 영토","새로운 이주민들이 정착을 희망합니다."],festival:["주민들의 감사","주민들이 섬의 생활이 나아진 것을 기념하고자 합니다."]};
+ const info=names[e.kind];if(!info)return null;
+ const valid=()=>C.allowed(p)&&C.pending(p)===e;
+ const choices=C.eventOptions(p,e).filter(o=>!o.cost||p.money>=o.cost).map(o=>({title:o.title,desc:o.desc||"",run:()=>{if(valid())E.resolveTerritoryEvent(o.id);}}));
+ return {key:"island_opportunity_territory",islandPlace:e.place,essential:true,major:e.kind==="raid"||e.kind==="revolt",minAge:16,callbackValid:valid,title:info[0]+" — "+e.place,body:info[1]+(p.place?.name!==e.place?" 전보를 통해 소식을 받았습니다.":""),choices};
+}
 function offer(kind){
- if(!kind){const mandatory=governanceScene();if(mandatory)return mandatory;}
+ if(kind==="territory")return territoryScene();
+ if(!kind){const mandatory=governanceScene();if(mandatory)return mandatory;const news=territoryScene();if(news)return news;}
  if(!C.allowed(p)||!C.left(p)||(!kind&&Math.random()>=.32))return null;
  const list=entries(p).filter(x=>x.id!=="governance");if(!list.length)return null;
  const item=kind?list.find(x=>x.id===kind):list[Math.floor(Math.random()*list.length)];if(!item)return null;
