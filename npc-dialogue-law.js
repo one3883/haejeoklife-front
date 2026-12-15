@@ -86,7 +86,7 @@
     return {key:affectionKey,specialPlace:place,tags:artTags({n}),essential:true,callbackValid:ready,
       title:n.role==="배우자"?"로와 보내는 부부의 저녁":"로와 둘만의 저녁",
       body:"로가 의학서를 덮고 옆자리를 비웁니다. “오늘은 환자도 없고 베포도 잠들었어. 조금 쉬어도 되겠지.”",
-      choices:[{title:"손을 잡고 곁에 앉는다",run:()=>finish("로와 조용한 저녁을 보냄",3,2)},
+      choices:n.role==="배우자"?[{title:"로에게 몸 상태를 진찰받는다",desc:"건강 +20 · 행복 +2",run:()=>{if(!ready())return;p.health=clamp(p.health+20);finish("로에게 진찰과 치료를 받음",3,2);}}, {title:"로에게 응급 처치법을 배운다",desc:"의술 +4 · 건강 +8",run:()=>{if(!ready())return;sk("의술",4);p.health=clamp(p.health+8);finish("로에게 응급 처치와 자가 관리법을 배움",2,4);}}]:[{title:"손을 잡고 곁에 앉는다",run:()=>finish("로와 조용한 저녁을 보냄",3,2)},
         {title:"가볍게 입맞춘다",run:()=>finish("로와 입맞춤을 나눔",4,1)},
         {title:"다음 항해 계획을 함께 이야기한다",run:()=>finish("로와 다음 항해를 의논함",2,4)}]};
   }
