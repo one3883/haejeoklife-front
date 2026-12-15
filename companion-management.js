@@ -75,7 +75,58 @@ function migrate(P){
   n.mapFollow=true;n.mapEverCompanion=true;
  }
 }
-const model={limit,counts,shipFull,namedCapacity,capacity,factor,known,active,category,available,detach,canReturn,rejoin,fixed,migrate};
+// Flavor dialogue is entirely read-only; repeat clicks never change relationship or time.
+const chatGeneric=["오늘은 어떤 모험이 기다리고 있을까?","필요한 일이 있으면 말해 줘.","잠깐 쉬어 가는 것도 좋겠어.","함께 다니니 지루할 틈이 없네."];
+const chatPersonality={
+ "모험심이 강한":["다음에는 처음 보는 섬에 가 보고 싶어!","저 바다 너머에는 뭐가 있을까?"],
+ "정의감이 강한":["곤란한 사람을 보면 그냥 지나칠 수 없지.","우리 힘은 올바른 곳에 쓰자."],
+ "반골 기질의":["남들이 정해 놓은 길만 걸을 필요는 없잖아.","우리 방식대로 가 보자고."],
+ "성실한":["오늘 할 일은 미리 끝내 두었어.","장비는 잘 챙겼지?"],
+ "야심가인":["언젠가는 우리 이름을 모두가 알게 될 거야.","아직 만족하기엔 이르지."],
+ "다정한":["밥은 잘 챙겨 먹고 있어?","무리하지 말고 힘들면 이야기해."],
+ "겁이 많은":["이번에는 위험한 일 없이 지나가면 좋겠어.","비상식량은 충분한 거지?"],
+ "교활한":["좋은 기회가 보이면 놓치지 말자.","정면 돌파만이 답은 아니야."]
+};
+const chatCanon={
+ luffy:["배고프다! 뭐 먹을 거 없어?","다음 섬에는 뭐가 있을까!"],
+ zoro:["수련할 시간이나 좀 내 줘.","길은 내가 찾을 테니까 걱정 마."],
+ nami:["항해 비용부터 제대로 계산해야지.","날씨가 바뀌기 전에 출발 준비하자."],
+ usopp:["이래 봬도 나한텐 기막힌 작전이 있다고!","장비 점검은 해 뒀어. 아마도."],
+ sanji:["배고프면 말해. 뭐라도 만들어 줄 테니까.","오늘은 재료가 꽤 괜찮군."],
+ chopper:["다친 데 없는지 꼭 확인해!","약이랑 붕대는 충분히 챙겼어."],
+ robin:["이 섬에도 흥미로운 역사가 있을 것 같네.","조용히 책을 읽기 좋은 날이야."],
+ franky:["장비 점검은 끝났어!","오늘도 멋진 모험을 해 보자고!"],
+ brook:["음악 한 곡 어떠신가요?","항해에는 즐거운 노래가 필요하지요."],
+ jinbe:["바다의 흐름을 잘 살피게.","서두르지 말고 차분히 생각하세."],
+ ace:["오늘은 든든히 먹고 출발하자!","등은 내가 맡을게."],
+ vivi:["이곳 사람들은 잘 지내고 있을까?","다들 무사했으면 좋겠어."],
+ hancock:["무리해서 다치지 않도록 해라.","그대의 이야기를 들려다오."],
+ law:["작전부터 제대로 세워.","다치면 바로 말해."],
+ crocodile:["계획 없이 움직이는 건 어리석은 짓이다.","쓸 만한 정보가 있는지 살펴보지."]
+};
+function chatLines(P,n){
+ const id=n?.dialogueProfile||n?.canonId;
+ if(id&&Object.hasOwn(chatCanon,id))return chatCanon[id];
+ if(category(P,n)==="former")return ["오랜만이야. 잘 지내고 있었어?","함께 모험하던 때가 생각나네.","네 소식은 가끔 듣고 있어."];
+ const job=[n?.job,n?.companionType].join(" "),lines=[...(chatPersonality[n?.personality]||[])];
+ if(/의사|의술/.test(job))lines.push("다친 데가 있으면 바로 이야기해.");
+ if(/요리/.test(job))lines.push("다음 식사는 내가 준비할게.");
+ if(/항해/.test(job))lines.push("바람과 해류를 확인해 두었어.");
+ if(/검사|검술|격투/.test(job))lines.push("틈날 때 몸을 풀어 두는 게 좋겠어.");
+ if(/상인|장사/.test(job))lines.push("이 섬의 물건값을 좀 알아봤어.");
+ if(n?.rel>=80)lines.push("네 곁에서 함께한 시간이 참 소중해.");
+ else if(n?.rel<40)lines.push("아직은 서로 더 알아갈 시간이 필요하겠지.");
+ return [...new Set([...lines,...chatGeneric])];
+}
+function nextChat(P,n,previous,rng=Math.random){
+ const lines=chatLines(P,n),choices=lines.filter(x=>x!==previous);
+ const pool=choices.length?choices:lines;
+ return pool[Math.min(pool.length-1,Math.max(0,Math.floor(rng()*pool.length)))];
+}
+function canTalk(P,n){
+ return !!P&&P.health>0&&!P.flags?.pendingDeath&&!P.flags?.impelDown&&!/노예|수감/.test(P.job||"")&&!!n?.alive&&!n.storyAway&&!n.dispatched&&!n.mission&&n.job!=="임펠 다운 수감자"&&(active(P,n)||local(P,n)||(P.story&&n.storyCrew&&!n.storyFormerCrew));
+}
+const model={limit,counts,shipFull,namedCapacity,capacity,factor,known,active,category,available,detach,canReturn,rejoin,fixed,migrate,chatLines,nextChat,canTalk};
 if(typeof document==="undefined"){globalThis.CompanionManagementModel=model;return;}
 const current=()=>typeof p==="undefined"?null:p;
 const canRecruit=n=>{const P=current();return !!P&&(P.story||capacity(P,n));};
@@ -189,9 +240,13 @@ function refresh(){
  for(const n of people){
   const card=dom("article",null,"cm-card"),row=dom("div",null,"cm-person"),pic=dom("div",n.name?.slice(0,1)||"?","cm-pic");
   try{const art=window.drawCompanionSD?.(n);if(art)pic.replaceChildren(art);}catch{}
-  const info=dom("div");info.append(dom("strong",n.name),dom("div",n.age+"세 · "+(n.companionType||n.job||n.role)+" · 전투력 "+Math.round(n.power||0)+" · 호감도 "+Math.round(n.rel||0),"small"),dom("div",(fixed(n)?"원작 고정 · ":"")+(n.alive?(active(P,n)?P.place?.name:(tab==="active"?"일시 동행 불가 · ":"")+(n.home||"위치 미상")):"사망 · "+(n.deathCause||"사인 미상")),"small"));
-  row.append(pic,info);card.append(row);const actions=dom("div",null,"cm-actions"),editable=available(P)&&!finished&&!fixed(n),nearby=n.alive&&(active(P,n)||local(P,n));
-  if(nearby)actions.append(button("안부 나누기",()=>{if(!available(p)||n.cmTalkAge===p.age)return;n.cmTalkAge=p.age;n.rel=Math.min(100,n.rel+2);record(n,"이야기를 나누며 안부를 확인함");changed();},!editable||n.cmTalkAge===P.age));
+  const info=dom("div",null,"cm-info");info.append(dom("strong",n.name),dom("div",n.age+"세 · "+(n.companionType||n.job||n.role)+" · 전투력 "+Math.round(n.power||0)+" · 호감도 "+Math.round(n.rel||0),"small"),dom("div",(fixed(n)?"원작 고정 · ":"")+(n.alive?(active(P,n)?P.place?.name:(tab==="active"?"일시 동행 불가 · ":"")+(n.home||"위치 미상")):"사망 · "+(n.deathCause||"사인 미상")),"small"));
+  const bubble=dom("div",null,"cm-speech");bubble.hidden=true;bubble.setAttribute("role","status");bubble.setAttribute("aria-live","polite");info.append(bubble);
+  row.append(pic,info);card.append(row);const actions=dom("div",null,"cm-actions"),editable=available(P)&&!finished&&!fixed(n);
+  if(canTalk(P,n))actions.append(button("대화하기",()=>{
+   if(current()!==P||finished||!canTalk(P,n))return;
+   const line=nextChat(P,n,bubble.textContent);bubble.hidden=false;bubble.textContent=line;
+  },!!finished));
   if(tab==="active"&&!fixed(n)){
    actions.append(button("동료 관계 해제",()=>{if(confirm(n.name+"와(과) 동료 관계를 정리할까요? 인연 기록은 남습니다.")&&leave(n,"former"))changed();},!editable));
   }else if(tab==="former"&&!fixed(n)&&n.alive){
@@ -226,7 +281,7 @@ const style=dom("style");style.textContent=`
 .cm-panel{width:min(100%,640px);max-height:94vh;max-height:94dvh;overflow:auto;box-sizing:border-box;padding:12px;overscroll-behavior:contain;touch-action:pan-y}
 .cm-head{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;background:var(--panel);padding:3px 0;z-index:1}.cm-head h2{margin:0}
 .cm-tabs,.cm-actions{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}.cm-tabs button,.cm-actions button{min-height:38px;font-size:12px;padding:6px 8px}.cm-tabs [aria-pressed=true]{border-color:var(--sea);box-shadow:inset 0 -2px var(--sea)}
-.cm-card{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}.cm-person{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}.cm-person>div:last-child{min-width:0}.cm-pic{flex:none;width:48px;height:56px;display:grid;place-items:center;background:var(--panel2);border-radius:6px;overflow:hidden}.cm-pic canvas{width:46px;height:54px;object-fit:contain;image-rendering:pixelated}
+.cm-card{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}.cm-person{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}.cm-info{min-width:0;flex:1}.cm-speech{position:relative;margin:8px 0 2px;padding:8px 10px;background:var(--panel2);color:var(--text,inherit);border:1px solid var(--line);border-radius:10px;line-height:1.45;font-size:13px;overflow-wrap:anywhere}.cm-speech[hidden]{display:none}.cm-speech::before{content:"";position:absolute;left:-5px;top:12px;width:8px;height:8px;transform:rotate(45deg);border-left:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--panel2)}.cm-pic{flex:none;width:48px;height:56px;display:grid;place-items:center;background:var(--panel2);border-radius:6px;overflow:hidden}.cm-pic canvas{width:46px;height:54px;object-fit:contain;image-rendering:pixelated}
 `;document.head.append(style);
 window.CompanionManagement={model,canRecruit,canNameExisting,recruitFactor,rollRecruit,canMapJoin,noteChildJoin,restore,open,close,updateBox};
 })();

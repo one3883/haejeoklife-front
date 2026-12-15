@@ -21,3 +21,18 @@ P.flags.impelDown=true;W.sync(P);assert(!W.follows(P,old));assert.equal(M.catego
 P.npcs[2].alive=false;assert.equal(M.category(P,P.npcs[2]),"dead");
 assert(W.selfTest().length>10);
 console.log("PASS: no shore assignment, automatic following, legacy migration, capacity, former companions and restrictions");
+
+const talker=npc("talker",{personality:"성실한",job:"의사",rel:85,home:P.place.name});
+P.npcs.push(talker);
+assert(M.canTalk(P,talker));
+const beforeTalk=JSON.stringify({P,talker});
+const first=M.nextChat(P,talker,null,()=>0),second=M.nextChat(P,talker,first,()=>0);
+assert(first!==second);
+assert(M.chatLines(P,talker).includes("다친 데가 있으면 바로 이야기해."));
+assert.equal(JSON.stringify({P,talker}),beforeTalk);
+assert(!M.canTalk(P,{...talker,alive:false}));
+assert(!M.canTalk(P,{...talker,home:"다른 섬",mapFollow:false}));
+assert(!M.canTalk(P,{...talker,dispatched:true}));
+assert(M.chatLines(P,{...talker,canonId:"zoro"}).includes("수련할 시간이나 좀 내 줘."));
+assert(M.canTalk({...P,story:true},{...talker,storyCrew:true}));
+console.log("PASS: read-only dialogue, non-repeating lines, personality and job, availability");
