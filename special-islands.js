@@ -13,11 +13,15 @@ const data={
  "펑크 해저드":["punk","위험한 연구섬","극단적인 기후와 버려진 시설 때문에 이동하기 어렵습니다.","안전한 통로를 조사한다","위험 구역을 피한다"],
  "쿠라이가나 섬":["kurai","폐허와 검의 섬","어두운 숲 너머로 오래된 성의 첨탑이 보입니다. 검을 든 휴먼드릴들이 숲속에서 움직입니다.","성으로 향하는 길을 살핀다","해안가에서 쉬어 간다"],
  "웨더리아":["weatheria","하늘에 떠 있는 기상섬","작은 하늘섬의 학자들이 구름과 바람을 관측하고 있습니다. 여행자를 위한 쉼터도 마련되어 있습니다.","학자들에게 섬을 안내받는다","구름 위 풍경을 감상한다"],
+ "카라이 바리 섬":["karai","낯선 깃발이 걸린 항구","해안에 정박한 배들과 물자를 옮기는 사람들의 모습이 보입니다. 섬에 머물며 주변 사정을 알아볼 수 있습니다.","항구 사람들과 이야기를 나눈다","해안에서 휴식을 취한다"],
  "에그헤드":["egg","미래섬의 시설","첨단 시설이 늘어선 섬에서 출입이 통제된 구역을 발견합니다.","허용된 구역을 둘러본다","통제 구역에서 물러난다"]
 };
 // 신규 출생은 금지하되 기존에 이곳에서 태어난 어린이 저장은 성인이 될 때까지 원래 흐름을 유지한다.
 const legacyChild=()=>p?.age<16&&p?.birthPlace?.name==="쿠라이가나 섬"&&p.place?.name==="쿠라이가나 섬";
-const current=()=>p&&p.place&&!legacyChild()&&data[p.place.name];
+// A newly added travel-only island must never fall into the deny-all filter
+// just because its dedicated event catalogue has not been written yet.
+const genericTravel=["unmapped","낯선 섬의 풍경","처음 보는 해안과 건물 사이로 여행자들이 오갑니다. 안전한 곳에서 주변을 살피거나 다음 항로를 준비할 수 있습니다.","주변의 항로 정보를 모은다","안전한 곳에서 휴식한다"];
+const current=()=>p&&p.place&&!legacyChild()&&(data[p.place.name]||(p.place.travelOnly===true?genericTravel:null));
 const oldFit=fitScene;
 function allowedSpecialScene(s,d){
  const k=String(sceneKey(s));
@@ -84,6 +88,11 @@ const extraEvents={
  ["얼어붙은 통로","얼음으로 막힌 연구시설 통로에서 오래된 장비가 보입니다.","안전 장비를 갖추고 회수한다","위험을 피해 돌아간다","knowledge",4,"health",-4],
  ["불타는 대지","뜨거운 지면을 피해 이동할 수 있는 길을 찾아야 합니다.","우회로를 개척한다","기온이 내려갈 때까지 기다린다","combat",3,"health",-3],
  ["폐쇄된 연구실","깨진 관측창 너머로 낡은 연구 기록이 보입니다.","외부에서 기록을 살핀다","시설을 건드리지 않는다","knowledge",5,"health",-2]],
+ karai:[
+ ["부두에 쌓인 화물","부두의 상인들이 무거운 물자 상자를 옮기고 있습니다. 항로 정보를 얻거나 일손을 보탤 수 있습니다.","화물 운반을 돕는다","상인에게 주변 항로를 묻는다","money",120000,"health",-2,"knowledge",2],
+ ["현상금 수배서가 걸린 거리","거리의 게시판 앞에 사람들이 모여 수배서에 관한 소문을 주고받습니다.","수배서와 주변 소문을 살핀다","사람들과 거리를 두고 지나간다","knowledge",3,"happiness",-1],
+ ["해안의 검술 수련","한적한 해안에서 검을 다루는 사람들이 연습하고 있습니다.","발놀림과 검의 움직임을 관찰한다","해안 길을 따라 산책한다","combat",2,"health",-2,"happiness",2],
+ ["항구의 보급 상점","선원과 여행자들이 다음 항해에 필요한 식량과 물품을 준비합니다.","보급 일을 도와 보수를 받는다","상점 주인에게 섬 이야기를 듣는다","money",80000,"health",-1,"relationship",2]],
  egg:[
  ["미래의 음식","자동 조리 장치가 눈앞에서 음식을 만들어 냅니다.","사용법을 익힌다","완성된 음식을 맛본다","knowledge",4,"health",2],
  ["홀로그램 거리","실물처럼 보이는 영상이 길을 가로막습니다.","영상과 실물을 구별해 본다","안내 표지판을 따라간다","knowledge",4,"happiness",2],
@@ -92,17 +101,18 @@ const extraEvents={
 function extraScenes(group,name,valid,isAmazon){
  const seen=p.flags.specialEventSeen||(p.flags.specialEventSeen={});
  const rows=id=>(extraEvents[id]||[]).map((r,i)=>({r,id:id+"_"+i}));
- const pool=isAmazon?[...rows(group),...rows("amazon_daily")]:rows(group).filter(x=>!seen[x.id]);
+ const repeat=isAmazon||group==="karai";
+ const pool=isAmazon?[...rows(group),...rows("amazon_daily")]:repeat?rows(group):rows(group).filter(x=>!seen[x.id]);
  const selected=[];
  const lastSeen=id=>typeof seen[id]==="number"?seen[id]:seen[id]?-1:-Infinity;
- while(pool.length&&selected.length<(isAmazon?2:1)){
+ while(pool.length&&selected.length<(repeat?2:1)){
   const oldest=Math.min(...pool.map(x=>lastSeen(x.id)));
   const pick=rand(pool.filter(x=>lastSeen(x.id)===oldest));
   selected.push(pick);
   pool.splice(pool.indexOf(pick),1);
  }
  return selected.map(({r,id})=>{
-  const record=()=>{seen[id]=isAmazon?p.age:true;};
+  const record=()=>{seen[id]=repeat?p.age:true;};
   return {key:"special_"+id,specialPlace:name,essential:true,title:r[0],body:r[1],callbackValid:valid,choices:[
    {title:r[2],desc:"직접 경험한다",run:()=>{record();p[r[4]]=(p[r[4]]||0)+r[5];p[r[6]]=(p[r[6]]||0)+r[7];if(r[6]==="money")p.money=Math.max(0,p.money);log(r[0]+" — "+r[2]);}},
    {title:r[3],run:()=>{record();p[r[8]||"happiness"]+=r[9]??1;log(r[0]+" — "+r[3]);}}
