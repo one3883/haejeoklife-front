@@ -76,7 +76,7 @@ function extra(ctx){
   const allowed=routes?.applies(P)&&!routes.king(P)?routes.choices(P,poolPlaces,{sameSea:true}).map(r=>r.dest).filter(x=>nearby.some(y=>y.name===x.name)):nearby;
   return allowed.find(x=>(P.visitedPlaces||[]).includes(x.name))||allowed[0]||null;
  })();
- const canTrip=()=>!!memoryPort&&!window.WorldMap?.isSettled()&&!window.CrewPolicy?.longRouteLock?.(memoryPort,false)&&P.money>=100000;
+ const canTrip=()=>!!memoryPort&&!window.WorldMap?.isSettled()&&!(typeof CrewPolicy!=="undefined"&&CrewPolicy.longRouteLock(memoryPort,!!window.IslandRoutes?.king(P)))&&P.money>=100000;
  const pool=[
  once("dine_dash","식당에서 생긴 소동","식사를 끝낸 에이스가 무심코 가게를 나서려 합니다. 주인이 뒤에서 계산서를 흔들며 소리칩니다.",[
  choice("대신 계산한다","5,000 베리 · 호감도 +4 · 신뢰도 +5",()=>{if(P.money<5000){gain(n,1,3);record(n,"에이스에게 직접 계산하라고 함");return;}P.money-=5000;gain(n,4,5);record(n,"에이스의 식사비를 대신 지불함");}),
