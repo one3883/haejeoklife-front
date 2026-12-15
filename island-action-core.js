@@ -44,6 +44,17 @@ function eventOptions(P,e){if(!e)return [];
  if(e.kind==="migrate")return [{id:"welcome",title:"이주민 정착을 지원한다",desc:"15만 베리 · 주민 평가 및 경제 상승",cost:150000},{id:"decline",title:"주민들의 자율에 맡긴다"}];
  return [{id:"festival",title:"주민들의 축제를 후원한다",desc:"10만 베리 · 주민 평가 상승",cost:100000},{id:"decline",title:"감사 인사를 전한다"}];
 }
+const NATION_COST=30000000,EMPEROR_BOUNTY=3000000000;
+function pirateNation(P){
+ const g=B(P)?.governance,k=B(P)?.pirateNation;
+ return k&&g&&k.place===g.place&&k.crew===g.crew&&k.occupationAge===g.age&&ownsIsland(P,k.place)&&policy(P,k.place)==="develop"?k:null;
+}
+function nationEligible(P){
+ return allowed(P)&&P.age>=18&&!F(P).retired&&owner(P)&&canDevelop(P)&&tier(island(P,P.territory))===4&&!pirateNation(P)&&n(P.money)>=NATION_COST;
+}
+function emperorEligible(P){
+ return allowed(P)&&P.age>=18&&!F(P).retired&&owner(P)&&!!pirateNation(P)&&tier(island(P,P.territory))===4&&!F(P).emperor&&!F(P).pirateKingAchieved&&!F(P).raftel&&n(P.bounty)>=EMPEROR_BOUNTY;
+}
 function taxIncome(P){if(!ownsIsland(P)||!policy(P)||P.story||F(P).tokiFuture||F(P).storyFinale?.completed||F(P).impelDown||P.job==="노예"||F(P).retired)return 0;
  const i=island(P,P.territory),dev=policy(P)==="develop",count=Array.isArray(i.grid?.tiles)?i.grid.tiles.filter(Boolean).length:Object.keys(i.buildings||{}).length;
  const b=facilities(i),bonus=dev?Math.min(1000000,(tier(i)-1)*100000+(b.tradeport||0)*120000+(b.palace||0)*100000):0;
@@ -54,7 +65,7 @@ function mod(i,k,d){i[k]=clamp(n(i[k])+d,0,100);}
 function describe(P,name=P.place?.name){
  const i=existing(P,name);if(!i&&!ownsIsland(P,name))return "";
  const z=i||island(P,name);
- return (z.prosperity>=75?"번영하는 항구":z.prosperity<=25?"황폐해진 섬":"평범한 생활권")+" · 치안 "+z.security+" · 경제 "+z.prosperity+" · 주민 평가 "+z.approval+" · 지배: "+current(P,name)+(ownsIsland(P,name)?" · "+(policy(P,name)==="develop"?"직접 발전":policy(P,name)==="tax"?"세금만 징수":"통치 방침 미정")+" · 연간 세금 "+taxIncome(P).toLocaleString()+" 베리"+(policy(P,name)==="develop"?" · "+(root.IslandDevelopment?.LEVELS[tier(z)-1]||"작은 마을")+" · 방어력 "+defensePower(z):""):"");
+ return (z.prosperity>=75?"번영하는 항구":z.prosperity<=25?"황폐해진 섬":"평범한 생활권")+" · 치안 "+z.security+" · 경제 "+z.prosperity+" · 주민 평가 "+z.approval+" · 지배: "+current(P,name)+(ownsIsland(P,name)?" · "+(policy(P,name)==="develop"?"직접 발전":policy(P,name)==="tax"?"세금만 징수":"통치 방침 미정")+" · 연간 세금 "+taxIncome(P).toLocaleString()+" 베리"+(policy(P,name)==="develop"?" · "+(root.IslandDevelopment?.LEVELS[tier(z)-1]||"작은 마을")+" · 방어력 "+defensePower(z)+(pirateNation(P)?" · "+pirateNation(P).name:""):""):"");
 }
 function incomeFactor(P){const i=existing(P);return !P.story&&i&&P.status==="민간인"?clamp(1+(i.prosperity-50)*.005,.75,1.25):1;}
 function frozen(P,name){return (existing(P,name)?.lockUntil||0)>P.age;}
@@ -77,9 +88,25 @@ function create(api){
   const s=state(p);s.history.push({age:p.age,place:name,title,body});s.history=s.history.slice(-60);
   api.log(title+" — "+body);if(news)api.news(title+" — "+body);
  }
+ function foundPirateNation(){
+  const p=P();if(!nationEligible(p))return false;
+  const s=state(p),place=p.territory,name=p.name+" 해적국";
+  p.money-=NATION_COST;
+  s.pirateNation={name,place,crew:p.crew,age:p.age,occupationAge:s.governance.age};
+  api.achieve?.("해적 국가를 세움");
+  record(p,place,"독립 해적 국가 건설",name+"이(가) "+place+"에 건국되었습니다. 해적단과 선장 지위는 유지됩니다.");
+  return true;
+ }
+ function recognizeEmperor(){
+  const p=P();if(!emperorEligible(p))return false;
+  const k=pirateNation(p);p.flags.emperor=true;
+  api.syncEmperor?.();api.achieve?.("사황");
+  record(p,k.place,"새로운 바다의 황제 탄생",k.name+"을(를) 이끄는 "+p.name+"이(가) 막대한 현상금과 세력을 인정받아 새로운 사황으로 불리게 되었습니다.");
+  return true;
+ }
  function beginOccupation(name){
   const p=P();if(!ownsIsland(p,name))return false;
-  delete state(p).territoryEvent;
+  delete state(p).territoryEvent;delete state(p).pirateNation;
   state(p).governance={place:name,crew:p.crew,mode:null,age:p.age};
   touch(p,name);api.removeTerritoryMod?.();return true;
  }
@@ -161,7 +188,7 @@ function create(api){
    else{
     mod(i,"security",-12);mod(i,"prosperity",-10);mod(i,"approval",-6);
     if(id==="direct")p.health=Math.max(1,n(p.health)-12);
-    if(lost||e.roll>.9||i.security<25){p.territory=null;delete s.governance;api.removeTerritoryMod?.();api.control(e.place,e.kind==="revolt"||lost?"주민 자치":e.attacker);record(p,e.place,e.place+" 영토 상실","통치권을 잃었습니다. 기존 건물은 섬에 남습니다.");}
+    if(lost||e.roll>.9||i.security<25){p.territory=null;delete s.governance;delete s.pirateNation;api.removeTerritoryMod?.();api.control(e.place,e.kind==="revolt"||lost?"주민 자치":e.attacker);record(p,e.place,e.place+" 영토 상실","통치권을 잃었습니다. 기존 건물은 섬에 남습니다.");}
     else record(p,e.place,e.place+" 방어 실패","습격 피해가 발생했지만 영토는 유지했습니다.");
    }
   }else if(e.kind==="trade"&&id==="invest"){const reward=350000+Math.min(600000,(facilities(i).tradeport||0)*150000);p.money+=reward;mod(i,"prosperity",5);api.shift?.("trade",1);record(p,e.place,"영토의 무역선","교역 수익 "+reward.toLocaleString()+" 베리를 얻었습니다.",false);}
@@ -187,6 +214,7 @@ function create(api){
   const p=P(),s=B(p);if(!s||p.story||F(p).storyFinale?.completed||F(p).tokiFuture||s.lastAnnual===p.age)return;
   if(s.raid)abandonRaid();s.lastAnnual=p.age;
   if(s.governance&&!ownsIsland(p,s.governance.place))delete s.governance;
+  if(s.pirateNation&&!pirateNation(p))delete s.pirateNation;
   const tax=taxIncome(p);if(tax>0){api.removeTerritoryMod?.();p.money+=tax;api.log(p.territory+" 연간 세금 +"+tax.toLocaleString()+" 베리");const i=touch(p,p.territory);if(policy(p)==="tax"){mod(i,"approval",-1);if(p.age%3===0)mod(i,"prosperity",-1);}}
   for(const [name,i] of Object.entries(s.islands)){
    if(i.project&&i.project.due<=p.age){
@@ -216,7 +244,7 @@ function create(api){
   }
   annualTerritory(p,s);
  }
- return {startRaid,finishRaid,abandonRaid,fate,develop,developGrid,beginOccupation,choosePolicy,annual,resolveTerritoryEvent};
+ return {startRaid,finishRaid,abandonRaid,fate,develop,developGrid,beginOccupation,choosePolicy,annual,resolveTerritoryEvent,foundPirateNation,recognizeEmperor};
 }
 const W=520,H=320,TIME=38;
 function game(spec){
@@ -240,6 +268,6 @@ function step(g,input,dt){
  if(e.hp<=0)g.status="won";else if(p.hp<=0||g.t>=TIME)g.status="lost";
  return g;
 }
-root.IslandActionCore={create,allowed,localAllowed,canRaid,ownsIsland,policy,canDevelop,taxIncome,left,island,existing,current,describe,projectAllowed,fateOptions,fateOdds,incomeFactor,frozen,facilities,tier,defensePower,pending,eventOptions,defenseOdds,PROJECTS,game,step,W,H,TIME};
+root.IslandActionCore={create,allowed,localAllowed,canRaid,ownsIsland,policy,canDevelop,taxIncome,left,island,existing,current,describe,projectAllowed,fateOptions,fateOdds,incomeFactor,frozen,facilities,tier,defensePower,pending,eventOptions,defenseOdds,pirateNation,nationEligible,emperorEligible,NATION_COST,EMPEROR_BOUNTY,PROJECTS,game,step,W,H,TIME};
 if(typeof module!=="undefined"&&module.exports)module.exports=root.IslandActionCore;
 })(typeof window!=="undefined"?window:globalThis);
