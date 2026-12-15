@@ -4,7 +4,7 @@
 const LIMITS={"소형 범선":5,"캐러벨":8,"브리간틴":12,"갤리온":16};
 const fixed=n=>!!(n?.storyCrew||n?.storyFormerCrew||n?.dialogueCanonical);
 const role=n=>["동료","단짝"].includes(n?.role);
-const member=(P,n)=>!!n&&(role(n)||n.isCrewCompanion===true||(P.flags?.crewCompanions||[]).includes(n.id));
+const member=(P,n)=>!!n&&n.isCrewCompanion!==false&&(role(n)||n.isCrewCompanion===true||(P.flags?.crewCompanions||[]).includes(n.id));
 const mode=n=>n?.companionManagement?.mode;
 const known=(P,n)=>!!n&&(member(P,n)||!!mode(n)||!!n.storyCrew||!!n.storyFormerCrew||!!n.mapEverCompanion&&!n.bloodRelative&&!["배우자","연인","전 배우자","자녀","손주","부모","형제"].includes(n.role)&&!n.dialogueCanonical);
 const limit=P=>P.vessel?(LIMITS[P.vessel.type]??Math.min(16,Math.max(5,Math.floor((P.vessel.cap||6)/2)))):3;
@@ -14,13 +14,13 @@ const shipFull=P=>!!P.vessel&&Number.isFinite(Number(P.vessel.cap))&&Number(P.ve
 const namedCapacity=P=>counts(P)<limit(P);
 const capacity=(P,n)=>fixed(n)||active(P,n)||(!shipFull(P)&&namedCapacity(P));
 const factor=P=>{const c=counts(P);return shipFull(P)||c>=limit(P)?0:c<=2?1:c<=4?.65:c<=6?.35:c<=8?.15:.05;};
-const category=(P,n)=>!n.alive?"dead":mode(n)==="former"||n.storyFormerCrew?"former":active(P,n)?"active":"away";
+const category=(P,n)=>!n.alive?"dead":mode(n)==="former"||n.storyFormerCrew||(!member(P,n)&&!n.storyCrew)?"former":"active";
 const available=P=>!!P&&P.age>=16&&P.health>0&&!P.story&&!P.flags?.impelDown&&!P.flags?.pendingDeath&&!/노예|수감/.test(P.job||"")&&!P.worldMap?.voyage;
 const group=P=>P.status==="해적"?P.crew||"해적단":"모험 파티";
 const local=(P,n)=>n?.home===P.place?.name;
 const attached=(P,n)=>!!n.isCrewCompanion||(P.flags?.crewCompanions||[]).includes(n.id);
 function detach(P,n,kind){
- if(!n?.alive||fixed(n)||mode(n)||!member(P,n))return false;
+ if(kind!=="former"||!n?.alive||fixed(n)||mode(n)||!member(P,n))return false;
  const wasActive=active(P,n),crew=attached(P,n);
  n.companionManagement={mode:kind,role:n.role,crew,party:n.partyName||null,age:P.age,shipCounted:n.companionShipCounted??crew};
  n.mapEverCompanion=true;n.mapFollow=false;
@@ -48,7 +48,34 @@ function rejoin(P,n){
  if(crew&&P.vessel&&m){const before=P.vessel.crew||0;P.vessel.crew=Math.min(P.vessel.cap||99,before+1);n.companionShipCounted=P.vessel.crew>before;}
  return true;
 }
-const model={limit,counts,shipFull,namedCapacity,capacity,factor,known,active,category,available,detach,canReturn,rejoin,fixed};
+// Migrate actual old shore assignments, not recruits previously rejected by capacity.
+function migrate(P){
+ for(const n of P.npcs||[]){
+  const m=n.companionManagement;
+  if(m?.mode!=="ashore")continue;
+  if(!n.alive){delete n.companionManagement;n.mapFollow=false;continue;}
+  if(!Object.hasOwn(m,"party")){
+   delete n.companionManagement;n.mapFollow=false;n.isCrewCompanion=false;
+   if(role(n))n.role="지인";
+   delete n.mapEverCompanion;
+   continue;
+  }
+  if(fixed(n)) {delete n.companionManagement;continue;}
+  if((m.party&&m.party!==group(P))||(["해적","혁명군","천룡인","해군"].includes(n.aff)&&n.aff!==P.status)){
+   m.mode="former";if(role(n))n.role="친구";n.partyName=null;continue;
+  }
+  delete n.companionManagement;
+  if(m.role)n.role=m.role;
+  if(m.crew){
+   n.isCrewCompanion=true;n.partyName=group(P);
+   (P.flags||={}).crewCompanions=[...new Set([...(P.flags.crewCompanions||[]),n.id])];
+   if(n.role==="자녀")n.adultCrewJoined=true;
+   if(P.vessel&&m.shipCounted){const before=P.vessel.crew||0;P.vessel.crew=Math.min(P.vessel.cap||99,before+1);n.companionShipCounted=P.vessel.crew>before;}
+  }else delete n.isCrewCompanion;
+  n.mapFollow=true;n.mapEverCompanion=true;
+ }
+}
+const model={limit,counts,shipFull,namedCapacity,capacity,factor,known,active,category,available,detach,canReturn,rejoin,fixed,migrate};
 if(typeof document==="undefined"){globalThis.CompanionManagementModel=model;return;}
 const current=()=>typeof p==="undefined"?null:p;
 const canRecruit=n=>{const P=current();return !!P&&(P.story||capacity(P,n));};
@@ -60,7 +87,7 @@ function noteChildJoin(n){n.companionShipCounted=!!p.vessel&&(p.vessel.crew||0)<
 function record(n,line){npcStory(n,line);log(n.name+" · "+line);}
 function leave(n,kind){
  if(!available(p)||!detach(p,n,kind))return false;
- record(n,kind==="former"?"각자의 꿈을 위해 동료 관계를 정리함":p.place.name+"에서 당분간 별도로 지내기로 함");
+ record(n,"각자의 꿈을 위해 동료 관계를 정리함");
  return true;
 }
 function reunite(n){
@@ -69,25 +96,25 @@ function reunite(n){
  window.WorldMap?.setFollowing(n,true);record(n,"다시 모험에 합류함");return true;
 }
 // Existing saves keep all existing companions; only new admissions are limited.
-function parkNew(P,n,originalRole,crew=false){
- n.companionManagement={mode:"ashore",role:originalRole,crew,age:P.age,shipCounted:false};
- n.mapFollow=false;n.home=P.place?.name;n.isCrewCompanion=false;n.mapEverCompanion=true;
+function rejectNew(P,n){
+ n.mapFollow=false;n.home=P.place?.name;n.isCrewCompanion=false;
  if(role(n))n.role="지인";
+ delete n.mapEverCompanion;
  P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==n.id);
 }
 const oldMake=makeNpc;
 makeNpc=function(o={}){
  const P=current(),blocked=P&&!P.story&&["동료","단짝"].includes(o.role)&&!capacity(P);
  const n=oldMake.apply(this,arguments);
- if(blocked&&n)parkNew(P,n,o.role);
+ if(blocked&&n)rejectNew(P,n);
  return n;
 };
 const oldRegister=registerCompanionNpc;
 registerCompanionNpc=function(n,source,countOnShip=true){
  const P=current();if(!n)return null;
  if(!P.story&&!fixed(n)&&(mode(n)||!capacity(P,n))){
-  if(!mode(n))parkNew(P,n,n.role,true);
-  n.companionManagement.crew=true;return n;
+  if(!mode(n))rejectNew(P,n);
+  return null;
  }
  const already=attached(P,n),before=P.vessel?.crew||0;
  const v=oldRegister.call(this,n,source,already?false:countOnShip);
@@ -137,7 +164,7 @@ const oldExtra=buildExtraScenes;
 buildExtraScenes=function(){const result=oldExtra.apply(this,arguments);const s=departure();if(s)scenes.push(s);return result;};
 const restore=key=>departureFor((p.npcs||[]).find(n=>"cm_departure_"+n.id===key));
 let overlay=null,backup=null,tab="active",focusReturn=null,relationsChanged=false;
-const labels={active:"동행 중",away:"별도 활동",former:"옛 동료",dead:"사망"};
+const labels={active:"현재 동료",former:"옛 동료",dead:"사망"};
 const dom=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;};
 const button=(text,fn,disabled=false)=>{const x=dom("button",text,"btn secondary");x.type="button";x.disabled=disabled;x.addEventListener("click",fn);return x;};
 const roster=P=>(P.npcs||[]).filter(n=>known(P,n));
@@ -145,7 +172,7 @@ function updateBox(){
  const P=current(),box=document.getElementById("companionManagementBox");if(!box)return;
  if(!P||P.age<16&&!roster(P).length){box.hidden=true;return;}
  box.hidden=false;box.replaceChildren();
- const a=roster(P).filter(n=>category(P,n)==="active"),f=a.filter(fixed).length,c=counts(P);
+ const a=roster(P).filter(n=>active(P,n)),f=a.filter(fixed).length,c=counts(P);
  box.append(dom("b","동료 관리"),dom("div","동행 중 "+c+" / "+limit(P)+"명"+(f?" · 원작 고정 "+f+"명":"")+(c>limit(P)?" · 정원 초과(신규 영입 제한)":""),"small"));
  if(P.vessel)box.append(dom("div","승선 인원 "+(P.vessel.crew||0)+" / "+P.vessel.cap+"명"+(shipFull(P)?" · 선박 정원 가득 참":""),"small"));
  if(a.length)box.append(dom("div",a.slice(0,4).map(n=>n.name).join(" · ")+(a.length>4?" 외 "+(a.length-4)+"명":""),"small"));
@@ -153,6 +180,7 @@ function updateBox(){
 }
 function refresh(){
  if(!overlay)return;const P=current(),body=overlay.querySelector(".cm-body");if(!P||!body)return;
+ if(!labels[tab])tab="active";
  const scroll=body.scrollTop;body.replaceChildren();const list=roster(P),nav=dom("div",null,"cm-tabs");
  for(const k of Object.keys(labels)){const b=button(labels[k]+" "+list.filter(n=>category(P,n)===k).length,()=>{tab=k;refresh();});b.setAttribute("aria-pressed",String(tab===k));nav.append(b);}
  body.append(dom("div","동행 정원 "+counts(P)+" / "+limit(P)+"명 · 원작 고정 동료 제외","small"),nav);
@@ -161,13 +189,12 @@ function refresh(){
  for(const n of people){
   const card=dom("article",null,"cm-card"),row=dom("div",null,"cm-person"),pic=dom("div",n.name?.slice(0,1)||"?","cm-pic");
   try{const art=window.drawCompanionSD?.(n);if(art)pic.replaceChildren(art);}catch{}
-  const info=dom("div");info.append(dom("strong",n.name),dom("div",n.age+"세 · "+(n.companionType||n.job||n.role)+" · 전투력 "+Math.round(n.power||0)+" · 호감도 "+Math.round(n.rel||0),"small"),dom("div",(fixed(n)?"원작 고정 · ":"")+(n.alive?(active(P,n)?P.place?.name:n.home||"위치 미상"):"사망 · "+(n.deathCause||"사인 미상")),"small"));
+  const info=dom("div");info.append(dom("strong",n.name),dom("div",n.age+"세 · "+(n.companionType||n.job||n.role)+" · 전투력 "+Math.round(n.power||0)+" · 호감도 "+Math.round(n.rel||0),"small"),dom("div",(fixed(n)?"원작 고정 · ":"")+(n.alive?(active(P,n)?P.place?.name:(tab==="active"?"일시 동행 불가 · ":"")+(n.home||"위치 미상")):"사망 · "+(n.deathCause||"사인 미상")),"small"));
   row.append(pic,info);card.append(row);const actions=dom("div",null,"cm-actions"),editable=available(P)&&!finished&&!fixed(n),nearby=n.alive&&(active(P,n)||local(P,n));
   if(nearby)actions.append(button("안부 나누기",()=>{if(!available(p)||n.cmTalkAge===p.age)return;n.cmTalkAge=p.age;n.rel=Math.min(100,n.rel+2);record(n,"이야기를 나누며 안부를 확인함");changed();},!editable||n.cmTalkAge===P.age));
   if(tab==="active"&&!fixed(n)){
-   actions.append(button("섬에 남기기",()=>{if(leave(n,"ashore"))changed();},!editable));
    actions.append(button("동료 관계 해제",()=>{if(confirm(n.name+"와(과) 동료 관계를 정리할까요? 인연 기록은 남습니다.")&&leave(n,"former"))changed();},!editable));
-  }else if((tab==="away"||tab==="former")&&!fixed(n)&&n.alive){
+  }else if(tab==="former"&&!fixed(n)&&n.alive){
    actions.append(button(local(P,n)?"다시 합류시키기":(n.home||"현재 위치 미상")+"에서 재합류",()=>{if(reunite(n))changed();},!editable||!canReturn(P,n)));
    if(local(P,n)&&!canRecruit(n))actions.append(dom("span","정원 가득 참","small"));
   }
