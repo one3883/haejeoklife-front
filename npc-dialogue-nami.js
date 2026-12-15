@@ -7,7 +7,7 @@ const age=()=>Math.max(0,canonYear()-1504);
 const npc=()=>(p.npcs||[]).find(n=>n.dialogueProfile==="nami"||n.canonId==="nami"||n.name===name&&n.dialogueCanonical);
 const alive=()=>!p.flags?.namiDead&&npc()?.alive!==false;
 const training=()=>news("sabaody")&&!news("return");
-function routePlaces(){
+function canonRoutePlaces(){
  if(!alive()||age()<18)return [];
  // Before Arlong's defeat, Nami can be found in her hometown only.
  if(!news("crocodile"))return ["코코야시 마을"];
@@ -20,6 +20,7 @@ function routePlaces(){
  if(news("enies"))return ["워터 세븐","샤본디 제도"];
  return ["코코야시 마을","로그타운","나노하나","알바나","모크 타운","워터 세븐"];
 }
+function routePlaces(){const ports=canonRoutePlaces(),n=npc();if(ports.length&&n?.alive&&n.role==="배우자"&&p.spouseId===n.id&&n.dialogue?.namiHome)ports.push(n.dialogue.namiHome);return [...new Set(ports)];}
 const free=P=>!!P&&!P.story&&P.age>=18&&age()>=18&&P.health>0&&P.status!=="천룡인"&&!/노예|수감/.test(P.job||"")&&!P.flags?.impelDown&&!P.flags?.pendingDeath&&!P.flags?.storyFinale?.completed;
 const bonded=(n,P=p)=>!!n?.alive&&(n.role==="연인"&&P.saga?.loverId===n.id||n.role==="배우자"&&P.spouseId===n.id);
 const present=({p:P,n})=>free(P)&&alive()&&n?.alive!==false&&routePlaces().includes(P.place?.name);
@@ -43,7 +44,7 @@ function events(ctx){
  const turn=P.age,place=P.place.name;
  const warm=(title,desc,mem,r=4,t=6,fx=()=>{})=>choice(title,desc,()=>{gain(n,r,t);P.happiness=clamp(P.happiness+2);fx();record(n,mem);});
  const E=(id,title,body,options,condition=()=>true,cd=Infinity)=>{
-  const ready=()=>p===P&&P.age===turn&&P.place.name===place&&present(ctx)&&condition()&&P.age-(d.namiEvents?.[id]??-Infinity)>=cd&&P.age-(d.namiLastEvent??-Infinity)>=2;
+  const ready=()=>p===P&&P.age===turn&&P.place.name===place&&!(n.role==="배우자"&&P.spouseId===n.id&&["shopping","sunset"].includes(id))&&present(ctx)&&condition()&&P.age-(d.namiEvents?.[id]??-Infinity)>=cd&&P.age-(d.namiLastEvent??-Infinity)>=2;
   if(!ready())return null;
   return {key:"dialogue_nami_"+id,title,body,tags:tags({n}),specialPlace:place,minAge:18,essential:true,callbackValid:ready,choices:options.map(c=>({...c,run:()=>{if(!ready()||(c.req?.money||0)>P.money)return;(d.namiEvents||={})[id]=P.age;d.namiLastEvent=P.age;c.run();}}))};
  };
@@ -54,8 +55,7 @@ function events(ctx){
  warm("같이 보물을 찾고 공평하게 나누자고 한다","호감도 · 신뢰도 상승","나미와 공평한 거래를 약속함",5,8),
  warm("지도 가격을 흥정한다","신뢰도 상승","나미와 지도 가격을 흥정함",3,5)],()=>!couple()),
  E("storm","폭풍 속의 항해","갑자기 바람의 방향이 바뀐다. 나미가 돛을 정리하라고 외친다. 당신은 그녀의 판단을 믿고 움직일 수 있다.",[
- warm("나미의 지시에 따라 돛을 정리한다","신뢰도 크게 상승","나미의 항해 판단을 믿고 폭풍을 넘김",4,9),
- warm("함께 바람의 방향을 확인한다","지식 · 신뢰도 상승","나미와 기상 변화를 관찰함",3,6,()=>P.knowledge=clamp(P.knowledge+3))],()=>true,8),
+ ...(married()?[warm("나미에게 폭풍을 피하는 항해법을 배운다","항해술 +4 · 이후 항해 위험 발생률 감소","나미에게 폭풍을 피하는 항해법을 배움",4,9,()=>{sk("항해술",4);P.flags.namiNavigationTraining=true;}),warm("기상 관측을 함께 실습한다","항해술 +3 · 지식 +5 · 이후 항해 위험 발생률 감소","나미와 기상 관측을 실습함",3,6,()=>{sk("항해술",3);P.knowledge=clamp(P.knowledge+5);P.flags.namiNavigationTraining=true;})]:[warm("나미의 지시에 따라 돛을 정리한다","신뢰도 크게 상승","나미의 항해 판단을 믿고 폭풍을 넘김",4,9),warm("함께 바람의 방향을 확인한다","지식 · 신뢰도 상승","나미와 기상 변화를 관찰함",3,6,()=>P.knowledge=clamp(P.knowledge+3))])],()=>true,8),
  E("orange","귤나무에 담긴 추억","나미가 귤 하나를 건네며 벨메일과 노지코, 고향의 이야기를 꺼낸다. 돈만으로는 되찾을 수 없는 소중한 것이 있다고 말한다.",[
  warm("말없이 이야기를 들어 준다","신뢰도 크게 상승","나미의 고향과 가족 이야기를 들어 줌",5,10),
  warm("소중한 사람을 함께 기억하자고 한다","호감도 · 신뢰도 상승","나미와 벨메일을 추억함",7,7)],()=>d.trust>=58),
@@ -72,8 +72,8 @@ function events(ctx){
  warm("손을 잡고 약속한다","호감도 · 신뢰도 상승","나미와 다시 만날 날을 약속함",6,7),
  warm("서로의 꿈을 응원한다","신뢰도 상승","나미와 서로의 모험을 존중함",4,8)],couple,8),
  E("home","함께 돌아갈 곳","나미가 항해 비용과 생활비를 적은 장부 옆에 작은 집 그림을 그린다. 각자의 꿈을 이어가면서 함께 돌아갈 곳을 생각해 보자고 한다.",[
- warm("가족의 미래를 함께 계획한다","신뢰도 · 행복 상승","나미와 가족의 미래를 계획함",5,8,()=>{d.namiFamilyPlan=true;}),
- warm("둘만의 항해를 계속하자고 한다","호감도 상승","나미와 앞으로의 항해를 이야기함",5,5)],married,10)
+ warm("이 섬에 공동 거처를 정하고 살림을 맡긴다","배우자 거처 등록 · 연간 생활비 15% 절감(최대 100만)", "나미와 공동 거처 및 가계 계획을 정함",5,8,()=>{d.namiFamilyPlan=true;d.namiHome=place;d.namiBudget=true;n.home=place;window.WorldMap?.setFollowing(n,false);}),
+ warm("각자의 항해를 이어가며 공동 가계를 관리한다","거처 변경 없이 연간 생활비 15% 절감(최대 100만)","나미와 공동 가계를 관리하기로 함",5,5,()=>{d.namiBudget=true;})],()=>married()&&!d.namiBudget,10)
  ].filter(Boolean);
 }
 function parallelEncounter(ctx){const pool=events(ctx);return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;}
@@ -82,11 +82,11 @@ NpcDialogue.register({id:"nami",name,scenes:[meeting],exclusiveRomance:true,age,
  annualInvitation:({n})=>priority()||!!n?.dialogue?.visits,
  relationship:{eligible,allowExistingWithoutDream:true,directMilestones:true,allowEarlyConfession:true,confessLabel:"나미에게 고백한다",proposeLabel:"나미에게 청혼한다",thresholds:()=>({rel:75,trust:82,marryRel:90,marryTrust:90,minYears:2}),
  lines:{reject:"돈으로도 살 수 없는 게 있거든. 아직은 네 마음을 받아들이기 어려워.",accept:"정말 바보 같네. …나도 네가 좋아. 이번에는 이 마음을 숨기지 않을게.",wait:"그렇게 중요한 약속을 서두르지는 말자. 조금만 더 시간을 줘.",marry:"좋아! 대신 내 꿈도 네 꿈도 포기하지 않기야. 함께 돌아올 곳을 만들자.",repair:"솔직하게 말해 줘서 고마워. 우리 다시 이야기해 보자.",jealous:"내 동료들은 나한테 소중한 사람들이야. 날 믿어 줘.",separate:"알겠어. 서로의 길을 응원할게."},
- onMarry:({p:P,n,data})=>{data.travel="stay";n.home=P.place.name;window.WorldMap?.setFollowing(n,false);},
- onSeparate:({n,data})=>{data.travel="stay";delete data.namiFamilyPlan;window.WorldMap?.setFollowing(n,false);}},
+ onMarry:({p:P,n,data})=>{data.travel="stay";delete data.namiBudget;delete data.namiHome;n.home=P.place.name;window.WorldMap?.setFollowing(n,false);},
+ onSeparate:({n,data})=>{data.travel="stay";delete data.namiFamilyPlan;delete data.namiBudget;delete data.namiHome;window.WorldMap?.setFollowing(n,false);}},
  npc:()=>({name,canonId:"nami",gender:"여성",race:"인간",role:"지인",personality:"영리한",age:age(),aff:"해적",job:namiJob(),power:news("return")?55:28,rel:22}),
  artTags:tags,opening:lines("무슨 일이야? 항해 준비로 바쁘니까 용건만 말해 줘.","왔네! 오늘은 어디부터 가 볼까?","어서 와. 무사히 돌아왔으니 됐어."),recall:lines("지난번 이야기는 기억하고 있어.","이번에는 좀 더 오래 같이 있자.","오늘은 항해보다 우리 이야기를 먼저 하자."),
- onDialogueUpdate:({p:P,n})=>{n.home=P.place.name;n.canonId="nami";n.dialogueCanonical=true;n.age=age();n.scale=1;n.aff="해적";n.job=namiJob();},
+ onDialogueUpdate:({p:P,n})=>{if(!n.dialogue?.namiHome||n.role!=="배우자")n.home=P.place.name;n.canonId="nami";n.dialogueCanonical=true;n.age=age();n.scale=1;n.aff="해적";n.job=namiJob();},
  actions:{talk:{rel:4,trust:4,reply:lines("흠, 듣고 보니 꽤 재미있네.","네 이야기는 질리지 않는단 말이야.","오늘 하루는 어땠어?")},
  ask:{options:[{label:"항해술을 배운다",rel:3,trust:5,reply:"바람만 보는 게 아니야. 구름과 파도도 같이 읽어야 해."},{label:"귤밭에 대해 묻는다",when:({data})=>data.trust>=55,rel:4,trust:6,reply:"고향의 귤나무는 정말 소중해. 언젠가 보여 줄게."},{label:"세계지도를 그리는 꿈을 묻는다",rel:4,trust:6,reply:"내 손으로 세상 모든 바다를 지도에 담는 게 꿈이야."}]},
  train:{when:()=>false},
