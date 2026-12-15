@@ -1,0 +1,35 @@
+/* node tools/test-dead-end-adventure.cjs */
+"use strict";
+const assert=require("node:assert/strict");
+const {LuffyStory:E,createAdapter}=require("../story-mode.js");
+let win=true,battles=0;
+const A={pick:xs=>xs[0],place:(p,name)=>p.place={name},career:p=>p.status="해적",fruit:p=>{p.fruit="고무고무 열매";p.fruitCount++},ship:(p,name)=>{p.ship=name;p.vessel={cap:10,crew:1}},join:(p,name,m)=>p.npcs.push({name,alive:true,storyCrew:true,rel:65,...m}),away:()=>{},returning:()=>{},train:()=>{},log:()=>{},odds:()=>"",battle:()=>{battles++;return win;},arrival:(p,name)=>({choices:null,autoRun:()=>p.place={name}})};
+const ad=createAdapter(E,A);
+function setup(){
+ const P={flags:{},npcs:[],fruitCount:0};ad.initialize(P);
+ P.story.index=E.story.findIndex(n=>n.id==="gl_falling_ship");P.story.arrivedChapter=13;P.place={name:"알바나"};
+ P.npcs=["조로","우솝","로빈","상디","나미","쵸파"].map(name=>({name,alive:true,storyCrew:true,rel:65}));return P;
+}
+let P=setup();const cursor=P.story.index;
+assert.equal(ad.current(P).id,"film_dead_end_offer");assert.equal(ad.scene(P).choices.length,2);
+assert(ad.advance(P,1));assert.equal(ad.current(P).id,"gl_falling_ship");assert.equal(P.story.index,cursor);
+let arrive=ad.scene(P);assert(arrive.storyArrival);assert(arrive.autoRun());assert.equal(P.place.name,"모크 타운");
+P=setup();P.story.arrivedChapter=14;assert.equal(ad.current(P).id,"gl_falling_ship");
+for(const mode of ["normal","sword","alternate"]){
+ P=setup();if(mode==="sword")P.flags.storySwordIF=true;if(mode==="alternate"){P.story.worldState.events.gomuRefused=true;P.fruit="이글이글 열매";}
+ const crew=ad.active(P).length,bounty=P.bounty,money=P.money;
+ assert(ad.advance(P,0));assert.equal(P.place.name,"데드 엔드 레이스 항구");assert(ad.valid(P));
+ let count=0;
+ while(ad.current(P).id!=="film_dead_end_gasparde"){
+  assert(count++<10);const sc=ad.scene(P);assert(!sc.storyArrival);assert.equal(P.place.name,"데드 엔드 레이스 항구");
+  assert(sc.choices?sc.choices[0].run():sc.autoRun());assert.equal(P.story.index,cursor);
+  P=JSON.parse(JSON.stringify(P));assert(ad.valid(P));
+ }
+ assert.equal(count,7);assert.equal(P.story.deadEndPrep,4);assert.equal(ad.current(P).battle.powerAdjustment,12);
+ win=false;assert(ad.advance(P,0));assert.equal(ad.current(P).id,"film_dead_end_gasparde");assert.equal(P.story.attempts,1);assert(ad.valid(P));win=true;
+ assert(ad.advance(P,0));assert(P.story.worldState.events.gaspardeDefeated);assert.equal(ad.current(P).id,"film_dead_end_reunion");
+ assert(ad.advance(P,0));assert.equal(ad.current(P).id,"film_dead_end_finish");assert(ad.advance(P,0));
+ assert(P.story.worldState.events.deadEndCompleted);assert(P.achievements.includes("데드 엔드 레이스의 승자"));assert.equal(P.story.deadEndStep,undefined);assert.equal(P.story.index,cursor);assert.equal(ad.active(P).length,crew);assert.equal(P.bounty,bounty);assert.equal(P.money,money);assert(ad.valid(P));
+ assert.equal(ad.current(P).id,"gl_falling_ship");arrive=ad.scene(P);assert(arrive.storyArrival);assert(arrive.autoRun());assert.equal(P.place.name,"모크 타운");
+}
+console.log("PASS: Dead End offer, skip, saved cursors, race choices, boss retry, alternate/sword routes, no prize, Jaya arrival");
