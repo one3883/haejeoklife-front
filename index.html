@@ -4477,7 +4477,7 @@
           p.annualFinances.organization=organizationNet;
           const f = p.annualFinances;
           f.net = (Number(p.money) || 0) - annualOpeningMoney;
-          f.otherNet = f.net - f.salary - f.pension - (f.investment||0) - (f.retirementFocus||0) + f.living + f.maintenance;
+          f.otherNet = f.net - f.salary - f.pension - (f.investment||0) - (f.marriageIncome||0) - (f.retirementFocus||0) + f.living + f.maintenance;
         }
         if (p.annualFinances?.age===p.age) p.annualFinances.otherNet-=(p.annualFinances.organization||0);
         if (p.health <= 0 || Math.random() < deathRisk()) {
@@ -4500,6 +4500,20 @@
       }
       function investmentEligible(player=p) {return window.WealthInvestments.eligible(player);}
       function investmentIncome(player=p,nextYear=false) {return window.WealthInvestments.income(player,nextYear);}
+      // Marriage benefits are tied to the current living spouse, not to a former spouse or unrelated NPC.
+      function marriageFinanceSpouse(player,id) {
+        if(!player||player.story||player.flags?.storyFinale?.completed||player.flags?.tokiFuture||player.flags?.impelDown||player.flags?.pendingDeath||player.health<=0||/노예|수감/.test(player.job||"")||player.flags?.[id+"Dead"])return null;
+        return (player.npcs||[]).find(n=>n.id===player.spouseId&&n.role==="배우자"&&n.alive&&n.dialogueProfile===id)||null;
+      }
+      function marriageLivingDiscount(player,cost) {
+        return marriageFinanceSpouse(player,"nami")?.dialogue?.namiBudget?Math.min(1000000,Math.round(Math.max(0,cost)*.15)):0;
+      }
+      function marriageBusinessIncome(player,nextYear=false) {
+        const n=marriageFinanceSpouse(player,"crocodile"),d=n?.dialogue;
+        if(!d||window.CrocodileRoute?.jailed?.())return 0;
+        const age=player.age+(nextYear?1:0),started=x=>Number.isFinite(x)&&x<age;
+        return (started(d.crocodileJointBusinessAge)?1000000:0)+(retirementActive(player)&&started(d.crocodileRetirementBusinessAge)?500000:0);
+      }
       function investmentShopItems(player=p) {
         const W=window.WealthInvestments;
         if(!W.eligible(player))return [];
@@ -4606,6 +4620,10 @@
           p.money += pension;
           pensionIncome = pension;
         }
+        const livingDiscount=marriageLivingDiscount(p,upkeep);
+        if(livingDiscount){upkeep-=livingDiscount;p.money+=livingDiscount;log("나미와 공동 가계 관리 — 생활비 "+money(livingDiscount)+" 절감");}
+        const marriageIncome=marriageBusinessIncome(p);
+        if(marriageIncome){p.money+=marriageIncome;log("크로커다일과 공동 사업 연간 순수입 "+money(marriageIncome));}
         const investedIncome = investmentIncome();
         if(investedIncome>0){p.money+=investedIncome;log("투자 자산 연간 순수입 "+money(investedIncome));}
         p.health = clamp(
@@ -4643,7 +4661,7 @@
         markSea();
         syncHaki();
         const maintenance = assetYearly() || 0;
-        p.annualFinances = {age:p.age, salary:workIncome, pension:pensionIncome, investment:investedIncome, retirementFocus:retirementFocusIncome, living:upkeep, maintenance, otherNet:0, net:workIncome+pensionIncome+investedIncome+retirementFocusIncome-upkeep-maintenance};
+        p.annualFinances = {age:p.age, salary:workIncome, pension:pensionIncome, investment:investedIncome, marriageIncome,livingDiscount, retirementFocus:retirementFocusIncome, living:upkeep, maintenance, otherNet:0, net:workIncome+pensionIncome+investedIncome+marriageIncome+retirementFocusIncome-upkeep-maintenance};
         conquerorCheck();
         if (p.status === "해군" && p.bountyIssued)
           dismissNavy("현상금이 걸린 수배범이 되어");
@@ -4704,10 +4722,11 @@
         const retired = p.age >= 16 && p.job === "은퇴자";
         const salary = employed ? annualSalary() : 0;
         const pension = retirementPension(), investment=investmentIncome(p,true), retirementFocus=retirementFocusEstimate();
-        const living = employed ? Math.round(salary*0.475)+55000 : retired ? 110000 : 0;
+        const grossLiving = employed ? Math.round(salary*0.475)+55000 : retired ? 110000 : 0;
+        const livingDiscount=marriageLivingDiscount(p,grossLiving),living=grossLiving-livingDiscount,marriageIncome=marriageBusinessIncome(p,true);
         const a = p.assets || {};
         const maintenance = p.age >= 16 ? (HOUSES[a.house]?.upkeep || 0) + (RIDES[a.ride]?.upkeep || 0) + (a.diet ? DIET_COST : 0) : 0;
-        return {salary,pension,investment,retirementFocus,living,maintenance,net:salary+pension+investment+retirementFocus-living-maintenance};
+        return {salary,pension,investment,marriageIncome,livingDiscount,retirementFocus,living,maintenance,net:salary+pension+investment+marriageIncome+retirementFocus-living-maintenance};
       }
       function renderWealthBreakdown() {
         const el = $("wealthBreakdown");
@@ -4720,9 +4739,9 @@
         const row = (label,value) => '<div style="display:flex;justify-content:space-between;gap:8px;margin:3px 0"><span>'+label+'</span><b>'+value+'</b></div>';
         el.innerHTML = '<div style="opacity:.75;margin-bottom:5px">'+(actual?"올해 실제 자동 정산":"현재 조건 기준 예상 정산")+'</div>'+
           row("소지금",money(p.money))+row("투자 자산",money(window.WealthInvestments.value(p)))+row("순자산",money(window.WealthInvestments.netWorth(p)))+row("연봉",money(f.salary))+(f.pension?row("연금",money(f.pension)):"")+
-          (f.investment?row("투자 순수입",signed(f.investment)):"")+(f.retirementFocus?row("은퇴 활동 수입",signed(f.retirementFocus)):"")+
+          (f.investment?row("투자 순수입",signed(f.investment)):"")+(f.marriageIncome?row("배우자 공동 사업 순수입",signed(f.marriageIncome)):"")+(f.retirementFocus?row("은퇴 활동 수입",signed(f.retirementFocus)):"")+
           (f.organization?row(actual?"조직·외교 순변동":"조직 예상 순수입",signed(f.organization)):"")+
-          row("생활비",signed(-f.living))+row("유지비",signed(-f.maintenance))+
+          row("생활비",signed(-f.living))+(f.livingDiscount?row("나미의 생활비 절감 (생활비에 반영)",signed(f.livingDiscount)):"")+row("유지비",signed(-f.maintenance))+
           (actual&&f.otherNet?row("기타 연간 변동",signed(f.otherNet)):"")+
           '<div style="border-top:1px solid var(--line);margin-top:5px;padding-top:3px">'+row("연간 순수익",'<span style="color:'+(f.net<0?"var(--red)":"var(--green)")+'">'+signed(f.net)+'</span>')+'</div>'+
           '<div style="opacity:.7;margin-top:4px">'+(actual?"연초 자동 정산 기준 · 이후 사건 보상 및 구매 제외":"다음 연간 정산 예상 · 생활비 평균 기준 · 식단 및 기타 사건에 따라 변동")+'</div>';
@@ -20580,7 +20599,7 @@
         v.food = Math.max(0, v.food - ri(25, 45) - Math.floor(v.crew / 10) * 5);
         const list = [];
         const n =
-          Math.random() < 0.3 + dg * 0.12
+          Math.random() < (0.3 + dg * 0.12)*(p.flags?.namiNavigationTraining?.valueOf()?0.8:1)
             ? Math.random() < dg * 0.12
               ? 2
               : 1
@@ -50646,12 +50665,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="romance-conversations.js?v=20261215pacing" defer></script>
     <script src="npc-dialogue.js?v=20261215pacing" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
-    <script src="npc-dialogue-hancock.js?v=20261215pacing" defer></script>
-    <script src="npc-dialogue-law.js?v=20261215pacing" defer></script>
-    <script src="npc-dialogue-zoro.js?v=20261215pacing" defer></script>
-    <script src="npc-dialogue-ace.js?v=20261215pacing" defer></script>
-    <script src="npc-dialogue-nami.js?v=20261215pacing" defer></script>
-    <script src="npc-dialogue-crocodile.js?v=20261215pacing" defer></script>
+    <script src="npc-dialogue-hancock.js?v=20261215marriedlife" defer></script>
+    <script src="npc-dialogue-law.js?v=20261215marriedlife" defer></script>
+    <script src="npc-dialogue-zoro.js?v=20261215marriedlife" defer></script>
+    <script src="npc-dialogue-ace.js?v=20261215marriedlife" defer></script>
+    <script src="npc-dialogue-nami.js?v=20261215marriedlife" defer></script>
+    <script src="npc-dialogue-crocodile.js?v=20261215marriedlife" defer></script>
     <script src="romance-route.js?v=20261215crocodile" defer></script>
     <script src="fan-letter.js?v=7fanTitle" defer></script>
     <script src="family-route.js?v=20261215crocodile" defer></script>
