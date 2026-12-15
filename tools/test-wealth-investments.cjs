@@ -1,0 +1,16 @@
+"use strict";
+const assert=require("node:assert/strict");
+const W=require("../wealth-investments.js");
+let p={age:30,health:100,job:"농부",status:"민간인",money:20000000,flags:{},dream:{id:"rich",status:"진행"},assets:{investments:{rental:{boughtAge:25}}}};
+assert.equal(W.value(p),5000000);assert.equal(W.income(p),800000);
+const before=W.netWorth(p);assert(W.buy(p,"rental"));assert.equal(W.netWorth(p),before);assert.equal(W.count(p,"rental"),2);assert.equal(W.income(p),800000);assert.equal(W.income(p,true),1600000);
+p=JSON.parse(JSON.stringify(p));assert.equal(W.count(p,"rental"),2);assert(W.sell(p,"rental"));assert.equal(W.income(p),800000);assert.equal(W.netWorth(p),before);
+for(let i=0;i<4;i++)assert(W.buy(p,"rental"));assert.equal(W.count(p,"rental"),5);assert(!W.buy(p,"rental"));assert.equal(p.money,0);assert.equal(W.income(p),800000);p.age++;assert.equal(W.income(p),4000000);
+assert.equal(W.milestone(p).id,"first");assert(!W.resolveMilestone(p,"first",true));assert(W.resolveMilestone(p,"first",false));assert(!W.resolveMilestone(p,"first",false));assert.equal(W.milestone(p).id,"expand");
+p.money=275000000;assert.equal(W.netWorth(p),W.TARGET);assert.equal(W.milestone(p),null);
+p.money=-1000000;assert.equal(W.netWorth(p),24000000);assert(!W.buy(p,"shop"));
+p.job="노예";assert.equal(W.income(p),0);assert(!W.canSell(p,"rental"));p.job="상인";p.story=true;assert(!W.canBuy(p,"rental"));assert.equal(W.income(p),0);
+p={age:20,health:100,job:"농부",money:5000000,flags:{},dream:{id:"rich",status:"진행"}};
+assert(W.resolveMilestone(p,"first",true));assert.equal(p.money,0);assert.equal(W.value(p),5000000);assert.equal(W.income(p),0);
+assert(!W.resolveMilestone(p,"first",true));assert.equal(W.TYPES.length,6);
+console.log("PASS: legacy investment migration, multiple units, annual income timing, purchase/sale conservation, cap, milestones, debt, eligibility");
