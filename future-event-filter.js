@@ -16,7 +16,7 @@ const state=()=>p.flags.tokiFuture;
 const key=s=>String(sceneKey(s));
 const localDefs=()=>root.__PLACE_EVENTS_DATA?.[p.place?.name]?.events||[];
 const localKeys=()=>new Set(localDefs().filter(d=>LOCAL_TITLES.has(d.title)&&!(d.when?.afterCanon||d.when?.beforeCanon||d.when?.minYear!=null||d.when?.maxYear!=null)).map(d=>d.key));
-const goodSpecial=k=>/^special_(?:baratie|amazon(?:_daily)?|kurai|weatheria|egg|punk|reverse|whiskey|little|enies|marine)_(?:visit|leave|baboon|\d+)$/.test(k);
+const goodSpecial=k=>/^special_(?:baratie|amazon(?:_daily)?|kurai|weatheria|egg|punk|karai|unmapped|reverse|whiskey|little|enies|marine)_(?:visit|leave|baboon|\d+)$/.test(k);
 const normalKey=k=>/^(?:annual_extra_(?:study|health|training|local_help|work|pirate_plan|service|relationships|fruit)|npc_(?:newfriend|rival_new|stranger|duel_.+|reunion_.+|betray_.+|enemy_.+|help_.+)|fam_(?:conflict|ill_.+|sib_.+|spouse|anniv.*|court_.+|meet|child_.+|advice_.+|danger_.+)|hk_(?:train|ryuo|foresight|coat)|haki_learn|rokushiki_special_training|retire_income_.+|jobx_civ(?:arc)?_.+|job_king_.+|job_recruit|job_treasure|job_navytrain|ship_offer|ship_upgrade_.+|ship_job(?:_\d+)?|crew_policy_.+|companion_offer_.+|fr_(?!logia).+|powerpower_(?:awaken|control|swim)|pl_weatheria_.+|hz_(?:storm|seaking|fog)_.+|desert_.+)$/.test(k);
 const namedSafe=new Set(["일과 생활","긴 항해","선상 연회","폭풍 속의 항해","순찰 항해","기지의 하루","동기들과의 저녁","바쁜 계절","평범한 나날","이웃과의 정","지나온 세월","악마의 열매를 발견하다"]);
 function approved(s){
