@@ -1,7 +1,7 @@
 /* Persistent investment portfolio and wealth dream milestones. */
 (function(root){
 "use strict";
-const TARGET=300000000;
+const TARGET=330000000;
 const TYPES=[
  {id:"rental",name:"임대 주택",price:5000000,income:800000,max:5},
  {id:"shop",name:"상점 건물",price:20000000,income:3000000,max:5},

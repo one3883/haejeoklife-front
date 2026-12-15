@@ -2473,7 +2473,7 @@
     <script src="island-action-core.js?v=3governance"></script>
     <script src="island-development-grid.js?v=1"></script>
     <script src="island-actions.js?v=3governance"></script>
-    <script src="wealth-investments.js?v=1"></script>
+    <script src="wealth-investments.js?v=2dreambalance"></script>
     <script>
       const STORY_PAGE = new URLSearchParams(location.search).get("mode") === "story";
       const places = [
@@ -6497,7 +6497,7 @@
             p.job !== "노예" &&
             p.age >= p.flags.pirateKingSagaStartAge &&
             p.flags.pirateKingSagaStage < 10 &&
-            (p.flags.pirateKingSagaStage > 0 || (p.combat >= 85 && standing() >= 65 && (p.hakiLv?.무장색 || 0) >= 30 && (p.visitedSeas || []).length >= 4)) &&
+            (p.flags.pirateKingSagaStage > 0 || (p.combat >= 90 && standing() >= 70 && (p.hakiLv?.무장색 || 0) >= 35 && (p.visitedSeas || []).length >= 4)) &&
             p.age >= (p.flags.pirateKingSagaNextAge ?? -Infinity)
           ) {
             const saga = pirateKingSagaScene();
@@ -20057,7 +20057,7 @@
           !/수감/.test(p.job || "") && !p.worldMap?.voyage &&
           p.dream?.id === "hometown" && p.dream.status === "진행" &&
           !!p.birthPlace?.name && p.place?.name === p.birthPlace.name &&
-          (p.flags.hometownDev || 0) < 12;
+          (p.flags.hometownDev || 0) < 15;
       }
       function hometownProjectScene() {
         if (!hometownProjectEligible() ||
@@ -20071,7 +20071,7 @@
         return {
           key:"dream_hometown_project", essential:true, major:true, minAge:16,
           title:"고향 발전 — 새로운 사업",
-          body:home + "의 주민들이 마을의 미래를 의논하기 위해 모였습니다. 당신의 도움으로 새로운 시설을 마련할 수 있습니다. 어느 사업에 투자하겠습니까?\n\n고향 발전 점수: " + (p.flags.hometownDev || 0) + "/12",
+          body:home + "의 주민들이 마을의 미래를 의논하기 위해 모였습니다. 당신의 도움으로 새로운 시설을 마련할 수 있습니다. 어느 사업에 투자하겠습니까?\n\n고향 발전 점수: " + (p.flags.hometownDev || 0) + "/15",
           callbackValid:valid,
           effect:()=>{if(valid())p.flags.hometownProjectNextAge=p.age+ri(2,3);},
           choices:[
@@ -20086,9 +20086,9 @@
                 (p.flags.hometownProjects ||= {})[x.id]=true;
                 p.flags.hometownDev=(p.flags.hometownDev||0)+x.points;
                 gainStanding(2); p.relationship+=2;
-                log(home+" — "+x.name+" 완료 (고향 발전 +"+x.points+", "+p.flags.hometownDev+"/12)");
+                log(home+" — "+x.name+" 완료 (고향 발전 +"+x.points+", "+p.flags.hometownDev+"/15)");
                 achieve("고향 발전: "+x.name);
-                if(p.flags.hometownDev>=12 && !scenes.some(sc=>sc.key==="dream_done")){
+                if(p.flags.hometownDev>=15 && !scenes.some(sc=>sc.key==="dream_done")){
                   const done=dreamScene();
                   if(done?.key==="dream_done")scenes.splice(sceneIndex+1,0,done);
                 }
@@ -21686,9 +21686,9 @@
           name: "세계 최고의 검사가 되기",
           eligible: () => p.flags.swordsman || p.combat >= 15,
           progress: () => p.flags.bestSword ? 1 : Math.min(.95,
-            .18 * Math.min(1, skv("검술") / 85) +
+            .18 * Math.min(1, skv("검술") / 90) +
             .15 * Math.min(1, p.combat / 95) +
-            .15 * Math.min(1, (p.hakiLv?.무장색 || 0) / 55) +
+            .15 * Math.min(1, (p.hakiLv?.무장색 || 0) / 60) +
             (p.abilities.includes("만물의 호흡") ? .12 : 0) +
             (p.abilities.includes("명도•슈스이") ? .10 : 0) +
             .25 * Math.min(1, Object.keys(p.flags.swordRivalWins || {}).length / 3)),
@@ -21698,21 +21698,18 @@
         doctor: {
           name: "만병통치약과도 같은 의사 되기",
           eligible: () => p.knowledge >= 25,
-          progress: () =>
-            Math.min(
-              1,
-              (p.job === "의사 견습" ? 0.3 + p.rankLevel * 0.12 : 0) +
-                p.knowledge / 300,
-            ),
+          progress: () => DREAMS.doctor.done()?1:Math.min(.99,
+            (p.job === "의사 견습" ? .50*Math.min(1,p.rankLevel/4) : 0)+
+            .30*Math.min(1,p.knowledge/90)+.20*Math.min(1,skv("의술")/50)),
           done: () =>
-            p.job === "의사 견습" && p.rankLevel >= 4 && p.knowledge >= 85,
+            p.job === "의사 견습" && p.rankLevel >= 4 && p.knowledge >= 90 && skv("의술") >= 50,
           ending: "바다의 명의",
         },
         world_tour: {
           name: "세계일주하기",
           eligible: () => true,
-          progress: () => (p.visitedSeas || []).length / 6,
-          done: () => (p.visitedSeas || []).length >= 6,
+          progress: () => DREAMS.world_tour.done()?1:Math.min(.99,.75*Math.min(1,new Set(p.visitedSeas||[]).size/6)+.25*Math.min(1,new Set(p.visitedPlaces||[]).size/15)),
+          done: () => new Set(p.visitedSeas||[]).size >= 6 && new Set(p.visitedPlaces||[]).size >= 15,
           ending: "여섯 바다를 모두 건넌 여행자",
         },
         rich: {
@@ -21727,20 +21724,20 @@
           eligible: () => true,
           progress: () => {
             const sp = npcById(p.spouseId);
-            return Math.min(
-              1,
-              (sp && sp.alive ? 0.35 : 0) +
-                (npcsBy((n) => n.role === "자녀").length ? 0.3 : 0) +
-                Math.min(0.35, (Math.max(0, p.age - 25) / 30) * 0.35),
-            );
+            const children=npcsBy(n=>n.role==="자녀");
+            return DREAMS.family.done()?1:Math.min(.99,
+              (sp?.alive&&sp.role==="배우자" ? .25*Math.min(1,(sp.rel||0)/65):0)+
+              (children.length ? .25*Math.min(1,Math.max(...children.map(n=>n.rel||0))/55):0)+
+              .35*Math.min(1,Math.max(0,p.age-25)/30)+.15*Math.min(1,(p.relationship||0)/60));
           },
           done: () => {
             const sp = npcById(p.spouseId);
             return (
               p.age >= 55 &&
               sp &&
-              sp.alive &&
-              npcsBy((n) => n.role === "자녀").length >= 1
+              sp.alive && sp.role==="배우자" && (sp.rel||0)>=65 &&
+              (p.relationship||0)>=60 &&
+              npcsBy((n) => n.role === "자녀" && (n.rel||0)>=55).length >= 1
             );
           },
           ending: "끝까지 가족을 지킨 사람",
@@ -21785,26 +21782,23 @@
               p.flags.contactNavy ||
               (p.kid && p.kid.dream === "해군")
             ),
-          progress: () =>
-            Math.min(
-              0.99,
-              (p.status === "해군"
-                ? 0.2 + ((p.rankLevel || 0) / (careerLadder().length - 1)) * 0.5
-                : 0) +
-                ((p.standing || {}).해군 || 0) / 250,
-            ),
+          progress: () => DREAMS.navy_hero.done()?1:Math.min(.99,
+            (p.status==="해군" ? .45*Math.min(1,(p.rankLevel||0)/Math.max(1,careerLadder().length-1)):0)+
+            .25*Math.min(1,(p.standing?.해군||0)/95)+
+            .20*Math.min(1,(Object.keys(p.flags.navyDistinguishedWins||{}).length+(p.flags.navyCommandVictories||0))/7)+
+            .10*Math.min(1,(p.flags.navyCommandVictories||0)/3)),
           done: () =>
             p.status === "해군" && ["중장","대장","원수"].includes(p.rankTitle) &&
-            ((p.standing || {}).해군 || 0) >= 90 &&
-            Object.keys(p.flags.navyDistinguishedWins || {}).length + (p.flags.navyCommandVictories || 0) >= 6 &&
-            (p.flags.navyCommandVictories || 0) >= 2,
+            ((p.standing || {}).해군 || 0) >= 95 &&
+            Object.keys(p.flags.navyDistinguishedWins || {}).length + (p.flags.navyCommandVictories || 0) >= 7 &&
+            (p.flags.navyCommandVictories || 0) >= 3,
           ending: "바다의 정의를 지킨 해군의 영웅",
         },
         hometown: {
           name: "고향을 발전시키기",
           eligible: () => true,
-          progress: () => Math.min(1, (p.flags.hometownDev || 0) / 12),
-          done: () => (p.flags.hometownDev || 0) >= 12,
+          progress: () => Math.min(1, (p.flags.hometownDev || 0) / 15),
+          done: () => (p.flags.hometownDev || 0) >= 15,
           ending: "고향의 은인",
         },
         romance: {
@@ -21817,8 +21811,8 @@
         happy: {
           name: "평범하고 행복한 삶을 살기",
           eligible: () => true,
-          progress: () => Math.min(1, (p.age / 60) * 0.6 + p.happiness / 250),
-          done: () => p.age >= 60 && p.happiness >= 65 && p.health >= 30,
+          progress: () => DREAMS.happy.done()?1:Math.min(.99,.60*Math.min(1,p.age/60)+.25*Math.min(1,p.happiness/75)+.15*Math.min(1,p.health/40)),
+          done: () => p.age >= 60 && p.happiness >= 75 && p.health >= 40,
           ending: "평범하고 행복한 일생",
         },
       };
@@ -22020,10 +22014,10 @@
         };
         need("나이", player.age || 0, 18);
         if (stage === 0) need("지식", player.knowledge || 0, 20);
-        if (stage === 1) need("전투력", player.combat || 0, 65);
+        if (stage === 1) need("전투력", player.combat || 0, 70);
         if (stage === 2) {
-          need("전투력", player.combat || 0, 80);
-          need("무장색 패기", player.hakiLv?.무장색 || 0, 20);
+          need("전투력", player.combat || 0, 85);
+          need("무장색 패기", player.hakiLv?.무장색 || 0, 25);
         }
         if (stage === 1 || stage === 2) need("건강", player.health || 0, 35);
         return missing;
@@ -23426,7 +23420,7 @@
             if(stage===0){
               if(f.pirateKingSagaStartAge!=null)need("인간 기준 나이",p.age,f.pirateKingSagaStartAge);
               else condition(p.age>=32,"인간 기준 32~36세부터 도전 기회");
-              need("전투력",p.combat,85);need("악명",p.standing?.해적||0,65);need("무장색 패기",p.hakiLv?.무장색||0,30);need("방문한 바다",(p.visitedSeas||[]).length,4);
+              need("전투력",p.combat,90);need("악명",p.standing?.해적||0,70);need("무장색 패기",p.hakiLv?.무장색||0,35);need("방문한 바다",(p.visitedSeas||[]).length,4);
               next=missing.length?"해적단 선장이 되어 전투력·악명·패기를 높이고 다른 바다를 방문하세요.":"조우 탐사 제안을 기다리고 받아들이세요.";
             } else {
               const actions=["조우로 향하기","잭과의 전투에서 승리","빅맘 해적단과의 전투에서 승리","카이도와 백수 해적단과의 전투에서 승리","검은수염 해적단과의 전투에서 승리","샹크스와 빨간 머리 해적단과의 전투에서 승리","라프텔로 출항","루피와 밀짚모자 해적단과의 전투에서 승리","이무와의 첫 결전","이무와의 최종 결전"];
@@ -23436,28 +23430,29 @@
             wait(f.pirateKingSagaNextAge||0);break;
           }
           case "swordsman": {
-            need("인간 기준 나이",p.age,28);need("전투력",p.combat,95);need("검술",skv("검술"),85);need("무장색 패기",p.hakiLv?.무장색||0,55);
+            need("인간 기준 나이",p.age,28);need("전투력",p.combat,95);need("검술",skv("검술"),90);need("무장색 패기",p.hakiLv?.무장색||0,60);
             condition(ab.includes("만물의 호흡"),"만물의 호흡 습득");condition(ab.includes("명도•슈스이"),"명도 슈스이 획득");need("검호 격파",Object.keys(f.swordRivalWins||{}).length,3);
             wait(Math.max(f.swordPathNext||0,f.swordDuelNext||0));
             if(!ab.includes("만물의 호흡"))next="18세 이후 전투력 60·검술 25를 달성하고 다즈 보네스에게 도전하세요.";
             else if(!ab.includes("명도•슈스이"))next="전투력 75·검술 45를 달성하고 좀비 류마에게 도전하세요.";
             else {const rival=SWORD_RIVALS.find(x=>!f.swordRivalWins?.[x.id]);next=rival?rival.name+"에게 도전하세요 (검술 "+rival.skill+"·전투력 "+rival.combat+"·무장색 "+rival.arm+").":swordReadiness(p,skv("검술")).ready?"미호크와의 최종 결투에서 승리하세요.":"최종 결투 조건을 충족하도록 수련하세요.";}
-            if(skv("검술")<85)next+=" 검사의 길 전용 수련 사건에서 검술을 높일 수 있습니다.";
+            if(skv("검술")<90)next+=" 검사의 길 전용 수련 사건에서 검술을 높일 수 있습니다.";
             break;
           }
           case "doctor":
-            condition(p.job==="의사 견습","의사 직업");need("직급 단계",p.job==="의사 견습"?p.rankLevel||0:0,4);need("지식",p.knowledge,85);
+            condition(p.job==="의사 견습","의사 직업");need("직급 단계",p.job==="의사 견습"?p.rankLevel||0:0,4);need("지식",p.knowledge,90);need("의술",skv("의술"),50);
             next=p.job!=="의사 견습"?"진로 선택에서 의사 직업을 선택하세요.":"의료 관련 사건을 수행하고 지식을 쌓아 승진하세요.";break;
           case "world_tour": {
             const rem=remainingSeas();if(rem.length)missing.push("미방문 바다: "+rem.join(", "));
-            next="지도와 항해 사건을 이용해 아직 방문하지 않은 바다로 이동하세요.";break;
+            need("방문한 서로 다른 장소",new Set(p.visitedPlaces||[]).size,15);
+            next="지도와 항해 사건을 이용해 여섯 바다와 서로 다른 장소 15곳을 방문하세요.";break;
           }
           case "rich":
-            missing.push("순자산 "+money(window.WealthInvestments.netWorth(p))+" / 3억 베리","소지금 "+money(p.money)+" · 투자 자산 "+money(window.WealthInvestments.value(p)),"부족한 금액 "+money(Math.max(0,window.WealthInvestments.TARGET-window.WealthInvestments.netWorth(p))));
+            missing.push("순자산 "+money(window.WealthInvestments.netWorth(p))+" / "+money(window.WealthInvestments.TARGET),"소지금 "+money(p.money)+" · 투자 자산 "+money(window.WealthInvestments.value(p)),"부족한 금액 "+money(Math.max(0,window.WealthInvestments.TARGET-window.WealthInvestments.netWorth(p))));
             next="지출 → 투자에서 사업체를 구매하고 연간 투자 수입을 재투자하세요.";break;
           case "family": {
             const spouse=npcById(p.spouseId);
-            need("인간 기준 나이",p.age,55);condition(spouse?.alive,"살아 있는 배우자");need("살아 있는 자녀",npcsBy(n=>n.role==="자녀").length,1);
+            need("인간 기준 나이",p.age,55);condition(spouse?.alive&&spouse.role==="배우자","살아 있는 배우자");need("배우자 친밀도",spouse?.alive?spouse.rel||0:0,65);need("살아 있는 자녀",npcsBy(n=>n.role==="자녀").length,1);need("자녀 친밀도 (가장 높은 자녀)",Math.max(0,...npcsBy(n=>n.role==="자녀").map(n=>n.rel||0)),55);need("관계 수치",p.relationship||0,60);
             next=!spouse?.alive?"함께 살아갈 사람 사건에서 연모 대상을 정하고, 활동 지역에서 만나 결혼하세요.":!npcsBy(n=>n.role==="자녀").length?"배우자와 만나 우리 가족의 미래 사건에서 출산 또는 입양을 선택하세요.":"배우자와 자녀의 관계 및 건강을 돌보며 55세까지 살아가세요.";break;
           }
           case "revenge": {
@@ -23476,10 +23471,10 @@
             condition(p.status==="사이퍼 폴","사이퍼 폴 입문");condition(p.rankLevel===6&&p.status==="사이퍼 폴","CP0 가면 요원");need("전투력",p.combat,100);need("지식",p.knowledge,85);need("충성도",f.cpLoyalty||0,90);condition(f.cpFinalWon,"최종 시험 승리");next=p.status!=="사이퍼 폴"?"비밀 요원 목격 사건에서 관심을 보이고 영입 조건을 갖추세요.":"전용 훈련과 임무를 수행하고 인사 심사를 거쳐 최종 시험에 도전하세요.";break;
           case "navy_hero":
             condition(p.status==="해군","해군 신분");condition(["중장","대장","원수"].includes(p.rankTitle),"중장 이상 (현재 "+(p.rankTitle||p.job)+")");
-            need("해군 공적",p.standing?.해군||0,90);need("주요 전공",Object.keys(f.navyDistinguishedWins||{}).length+(f.navyCommandVictories||0),6);need("지휘 성공",f.navyCommandVictories||0,2);
+            need("해군 공적",p.standing?.해군||0,95);need("주요 전공",Object.keys(f.navyDistinguishedWins||{}).length+(f.navyCommandVictories||0),7);need("지휘 성공",f.navyCommandVictories||0,3);
             next=p.status!=="해군"?"해군에 입대하세요.":"해군 임무와 지휘 작전을 성공시키고 승진하세요.";break;
           case "hometown": {
-            need("고향 발전 점수",f.hometownDev||0,12);need("인간 기준 나이",p.age,16);condition(p.place?.name===p.birthPlace?.name&&!p.worldMap?.voyage,"고향에 머물기");
+            need("고향 발전 점수",f.hometownDev||0,15);need("인간 기준 나이",p.age,16);condition(p.place?.name===p.birthPlace?.name&&!p.worldMap?.voyage,"고향에 머물기");
             condition(p.job!=="노예"&&!f.impelDown&&!/수감/.test(p.job||""),"자유로운 신분");
             const projects=HOMETOWN_PROJECTS.filter(x=>!f.hometownProjects?.[x.id]);
             if(projects.length&&p.money<Math.min(...projects.map(x=>x.cost)))missing.push("투자 자금 최소 "+money(Math.min(...projects.map(x=>x.cost))));
@@ -23490,7 +23485,7 @@
             condition(!!window.NpcDialogue?.canonLover(),"원작 인물과 연인 관계");missing.push("원작 인물과 결혼");
             next=window.NpcDialogue?.canonLover()?"연인과의 대화·관계 사건을 통해 결혼을 진행하세요.":"공략 인물의 등장 지역을 방문하고 대화와 관계 사건을 진행하세요.";break;
           case "happy":
-            need("인간 기준 나이",p.age,60);need("행복",p.happiness,65);need("건강",p.health,30);
+            need("인간 기준 나이",p.age,60);need("행복",p.happiness,75);need("건강",p.health,40);
             next="건강과 행복을 관리하며 60세까지 살아가세요.";break;
           case "fairy_vearth": {
             const stage=f.goroMoonStage||0;
@@ -23504,7 +23499,7 @@
             }else if(stage===0)next="하늘섬 장인의 전승을 조사하세요.";
             else if(stage===1){need("지식",p.knowledge,30);next="방주 맥심의 설계도를 복원하세요.";}
             else if(stage===2){need("열매 숙련도",p.fruitMastery||0,24);next="번개 출력을 수련하고 황금 동력 장치를 완성하세요.";}
-            else if(stage===3){need("건조 자금 (만 베리)",p.money/10000,30000);next="3억 베리를 모아 방주 맥심 건조를 의뢰하세요.";}
+            else if(stage===3){need("건조 자금 (만 베리)",p.money/10000,33000);next="3억 3천만 베리를 모아 방주 맥심 건조를 의뢰하세요.";}
             else if(stage===4||stage===5){
               need("열매 숙련도",p.fruitMastery||0,34);need("건강",p.health,35);
               if(stage===5)condition(f.goroArkReady,"방주 맥심 시험 비행 성공");
@@ -31214,7 +31209,7 @@
         const count = Object.keys(player.flags?.swordRivalWins || {}).length;
         const arms = player.hakiLv?.무장색 || 0;
         return { skill, arms, count, ready: player.age >= 28 && player.combat >= 95 &&
-          skill >= 85 && arms >= 55 && count >= 3 &&
+          skill >= 90 && arms >= 60 && count >= 3 &&
           player.abilities.includes("만물의 호흡") && player.abilities.includes("명도•슈스이") };
       }
       function swordDuelChance(base, player, skill, difficulty = 0, enemyPower = foePower(base)) {
@@ -35439,7 +35434,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const fresh=pool.filter(x=>p.seenScenes?.[x.key]===undefined);
         return fresh.length ? pickMajorFirst(fresh,8) : null;
       }
-      const NATION_FOUNDING_COST = 300000000;
+      const NATION_FOUNDING_COST = 330000000;
       function nationFoundEligible() {
         const gold = p.fruit === "골드골드 열매" || (p.extraFruits || []).includes("골드골드 열매");
         return p.age >= 18 && p.health > 0 && !p.flags.pendingDeath && !p.flags.impelDown &&
@@ -35461,11 +35456,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             callbackValid: nationFoundEligible,
             tags: ["kingdom"],
             title: "나만의 나라",
-            body: `3억 베리 이상의 소지금. 이제 당신에게는 섬 하나를 사들여 사람을 모으고, 법과 깃발을 정할 힘이 있습니다. 당신만의 나라를 세우시겠습니까?`,
+            body: `${money(NATION_FOUNDING_COST)} 이상의 소지금. 이제 당신에게는 섬 하나를 사들여 사람을 모으고, 법과 깃발을 정할 힘이 있습니다. 당신만의 나라를 세우시겠습니까?`,
             choices: [
               {
                 title: "자신의 나라 세우기",
-                desc: "3억 베리가 들지만 직업이 왕으로 바뀐다.",
+                desc: money(NATION_FOUNDING_COST)+"가 들지만 직업이 왕으로 바뀐다.",
                 req: { money: NATION_FOUNDING_COST },
                 run: () => {
                   if (!nationFoundEligible()) {
@@ -50683,7 +50678,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="story-mode.js?v=20261213utaRescue" defer></script>
-    <script src="goro-route.js?v=4" defer></script>
+    <script src="goro-route.js?v=5dreambalance" defer></script>
     <script src="companion-management.js?v=20261213fullship" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
     <script src="future-characters.js?v=3" defer></script>

@@ -16,6 +16,6 @@ p.age++;assert(!engine.build().some(x=>x.key.startsWith("goro_funding_")));
 p.age++;fund=engine.build().find(x=>x.key.startsWith("goro_funding_"));assert(fund);assert.notEqual(fund.key,"goro_funding_ark");
 fund.choices[1].run();assert.equal(p.money,25000000);assert(!engine.restore(fund.key));
 p.age+=2;const saved=JSON.parse(JSON.stringify(p));engine=run(saved);fund=engine.build().find(x=>x.key.startsWith("goro_funding_"));assert(fund);saved.flags.goroArkPaid=true;fund.choices[0].run();assert.equal(saved.money,25000000);assert(!engine.restore(fund.key));saved.flags.goroArkPaid=false;
-saved.money=300000000;assert(!engine.build().some(x=>x.key.startsWith("goro_funding_")));saved.money=100; saved.place={name:"시롭 마을",country:"게코 제도"};fund=engine.build().find(x=>x.key.startsWith("goro_funding_"));assert(fund);assert(!["goro_funding_ark","goro_funding_cloud","goro_funding_dial"].includes(fund.key));
+saved.money=330000000;assert(!engine.build().some(x=>x.key.startsWith("goro_funding_")));saved.money=100; saved.place={name:"시롭 마을",country:"게코 제도"};fund=engine.build().find(x=>x.key.startsWith("goro_funding_"));assert(fund);assert(!["goro_funding_ark","goro_funding_cloud","goro_funding_dial"].includes(fund.key));
 saved.dream.id="rich";assert(!engine.restore(fund.key));saved.dream.id="fairy_vearth";saved.story=true;assert(!engine.restore(fund.key));saved.story=false;saved.flags.tokiFuture=true;assert(!engine.restore(fund.key));
 console.log("PASS: goal-only funding, rewards, cooldown, rotation, replay, stage, location and mode gates");
