@@ -13,7 +13,7 @@ const api={
    (/홀케이크|토트랜드/.test(name)&&!seenCanon("wano"));
  },
  control:(name,faction)=>setControl(name,faction),log:s=>log(s),news:s=>addNews(s),
- gain:n=>gainStanding(n),shift:(k,n)=>shiftWorld(k,n),achieve:s=>achieve(s),removeTerritoryMod:()=>removeMod("territory"),
+ gain:n=>gainStanding(n),shift:(k,n)=>shiftWorld(k,n),achieve:s=>achieve(s),removeTerritoryMod:()=>removeMod("territory"),syncEmperor:()=>root.Warlord?.sync(),
  territory:name=>{
   addMod({id:"territory",label:name+" 지배 — 상납금",until:lifeCalendarYear()+60,mult:1.4,statuses:["해적"]});
   schedule("occupy_retaliation",ri(2,4),{place:name});
@@ -103,6 +103,14 @@ function open(entry,onClose){
    if(!C.canDevelop(p)){el(content,"p","직접 발전 방침을 선택한 자신의 영토에서만 건설할 수 있습니다.");return;}
    el(content,"p","건물을 배치하고 6턴 계획을 확정하세요. 발전 단계에 따라 건설 영역과 신규 시설이 해금됩니다. 기존 건물은 보존됩니다.","font-size:13px");
    el(content,"p","발전 단계: "+(root.IslandDevelopment?.LEVELS[C.tier(i)-1]||"작은 마을")+" · 방어력 "+C.defensePower(i)+" · 연간 세금 "+fmt(C.taxIncome(p)),"font-size:13px;font-weight:bold");
+   const nation=C.pirateNation(p);
+   if(nation){
+    el(content,"p","독립 해적 국가: "+nation.name,"font-size:14px;font-weight:bold");
+    el(content,"p",p.flags.emperor?"이미 사황으로 인정받았습니다.":p.flags.pirateKingAchieved||p.flags.raftel?"이미 해적왕으로 인정받았습니다.":p.bounty>=C.EMPEROR_BOUNTY?"사황 등극 조건 충족 · 다음 연간 사건에서 인정":"세력형 사황 조건: 현상금 "+fmt(p.bounty||0)+" / "+fmt(C.EMPEROR_BOUNTY),"font-size:12px");
+   }else if(C.tier(i)===4){
+    el(content,"p","해상 강국 달성 — 독립 해적 국가를 건설할 수 있습니다. 해적 신분과 현상금은 유지됩니다.","font-size:13px");
+    button(content,"독립 해적 국가 건설 · "+fmt(C.NATION_COST),()=>apply(()=>E.foundPirateNation(),"이 섬에 독립 해적 국가를 건설할까요? "+fmt(C.NATION_COST)+"가 필요합니다."),!C.nationEligible(p));
+   }
    if(C.pending(p))el(content,"p","영토에 처리해야 할 소식이 있습니다. 인생 진행 중 해당 사건에서 대응할 수 있습니다.","font-size:12px");
    if(i.project){const x=C.PROJECTS[i.project.id];if(x)el(content,"p","기존 공사 중: "+x.name+" · "+Math.max(0,i.project.due-p.age)+"년 남음","font-weight:bold");}
    const D=root.IslandDevelopment,origin=p.place.name,age=p.age;
@@ -207,9 +215,25 @@ function territoryScene(){
  const choices=C.eventOptions(p,e).filter(o=>!o.cost||p.money>=o.cost).map(o=>({title:o.title,desc:o.desc||"",run:()=>{if(valid())E.resolveTerritoryEvent(o.id);}}));
  return {key:"island_opportunity_territory",islandPlace:e.place,essential:true,major:e.kind==="raid"||e.kind==="revolt",minAge:16,callbackValid:valid,title:info[0]+" — "+e.place,body:info[1]+(p.place?.name!==e.place?" 전보를 통해 소식을 받았습니다.":""),choices};
 }
+function nationScene(){
+ if(!C.nationEligible(p))return null;
+ const place=p.territory,valid=()=>C.nationEligible(p)&&p.territory===place;
+ return {key:"island_opportunity_nation",islandPlace:place,essential:true,major:true,minAge:18,callbackValid:valid,
+  title:"독립 해적 국가 건설",body:place+"은(는) 해상 강국으로 성장했습니다. 주민과 해적단의 힘으로 독립 국가를 세울 때입니다.",
+  choices:[{title:"독립 해적 국가를 세운다",desc:fmt(C.NATION_COST)+" · 해적 신분과 현상금 유지",req:{money:C.NATION_COST},run:()=>{if(valid())E.foundPirateNation();}},{title:"나중에 세운다",desc:"영토 관리 화면에서도 건국 가능",run:()=>{}}]};
+}
+function emperorScene(){
+ if(!C.emperorEligible(p))return null;
+ const nation=C.pirateNation(p),valid=()=>C.emperorEligible(p)&&C.pirateNation(p)?.place===nation.place;
+ return {key:"island_opportunity_emperor",islandPlace:nation.place,essential:true,major:true,minAge:18,callbackValid:valid,
+  title:"세계의 소식 — 새로운 바다의 황제",body:"당신이 세운 "+nation.name+"은(는) 수많은 상선과 해적이 오가는 강대한 세력이 되었습니다. 30억 베리 이상의 현상금과 그 영향력을 세계는 더 이상 무시할 수 없습니다.\n\n세계경제신문 1면 — 새로운 바다의 황제 탄생!",
+  choices:[{title:"새로운 사황으로 인정받는다",desc:"사황 칭호 획득 · 기존 사황 격파 불필요",run:()=>{if(valid())E.recognizeEmperor();}}]};
+}
 function offer(kind){
  if(kind==="territory")return territoryScene();
- if(!kind){const mandatory=governanceScene();if(mandatory)return mandatory;const news=territoryScene();if(news)return news;}
+ if(kind==="nation")return nationScene();
+ if(kind==="emperor")return emperorScene();
+ if(!kind){const mandatory=governanceScene();if(mandatory)return mandatory;const emperor=emperorScene();if(emperor)return emperor;const news=territoryScene();if(news)return news;const founding=nationScene();if(founding)return founding;}
  if(!C.allowed(p)||!C.left(p)||(!kind&&Math.random()>=.32))return null;
  const list=entries(p).filter(x=>x.id!=="governance");if(!list.length)return null;
  const item=kind?list.find(x=>x.id===kind):list[Math.floor(Math.random()*list.length)];if(!item)return null;
