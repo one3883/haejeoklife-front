@@ -97,7 +97,7 @@ function events(ctx){
  const turn=P.age,place=P.place.name,role=n.role;
  const warm=(title,desc,mem,r,t,fx=()=>{},req)=>choice(title,desc,()=>{gain(n,r,t);P.happiness=clamp(P.happiness+2);fx();record(n,mem);},req);
  const E=(k,title,body,options,condition=()=>true,cd=Infinity,art=[])=>{
- const ready=()=>p===P&&P.age===turn&&P.place.name===place&&n.role===role&&present(ctx)&&condition()&&P.age-(d.crocodileEvents?.[k]??-Infinity)>=cd&&P.age-(d.crocodileLastEvent??-Infinity)>=2;
+ const ready=()=>p===P&&P.age===turn&&P.place.name===place&&n.role===role&&!(married(n,P)&&["cigar","trust","hook","jealous","priority","special"].includes(k))&&present(ctx)&&condition()&&P.age-(d.crocodileEvents?.[k]??-Infinity)>=cd&&P.age-(d.crocodileLastEvent??-Infinity)>=2;
  if(!ready())return null;
  return {key:prefix+k,title,body,tags:[...art,...tags({n})],specialPlace:place,minAge:18,essential:true,callbackValid:ready,choices:options.map(c=>({...c,run:()=>{if(!ready()||(c.req?.money||0)>P.money)return;(d.crocodileEvents||={})[k]=P.age;d.crocodileLastEvent=P.age;c.run();}}))};
  };
@@ -107,8 +107,7 @@ function events(ctx){
  warm("내 꿈에 대해 이야기한다","호감도 · 신뢰도 상승","크로커다일에게 자신의 꿈을 들려줌",4,7),
  warm("크로커다일의 취향을 묻는다","호감도 상승","크로커다일과 조용한 시간을 보냄",6,3)]),
  E("deal","위험한 거래","크로커다일이 복잡한 거래 장부를 내민다. 실력을 증명하거나 신중한 의견을 제시할 수 있다.",[
- warm("장부의 문제점을 짚어 준다","신뢰도 상승","크로커다일의 거래를 도와줌",3,capable(P)?11:7,()=>{P.knowledge=clamp(P.knowledge+2);}),
- warm("조건을 공정하게 다시 정한다","호감도 · 신뢰도 상승","크로커다일과 공정한 조건에 합의함",5,8)],()=>true,8),
+ ...(married()?[warm("공동 거래에 참여한다","50만 베리 투자 · 정산 80만 베리(순이익 30만)","크로커다일과 공동 거래를 성사시킴",3,7,()=>{P.money+=300000;sk("장사",2);},{money:500000}),warm("장부와 거래 조건을 분석한다","장사 +4 · 지식 +4","크로커다일과 거래 장부를 분석함",5,8,()=>{sk("장사",4);P.knowledge=clamp(P.knowledge+4);})]:[warm("장부의 문제점을 짚어 준다","신뢰도 상승","크로커다일의 거래를 도와줌",3,capable(P)?11:7,()=>{P.knowledge=clamp(P.knowledge+2);}),warm("조건을 공정하게 다시 정한다","호감도 · 신뢰도 상승","크로커다일과 공정한 조건에 합의함",5,8)])],()=>true,8),
  E("reward","돈으로 살 수 없는 것","거래가 끝난 뒤 크로커다일이 보수를 내민다. 그와 보낼 시간을 택할 수도 있다.",[
  warm("보수 대신 함께 식사하자고 한다","호감도 크게 상승","보수 대신 크로커다일과 시간을 보냄",9,5),
  warm("보수는 받되 다음 만남을 약속한다","5만 베리 · 신뢰도 상승","크로커다일과 다음 거래를 약속함",3,6,()=>{P.money+=50000;})],()=>d.trust>=45),
@@ -138,8 +137,8 @@ function events(ctx){
  warm("좋은 변화라며 웃는다","호감도 상승","미호크에게 크로커다일과의 인연을 이야기함",7,4),
  warm("서로가 서로에게 영향을 주고 있다고 답한다","신뢰도 상승","크로커다일과 함께한 시간을 돌아봄",4,7)],()=>couple()&&atGuild(),Infinity,["Cross Guild"]),
  E("business","둘만의 사업","크로커다일이 작은 공동 사업을 제안한다. 일회성 자금으로 거래를 마치거나 관계만 이어갈 수 있다.",[
- warm("20만 베리를 투자해 거래를 함께 끝낸다","투자 20만 · 정산 30만 베리","크로커다일과 공동 거래를 마침",5,8,()=>{P.money-=200000;P.money+=300000;},{money:200000}),
- warm("돈보다 함께할 시간을 택한다","호감도 상승","크로커다일과 일을 쉬고 시간을 보냄",8,5)],()=>married()&&atGuild(),8),
+ warm("500만 베리를 투자해 공동 사업을 시작한다","500만 투자 · 다음 해부터 연간 순수입 100만","크로커다일과 공동 사업을 시작함",5,8,()=>{P.money-=500000;d.crocodileJointBusinessAge=P.age;},{money:500000}),
+ warm("사업 계획을 검토하며 장사를 배운다","장사 +4 · 지식 +3 · 8년 뒤 재제안","크로커다일에게 사업 운영을 배움",4,5,()=>{sk("장사",4);P.knowledge=clamp(P.knowledge+3);})],()=>married()&&atGuild()&&!Number.isFinite(d.crocodileJointBusinessAge),8),
  E("vacation","둘만의 휴가","크로커다일이 하루 동안 업무를 미뤄 두었다. 바다가 보이는 조용한 곳에서 둘만의 시간을 보낸다.",[
  warm("손을 잡고 천천히 걷는다","호감도 · 신뢰도 상승","크로커다일과 둘만의 휴가를 보냄",8,6),
  warm("앞으로의 삶에 대해 이야기한다","신뢰도 상승","크로커다일과 미래를 약속함",5,9)],couple,6),
@@ -165,8 +164,8 @@ function events(ctx){
  warm("선물을 받고 함께 웃는다","행복 · 호감도 상승","크로커다일과 생일을 기념함",7,4),
  warm("그에게도 고맙다는 마음을 전한다","신뢰도 상승","크로커다일에게 감사 인사를 전함",4,7)],couple,12),
  E("retire","은퇴를 생각하는 남자","오랜 세월 사업을 이어 온 크로커다일이 장부를 덮는다. “남은 시간까지 전부 일에 쓰고 싶지는 않군.”",[
- warm("함께 조용한 시간을 보내자고 한다","부부의 추억 · 신뢰 상승","크로커다일과 노년의 삶을 의논함",6,8,()=>{d.crocodileRetirementTalk=true;}),
- warm("각자의 꿈도 계속 응원하자고 한다","부부의 추억 · 신뢰 상승","크로커다일과 남은 꿈을 이야기함",5,8,()=>{d.crocodileRetirementTalk=true;})],()=>married()&&P.age>=60&&age()>=60&&P.age-(d.marriageAge??P.flags.marriedAge??P.age)>=10),
+ warm("100만 베리를 들여 은퇴 후 수익원을 마련한다","100만 투자 · 은퇴 후 다음 해부터 연간 순수입 50만","크로커다일과 노후 사업을 마련함",6,8,()=>{P.money-=1000000;d.crocodileRetirementTalk=true;d.crocodileRetirementBusinessAge=P.age;},{money:1000000}),
+ warm("투자 대신 건강을 챙기며 살기로 한다","건강 +15 · 행복 +8 · 노년기 후속 사건 해금","크로커다일과 건강한 노년을 보내기로 함",5,8,()=>{d.crocodileRetirementTalk=true;P.health=clamp(P.health+15);P.happiness=clamp(P.happiness+6);})],()=>married()&&!d.crocodileRetirementTalk&&P.age>=60&&age()>=60&&P.age-(d.marriageAge??P.flags.marriedAge??P.age)>=10),
  E("last_contract","마지막 계약","세상을 손에 넣으려 했던 남자가 이제는 계산할 수 없는 가치를 지닌 한 사람과 새로운 시대를 맞이한다. \"앞으로도 내 곁에 있어라. 거래가 아니라 약속이다.\"",[
  warm("평생 함께하겠다고 약속한다","부부의 추억 · 인생은 계속됨","크로커다일과 평생의 약속을 나눔",8,10,()=>{d.crocodileLifeEnding=true;achieve("마지막 계약 — 크로커다일");}),
  warm("각자의 꿈을 이루며 함께하자고 한다","부부의 추억 · 인생은 계속됨","크로커다일과 서로의 꿈을 약속함",6,10,()=>{d.crocodileLifeEnding=true;achieve("마지막 계약 — 크로커다일");})],()=>married()&&P.age>=65&&age()>=65&&P.age-(d.marriageAge??P.flags.marriedAge??P.age)>=10&&d.crocodileRetirementTalk&&d.trust>=85&&n.rel>=85&&!d.crocodileLifeEnding)
