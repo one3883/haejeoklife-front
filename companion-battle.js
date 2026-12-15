@@ -11,8 +11,26 @@ const css=document.createElement("style");css.textContent=`
 .ts-row button,.ts-row select{min-height:44px;max-width:48%;font:inherit}
 #tacActs .ts-back{grid-column:1/-1;min-height:44px}
 `;document.head.append(css);
-const eligible=n=>n&&n.alive&&n.role==="동료"&&n.aff===myAff()&&(!window.isCompanionNow||window.isCompanionNow(n))&&n.age>=16&&!n.dispatched&&!n.mission&&!n.severeInjury&&!(n.dispatchUntil>=p.age)&&!(n.injuredUntil>=p.age)&&!(n.health!=null&&n.health<30)&&!p.flags.impelDown;
-window.canBattleSupport=eligible;
+const ready=n=>n&&n.alive&&n.age>=16&&!n.dispatched&&!n.mission&&!n.severeInjury&&!(n.dispatchUntil>=p.age)&&!(n.injuredUntil>=p.age)&&!(n.health!=null&&n.health<30)&&!p.flags?.impelDown;
+const eligible=n=>ready(n)&&n.role==="동료"&&n.aff===myAff()&&(!window.isCompanionNow||window.isCompanionNow(n));
+const spouseMoves={
+ hancock:["슬레이브 애로우","hit","hearts"],
+ zoro:["삼도류 참격","hit","triple"],
+ law:["ROOM — 참격","hit","room"],
+ ace:["불주먹","hit","fire"],
+ nami:["썬더 볼트 템포","hit","thunder"],
+ crocodile:["사블레스","hit","sand"]
+};
+const spouseId=n=>{const id=n?.dialogueProfile||window.CanonSD?.npcId(n);return Object.hasOwn(spouseMoves,id)?id:null;};
+function spouseSupport(n){
+ const id=spouseId(n);
+ if(!id||!ready(n)||n.role!=="배우자"||n.id!==p.spouseId||p.flags?.pendingDeath||p.flags?.[id+"Dead"]||/노예|수감/.test(p.job||""))return false;
+ if(id==="ace"&&window.AceRoute?.alive?.()===false||id==="nami"&&window.NamiRoute?.alive?.()===false||id==="crocodile"&&window.CrocodileRoute?.alive?.()===false)return false;
+ if(Object.hasOwn(n,"mapFollow")&&window.WorldMap?.present)return window.WorldMap.present(n);
+ // Older saves without map metadata use the existing canonical relationship presence check.
+ return !!window.NpcDialogue?.familyPresent(id);
+}
+window.canBattleSupport=n=>eligible(n)||spouseSupport(n);
 const zoroAlly=(st,n)=>st?.allyCanon==="zoro"&&n?.alive&&window.ZoroRoute?.npc()===n&&window.ZoroRoute.present({p,n});
 // A combatant cannot simultaneously be the player's supporter, including canonical aliases.
 const isOpponent=(n,st)=>{
@@ -21,11 +39,12 @@ const isOpponent=(n,st)=>{
  const foeId=window.CanonSD?.resolve(st.foe);
  return !!foeId&&window.CanonSD?.npcId(n)===foeId;
 };
-const allowed=(n,st)=>!st?.sparring&&!isOpponent(n,st)&&(eligible(n)||zoroAlly(st,n));
+const allowed=(n,st)=>!st?.sparring&&!isOpponent(n,st)&&(eligible(n)||spouseSupport(n)||zoroAlly(st,n));
 const list=st=> (p.npcs||[]).filter(n=>allowed(n,st));
 const power=n=>Math.max(0,Math.min(100,Number(n.power)||0));
 function options(n,st){
- if(zoroAlly(st,n))return [["삼도류 참격","hit"]];
+ if(spouseSupport(n))return [spouseMoves[spouseId(n)]];
+ if(zoroAlly(st,n))return [["삼도류 참격","hit","triple"]];
  const j=[n.job,n.title,n.rank,...(Array.isArray(n.abilities)?n.abilities:[])].join(" ");
  const out=[];
  if(/의사|의술/.test(j))out.push(["응급 처치","heal"]);
@@ -40,13 +59,13 @@ function options(n,st){
 function init(st){if(st.support)return;st.support={ids:[],used:{},last:0,total:0,logs:[],open:false};}
 function use(st,n,opt){
  const q=st.support;if(st!==tacCur||st.busy||st.over||st.acted||!allowed(n,st)||!q.ids.includes(n.id)||q.used[n.id]||q.last===st.turn||q.total>=2)return;
- const [name,t]=opt,v=power(n),scale=.5+v/200;let msg="";
+ const [name,t,visual]=opt,v=power(n),scale=.5+v/200;let msg="";
  if(t==="heal"){const d=Math.min(st.pmax-st.php,Math.round(st.pmax*.12*scale));if(!d)return;st.php+=d;msg="체력 "+d+" 회복";}
  else if(t==="recover"){const keys=Object.keys(st.cd).filter(k=>st.cd[k]>0);if(!keys.length)return;keys.sort((a,b)=>st.cd[b]-st.cd[a]);const k=keys[0],d=Math.min(st.cd[k],v>=70?2:1);st.cd[k]-=d;msg="기술 재사용 대기 "+d+"턴 감소";}
  else if(t==="break"){const d=Math.min(st.eblock,Math.round(st.A0*.45*scale));st.eblock-=d;st.eWeak=Math.max(st.eWeak,.12*scale);msg="방어 "+d+" 감소 · 이번 적 공격 약화";}
  else if(t==="guard"){st.eWeak=Math.max(st.eWeak,.2*scale);msg="이번 적 공격 약화";}
- else {const d=tacDamageFoe(st,Math.min(Math.max(0,st.ehp-1),Math.round(st.A0*.4*scale*tacFoeTakeMult(st,{pierce:false,slash:/검격|삼도류/.test(name)}))),false);msg=d+" 피해";}
- q.used[n.id]=true;q.last=st.turn;q.total++;const line=n.name+" — "+name+" · "+msg;q.logs.push(line);tacLog(st,line);tacRender(st);if(window.battleSupportVisual)window.battleSupportVisual(st,n,t,msg);
+ else {const d=tacDamageFoe(st,Math.min(Math.max(0,st.ehp-1),Math.round(st.A0*.4*scale*tacFoeTakeMult(st,{pierce:false,slash:/검격|삼도류|참격/.test(name)}))),false);msg=d+" 피해";}
+ q.used[n.id]=true;q.last=st.turn;q.total++;const line=n.name+" — "+name+" · "+msg;q.logs.push(line);tacLog(st,line);tacRender(st);if(window.battleSupportVisual)window.battleSupportVisual(st,n,t,msg,visual,name);
 }
 function button(label,fn,disabled=false){const b=document.createElement("button");b.className="tac-act";b.textContent=label;b.disabled=disabled;b.onclick=fn;return b;}
 function supportUI(st){
@@ -56,7 +75,7 @@ function supportUI(st){
  const selected=q.ids.includes(n.id);
  const row=document.createElement("div");row.className="ts-row";
  if(window.drawCompanionSD){try{row.append(window.drawCompanionSD(n));}catch(e){}}
- const label=document.createElement("span");label.textContent=n.name+" · "+(n.job||n.title||"동료")+" · 전투력 "+power(n);row.append(label);
+ const label=document.createElement("span");label.textContent=n.name+" · "+(spouseSupport(n)?"배우자 · ":"")+(n.job||n.title||"동료")+" · 전투력 "+power(n);row.append(label);
  {const b=button(selected?"참여 해제":"참여",()=>{if(st!==tacCur||st.busy||st.over||st.acted)return;q.ids=q.ids.includes(n.id)?q.ids.filter(x=>x!==n.id):[...q.ids,n.id];tacRender(st);},st.busy||st.acted||(!selected&&q.ids.length>=3));row.append(b);}
  d.append(row);
  if(selected){for(const opt of options(n,st)){const r=document.createElement("div");r.className="ts-row";const l=document.createElement("span");l.textContent=opt[0];r.append(l,button(q.used[n.id]?"사용 완료":"지원 사용",()=>use(st,n,opt),st.busy||st.acted||st.over||q.used[n.id]||q.last===st.turn||q.total>=2));d.append(r);}}
