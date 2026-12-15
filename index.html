@@ -2473,7 +2473,7 @@
     <script src="island-action-core.js?v=3governance"></script>
     <script src="island-development-grid.js?v=1"></script>
     <script src="island-actions.js?v=3governance"></script>
-    <script src="wealth-investments.js?v=2dreambalance"></script>
+    <script src="wealth-investments.js?v=3goaltrials"></script>
     <script>
       const STORY_PAGE = new URLSearchParams(location.search).get("mode") === "story";
       const places = [
@@ -6009,6 +6009,7 @@
         const visited = p.visitedSeas || [];
         const allVisited = allSeas.every((sea) => visited.includes(sea));
         if (stage === 0) {
+          if(!dreamTrialDone("pirate_king",p))return dreamTrialScene("pirate_king");
           return {
             essential: true,
             major: true,
@@ -6409,7 +6410,7 @@
         const key=String(sceneKey(s));
         if(/^(?:goro_funding_|dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
-        return key.startsWith("world_control_") || key==="alliance_betray" || key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
+        return key.startsWith("world_control_") || key==="alliance_betray" || key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("dream_trial_") || key==="goro_preflight" || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
       }
       function currentSceneEligibility(s) {
@@ -6423,7 +6424,7 @@
         if(sceneNeedsCurrentEligibility(s) && !statusFits(s))return false;
         if(sceneNeedsCurrentEligibility(s) && s.callbackValid && !s.callbackValid())return false;
         if(FactionEnemies.servingCP(p)){
-          if(/^darkdark_|^nidhogg_|^dream_revenge_/.test(key)||key==="pika_mission")return false;
+          if(/^darkdark_|^nidhogg_|^dream_revenge_|^dream_trial_revenge$/.test(key)||key==="pika_mission")return false;
           if(key.startsWith("sroute_") && FactionEnemies.routeConflict(key.slice(7,key.lastIndexOf("_")),Number(key.slice(key.lastIndexOf("_")+1))))return false;
         }
         if(key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다")return initialCareerPending();
@@ -6497,7 +6498,7 @@
             p.job !== "노예" &&
             p.age >= p.flags.pirateKingSagaStartAge &&
             p.flags.pirateKingSagaStage < 10 &&
-            (p.flags.pirateKingSagaStage > 0 || (p.combat >= 90 && standing() >= 70 && (p.hakiLv?.무장색 || 0) >= 35 && (p.visitedSeas || []).length >= 4)) &&
+            (p.flags.pirateKingSagaStage > 0 || (p.combat >= 85 && standing() >= 65 && (p.hakiLv?.무장색 || 0) >= 30 && (p.visitedSeas || []).length >= 4)) &&
             p.age >= (p.flags.pirateKingSagaNextAge ?? -Infinity)
           ) {
             const saga = pirateKingSagaScene();
@@ -21686,9 +21687,9 @@
           name: "세계 최고의 검사가 되기",
           eligible: () => p.flags.swordsman || p.combat >= 15,
           progress: () => p.flags.bestSword ? 1 : Math.min(.95,
-            .18 * Math.min(1, skv("검술") / 90) +
+            .18 * Math.min(1, skv("검술") / 85) +
             .15 * Math.min(1, p.combat / 95) +
-            .15 * Math.min(1, (p.hakiLv?.무장색 || 0) / 60) +
+            .15 * Math.min(1, (p.hakiLv?.무장색 || 0) / 55) +
             (p.abilities.includes("만물의 호흡") ? .12 : 0) +
             (p.abilities.includes("명도•슈스이") ? .10 : 0) +
             .25 * Math.min(1, Object.keys(p.flags.swordRivalWins || {}).length / 3)),
@@ -21715,8 +21716,8 @@
         rich: {
           name: "엄청난 부자가 되기",
           eligible: () => true,
-          progress: () => Math.min(1, Math.max(0, window.WealthInvestments.netWorth(p)) / window.WealthInvestments.TARGET),
-          done: () => window.WealthInvestments.netWorth(p) >= window.WealthInvestments.TARGET,
+          progress: () => DREAMS.rich.done()?1:Math.min(.99,.90*Math.max(0,window.WealthInvestments.netWorth(p))/window.WealthInvestments.TARGET+(dreamTrialDone("rich",p) ? .10:0)),
+          done: () => window.WealthInvestments.netWorth(p) >= window.WealthInvestments.TARGET && dreamTrialDone("rich",p),
           ending: "바다의 거부",
         },
         family: {
@@ -21784,14 +21785,11 @@
             ),
           progress: () => DREAMS.navy_hero.done()?1:Math.min(.99,
             (p.status==="해군" ? .45*Math.min(1,(p.rankLevel||0)/Math.max(1,careerLadder().length-1)):0)+
-            .25*Math.min(1,(p.standing?.해군||0)/95)+
-            .20*Math.min(1,(Object.keys(p.flags.navyDistinguishedWins||{}).length+(p.flags.navyCommandVictories||0))/7)+
-            .10*Math.min(1,(p.flags.navyCommandVictories||0)/3)),
+            .25*Math.min(1,(p.standing?.해군||0)/90)+
+            .20*Math.min(1,(Object.keys(p.flags.navyDistinguishedWins||{}).length+(p.flags.navyCommandVictories||0))/6)+
+            .10*Math.min(1,(p.flags.navyCommandVictories||0)/2)),
           done: () =>
-            p.status === "해군" && ["중장","대장","원수"].includes(p.rankTitle) &&
-            ((p.standing || {}).해군 || 0) >= 95 &&
-            Object.keys(p.flags.navyDistinguishedWins || {}).length + (p.flags.navyCommandVictories || 0) >= 7 &&
-            (p.flags.navyCommandVictories || 0) >= 3,
+            navyHeroBaseReady(p) && dreamTrialDone("navy_hero",p),
           ending: "바다의 정의를 지킨 해군의 영웅",
         },
         hometown: {
@@ -21985,6 +21983,77 @@
           },
         },
       };
+      // Goal trials are saved, resolved only once, and have a non-random slower alternative.
+      function dreamTrialDone(id,player=p) {
+        const t=player.flags?.goalTrials?.[id];
+        return !!t?.resolved && player.age>=t.readyAge;
+      }
+      function navyHeroBaseReady(player) {
+        const f=player.flags||{},ops=f.navyCommandVictories||0;
+        return player.status==="해군"&&["중장","대장","원수"].includes(player.rankTitle)&&
+          (player.standing?.해군||0)>=90&&Object.keys(f.navyDistinguishedWins||{}).length+ops>=6&&ops>=2;
+      }
+      function dreamTrialEligible(id) {
+        if(!p||p.story||p.flags?.storyFinale?.completed||p.flags?.pendingDeath||p.flags?.impelDown||p.health<=0||p.age<18||/노예|수감/.test(p.job||""))return false;
+        if(id==="nation")return nationFoundEligible();
+        if(p.dream?.id!==id||p.dream.status!=="진행")return false;
+        if(id==="pirate_king")return p.status==="해적"&&p.rankTitle==="선장"&&!(p.flags.pirateKingSagaStage>0)&&p.age>=(p.flags.pirateKingSagaStartAge??32)&&p.age>=(p.flags.pirateKingSagaNextAge??0)&&p.combat>=85&&standing()>=65&&(p.hakiLv?.무장색||0)>=30&&(p.visitedSeas||[]).length>=4;
+        if(id==="swordsman")return !p.flags.bestSword&&swordReadiness(p,skv("검술")).ready&&p.age>=(p.flags.swordPathNext||0)&&p.age>=(p.flags.swordDuelNext||0);
+        if(id==="navy_hero")return navyHeroBaseReady(p);
+        if(id==="revenge")return revengeAvailable(2)&&!revengeRequirements(p,2).length&&p.age>=(p.flags.revengeNext||0);
+        if(id==="rich")return window.WealthInvestments.eligible(p)&&window.WealthInvestments.netWorth(p)>=200000000;
+        return false;
+      }
+      function dreamTrialScene(id) {
+        if(!dreamTrialEligible(id))return null;
+        const owner=p,age=p.age;
+        const valid=()=>p===owner&&p.age===age&&dreamTrialEligible(id)&&!p.flags.goalTrials?.[id]?.resolved&&p.age>=(p.flags.goalTrials?.[id]?.retryAge||0);
+        if(!valid())return null;
+        const finish=(method,years=1)=>{(p.flags.goalTrials||={})[id]={resolved:true,readyAge:p.age+years,method};log("목표의 관문을 해결함 — "+method+" · "+years+"년 후 준비 완료");};
+        const fail=(reason)=>{(p.flags.goalTrials||={})[id]={resolved:false,retryAge:p.age+2};log(reason+" · 2년 후 재도전 가능");};
+        const percent=(v)=>Math.max(55,Math.min(90,Math.round(v)));
+        const fatigue=(n)=>{p.health=Math.max(1,p.health-n);};
+        const choice=(title,desc,run,req)=>({title,desc,...(req?{req}:{}),run:()=>{if(valid()&&(!req?.money||p.money>=req.money))run();}});
+        const slow=(title,desc,method,fx=()=>{})=>choice(title,desc,()=>{fx();finish(method,2);});
+        const check=(title,chance,detail,yes,no,method,reason,req)=>choice(title,"성공 "+chance+"% · "+detail,()=>{if(Math.random()*100<chance){yes();finish(method);}else{no();fail(reason);}},req);
+        let title,body,choices;
+        if(id==="pirate_king"){
+          title="선장의 시험 — 동료들을 지켜라";body="조우로 향할 해도를 손에 넣었지만 경쟁 해적단이 항로를 가로막고 피난선까지 위협합니다. 선원들의 안전과 출항 계획을 책임져야 합니다.";
+          choices=[choice("직접 선두에 서서 길을 연다","비치명 전투 · 승리하면 1년 뒤 조우 출항 가능",()=>{if(battle({foe:"항로를 봉쇄한 경쟁 해적단",base:.15,nonFatal:true,loseHp:[8,16]}))finish("선장의 보호 전투");else fail("경쟁 해적단에 막혀 퇴각함");}),
+            check("항해술로 피난선과 동료를 우회시킨다",percent(50+skv("항해술")*.25+(p.knowledge||0)*.15),"실패 시 건강 -5",()=>sk("항해술",2),()=>fatigue(5),"위험 항로 우회","우회 항로에서 길을 잃음"),
+            slow("선원들과 안전한 항로를 개척한다","2년간 정찰과 보급 준비 · 확정 성공","선원들과 항로 개척",()=>sk("항해술",2))];
+        }else if(id==="swordsman"){
+          title="나만의 검술";body="수많은 검호를 쓰러뜨렸지만 미호크에게 닿으려면 남의 검술을 따라 하는 것만으로는 부족합니다. 지금까지의 경험을 자신만의 검술로 완성할 차례입니다.";
+          choices=[check("실전 연속 수련으로 검술을 완성한다",percent(48+skv("검술")*.35+(p.hakiLv?.견문색||0)*.10),"검술 +3 / 실패 시 건강 -6",()=>sk("검술",3),()=>fatigue(6),"실전 검술 완성","검술의 빈틈을 발견해 다시 수련함"),
+            slow("지금까지의 결투를 연구하며 유파를 정립한다","2년간 연구 · 검술 +2 · 확정 성공","자신만의 검술 정립",()=>sk("검술",2))];
+        }else if(id==="navy_hero"){
+          title="영웅의 선택 — 위기의 항구";body="해적 습격으로 주민들이 항구에 고립되었습니다. 토벌 실적만큼 중요한 것은 주민과 부대원의 안전입니다. 당신의 지휘를 기다립니다.";
+          choices=[choice("부대를 이끌고 해적을 막는다","비치명 전투 · 승리 시 구출 공적 인정",()=>{if(battle({foe:"항구를 포위한 해적단",base:.20,nonFatal:true,loseHp:[7,15]})){gainStanding(2);finish("주민 구출 전공");}else fail("구출 작전이 중단됨");}),
+            check("주민 대피와 부대 재배치를 지휘한다",percent(48+(p.knowledge||0)*.25+(p.relationship||0)*.15),"실패 시 공적 -2",()=>{p.relationship=clamp(p.relationship+3);},()=>gainStanding(-2),"대피 작전 성공","대피 작전을 다시 준비함"),
+            slow("구조대 및 인근 기지와 연합 작전을 준비한다","2년 후 구출 완료 · 확정 성공","연합 구조 작전",()=>{p.relationship=clamp(p.relationship+2);})];
+        }else if(id==="revenge"){
+          title="복수의 길 — 정보원의 마지막 단서";body="CP0와 맞서기 전, 가문의 은신처와 주변 주민들의 안전을 확인해야 합니다. 정보원을 통해 확실한 단서를 확보할 기회입니다.";
+          choices=[check("직접 단서를 조사한다",percent(50+(p.knowledge||0)*.30+(p.hakiLv?.견문색||0)*.10),"실패 시 건강 -4",()=>{p.knowledge=clamp(p.knowledge+2);},()=>fatigue(4),"은신처 정보 확보","단서를 놓쳐 조사를 다시 시작함"),
+            slow("옛 피해자들과 연락해 정보를 교차 확인한다","2년간 조사 · 확정 성공","정보원의 단서 검증",()=>{p.knowledge=clamp(p.knowledge+2);})];
+        }else if(id==="rich"){
+          title="거부의 관문 — 대형 거래의 위기";body="당신의 자산 규모가 알려지면서 큰 거래가 제안되었습니다. 경쟁 상단의 압박 속에서도 자산을 지키고 신용을 입증해야 합니다. 투자 자산을 강제로 매각할 필요는 없습니다.";
+          choices=[check("직접 계약을 성사시킨다",percent(55+skv("장사")*.20+(p.knowledge||0)*.10),"500만 계약금 · 순이익 500만 / 실패 시 계약금 손실",()=>{p.money+=5000000;},()=>{p.money-=5000000;},"대형 계약 성공","계약이 무산되어 계약금을 잃음",{money:5000000}),
+            slow("재산을 지키며 신용과 거래망을 검증한다","2년간 자산 관리 · 추가 비용 없음 · 확정 성공","안정적인 자산 관리",()=>sk("장사",2))];
+        }else if(id==="nation"){
+          title="건국의 첫걸음 — 주민들의 동의";body="섬을 살 돈만으로는 나라를 세울 수 없습니다. 주민 대표들이 새 국가에서 어떤 삶을 살게 될지 묻습니다.";
+          choices=[check("공개 회의에서 건국 계획을 설명한다",percent(50+(p.relationship||0)*.30+(p.knowledge||0)*.10),"실패 시 2년 후 재협의",()=>{p.relationship=clamp(p.relationship+4);},()=>{},"주민의 건국 동의","주민들의 우려를 해소하지 못함"),
+            slow("주민들과 법·세금·복지 계획을 함께 마련한다","2년간 협의 · 추가 비용 없음 · 확정 성공","건국 협약 체결",()=>{p.relationship=clamp(p.relationship+3);}),
+            choice("건국 계획을 보류한다","2년 후 다시 검토",()=>fail("건국 계획을 보류함")),
+            choice("나라를 세우지 않기로 한다","기존의 삶을 이어간다",()=>{p.flags.nationAsked=true;log("건국을 포기함");})];
+        }else return null;
+        return {key:"dream_trial_"+id,title,body,essential:true,major:true,minAge:18,cooldown:1,callbackValid:valid,choices};
+      }
+      function dreamTrialHint(id,missing) {
+        if(dreamTrialDone(id,p))return false;
+        const t=p.flags.goalTrials?.[id];
+        missing.push(t?.resolved?"관문 준비 완료까지 "+Math.max(0,t.readyAge-p.age)+"년":t?.retryAge>p.age?"관문 재도전까지 "+(t.retryAge-p.age)+"년":"목표 전용 관문 해결");
+        return true;
+      }
       function completeDream(d) {
         const D = DREAMS[d.id];
         if (d.status !== "진행" || !D.done()) return false;
@@ -22014,10 +22083,10 @@
         };
         need("나이", player.age || 0, 18);
         if (stage === 0) need("지식", player.knowledge || 0, 20);
-        if (stage === 1) need("전투력", player.combat || 0, 70);
+        if (stage === 1) need("전투력", player.combat || 0, 65);
         if (stage === 2) {
-          need("전투력", player.combat || 0, 85);
-          need("무장색 패기", player.hakiLv?.무장색 || 0, 25);
+          need("전투력", player.combat || 0, 80);
+          need("무장색 패기", player.hakiLv?.무장색 || 0, 20);
         }
         if (stage === 1 || stage === 2) need("건강", player.health || 0, 35);
         return missing;
@@ -22055,6 +22124,7 @@
         if (!revengeAvailable(stage)) return null;
         if (revengeRequirements(p, stage).length) return null;
         if (p.age < (p.flags.revengeNext || 0)) return null;
+        if(stage===2&&!dreamTrialDone("revenge",p))return dreamTrialScene("revenge");
         if (!urgent && Math.random() >= (stage === 4 ? 0.85 : 0.55)) return null;
         const freed = worldFreed();
         const valid = () => revengeAvailable(stage) &&
@@ -22173,6 +22243,9 @@
             },
             summary: `꿈 '${D.name}'을(를) 이룸`,
           };
+        if(["swordsman","navy_hero","rich"].includes(d.id)&&!dreamTrialDone(d.id,p)){
+          const trial=dreamTrialScene(d.id);if(trial)return trial;
+        }
         if (d.id === "swordsman" && !p.flags.bestSword) {
           const sw = swordPathScene();
           if (sw) return sw;
@@ -22180,6 +22253,7 @@
         if (
           d.id === "swordsman" &&
           swordReadiness(p, skv("검술")).ready &&
+          dreamTrialDone("swordsman",p) &&
           p.age >= (p.flags.swordPathNext || 0) &&
           !p.flags.bestSword &&
           p.age >= (p.flags.swordDuelNext || 0) &&
@@ -23074,7 +23148,9 @@
               if(x){x._annualQueued=true;if(d.title==="웨더리아 — "+x.title)x.title=d.title;}
             }
             if(d.key.startsWith("goro_funding_")) x=window.GoroFunding?.restore(d.key)||null;
+            if(!x&&d.key==="goro_preflight")x=window.GoroFunding?.restoreTrial(d.key)||null;
             if(d.key.startsWith("dream_wealth_")) x=wealthMilestoneScene(d.key.slice("dream_wealth_".length));
+            if(!x&&d.key.startsWith("dream_trial_"))x=dreamTrialScene(d.key.slice("dream_trial_".length));
             if(d.key.startsWith("imu_trust_")) {const candidate=imuPurgeScene();x=candidate?.key===d.key?candidate:null;}
             if(d.key==="imu_exile_future") x=imuExileScene();
             if(d.key==="imu_trust_rebellion_final") x=imuTrustRebellionFinal();
@@ -23420,8 +23496,8 @@
             if(stage===0){
               if(f.pirateKingSagaStartAge!=null)need("인간 기준 나이",p.age,f.pirateKingSagaStartAge);
               else condition(p.age>=32,"인간 기준 32~36세부터 도전 기회");
-              need("전투력",p.combat,90);need("악명",p.standing?.해적||0,70);need("무장색 패기",p.hakiLv?.무장색||0,35);need("방문한 바다",(p.visitedSeas||[]).length,4);
-              next=missing.length?"해적단 선장이 되어 전투력·악명·패기를 높이고 다른 바다를 방문하세요.":"조우 탐사 제안을 기다리고 받아들이세요.";
+              need("전투력",p.combat,85);need("악명",p.standing?.해적||0,65);need("무장색 패기",p.hakiLv?.무장색||0,30);need("방문한 바다",(p.visitedSeas||[]).length,4);
+              next=missing.length?"해적단 선장이 되어 전투력·악명·패기를 높이고 다른 바다를 방문하세요.":dreamTrialHint("pirate_king",missing)?"선장의 시험에서 동료들을 보호하고 항로를 확보하세요.":"조우 탐사 제안을 기다리고 받아들이세요.";
             } else {
               const actions=["조우로 향하기","잭과의 전투에서 승리","빅맘 해적단과의 전투에서 승리","카이도와 백수 해적단과의 전투에서 승리","검은수염 해적단과의 전투에서 승리","샹크스와 빨간 머리 해적단과의 전투에서 승리","라프텔로 출항","루피와 밀짚모자 해적단과의 전투에서 승리","이무와의 첫 결전","이무와의 최종 결전"];
               if(stage===6){need("로드 포네그리프",(f.pirateKingRoadPoneglyphs||[]).length,4);const rem=remainingSeas();if(rem.length)missing.push("미방문 바다: "+rem.join(", "));}
@@ -23430,13 +23506,14 @@
             wait(f.pirateKingSagaNextAge||0);break;
           }
           case "swordsman": {
-            need("인간 기준 나이",p.age,28);need("전투력",p.combat,95);need("검술",skv("검술"),90);need("무장색 패기",p.hakiLv?.무장색||0,60);
+            need("인간 기준 나이",p.age,28);need("전투력",p.combat,95);need("검술",skv("검술"),85);need("무장색 패기",p.hakiLv?.무장색||0,55);
             condition(ab.includes("만물의 호흡"),"만물의 호흡 습득");condition(ab.includes("명도•슈스이"),"명도 슈스이 획득");need("검호 격파",Object.keys(f.swordRivalWins||{}).length,3);
             wait(Math.max(f.swordPathNext||0,f.swordDuelNext||0));
             if(!ab.includes("만물의 호흡"))next="18세 이후 전투력 60·검술 25를 달성하고 다즈 보네스에게 도전하세요.";
             else if(!ab.includes("명도•슈스이"))next="전투력 75·검술 45를 달성하고 좀비 류마에게 도전하세요.";
             else {const rival=SWORD_RIVALS.find(x=>!f.swordRivalWins?.[x.id]);next=rival?rival.name+"에게 도전하세요 (검술 "+rival.skill+"·전투력 "+rival.combat+"·무장색 "+rival.arm+").":swordReadiness(p,skv("검술")).ready?"미호크와의 최종 결투에서 승리하세요.":"최종 결투 조건을 충족하도록 수련하세요.";}
-            if(skv("검술")<90)next+=" 검사의 길 전용 수련 사건에서 검술을 높일 수 있습니다.";
+            if(!f.bestSword&&dreamTrialHint("swordsman",missing)&&swordReadiness(p,skv("검술")).ready)next="나만의 검술 사건에서 검술을 완성하세요.";
+            if(skv("검술")<85)next+=" 검사의 길 전용 수련 사건에서 검술을 높일 수 있습니다.";
             break;
           }
           case "doctor":
@@ -23449,7 +23526,7 @@
           }
           case "rich":
             missing.push("순자산 "+money(window.WealthInvestments.netWorth(p))+" / "+money(window.WealthInvestments.TARGET),"소지금 "+money(p.money)+" · 투자 자산 "+money(window.WealthInvestments.value(p)),"부족한 금액 "+money(Math.max(0,window.WealthInvestments.TARGET-window.WealthInvestments.netWorth(p))));
-            next="지출 → 투자에서 사업체를 구매하고 연간 투자 수입을 재투자하세요.";break;
+            next=dreamTrialHint("rich",missing)&&window.WealthInvestments.netWorth(p)>=200000000?"거부의 관문에서 거래 또는 자산 관리 계획을 완성하세요.":"지출 → 투자에서 사업체를 구매하고 연간 투자 수입을 재투자하세요.";break;
           case "family": {
             const spouse=npcById(p.spouseId);
             need("인간 기준 나이",p.age,55);condition(spouse?.alive&&spouse.role==="배우자","살아 있는 배우자");need("배우자 친밀도",spouse?.alive?spouse.rel||0:0,65);need("살아 있는 자녀",npcsBy(n=>n.role==="자녀").length,1);need("자녀 친밀도 (가장 높은 자녀)",Math.max(0,...npcsBy(n=>n.role==="자녀").map(n=>n.rel||0)),55);need("관계 수치",p.relationship||0,60);
@@ -23461,6 +23538,7 @@
             condition(!!(f.capturedByNobles||f.slaveMark),"천룡인에게 피해를 입은 과거");
             condition(p.job!=="노예"&&p.status!=="천룡인 소유 노예"&&p.status!=="천룡인"&&!f.impelDown&&!/수감/.test(p.job||""),"자유로운 신분");
             wait(f.revengeNext||0);
+            if(stage===2&&dreamTrialHint("revenge",missing)){next="정보원의 마지막 단서 사건에서 정보를 확보하세요.";break;}
             next=["가문의 행방을 조사하세요. 직접 조사 또는 정보원에게 50만 베리 지급이 가능합니다.","가문의 경비대를 격파하세요.","CP0의 방해를 뚫으세요.","천룡인과 마주해 복수하세요.","마지막 추격에서 살아남으세요. 항해술 60 이상이면 대체 선택도 가능합니다."][stage]||"다음 복수 사건을 진행하세요.";break;
           }
           case "overthrow":
@@ -23471,8 +23549,8 @@
             condition(p.status==="사이퍼 폴","사이퍼 폴 입문");condition(p.rankLevel===6&&p.status==="사이퍼 폴","CP0 가면 요원");need("전투력",p.combat,100);need("지식",p.knowledge,85);need("충성도",f.cpLoyalty||0,90);condition(f.cpFinalWon,"최종 시험 승리");next=p.status!=="사이퍼 폴"?"비밀 요원 목격 사건에서 관심을 보이고 영입 조건을 갖추세요.":"전용 훈련과 임무를 수행하고 인사 심사를 거쳐 최종 시험에 도전하세요.";break;
           case "navy_hero":
             condition(p.status==="해군","해군 신분");condition(["중장","대장","원수"].includes(p.rankTitle),"중장 이상 (현재 "+(p.rankTitle||p.job)+")");
-            need("해군 공적",p.standing?.해군||0,95);need("주요 전공",Object.keys(f.navyDistinguishedWins||{}).length+(f.navyCommandVictories||0),7);need("지휘 성공",f.navyCommandVictories||0,3);
-            next=p.status!=="해군"?"해군에 입대하세요.":"해군 임무와 지휘 작전을 성공시키고 승진하세요.";break;
+            need("해군 공적",p.standing?.해군||0,90);need("주요 전공",Object.keys(f.navyDistinguishedWins||{}).length+(f.navyCommandVictories||0),6);need("지휘 성공",f.navyCommandVictories||0,2);
+            next=p.status!=="해군"?"해군에 입대하세요.":dreamTrialHint("navy_hero",missing)&&navyHeroBaseReady(p)?"영웅의 선택 사건에서 주민 구출 작전을 해결하세요.":"해군 임무와 지휘 작전을 성공시키고 승진하세요.";break;
           case "hometown": {
             need("고향 발전 점수",f.hometownDev||0,15);need("인간 기준 나이",p.age,16);condition(p.place?.name===p.birthPlace?.name&&!p.worldMap?.voyage,"고향에 머물기");
             condition(p.job!=="노예"&&!f.impelDown&&!/수감/.test(p.job||""),"자유로운 신분");
@@ -23499,11 +23577,12 @@
             }else if(stage===0)next="하늘섬 장인의 전승을 조사하세요.";
             else if(stage===1){need("지식",p.knowledge,30);next="방주 맥심의 설계도를 복원하세요.";}
             else if(stage===2){need("열매 숙련도",p.fruitMastery||0,24);next="번개 출력을 수련하고 황금 동력 장치를 완성하세요.";}
-            else if(stage===3){need("건조 자금 (만 베리)",p.money/10000,33000);next="3억 3천만 베리를 모아 방주 맥심 건조를 의뢰하세요.";}
+            else if(stage===3){need("건조 자금 (만 베리)",p.money/10000,30000);next="3억 베리를 모아 방주 맥심 건조를 의뢰하세요.";}
             else if(stage===4||stage===5){
               need("열매 숙련도",p.fruitMastery||0,34);need("건강",p.health,35);
               if(stage===5)condition(f.goroArkReady,"방주 맥심 시험 비행 성공");
-              next=stage===4?"방주 맥심의 시험 비행을 성공시키세요.":"방주 맥심을 타고 페어리 바스로 출발하세요.";
+              if(stage===4&&!f.goroPreflight&&!f.goroArkReady){missing.push("맥심 동력 회로 안전 점검");next="맥심의 마지막 결함 사건에서 동력 회로를 안정시키세요.";}
+              else next=stage===4?"방주 맥심의 시험 비행을 성공시키세요.":"방주 맥심을 타고 페어리 바스로 출발하세요.";
             }else next="달 탐험의 다음 사건을 진행하세요.";
             break;
           }
@@ -31209,7 +31288,7 @@
         const count = Object.keys(player.flags?.swordRivalWins || {}).length;
         const arms = player.hakiLv?.무장색 || 0;
         return { skill, arms, count, ready: player.age >= 28 && player.combat >= 95 &&
-          skill >= 90 && arms >= 60 && count >= 3 &&
+          skill >= 85 && arms >= 55 && count >= 3 &&
           player.abilities.includes("만물의 호흡") && player.abilities.includes("명도•슈스이") };
       }
       function swordDuelChance(base, player, skill, difficulty = 0, enemyPower = foePower(base)) {
@@ -35434,7 +35513,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const fresh=pool.filter(x=>p.seenScenes?.[x.key]===undefined);
         return fresh.length ? pickMajorFirst(fresh,8) : null;
       }
-      const NATION_FOUNDING_COST = 330000000;
+      const NATION_FOUNDING_COST = 300000000;
       function nationFoundEligible() {
         const gold = p.fruit === "골드골드 열매" || (p.extraFruits || []).includes("골드골드 열매");
         return p.age >= 18 && p.health > 0 && !p.flags.pendingDeath && !p.flags.impelDown &&
@@ -35449,11 +35528,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (p.flags.nationRoyalCareer && p.job !== "왕") return null;
         if (st === -1) {
           if (!nationFoundEligible()) return null;
+          if(!dreamTrialDone("nation",p))return dreamTrialScene("nation");
           return {
             essential: true,
             major: true,
             key: "nation_found",
-            callbackValid: nationFoundEligible,
+            callbackValid: ()=>nationFoundEligible()&&dreamTrialDone("nation",p),
             tags: ["kingdom"],
             title: "나만의 나라",
             body: `${money(NATION_FOUNDING_COST)} 이상의 소지금. 이제 당신에게는 섬 하나를 사들여 사람을 모으고, 법과 깃발을 정할 힘이 있습니다. 당신만의 나라를 세우시겠습니까?`,
@@ -35463,7 +35543,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 desc: money(NATION_FOUNDING_COST)+"가 들지만 직업이 왕으로 바뀐다.",
                 req: { money: NATION_FOUNDING_COST },
                 run: () => {
-                  if (!nationFoundEligible()) {
+                  if (!nationFoundEligible()||!dreamTrialDone("nation",p)) {
                     log("건국 자격 또는 자금이 부족함");
                     return;
                   }
@@ -50678,7 +50758,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="story-mode.js?v=20261213utaRescue" defer></script>
-    <script src="goro-route.js?v=5dreambalance" defer></script>
+    <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=20261213fullship" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
     <script src="future-characters.js?v=3" defer></script>
