@@ -36,3 +36,16 @@ assert(!M.canTalk(P,{...talker,dispatched:true}));
 assert(M.chatLines(P,{...talker,canonId:"zoro"}).includes("수련할 시간이나 좀 내 줘."));
 assert(M.canTalk({...P,story:true},{...talker,storyCrew:true}));
 console.log("PASS: read-only dialogue, non-repeating lines, personality and job, availability");
+
+const wageP={age:30,health:80,money:200000,job:"해적",status:"해적",crew:"급료단",place:{name:"A"},flags:{crewCompanions:[]},npcs:[]};
+const w=(id,power,extra={})=>npc(id,{power,partyName:"급료단",...extra});
+wageP.npcs=[w("a",20),w("b",40),w("c",65),w("d",85)];
+assert.deepEqual(wageP.npcs.map(n=>M.annualWage(wageP,n)),[10000,20000,40000,60000]);
+for(const extra of [{alive:false},{role:"배우자",isCrewCompanion:true},{bloodRelative:true},{role:"단짝"},{role:"친구"},{storyCrew:true},{dialogueCanonical:true},{mapFollow:false},{companionManagement:{mode:"former"}},{mission:true},{partyName:"다른 해적단"},{aff:"해군"},{age:12}])assert.equal(M.annualWage(wageP,w("excluded",90,extra)),0);
+for(const extra of [{story:true},{job:"해군",status:"해군"},{job:"혁명군",status:"혁명군"},{job:"은퇴자"},{flags:{impelDown:true}}])assert.equal(M.annualWages({...wageP,...extra}),0);
+const beforeWages=JSON.stringify(wageP);assert.equal(M.annualWages(wageP),130000);assert.equal(JSON.stringify(wageP),beforeWages);
+assert.deepEqual(M.payWages(wageP),{due:130000,paid:130000});assert.equal(wageP.money,70000);
+assert.deepEqual(M.payWages(wageP),{due:130000,paid:70000});assert.equal(wageP.money,0);
+wageP.money=-5000;assert.deepEqual(M.payWages(wageP),{due:130000,paid:0});assert.equal(wageP.money,-5000);
+assert(wageP.npcs.every(n=>n.rel===70));
+console.log("PASS: light wages, exclusions, affordability and no affection changes");
