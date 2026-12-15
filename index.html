@@ -5221,7 +5221,7 @@
         const put=(name,crew,stage,diff,active,override)=> {
           if(!active())return;
           const basic=byName.get(name), target={name,crew,group:crew,label:crew+"의 "+name,
-            stage,diff,base:.55-diff/100,bounty:basic?.bounty||0,active,rewardOverride:override};
+            stage,diff,base:.55-diff/100,bounty:override?0:basic?.bounty||0,active,rewardOverride:override};
           list.set(name,target);
         };
         for(const x of CANON_FOES){
@@ -5230,7 +5230,7 @@
           if(!name||!HUNTER_STAGE[name])continue;
           const stage=HUNTER_STAGE[name],basic=byName.get(name);
           const diff=basic?.diff??({1:35,2:48,3:70,4:85,5:100})[stage];
-          const active=()=>canonFoeActive(x)&&(!x.s||x.s.includes(player.sea))&&
+          const active=()=>canonYear()>=x.f&&canonYear()<=x.t2&&canonFoeActive(x)&&(!x.s||x.s.includes(player.sea))&&
             !(name==="트라팔가 로"&&typeof window!=="undefined"&&window.Warlord?.serving("law"));
           put(name,x.g,stage,diff,active);
         }
@@ -5252,6 +5252,7 @@
         return pick(pick(buckets));
       }
       function hunterPick(player,min=1,max=5,fallback=true) {
+        if(player.job!=="현상금 사냥꾼"||player.story||player.flags?.tokiFuture||player.flags?.storyFinale?.completed)return null;
         const power=hunterPower(player),rank=hunterRankLevel(player),cap=Math.min(rank,max);
         if(cap<min)return null;
         const pool=hunterRoster(player).filter(t=>t.stage>=min&&t.stage<=cap&&t.diff<=Math.max(28,power+12));
@@ -5259,9 +5260,9 @@
         if(target||!fallback)return target;
         // Local unnamed criminals keep promotion possible even in an early era or empty sea.
         const stage=Math.min(cap,player.sea==="신세계"?3:player.sea==="그랜드 라인 전반부"?2:1,power>=50?3:power>=30?2:1);
-        const diff=[0,25,42,62][stage],name=["","현지 수배범","항로의 밀수 해적","신세계의 수배 해적"][stage];
+        const diff=[0,25,42,62][stage],name=["","현지 수배범","항로의 밀수 해적","신세계의 수배 해적"][stage],sea=player.sea;
         return {name,crew:"현지 범죄 조직",group:"현지 범죄 조직",label:name,stage,diff,base:.55-diff/100,bounty:0,
-          generic:true,active:()=>true};
+          generic:true,active:()=>player.sea===sea};
       }
       function hunterTargetValid(player,target) {
         return player.job==="현상금 사냥꾼"&&!player.story&&!player.flags?.tokiFuture&&!player.flags?.storyFinale?.completed&&
@@ -5272,6 +5273,9 @@
           target.generic?[0,700000,3000000,8000000][target.stage]:1260000;
       }
       function hunterRisk(target) {return target.stage>=5?[20,45]:target.stage>=4?[15,30]:[4,12];}
+      function hunterBattleName(target) {
+        return target.stage===5&&["카이도","빅맘","흰수염","샹크스","검은수염","루피","버기"].includes(target.name)?target.name:target.label;
+      }
       function bountyHunterScene() {
         const target=hunterPick(p);
         if(!target)return null;
@@ -19881,17 +19885,17 @@
           callbackValid:()=>hunterTargetValid(p,target),
           cooldown: 4,
           title: "고액 현상금 의뢰",
-          sdFoeName:target.label,
+          sdFoeName:hunterBattleName(target),
           body: `거물 해적 ${target.label}의 위치가 확인되었습니다. 이름난 사냥꾼에게만 들어오는 의뢰입니다.\n의뢰 등급: ${HUNTER_STAGE_NAMES[target.stage]}\n예상 의뢰 보수: ${quote.amount.toLocaleString("ko-KR")} 베리${quote.repeat?" (재격파 보상 10%)":""}`,
           choices: [
             {
               title: "사냥에 나선다",
-              desc: "성공하면 거물 해적의 현상금을 받는다." + oddsText(base,{foe:target.label}),
+              desc: "성공하면 거물 해적의 현상금을 받는다." + oddsText(base,{foe:hunterBattleName(target)}),
               run: () => {
                 if(!hunterTargetValid(p,target))return;
                 if (
                   battle({
-                    foe: target.label,
+                    foe: hunterBattleName(target),
                     base,
                     loseHp: target.stage>=5?[20,45]:[15,30],
                   })
@@ -33985,7 +33989,7 @@
           "width:min(680px,100%);max-height:85vh;overflow:auto;background:#17212b;color:#f2f4f7;border:1px solid #526170;border-radius:14px;padding:20px;white-space:pre-wrap;line-height:1.7";
         const hunter =
           p.job === "현상금 사냥꾼"
-            ? `\n현상금 사냥꾼 등급: ${p.huntRank || "신참"}\n완료 의뢰: ${p.huntContractsCompleted || 0}건 · 실패: ${p.huntFailedContracts || 0}건\n사냥 평판: ${p.huntReputation || 0}\n다음 해금: ${HUNTER_RANKS[hunterRankLevel(p)] ? HUNTER_STAGE_NAMES[hunterRankLevel(p)+1]+" · "+HUNTER_RANKS[hunterRankLevel(p)].n+"건 완료" : "최고 등급"}`
+            ? `\n현상금 사냥꾼 등급: ${HUNTER_RANKS[hunterRankLevel(p)-1].t}\n완료 의뢰: ${p.huntContractsCompleted || 0}건 · 실패: ${p.huntFailedContracts || 0}건\n사냥 평판: ${p.huntReputation || 0}\n다음 해금: ${HUNTER_RANKS[hunterRankLevel(p)] ? HUNTER_STAGE_NAMES[hunterRankLevel(p)+1]+" · "+HUNTER_RANKS[hunterRankLevel(p)].n+"건 완료" : "최고 등급"}`
             : "";
         const info = `이름: ${p.name}
 나이: ${realAge()}세
