@@ -126,7 +126,23 @@ function nextChat(P,n,previous,rng=Math.random){
 function canTalk(P,n){
  return !!P&&P.health>0&&!P.flags?.pendingDeath&&!P.flags?.impelDown&&!/노예|수감/.test(P.job||"")&&!!n?.alive&&!n.storyAway&&!n.dispatched&&!n.mission&&n.job!=="임펠 다운 수감자"&&(active(P,n)||local(P,n)||(P.story&&n.storyCrew&&!n.storyFormerCrew));
 }
-const model={limit,counts,shipFull,namedCapacity,capacity,factor,known,active,category,available,detach,canReturn,rejoin,fixed,migrate,chatLines,nextChat,canTalk};
+// Small annual stipends for private, accompanying named recruits only.
+function annualWage(P,n){
+ if(!P||P.age<16||P.health<=0||P.alive===false||P.story||P.flags?.impelDown||P.flags?.pendingDeath||P.flags?.tokiFuture||/노예|수감|은퇴/.test(P.job||"")||/해군|혁명군|사이퍼 폴|신의 기사단|신기단|오로성/.test((P.status||"")+" "+(P.job||"")))return 0;
+ if(!active(P,n)||fixed(n)||n.bloodRelative||n.dispatched||n.mission||n.age/(n.scale||1)<16||n.job==="임펠 다운 수감자"||["해군","혁명군","사이퍼 폴"].includes(n.aff)||["부모","형제","자녀","손주","조부모","친족","배우자","전 배우자","연인"].includes(n.role))return 0;
+ if(n.role!=="동료"&&!attached(P,n))return 0;
+ if(n.partyName&&n.partyName!==group(P))return 0;
+ if(["해적","천룡인"].includes(n.aff)&&n.aff!==P.status)return 0;
+ const power=Number(n.power)||0;
+ return power>=85?60000:power>=65?40000:power>=40?20000:10000;
+}
+function annualWages(P){return (P?.npcs||[]).reduce((sum,n)=>sum+annualWage(P,n),0);}
+function payWages(P){
+ const due=annualWages(P),paid=Math.min(due,Math.max(0,Math.floor(Number(P?.money)||0)));
+ if(paid)P.money-=paid;
+ return {due,paid};
+}
+const model={limit,counts,shipFull,namedCapacity,capacity,factor,known,active,category,available,detach,canReturn,rejoin,fixed,migrate,chatLines,nextChat,canTalk,annualWage,annualWages,payWages};
 if(typeof document==="undefined"){globalThis.CompanionManagementModel=model;return;}
 const current=()=>typeof p==="undefined"?null:p;
 const canRecruit=n=>{const P=current();return !!P&&(P.story||capacity(P,n));};
@@ -234,13 +250,16 @@ function refresh(){
  if(!labels[tab])tab="active";
  const scroll=body.scrollTop;body.replaceChildren();const list=roster(P),nav=dom("div",null,"cm-tabs");
  for(const k of Object.keys(labels)){const b=button(labels[k]+" "+list.filter(n=>category(P,n)===k).length,()=>{tab=k;refresh();});b.setAttribute("aria-pressed",String(tab===k));nav.append(b);}
- body.append(dom("div","동행 정원 "+counts(P)+" / "+limit(P)+"명 · 원작 고정 동료 제외","small"),nav);
+ body.append(dom("div","동행 정원 "+counts(P)+" / "+limit(P)+"명 · 원작 고정 동료 제외","small"));
+ const wages=annualWages(P);if(wages)body.append(dom("div","연간 동료 급료: "+money(wages),"small"));
+ body.append(nav);
  const people=list.filter(n=>category(P,n)===tab);
  if(!people.length)body.append(dom("p","해당하는 동료가 없습니다.","small"));
  for(const n of people){
   const card=dom("article",null,"cm-card"),row=dom("div",null,"cm-person"),pic=dom("div",n.name?.slice(0,1)||"?","cm-pic");
   try{const art=window.drawCompanionSD?.(n);if(art)pic.replaceChildren(art);}catch{}
   const info=dom("div",null,"cm-info");info.append(dom("strong",n.name),dom("div",n.age+"세 · "+(n.companionType||n.job||n.role)+" · 전투력 "+Math.round(n.power||0)+" · 호감도 "+Math.round(n.rel||0),"small"),dom("div",(fixed(n)?"원작 고정 · ":"")+(n.alive?(active(P,n)?P.place?.name:(tab==="active"?"일시 동행 불가 · ":"")+(n.home||"위치 미상")):"사망 · "+(n.deathCause||"사인 미상")),"small"));
+  const wage=annualWage(P,n);if(wage)info.append(dom("div","연간 급료 "+money(wage),"small"));
   const bubble=dom("div",null,"cm-speech");bubble.hidden=true;bubble.setAttribute("role","status");bubble.setAttribute("aria-live","polite");info.append(bubble);
   row.append(pic,info);card.append(row);const actions=dom("div",null,"cm-actions"),editable=available(P)&&!finished&&!fixed(n);
   if(canTalk(P,n))actions.append(button("대화하기",()=>{
