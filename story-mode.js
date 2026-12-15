@@ -1134,7 +1134,7 @@ function createAdapter(E,A){
   const deadEndNodes=[
     {id:"film_dead_end_port",title:"해적들의 비밀 항구",body:"해적들이 가득한 항구의 술집에서 경주 참가 신청을 마친다. 전직 해군 장교 가스파데의 이름이 유력한 우승 후보로 오르내린다.",choices:[{label:"로빈에게 경주의 규칙을 듣는다",effect:{knowledge:2}},{label:"나미와 항로를 점검한다",effect:{bond:2}}]},
     {id:"film_dead_end_shuraiya",title:"해적 사냥꾼 슬라이어",body:"술집에서 가스파데의 부하들과 시비가 붙는다. 현상금 사냥꾼 슬라이어도 그들과 맞서고 있다. 가스파데는 나타나 슬라이어에게 자기 배에 타라고 권한다.",tags:["Shuraiya","Dead End Adventure"],battle:{foe:"가스파데 해적단의 부하",level:52,target:.75,nonlethal:true,win:"슬라이어와 함께 부하들을 물리쳤다."}},
-    {id:"film_dead_end_start",title:"데드 엔드 레이스 개막",body:"수많은 해적선이 거친 바다로 출항한다. 좁은 물길에서 속도를 내면 앞지를 수 있지만 메리호가 손상될 수도 있다.",choices:[{label:"나미의 지시에 따라 안전한 물길을 택한다",effect:{knowledge:2,health:2},deadEndPrep:1},{label:"거센 물살을 타고 앞선 배들을 추월한다",effect:{combat:2,health:-4}}]},
+    {id:"film_dead_end_start",title:"데드 엔드 레이스 개막",body:"수많은 해적선이 거친 바다로 출항한다. 직접 고잉 메리호를 조종해 암초와 경쟁 해적선을 피하자. 결승점을 향해 달리며 떠다니는 베리도 챙길 수 있다.",deadEndRace:true,choices:[{label:"고잉 메리호로 경주에 출전한다",desc:"3차선 해상 경주 · 좌우 이동 · 선체 3칸",deadEndPrep:1}]},
     {id:"film_dead_end_anaguma",title:"메리호에 나타난 오소리",body:"가스파데의 배에서 일하던 어린 오소리가 일당을 습격하려다 붙잡힌다. 병든 비에라에게 약을 구해 주려고 현상금을 노렸다는 사실을 듣는다.",tags:["Anaguma","Dead End Adventure"],choices:[{label:"쵸파에게 비에라를 도울 방법을 물어본다",effect:{bond:3},deadEndPrep:1},{label:"오소리에게 마음을 털어놓게 한다",effect:{happiness:2,bond:2}}]},
     {id:"film_dead_end_trap",title:"경주에 숨겨진 함정",body:"가스파데가 참가자들에게 거짓 항로를 알려 주었다는 사실을 깨닫는다. 해군의 공격을 피해 빠져나와 가스파데의 증기선을 추격한다.",choices:[{label:"나미와 함께 새로운 항로를 찾는다",effect:{knowledge:3},deadEndPrep:1},{label:"동료들과 힘을 합쳐 돌파한다",effect:{bond:3,health:-3}}]},
     {id:"film_dead_end_revenge",title:"슬라이어의 복수",body:"슬라이어는 과거 가스파데에게 가족을 잃었다고 밝힌다. 가스파데에게 맞섰지만 끈적한 사탕 능력 때문에 공격이 통하지 않는다. 일당은 그를 구하기 위해 나선다.",tags:["Shuraiya","Gasparde","Dead End Adventure"],effect:{bond:2}},
@@ -1415,6 +1415,16 @@ function createAdapter(E,A){
       A.log(node.title+" — 장난감이 되어 모험 종료");
       return true; // do not advance the cursor or grant the canonical victory rewards
     }
+    if(node.deadEndRace){
+      if(i!==0)return false;
+      const result=A.deadEndRace?.(P);
+      if(!result||result.won!==true||!Number.isInteger(result.coins)||result.coins<0||result.coins>15||!Number.isInteger(result.hull)||result.hull<1||result.hull>3)return false;
+      const reward=result.coins*500;
+      effects(P,{money:reward,happiness:2});
+      s.worldState.events.deadEndRaceResult={coins:result.coins,hull:result.hull,reward};
+      if(result.hull===3)redAchievement(P,"흠집 없는 메리호");
+      A.log("데드 엔드 레이스 완주 · 획득 베리 "+reward.toLocaleString()+" · 선체 "+result.hull+"/3");
+    }
     if(node.id==="film_dead_end_offer"){
       const o=node.choices?.[i];if(!o)return false;
       s.deadEndDecided=true;
@@ -1687,7 +1697,7 @@ function createAdapter(E,A){
     const battleTag=node.battle?(node.battle.foe==="해왕류"?"seaking":"battle"):null;
     const artTags=battleTag?[...new Set([...tags,battleTag])]:tags;
     const sceneTags=node.chapter===24||node.id==="gl_message"?["summit-war",...artTags.filter(t=>t!=="summit-war"&&t!=="Summit War")]:node.chapter===18?["Enies Lobby",...artTags.filter(t=>t!=="Enies Lobby")]:artTags;
-    return {key:"story_"+node.id,essential:true,goldClash:node.id==="film_gold_clash",redSync:node.redSync?{...redFinalState(P),ready:redReady(redFinalState(P)),pattern:redPattern(redFinalState(P)).name}:null,tags:sceneTags,fruitAvatar:node.fruitAvatar||null,sdId,sdPlayerId:altRoute(P)?null:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||(node.altFruitDeath?"이무":null),title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
+    return {key:"story_"+node.id,essential:true,deadEndRace:!!node.deadEndRace,goldClash:node.id==="film_gold_clash",redSync:node.redSync?{...redFinalState(P),ready:redReady(redFinalState(P)),pattern:redPattern(redFinalState(P)).name}:null,tags:sceneTags,fruitAvatar:node.fruitAvatar||null,sdId,sdPlayerId:altRoute(P)?null:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||(node.altFruitDeath?"이무":null),title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
   }
   function finishStory(P){
     const s=state(P);if(s?.earlyAceEnding)return finishEarlyAce(P);
@@ -1719,7 +1729,7 @@ function createAdapter(E,A){
   return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets,battleGrowth,defeatInsight,fatalDefeat,limits,clampGrowth,finishStory,resumePostWar,prepare:ensureIF};
 
 }
-let filmGoldVerdict=null,filmRedVerdict=null;
+let filmGoldVerdict=null,filmRedVerdict=null,deadEndRaceVerdict=null;
 const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
 for(const name of ["스핑크스","펑크 해저드","에그헤드","엘바프","엘바프 항구","라프텔","성지 마리조아","에레지아"])STORY_ONLY_PLACES[name]={name,country:name,sea:"신세계",canon:"본편",storyOnly:true};
 for(const [name,sea] of [["식시스","이스트 블루"],["바나로섬","그랜드 라인 전반부"],["모비 딕호 근해","신세계"],["신세계 근해","신세계"],["오니가시마","신세계"]])STORY_ONLY_PLACES[name]={name,country:name,sea,canon:"IF",storyOnly:true};
@@ -1788,6 +1798,7 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   },
   finish:(P,ending)=>{for(const ev of CANON_EVENTS)if(P.canonSeen[ev.id]===undefined)P.canonSeen[ev.id]=P.age;P.flags.canonNewsPending={};P.flags.gomuSagaStage=99;P.flags.storyFinale.completed=true;if(ending==="mentor"){const n=makeNpc({role:"제자",age:15,job:"해적 견습",rel:75,power:20});n.discArt="무예";}document.body.classList.remove("story-forced");},
   redClash:P=>{const v=filmRedVerdict;filmRedVerdict=null;return v?.player===P&&v.step===P.story?.redStep&&v.turn===P.story?.redTurn?v.result:null;},
+  deadEndRace:P=>{const v=deadEndRaceVerdict;deadEndRaceVerdict=null;return v?.player===P&&v.story===P.story&&v.step===P.story?.deadEndStep?v.result:null;},
   goldClash:P=>{const v=filmGoldVerdict;filmGoldVerdict=null;return v?.player===P&&v.step===P.story?.goldStep?v.won:null;},
   odds:b=>{const {base,minChance,maxChance=1,storyChanceBonus,storyPowerAdjustment=0,storyFruitFactor=1}=storyBattleRules(b,p,NativeLuffyStory.current(p)?.id);const chance=Math.max(winChance(base,{storyPowerAdjustment,storyFruitFactor}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round(emperorWinChance(Math.min(maxChance,storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance),b.foe,p)*100)+"%";},
   battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P,NativeLuffyStory.current(P)?.id),nonFatal:true,loseHp:[5,12]})
@@ -2010,6 +2021,17 @@ function storyDraw(x,record=true){
     }
     $("scene").prepend(panel);
     if(f.phase===3){const btn=$("choices")?.querySelector("button");if(btn){const proceed=btn.onclick;btn.onclick=()=>{if(awaiting&&!btn.disabled)playFilmRedFinal(btn,proceed);};}}
+  }
+  if(x.deadEndRace){
+    const btn=$("choices")?.querySelector("button");
+    if(btn){const proceed=btn.onclick;btn.onclick=()=>{
+      if(!awaiting||btn.disabled||!p?.story||typeof globalThis.DeadEndRace?.open!=="function")return;
+      const player=p,story=p.story,step=story.deadEndStep;
+      const active=()=>p===player&&p.story===story&&story.deadEndStep===step&&btn.isConnected&&awaiting&&!finished;
+      btn.disabled=true;
+      const opened=globalThis.DeadEndRace.open({active,onClose:()=>{if(btn.isConnected){btn.disabled=false;btn.focus();}},onFinish:result=>{if(active()){deadEndRaceVerdict={player,story,step,result};proceed.call(btn);}}});
+      if(!opened)btn.disabled=false;
+    };}
   }
   if(x.goldClash){
     const btn=$("choices")?.querySelector("button");
