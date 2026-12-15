@@ -174,7 +174,7 @@ function create(api){
  function annualTerritory(p,s){
   const e=pending(p);if(s.territoryEvent&&!e)delete s.territoryEvent;
   if(e){if(p.age-e.age>=2)resolveTerritoryEvent(e.kind==="raid"||e.kind==="revolt"?"guard":"decline",true);return;}
-  if(!allowed(p)||!ownsIsland(p)||policy(p)!=="develop"||p.age-n(s.governance?.age)<6||p.age-n(s.lastTerritoryEvent)<5)return;
+  if(!allowed(p)||F(p).retired||!ownsIsland(p)||policy(p)!=="develop"||p.age-n(s.governance?.age)<6||p.age-n(s.lastTerritoryEvent)<5)return;
   const i=touch(p,p.territory),b=facilities(i);
   if(rnd()>=.28)return;
   let kind;
@@ -207,6 +207,7 @@ function create(api){
    if(p.age%3===0){if(b.port||b.market)mod(i,"prosperity",1);if(b.guard||b.hospital)mod(i,"security",1);}
    if(name===p.place?.name&&!F(p).impelDown&&p.job!=="노예"&&!p.worldMap?.voyage){
     if(b.hospital)p.health=clamp(p.health+2,0,100);
+    if(ownsIsland(p,name)&&policy(p,name)==="develop"&&b.shipyard&&p.vessel&&n(p.vessel.maxHull)>0&&p.vessel.hull<p.vessel.maxHull)p.vessel.hull=Math.min(p.vessel.maxHull,n(p.vessel.hull)+Math.max(2,Math.ceil(p.vessel.maxHull*.1)));
     if(b.school)p.knowledge=clamp(n(p.knowledge)+1,0,100);
     if(b.training&&Number.isFinite(p.combat)&&p.combat<100)p.combat=Math.min(100,p.combat+1);
     if(i.prosperity<=30||i.security<=25)p.happiness=clamp(n(p.happiness)-2,0,100);
