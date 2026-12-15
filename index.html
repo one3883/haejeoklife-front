@@ -19716,6 +19716,8 @@
         };
       }
       function trapContractScene() {
+        // Keep the same target through tactical battle replay.
+        const target=canonFoe("pirate",1,2);
         return {
           key: "job_trap",
           cooldown: 4,
@@ -19728,7 +19730,6 @@
               req: { knowledge: 40 },
               run: () => {
                 if(p.job!=="현상금 사냥꾼")return;
-                const target=canonFoe("pirate",1,2);
                 if (
                   battle({
                     foe: target.label,
@@ -19747,7 +19748,6 @@
               desc: "함정이라면 위험하다." + oddsText(0.15),
               run: () => {
                 if(p.job!=="현상금 사냥꾼")return;
-                const target=canonFoe("pirate",1,2);
                 if (
                   battle({
                     foe: target.label,
