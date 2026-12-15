@@ -584,6 +584,8 @@ function openMap(){
   detail.append(el("h3",null,loc.name),el("div","small",`${loc.sea||"해역 미상"} · ${known.has(loc.name)?"방문 완료":"미방문"}${SPECIAL[loc.name]?" · "+SPECIAL[loc.name]:""}`));
   const islandChange=window.IslandActions?.describe(P,loc.name);if(islandChange)detail.append(el("p","wm-note",islandChange));
   if(loc.name===here&&!finished&&!window.IslandActions?.isOpen()){
+   const royal=window.IslandActions?.royalLand(P);
+   if(royal)detail.append(el("h4",null,royal),el("p","wm-note",window.IslandActions.royalSummary(P)));
    for(const action of window.IslandActions?.entries(P)||[]){
     detail.append(button(action.label,()=>{closeMap();window.IslandActions?.open(action.id);}));
    }
