@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const FRUIT = "쿠릉쿠릉 열매", ID = "fairy_vearth", MOON = "페어리 바스";
-  const COST = 330000000;
+  const COST = 300000000;
   const owns = () => !!p && (p.fruit === FRUIT || (p.extraFruits || []).includes(FRUIT));
   const onMoon = () => p?.place?.name === MOON;
   const free = () => owns() && p.age >= 18 && p.health > 0 && !p.flags.pendingDeath &&
@@ -95,6 +95,20 @@
     ]);
   }
   window.GoroFunding={restore:key=>key.startsWith("goro_funding_")?fundingScene(key.slice("goro_funding_".length)):null};
+  function preflight(){
+    const owner=p,age=p.age,origin=p.place?.name;
+    const valid=()=>p===owner&&p.age===age&&p.place?.name===origin&&active()&&due()&&sky()&&stage()===4&&!p.flags.goroArkReady&&!p.flags.goroPreflight;
+    if(!valid())return null;
+    const chance=Math.max(60,Math.min(90,Math.round(45+mastery()*.8+(p.knowledge||0)*.15)));
+    return scene("preflight","맥심의 마지막 결함","완성된 방주의 동력 회로가 불규칙하게 떨립니다. 시험 비행 전에 결함을 해결해야 합니다.",valid,[
+      ["직접 동력 회로를 조정한다","성공 "+chance+"% · 실패 시 건강 -5 · 2년 후 재점검",()=>{
+        if(Math.random()*100<chance){p.flags.goroPreflight="direct";train(1);delay();log("맥심의 동력 회로를 안정시킴");}
+        else{p.health=Math.max(1,p.health-5);delay(2);log("회로 점검 실패 — 2년 후 재점검");}
+      }],
+      ["하늘섬 장인들과 안전 점검을 진행한다","2년간 점검 · 추가 비용 없음 · 확정 성공",()=>{p.flags.goroPreflight="artisans";delay(2);log("하늘섬 장인들과 맥심의 안전 점검을 시작함");}]
+    ]);
+  }
+  window.GoroFunding.restoreTrial=key=>key==="goro_preflight"?preflight():null;
   function expedition() {
     if (!active() || !due() || onMoon()) return null;
     const n = stage(), valid = () => active() && due() && stage() === n && !onMoon();
@@ -125,10 +139,11 @@
         p.flags.goroGold = true; advance(3); log("방주 맥심의 황금 동력 장치를 완성함");
       }], wait]);
     if (n === 3) return scene("construction", "방주 맥심의 건조", "설계와 황금 동력 장치가 준비됐습니다. 이제 방주를 건조할 차례입니다.", valid, [
-      ["건조를 의뢰한다", "3억 3천만 베리 소모 · 3년 후 완성", () => {
+      ["건조를 의뢰한다", "3억 베리 소모 · 3년 후 완성", () => {
         if (p.money < COST) { delay(); log("방주 맥심 건조 자금이 부족함"); return; }
         p.money -= COST; p.flags.goroArkPaid = true; advance(4, 3); log("방주 맥심 건조를 시작함");
       }], wait]);
+    if(n===4&&!p.flags.goroArkReady&&!p.flags.goroPreflight)return preflight();
     if (n === 4) return scene("test", "첫 번째 시험 비행", "완성된 방주의 회로에 번개를 흘려 넣습니다. 불안정한 출력으로는 대기권을 넘을 수 없습니다.", valid, [
       ["방주에 전력을 공급한다", "숙련도 34/40 · 건강 35 이상 필요", () => {
         if (mastery() < 34 || p.health < 35) { delay(2); log("시험 비행을 중단하고 동력 계통을 정비함"); return; }
