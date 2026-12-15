@@ -57,6 +57,44 @@
         }]
       ]);
   }
+  // Funding contracts are independent of occupation and do not advance the ark saga.
+  const FUNDING = [
+    {id:"grid",title:"번개로 밝힌 항구",body:"정전으로 멈춰 선 항구의 작업장들이 전력을 요청합니다. 당신의 번개로 설비를 가동하면 방주 건조에 보탤 보수를 받을 수 있습니다.",action:"항구에 전력을 공급한다",reward:4000000,hp:3,min:0},
+    {id:"metal",title:"황금 도체 가공 의뢰",body:"금속 장인이 정밀한 전기 가공을 의뢰했습니다. 방주에 사용할 도체를 다루는 경험도 쌓을 수 있습니다.",action:"금속을 정밀 가공한다",reward:6500000,hp:4,min:12},
+    {id:"factory",title:"대형 발전 설비 계약",body:"여러 공방의 설비를 한꺼번에 시험할 만큼 강력한 전기가 필요합니다. 상단이 충분한 보수를 약속했습니다.",action:"대형 설비의 전력 시험을 맡는다",reward:10000000,hp:5,min:24},
+    {id:"dial",title:"하늘섬 다이얼 충전 사업",body:"하늘섬의 상인들이 전기 다이얼을 대량으로 주문했습니다. 장인과 함께 충전 작업을 맡아 수익을 나눌 수 있습니다.",action:"전기 다이얼을 대량 충전한다",reward:5500000,hp:3,min:0,sky:true},
+    {id:"cloud",title:"구름 위의 공방",body:"하늘섬 장인들이 비행 장치의 동력 실험에 협력해 달라고 합니다. 안정적으로 번개를 공급하면 높은 보수를 받을 수 있습니다.",action:"비행 장치의 동력 시험을 돕는다",reward:9000000,hp:5,min:20,sky:true},
+    {id:"ark",title:"방주 기술에 주목한 상단",body:"맥심의 동력 기술에 관심을 가진 상인들이 안전한 시험용 설비의 제작을 의뢰했습니다. 달 탐험 자금에 큰 도움이 될 계약입니다.",action:"시험용 동력 장치를 제작한다",reward:15000000,hp:7,min:30,sky:true,blueprint:true}
+  ];
+  const fundingEligible = () => active() && !onMoon() && !p.flags.tokiFuture &&
+    !p.flags.goroArkPaid && stage() <= 3 && p.money < COST && p.health >= 20 &&
+    !p.worldMap?.voyage && p.age >= (p.flags.goroFundingNextAge || 0);
+  function fundingAvailable(row) {
+    return fundingEligible() && mastery() >= row.min && (!row.sky || sky()) &&
+      (!row.blueprint || !!p.flags.goroBlueprint || stage() >= 2);
+  }
+  function fundingScene(id) {
+    if (!fundingEligible()) return null;
+    const seen = p.flags.goroFundingSeen || {};
+    const eligible = FUNDING.filter(fundingAvailable);
+    const row = id ? eligible.find(x => x.id === id) :
+      eligible.sort((a,b) => (seen[a.id] ?? -1) - (seen[b.id] ?? -1) || b.reward-a.reward)[0];
+    if (!row) return null;
+    const owner=p, age=p.age, origin=p.place?.name;
+    const valid=()=>p===owner && p.age===age && p.place?.name===origin && fundingAvailable(row);
+    const finish=()=>{
+      (p.flags.goroFundingSeen ||= {})[row.id]=p.age;
+      p.flags.goroFundingNextAge=p.age+2;
+    };
+    return scene("funding_"+row.id,row.title,row.body+"\\n\\n방주 맥심 건조 자금: "+Math.max(0,p.money).toLocaleString("ko-KR")+" / "+COST.toLocaleString("ko-KR")+" 베리",valid,[
+      [row.action,"보수 "+row.reward.toLocaleString("ko-KR")+" 베리 · 건강 -"+row.hp+" · 숙련도 +1",()=>{
+        finish();p.money+=row.reward;p.health-=row.hp;train(1);
+        log(row.title+" — 달 탐험 자금 "+row.reward.toLocaleString("ko-KR")+" 베리를 벌었음");
+      }],
+      ["이번 의뢰는 거절한다","다음 자금 마련 기회를 기다린다.",()=>{finish();log("달 탐험 자금 의뢰를 거절함");}]
+    ]);
+  }
+  window.GoroFunding={restore:key=>key.startsWith("goro_funding_")?fundingScene(key.slice("goro_funding_".length)):null};
   function expedition() {
     if (!active() || !due() || onMoon()) return null;
     const n = stage(), valid = () => active() && due() && stage() === n && !onMoon();
@@ -212,8 +250,10 @@
     const result = oldBuild.apply(this, arguments);
     if (!free()) return result;
     const next = offer() || expedition();
+    const funding=fundingScene();
+    if (funding) scenes.unshift(funding);
     if (next) scenes.unshift(next);
-    else if (Math.random() < .45) { const s = utility(); if (s) scenes.push(s); }
+    else if (!funding && Math.random() < .45) { const s = utility(); if (s) scenes.push(s); }
     return result;
   };
 })();
