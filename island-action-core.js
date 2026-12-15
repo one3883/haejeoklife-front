@@ -24,16 +24,37 @@ function current(P,name=P.place?.name){return P.world?.control?.[name]||"주민 
 function ownsIsland(P,name=P.territory){return !!name&&P.territory===name&&P.status==="해적"&&!!P.crew&&current(P,name)===P.crew;}
 function policy(P,name=P.territory){const g=B(P)?.governance;return ownsIsland(P,name)&&g?.place===name&&g.crew===P.crew?g.mode||null:null;}
 function canDevelop(P){return localAllowed(P)&&ownsIsland(P,P.place.name)&&policy(P)==="develop";}
+function facilities(i){return root.IslandDevelopment?.counts(i)||Object.fromEntries(Object.keys(i.buildings||{}).map(k=>[k,1]));}
+function tier(i){return root.IslandDevelopment?.tierOf(i)||1;}
+function defensePower(i){const b=facilities(i);return Math.round(i.security*.55+Math.min(36,(b.guard||0)*12)+Math.min(66,(b.fortress||0)*22)+Math.min(18,(b.training||0)*6));}
+function pending(P){const e=B(P)?.territoryEvent;return e&&ownsIsland(P,e.place)&&policy(P,e.place)==="develop"&&e.crew===P.crew?e:null;}
+function defenseOdds(P,e,method){const i=island(P,e.place);let power=defensePower(i);
+ if(method==="direct"&&P.place?.name===e.place)power+=Math.min(70,n(P.combat)*.65);
+ if(method==="crew")power+=Math.min(45,n(P.vessel?.crew)*2);
+ return clamp(.48+(power-e.threat)/120,.12,.96);
+}
+function eventOptions(P,e){if(!e)return [];
+ if(e.kind==="raid"||e.kind==="revolt")return [
+  ...(P.place?.name===e.place?[{id:"direct",title:"직접 섬을 지킨다",desc:"직접 대응 · 성공률 "+Math.round(defenseOdds(P,e,"direct")*100)+"%"}]:[]),
+  ...(n(P.vessel?.crew)>=4?[{id:"crew",title:"해적단에 방어를 맡긴다",desc:"지원 비용 30만 베리 · 성공률 "+Math.round(defenseOdds(P,e,"crew")*100)+"%",cost:300000}]:[]),
+  {id:"guard",title:"현지 수비대에 맡긴다",desc:"요새와 치안에 따라 방어 · 성공률 "+Math.round(defenseOdds(P,e,"guard")*100)+"%"},
+  {id:"abandon",title:"영토를 포기한다",desc:"영토 및 세수 상실"}];
+ if(e.kind==="trade")return [{id:"invest",title:"무역선을 지원한다",desc:"교역 투자 20만 베리 · 경제 및 교역 보상",cost:200000},{id:"decline",title:"이번에는 보내준다"}];
+ if(e.kind==="recruit")return [...(P.place?.name===e.place&&n(P.vessel?.cap)>n(P.vessel?.crew)?[{id:"hire",title:"지원자들을 선원으로 받아들인다",desc:"선원 최대 3명 · 10만 베리",cost:100000}]:[]),{id:"decline",title:"섬에서 일하도록 격려한다"}];
+ if(e.kind==="migrate")return [{id:"welcome",title:"이주민 정착을 지원한다",desc:"15만 베리 · 주민 평가 및 경제 상승",cost:150000},{id:"decline",title:"주민들의 자율에 맡긴다"}];
+ return [{id:"festival",title:"주민들의 축제를 후원한다",desc:"10만 베리 · 주민 평가 상승",cost:100000},{id:"decline",title:"감사 인사를 전한다"}];
+}
 function taxIncome(P){if(!ownsIsland(P)||!policy(P)||P.story||F(P).tokiFuture||F(P).storyFinale?.completed||F(P).impelDown||P.job==="노예"||F(P).retired)return 0;
  const i=island(P,P.territory),dev=policy(P)==="develop",count=Array.isArray(i.grid?.tiles)?i.grid.tiles.filter(Boolean).length:Object.keys(i.buildings||{}).length;
- return Math.round((dev?80000:200000)+i.prosperity*(dev?4500:3000)+ (dev?count*25000:0));}
+ const b=facilities(i),bonus=dev?Math.min(1000000,(tier(i)-1)*100000+(b.tradeport||0)*120000+(b.palace||0)*100000):0;
+ return Math.round((dev?80000:200000)+i.prosperity*(dev?4500:3000)+ (dev?count*25000:0)+bonus);}
 function left(P){return B(P)?.usedAge===P.age?0:1;}
 function use(P){state(P).usedAge=P.age;}
 function mod(i,k,d){i[k]=clamp(n(i[k])+d,0,100);}
 function describe(P,name=P.place?.name){
  const i=existing(P,name);if(!i&&!ownsIsland(P,name))return "";
  const z=i||island(P,name);
- return (z.prosperity>=75?"번영하는 항구":z.prosperity<=25?"황폐해진 섬":"평범한 생활권")+" · 치안 "+z.security+" · 경제 "+z.prosperity+" · 주민 평가 "+z.approval+" · 지배: "+current(P,name)+(ownsIsland(P,name)?" · "+(policy(P,name)==="develop"?"직접 발전":policy(P,name)==="tax"?"세금만 징수":"통치 방침 미정")+" · 연간 세금 "+taxIncome(P).toLocaleString()+" 베리":"");
+ return (z.prosperity>=75?"번영하는 항구":z.prosperity<=25?"황폐해진 섬":"평범한 생활권")+" · 치안 "+z.security+" · 경제 "+z.prosperity+" · 주민 평가 "+z.approval+" · 지배: "+current(P,name)+(ownsIsland(P,name)?" · "+(policy(P,name)==="develop"?"직접 발전":policy(P,name)==="tax"?"세금만 징수":"통치 방침 미정")+" · 연간 세금 "+taxIncome(P).toLocaleString()+" 베리"+(policy(P,name)==="develop"?" · "+(root.IslandDevelopment?.LEVELS[tier(z)-1]||"작은 마을")+" · 방어력 "+defensePower(z):""):"");
 }
 function incomeFactor(P){const i=existing(P);return !P.story&&i&&P.status==="민간인"?clamp(1+(i.prosperity-50)*.005,.75,1.25):1;}
 function frozen(P,name){return (existing(P,name)?.lockUntil||0)>P.age;}
@@ -58,6 +79,7 @@ function create(api){
  }
  function beginOccupation(name){
   const p=P();if(!ownsIsland(p,name))return false;
+  delete state(p).territoryEvent;
   state(p).governance={place:name,crew:p.crew,mode:null,age:p.age};
   touch(p,name);api.removeTerritoryMod?.();return true;
  }
@@ -119,14 +141,47 @@ function create(api){
   if(!D||!canDevelop(p)||!left(p)||p.place.name!==origin||p.age!==age)return false;
   const plan=D.validate(island(p),origin,commands,n(p.money));if(!plan)return false;
   const i=touch(p);use(p);p.money-=plan.cost;
-  i.grid={v:1,tiles:plan.tiles};i.buildings=i.buildings||{};
+  i.grid={v:2,tier:tier(i),tiles:plan.tiles};i.buildings=i.buildings||{};
   for(const {k} of plan.added)if(!i.buildings[k])i.buildings[k]={age:p.age,by:p.name};
   for(const [k,v] of Object.entries(plan.effects))mod(i,k,v);
+  if(D.upgrade(i))record(p,origin,origin+" 발전 단계 상승",D.LEVELS[tier(i)-1]+"(으)로 성장했습니다.");
   i.lastAction="개발";
-  if(plan.added.some(x=>["market","port","shipyard"].includes(x.k)))api.shift("trade",1);
+  if(plan.added.some(x=>["market","port","shipyard","tradeport"].includes(x.k)))api.shift("trade",1);
   const names=plan.added.map(x=>D.TYPES[x.k].name).join(", ");
   record(p,origin,origin+" 섬 발전",p.name+"의 투자로 "+names+" 시설이 완공되었습니다. 경제·치안·주민 생활에 변화가 생겼습니다.");
   return true;
+ }
+ function resolveTerritoryEvent(id,automatic=false){
+  const p=P(),e=pending(p),s=B(p);if(!e||(!automatic&&!allowed(p)))return false;
+  const o=eventOptions(p,e).find(x=>x.id===id);if(!o||n(p.money)<(o.cost||0))return false;
+  const i=touch(p,e.place);delete s.territoryEvent;p.money-=o.cost||0;
+  if(e.kind==="raid"||e.kind==="revolt"){
+   const lost=id==="abandon",won=!lost&&e.roll<defenseOdds(p,e,id);
+   if(won){mod(i,"security",3);mod(i,"approval",4);api.gain?.(3);record(p,e.place,e.place+" 방어 성공","수비대와 해적단이 위기를 막아냈습니다.");}
+   else{
+    mod(i,"security",-12);mod(i,"prosperity",-10);mod(i,"approval",-6);
+    if(id==="direct")p.health=Math.max(1,n(p.health)-12);
+    if(lost||e.roll>.9||i.security<25){p.territory=null;delete s.governance;api.removeTerritoryMod?.();api.control(e.place,e.kind==="revolt"||lost?"주민 자치":e.attacker);record(p,e.place,e.place+" 영토 상실","통치권을 잃었습니다. 기존 건물은 섬에 남습니다.");}
+    else record(p,e.place,e.place+" 방어 실패","습격 피해가 발생했지만 영토는 유지했습니다.");
+   }
+  }else if(e.kind==="trade"&&id==="invest"){const reward=350000+Math.min(600000,(facilities(i).tradeport||0)*150000);p.money+=reward;mod(i,"prosperity",5);api.shift?.("trade",1);record(p,e.place,"영토의 무역선","교역 수익 "+reward.toLocaleString()+" 베리를 얻었습니다.",false);}
+  else if(e.kind==="recruit"&&id==="hire"){const hired=Math.min(3,n(p.vessel.cap)-n(p.vessel.crew));p.vessel.crew+=hired;record(p,e.place,"영토의 선원 지원",hired+"명이 선원으로 합류했습니다.",false);}
+  else if(e.kind==="migrate"&&id==="welcome"){mod(i,"prosperity",4);mod(i,"approval",6);record(p,e.place,"새로운 이주민","정착 지원으로 섬이 활기를 되찾았습니다.",false);}
+  else if(e.kind==="festival"&&id==="festival"){mod(i,"approval",8);if(p.place?.name===e.place)p.happiness=clamp(n(p.happiness)+4,0,100);record(p,e.place,"주민들의 축제","주민들의 감사와 지지를 얻었습니다.",false);}
+  else{mod(i,"approval",1);record(p,e.place,"영토 소식","주민들의 자율에 맡겼습니다.",false);}
+  return true;
+ }
+ function annualTerritory(p,s){
+  const e=pending(p);if(s.territoryEvent&&!e)delete s.territoryEvent;
+  if(e){if(p.age-e.age>=2)resolveTerritoryEvent(e.kind==="raid"||e.kind==="revolt"?"guard":"decline",true);return;}
+  if(!allowed(p)||!ownsIsland(p)||policy(p)!=="develop"||p.age-n(s.governance?.age)<6||p.age-n(s.lastTerritoryEvent)<5)return;
+  const i=touch(p,p.territory),b=facilities(i);
+  if(rnd()>=.28)return;
+  let kind;
+  if(i.approval<30)kind="revolt";
+  else if(rnd()<.30)kind="raid";
+  else {const pool=["festival"];if(b.market||b.tradeport)pool.push("trade");if(b.tavern&&p.place?.name===p.territory&&n(p.vessel?.cap)>n(p.vessel?.crew))pool.push("recruit");if(tier(i)>=2)pool.push("migrate");kind=pool[Math.min(pool.length-1,Math.floor(rnd()*pool.length))];}
+  s.lastTerritoryEvent=p.age;s.territoryEvent={kind,place:p.territory,crew:p.crew,age:p.age,threat:45+tier(i)*8+Math.floor(rnd()*25),roll:rnd(),attacker:rnd()<.5?"세계정부":"적대 해적단"};
  }
  function annual(){
   const p=P(),s=B(p);if(!s||p.story||F(p).storyFinale?.completed||F(p).tokiFuture||s.lastAnnual===p.age)return;
@@ -139,6 +194,13 @@ function create(api){
     if(x){i.buildings[a.id]={age:p.age,by:a.by};mod(i,"prosperity",x.prosperity);mod(i,"security",x.security);mod(i,"approval",x.approval);api.shift("trade",a.id==="market"||a.id==="port"||a.id==="shipyard"?1:0);record(p,name,name+" "+x.name+" 완공",a.by+"의 투자로 주민 생활과 섬의 기반 시설이 개선되었습니다.");}
    }
    const b=i.buildings||{};
+   if(ownsIsland(p,name)&&policy(p,name)==="develop"){
+    const D=root.IslandDevelopment,fc=facilities(i);
+    if(i.grid&&D){const stats=D.score(i.grid.tiles);if(stats.shortage>0){mod(i,"approval",-Math.min(3,Math.ceil(stats.shortage/8)));mod(i,"prosperity",-1);}}
+    if(fc.palace&&i.approval<85)mod(i,"approval",1);
+    if(fc.fortress&&i.security<85)mod(i,"security",1);
+    if(D?.upgrade(i))record(p,name,name+" 발전 단계 상승",D.LEVELS[tier(i)-1]+"(으)로 성장했습니다.");
+   }
    if(i.prosperity<50&&p.age%3===0)mod(i,"prosperity",2);
    if(i.security<50&&p.age%2===0)mod(i,"security",2);
    if(i.approval<50&&p.age%4===0)mod(i,"approval",1);
@@ -151,8 +213,9 @@ function create(api){
     else if(i.prosperity>=75&&i.approval>=65)p.happiness=clamp(n(p.happiness)+2,0,100);
    }
   }
+  annualTerritory(p,s);
  }
- return {startRaid,finishRaid,abandonRaid,fate,develop,developGrid,beginOccupation,choosePolicy,annual};
+ return {startRaid,finishRaid,abandonRaid,fate,develop,developGrid,beginOccupation,choosePolicy,annual,resolveTerritoryEvent};
 }
 const W=520,H=320,TIME=38;
 function game(spec){
@@ -176,6 +239,6 @@ function step(g,input,dt){
  if(e.hp<=0)g.status="won";else if(p.hp<=0||g.t>=TIME)g.status="lost";
  return g;
 }
-root.IslandActionCore={create,allowed,localAllowed,canRaid,ownsIsland,policy,canDevelop,taxIncome,left,island,existing,current,describe,projectAllowed,fateOptions,fateOdds,incomeFactor,frozen,PROJECTS,game,step,W,H,TIME};
+root.IslandActionCore={create,allowed,localAllowed,canRaid,ownsIsland,policy,canDevelop,taxIncome,left,island,existing,current,describe,projectAllowed,fateOptions,fateOdds,incomeFactor,frozen,facilities,tier,defensePower,pending,eventOptions,defenseOdds,PROJECTS,game,step,W,H,TIME};
 if(typeof module!=="undefined"&&module.exports)module.exports=root.IslandActionCore;
 })(typeof window!=="undefined"?window:globalThis);
