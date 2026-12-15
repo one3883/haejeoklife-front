@@ -153,17 +153,21 @@
         ? "쿠자의 순찰 교대가 끝난 뒤, 핸콕과 함께 궁전 테라스에서 해가 지는 모습을 봅니다. 핸콕이 먼저 당신 곁으로 다가옵니다."
         : "항구가 조용해지자 핸콕이 난간에 기댄 당신 옆에 섭니다. 두 사람에게 오랜만에 아무 일정도 없는 저녁입니다.",
       choices: [
-        { title: "핸콕을 끌어안고 가볍게 입맞춘다", run: () => {
-          p.happiness += 3;
-          remember("핸콕과 저녁 바다를 보며 입맞춤을 나눔");
+        { title: "핸콕을 끌어안고 가볍게 입맞춘다", desc:"건강 +8 · 행복 +7", run: () => {
+          p.happiness = clamp(p.happiness + 7);
+          p.health = clamp(p.health + 8);
+          remember("핸콕과 저녁 바다를 보며 입맞춤을 나누고 휴식함");
         } },
-        { title: "손을 잡고 해안을 산책한다", run: () => {
+        { title: "손을 잡고 해안을 산책한다", desc:"건강 +12 · 친밀도 +2", run: () => {
+          p.health = clamp(p.health + 12);
           n.rel = Math.min(100, n.rel + 2);
-          remember("핸콕과 손을 잡고 저녁 해안을 걸음");
+          remember("핸콕과 해안을 산책하며 몸을 회복함");
         } },
-        { title: "차를 나누어 마시며 오늘 이야기를 들려준다", run: () => {
+        { title: "차를 나누어 마시며 오늘 이야기를 들려준다", desc:"건강 +6 · 행복 +6 · 신뢰도 +2", run: () => {
+          p.health = clamp(p.health + 6);
+          p.happiness = clamp(p.happiness + 6);
           n.dialogue.trust = Math.min(100, n.dialogue.trust + 2);
-          remember("핸콕과 따뜻한 차를 마시며 하루를 이야기함");
+          remember("핸콕과 차를 마시며 심신을 회복함");
         } },
       ],
     };
@@ -322,16 +326,15 @@
       const ready = () => p.place.name === place && present({ p, n }) &&
         p.age - (p.seenScenes?.[audienceKey] ?? -Infinity) >= ((annualInvitation({ p, n }) || window.FamilyRoute?.priority()==="hancock") ? 1 : 4);
       if (!ready()) return null;
-      if (spouseHere(p, n) && n.dialogue?.travel &&
-          p.age - (p.flags.marriedAge ?? 0) >= 4 &&
-          p.age - (p.flags.hancockAffectionAge ?? p.flags.marriedAge ?? 0) >= 8) {
-        return affectionScene(p, n);
+      if (spouseHere(p, n)) {
+        if(!n.dialogue?.travel || p.age-(p.flags.hancockAffectionAge ?? p.flags.marriedAge ?? 0)<8)return null;
+        const scene=affectionScene(p,n);
+        // Keep the dialogue entry on the substantive spouse event, not a separate greeting.
+        return {...scene,key:meetingKey,effect:()=>{(p.seenScenes ||= {})[audienceKey]=p.age;}};
       }
       const title = annualInvitation({ p, n }) ? "보아 핸콕의 초대" :
-        n?.role === "배우자" ? "핸콕과 마주하는 하루" :
         n?.role === "연인" ? "핸콕과의 약속 장소" : n ? "다시 마주한 여제" : "쿠자 여제의 접견";
       const body = !n ? "쿠자 전사들이 경계선을 넘지 말라고 경고합니다. 해안에서 허락을 기다리자, 마침 순찰을 나온 여제 보아 핸콕이 잠시 발걸음을 멈춥니다." :
-        n.role === "배우자" ? "핸콕이 조용히 당신 곁에 앉아 찻잔을 건넵니다. 둘이 하루를 어떻게 보냈는지 이야기할 시간입니다." :
         n.role === "연인" ? "약속했던 망루에 오르니 핸콕이 먼저 와 있습니다. 쿠자 전사는 이제 두 사람을 보고도 묻지 않고 길을 비켜 줍니다." :
         "쿠자 전사가 해안에 내려와 전갈을 전합니다. 핸콕이 잠시 이야기를 나누고 싶다고 합니다.";
       return {

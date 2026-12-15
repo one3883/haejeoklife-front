@@ -70,8 +70,9 @@
   }
   function event(ctx,id,title,body,choices,condition=()=>true,cd=8) {
     const {p:P,n}=ctx, place=P.place.name, d=n.dialogue, turn=P.age, role=n.role;
-    const ready=()=>p===P && P.age===turn && P.place.name===place && n.alive && n.role===role && present({p:P,n}) && condition() && P.age-(d.zoroEvents?.[id]??-Infinity)>=cd &&
+    const ready=()=>p===P && P.age===turn && P.place.name===place && n.alive && n.role===role && !(married(n,P)&&["lost","drink"].includes(id)) && present({p:P,n}) && condition() && P.age-(d.zoroEvents?.[id]??-Infinity)>=cd &&
       (id==="travel" || P.age-(d.zoroLastEvent??-Infinity)>=2);
+    if(married(n,P)&&["lost","drink"].includes(id))return null;
     if(!ready())return null;
     return {key:"dialogue_zoro_"+id,title,body,tags:tags({n}),specialPlace:place,minAge:18,cooldown:cd,keep:true,maxPerLife:id==="rival"?99:cd>=30?1:3,callbackValid:ready,
       choices:choices.map(x=>({...x,run:()=>{if(!ready()||(x.req?.money||0)>P.money)return; (d.zoroEvents||={})[id]=P.age;d.zoroLastEvent=P.age;x.run();}}))};
@@ -99,7 +100,7 @@
     const E=(id,title,body,choices,cond=()=>true,cd=8)=>event(ctx,(sp?"married_":"dating_")+id,title,body,choices,cond,cd);
     const warm=(title,desc,mem,r=4,t=3)=>c(title,desc,()=>{gain(n,r,t);P.happiness+=2;record(n,mem);});
     const affection=E("affection",sp?"부부의 조용한 시간":"조로와 애정행각",sp?"오랜 항해에서 돌아온 조로가 검을 내려놓고 옆자리를 비웁니다. 말없이 당신이 다가오기를 기다립니다.":"조로가 주변을 한번 둘러본 뒤 당신 가까이 앉습니다. 손이 닿아도 이번에는 피하지 않습니다.",[
-      warm("손을 잡는다","조용히 마음을 전함","조로와 손을 잡고 시간을 보냄"),warm("포옹한다","친밀도 상승","조로와 서로를 안아 줌"),warm("입맞춘다","친밀도 상승","조로와 입맞춤을 나눔")]);
+      ...(sp?[c("조로와 나란히 휴식한다","건강 +12 · 행복 +4",()=>{P.health=clamp(P.health+12);P.happiness=clamp(P.happiness+4);gain(n,3,3);record(n,"조로와 휴식하며 몸을 회복함");}),c("함께 몸을 풀고 기초 체력을 단련한다","무투술 +3 · 건강 +5",()=>{sk("무투술",3);P.health=clamp(P.health+5);gain(n,3,4);record(n,"조로와 가벼운 회복 수련을 함");})]:[warm("손을 잡는다","조용히 마음을 전함","조로와 손을 잡고 시간을 보냄"),warm("포옹한다","친밀도 상승","조로와 서로를 안아 줌"),warm("입맞춘다","친밀도 상승","조로와 입맞춤을 나눔")])]);
     const train=E("train",sp?"부부가 함께 수련하기":"함께하는 수련","동이 트기도 전에 조로가 수련 장소에 나와 있습니다. 당신 몫의 목검과 물병도 이미 놓여 있습니다.",[c("검을 맞대고 단련한다","검술 · 신뢰 상승",()=>training(n,"검술")),c("체력과 무투를 단련한다","무투술 · 신뢰 상승",()=>training(n,"무투술"))]);
     if(sp)return [affection,train,
       E("voyage","부부의 다음 항해","조로가 밀짚모자 일당의 출항 일정을 확인하고 당신의 해도를 펼칩니다. 같은 바다에서 만날 날을 정하려 합니다.",[c("가능한 구간을 함께 여행한다","원작 항로 안에서 동행",()=>{d.zoroTravel="together";n.home=P.place.name;gain(n,4,3);record(n,"조로와 함께 여행할 구간을 정함");}),c("각자의 모험을 이어간다","꿈을 서로 존중",()=>{d.zoroTravel="separate";gain(n,4,3);record(n,"조로와 각자의 항해를 응원함");})]),

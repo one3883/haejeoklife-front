@@ -40,7 +40,7 @@ const gain=(n,r,t)=>{n.rel=Math.max(0,Math.min(100,n.rel+r));n.dialogue.trust=Ma
 const choice=(title,desc,run)=>({title,desc,run});
 function event(ctx,id,title,body,options,cd=8,condition=()=>true){
  const {p:P,n}=ctx,d=n?.dialogue,turn=P.age,place=P.place?.name;
- const ready=()=>p===P&&P.age===turn&&P.place?.name===place&&!!d&&present(ctx)&&condition()&&P.age-(d.aceEvents?.[id]??-Infinity)>=cd&&P.age-(d.aceLastEvent??-Infinity)>=2;
+ const ready=()=>p===P&&P.age===turn&&P.place?.name===place&&!!d&&!(n.role==="배우자"&&P.spouseId===n.id&&["meal","promise","jealous"].includes(id))&&present(ctx)&&condition()&&P.age-(d.aceEvents?.[id]??-Infinity)>=cd&&P.age-(d.aceLastEvent??-Infinity)>=2;
  if(!ready())return null;
  return {key:"dialogue_ace_"+id,title,body,tags:tags(ctx),essential:true,minAge:18,callbackValid:ready,choices:options.map(c=>({...c,run:()=>{if(!ready())return;(d.aceEvents||={})[id]=P.age;d.aceLastEvent=P.age;c.run();}}))};
 }
@@ -69,6 +69,14 @@ function extra(ctx){
  const children=()=> (P.npcs||[]).filter(x=>x.alive&&x.role==="자녀"&&x.parentLookId===n.id);
  const once=(id,title,body,options,condition)=>event(ctx,id,title,body,options,Infinity,condition);
  const warm=(title,desc,mem,r=4,t=5,fx=()=>{})=>choice(title,desc,()=>{gain(n,r,t);P.happiness+=2;fx();record(n,mem);});
+ const memoryPort=(()=>{
+  if(!after()||!married()||P.age<60||age()<55||d.aceEvents?.last_voyage!==undefined||typeof travelPlaces!=="function"||!window.VisitHistory?.driftCandidates)return null;
+  const routes=window.IslandRoutes,poolPlaces=travelPlaces();
+  const nearby=window.VisitHistory.driftCandidates(P.place,poolPlaces,window.WorldMap?.model?.nearbyPlaces);
+  const allowed=routes?.applies(P)&&!routes.king(P)?routes.choices(P,poolPlaces,{sameSea:true}).map(r=>r.dest).filter(x=>nearby.some(y=>y.name===x.name)):nearby;
+  return allowed.find(x=>(P.visitedPlaces||[]).includes(x.name))||allowed[0]||null;
+ })();
+ const canTrip=()=>!!memoryPort&&!window.WorldMap?.isSettled()&&!(typeof CrewPolicy!=="undefined"&&CrewPolicy.longRouteLock(memoryPort,!!window.IslandRoutes?.king(P)))&&P.money>=100000;
  const pool=[
  once("dine_dash","식당에서 생긴 소동","식사를 끝낸 에이스가 무심코 가게를 나서려 합니다. 주인이 뒤에서 계산서를 흔들며 소리칩니다.",[
  choice("대신 계산한다","5,000 베리 · 호감도 +4 · 신뢰도 +5",()=>{if(P.money<5000){gain(n,1,3);record(n,"에이스에게 직접 계산하라고 함");return;}P.money-=5000;gain(n,4,5);record(n,"에이스의 식사비를 대신 지불함");}),
@@ -119,8 +127,8 @@ function extra(ctx){
  choice("에이스와 함께 퇴로를 지킨다","비치명 전투 · 승리 시 신뢰 상승",()=>{const won=battle({foe:"해군 순찰대",base:-.12,extra:.10,nonFatal:true,loseHp:[5,15]});gain(n,won?6:2,won?7:3);record(n,won?"에이스와 함께 가족을 지킴":"에이스와 함께 가족을 데리고 피신함");}),
  warm("가족과 조용히 자리를 피한다","신뢰도 상승","에이스와 가족의 안전을 우선함",3,6)],12,()=>after()&&married()&&children().length>0&&P.status!=="해군"),
  once("last_voyage","마지막 항해","오랜 세월 함께한 에이스가 옛 항구를 돌아보고 싶다고 합니다. 더 이상 이름을 떨치기 위한 모험이 아닌, 함께 걸어온 인생을 되돌아보는 여행입니다.",[
- warm("함께 추억의 항구를 돌아본다","행복 · 신뢰도 상승","에이스와 마지막 추억의 항해를 떠남",6,8),
- warm("집에서 지난 모험을 추억한다","행복 · 신뢰도 상승","에이스와 함께 지난 모험을 회상함",5,7)],()=>after()&&married()&&P.age>=60&&age()>=55),
+ ...(canTrip()?[choice(memoryPort.name+"에 함께 다녀온다","10만 베리 · 실제 왕복 여행 기록 · 행복 +10 · 건강 +5",()=>{if(!canTrip())return;P.money-=100000;window.VisitHistory.record(P,memoryPort);window.WorldMap?.recordTrip(memoryPort);P.happiness=clamp(P.happiness+10);P.health=clamp(P.health+5);gain(n,6,8);record(n,"에이스와 "+memoryPort.name+"에 마지막 추억 여행을 다녀옴");})]:[]),
+ warm("집에서 지난 모험을 추억한다","건강 +12 · 행복 상승","에이스와 함께 지난 모험을 회상함",5,7,()=>{P.health=clamp(P.health+12);P.happiness=clamp(P.happiness+6);})],()=>after()&&married()&&P.age>=60&&age()>=55),
  once("life_yes","태어나길 잘했어","저녁 햇살 아래 에이스가 당신의 손을 잡습니다. 한때 자신이 태어나도 되는지 묻던 그는 이제 웃으며 말합니다. \"나, 태어나길 잘했어. 너를 만나고 이렇게 살아올 수 있어서 정말 다행이야.\"",[
  warm("나도 너를 만나서 행복했다고 말한다","에이스 전용 인생 업적","에이스와 함께 살아온 인생을 긍정함",8,10,()=>{achieve("태어나길 잘했어 — 에이스");P.flags.aceLifeEnding=true;}),
  warm("앞으로도 함께하자고 약속한다","에이스 전용 인생 업적","에이스와 남은 삶을 함께하기로 약속함",8,10,()=>{achieve("태어나길 잘했어 — 에이스");P.flags.aceLifeEnding=true;})],()=>after()&&married()&&P.age>=65&&age()>=60&&d.aceEvents?.last_voyage!==undefined&&P.happiness>=65&&d.trust>=85&&n.rel>=85&&!P.flags.aceLifeEnding)
