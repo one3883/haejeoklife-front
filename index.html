@@ -6410,7 +6410,7 @@
         const key=String(sceneKey(s));
         if(/^(?:goro_funding_|dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
-        return key.startsWith("world_control_") || key==="alliance_betray" || key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
+        return key.startsWith("world_control_") || key==="alliance_betray" || key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("dream_trial_") || key==="goro_preflight" || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
       }
       function currentSceneEligibility(s) {
@@ -6424,7 +6424,7 @@
         if(sceneNeedsCurrentEligibility(s) && !statusFits(s))return false;
         if(sceneNeedsCurrentEligibility(s) && s.callbackValid && !s.callbackValid())return false;
         if(FactionEnemies.servingCP(p)){
-          if(/^darkdark_|^nidhogg_|^dream_revenge_/.test(key)||key==="pika_mission")return false;
+          if(/^darkdark_|^nidhogg_|^dream_revenge_|^dream_trial_revenge$/.test(key)||key==="pika_mission")return false;
           if(key.startsWith("sroute_") && FactionEnemies.routeConflict(key.slice(7,key.lastIndexOf("_")),Number(key.slice(key.lastIndexOf("_")+1))))return false;
         }
         if(key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다")return initialCareerPending();
@@ -23148,6 +23148,7 @@
               if(x){x._annualQueued=true;if(d.title==="웨더리아 — "+x.title)x.title=d.title;}
             }
             if(d.key.startsWith("goro_funding_")) x=window.GoroFunding?.restore(d.key)||null;
+            if(!x&&d.key==="goro_preflight")x=window.GoroFunding?.restoreTrial(d.key)||null;
             if(d.key.startsWith("dream_wealth_")) x=wealthMilestoneScene(d.key.slice("dream_wealth_".length));
             if(!x&&d.key.startsWith("dream_trial_"))x=dreamTrialScene(d.key.slice("dream_trial_".length));
             if(d.key.startsWith("imu_trust_")) {const candidate=imuPurgeScene();x=candidate?.key===d.key?candidate:null;}
@@ -23580,7 +23581,8 @@
             else if(stage===4||stage===5){
               need("열매 숙련도",p.fruitMastery||0,34);need("건강",p.health,35);
               if(stage===5)condition(f.goroArkReady,"방주 맥심 시험 비행 성공");
-              next=stage===4?"방주 맥심의 시험 비행을 성공시키세요.":"방주 맥심을 타고 페어리 바스로 출발하세요.";
+              if(stage===4&&!f.goroPreflight&&!f.goroArkReady){missing.push("맥심 동력 회로 안전 점검");next="맥심의 마지막 결함 사건에서 동력 회로를 안정시키세요.";}
+              else next=stage===4?"방주 맥심의 시험 비행을 성공시키세요.":"방주 맥심을 타고 페어리 바스로 출발하세요.";
             }else next="달 탐험의 다음 사건을 진행하세요.";
             break;
           }
