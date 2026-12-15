@@ -4216,7 +4216,7 @@
       // 성인 비정기 사건 순수입 50% 상향. 정기 급여·연금과 원금 이동은 제외.
       function eventIncomeBonus(before, context = "", player = p, huntBefore = player?.flags?.hunterPayoutTotal || 0) {
         if (!player || player !== p || player.age < 16) return 0;
-        if (/^(?:loan_|npc_death_|inherit_|refund_|borrow_|debt_|asset_|retire_income_)/i.test(context) ||
+        if (/^(?:loan_|npc_death_|inherit_|refund_|borrow_|debt_|asset_|retire_income_|goro_funding_)/i.test(context) ||
             /대출|원금|환불|상속|유산|빌린 돈|빌려준 돈|빌려주었던|빌려 받|돈을 빌리|돈을 빌린|보증금|예금 인출|재산을 물려받|압류.*반환|몰수.*반환|빼앗긴 돈.*되찾|연봉 지급|연금 지급/.test(context)) return 0;
         const huntPaid=Math.max(0,(Number(player.flags?.hunterPayoutTotal)||0)-huntBefore);
         const gain = Number(player.money) - Number(before) - huntPaid;
@@ -6388,7 +6388,7 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
-        if(/^(?:dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
+        if(/^(?:goro_funding_|dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
         return key.startsWith("world_control_") || key==="alliance_betray" || key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
@@ -23060,6 +23060,7 @@
               x=annualSupplementPool().find(s=>s.key===d.key)||null;
               if(x){x._annualQueued=true;if(d.title==="웨더리아 — "+x.title)x.title=d.title;}
             }
+            if(d.key.startsWith("goro_funding_")) x=window.GoroFunding?.restore(d.key)||null;
             if(d.key.startsWith("dream_wealth_")) x=wealthMilestoneScene(d.key.slice("dream_wealth_".length));
             if(d.key.startsWith("imu_trust_")) {const candidate=imuPurgeScene();x=candidate?.key===d.key?candidate:null;}
             if(d.key==="imu_exile_future") x=imuExileScene();
@@ -50660,7 +50661,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="story-mode.js?v=20261213utaRescue" defer></script>
-    <script src="goro-route.js?v=3" defer></script>
+    <script src="goro-route.js?v=4" defer></script>
     <script src="companion-management.js?v=20261213fullship" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
     <script src="future-characters.js?v=3" defer></script>
