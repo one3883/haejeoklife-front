@@ -2473,6 +2473,7 @@
     <script src="island-action-core.js?v=3governance"></script>
     <script src="island-development-grid.js?v=1"></script>
     <script src="island-actions.js?v=3governance"></script>
+    <script src="wealth-investments.js?v=1"></script>
     <script>
       const STORY_PAGE = new URLSearchParams(location.search).get("mode") === "story";
       const places = [
@@ -4490,35 +4491,39 @@
         showScene();
       }
       // 은퇴 및 투자 수입: 실제 정산과 예상 표시가 같은 계산을 사용한다.
-      const RETIREMENT_INVESTMENTS = [
-        {id:"rental",name:"임대 주택",price:5000000,income:250000},
-        {id:"shop",name:"상점 건물",price:20000000,income:1200000},
-        {id:"merchantShip",name:"상선 사업",price:50000000,income:3500000},
-      ];
+      const RETIREMENT_INVESTMENTS = window.WealthInvestments.TYPES;
       function retirementActive(player=p) {
         return !!player && !player.story && player.age>=16 && player.job==="은퇴자" && !player.flags?.impelDown;
       }
       function retirementPension(player=p) {
         return retirementActive(player)?Math.round(Math.max(150000,Math.min(3000000,(Number(player.lastAnnualSalary)||0)*.30))):0;
       }
-      function investmentEligible(player=p) {
-        return !!player && !player.story && player.age>=16 && player.job!=="노예" && !/수감/.test(player.job||"") && !player.flags?.impelDown;
-      }
-      function investmentIncome(player=p,nextYear=false) {
-        if(!investmentEligible(player))return 0;
-        const assets=player.assets?.investments||{};
-        return RETIREMENT_INVESTMENTS.reduce((sum,x)=>sum+(Number.isInteger(assets[x.id]?.boughtAge)&&assets[x.id].boughtAge<player.age+(nextYear?1:0)?x.income:0),0);
-      }
+      function investmentEligible(player=p) {return window.WealthInvestments.eligible(player);}
+      function investmentIncome(player=p,nextYear=false) {return window.WealthInvestments.income(player,nextYear);}
       function investmentShopItems(player=p) {
-        if(!investmentEligible(player))return [];
-        return RETIREMENT_INVESTMENTS.map(x=>{
-          const owned=!!player.assets?.investments?.[x.id];
-          return {category:"investment",name:x.name,price:x.price,owned,ok:!owned,
-            desc:"연간 순수입 "+money(x.income)+" · 구매 다음 해부터 지급 · 종류별 1개",
-            valid:()=>p===player&&investmentEligible(player)&&!player.assets?.investments?.[x.id],
-            buy:()=>{const a=(player.assets||={});(a.investments||={})[x.id]={boughtAge:player.age};return x.name+"에 투자했습니다. 내년부터 연간 "+money(x.income)+"을 받습니다.";}
-          };
+        const W=window.WealthInvestments;
+        if(!W.eligible(player))return [];
+        return RETIREMENT_INVESTMENTS.flatMap(x=>{
+          const count=W.count(player,x.id),items=[{
+            category:"investment",name:x.name+" ("+count+"/"+x.max+")",price:x.price,owned:false,ok:count<x.max,
+            why:"최대 보유 수량에 도달했습니다.",desc:"개당 연간 순수입 "+money(x.income)+" · 구매 다음 해부터 지급",
+            valid:()=>p===player&&W.canBuy(player,x.id),transaction:()=>W.buy(player,x.id),
+            result:x.name+"을(를) 추가로 취득했습니다."
+          }];
+          if(count)items.push({category:"investment",name:x.name+" 1개 매각 (보유 "+count+")",price:0,proceeds:x.price,ok:true,
+            desc:"취득가로 매각 · 가장 최근 취득한 자산부터 매각 · 다음 해 수입 감소",
+            valid:()=>p===player&&W.canSell(player,x.id),transaction:()=>W.sell(player,x.id),result:x.name+" 1개를 매각했습니다."});
+          return items;
         });
+      }
+      function wealthMilestoneScene(id) {
+        const W=window.WealthInvestments,player=p,m=W.milestone(player,id);
+        if(!m)return null;
+        const t=W.type(m.type),valid=()=>p===player&&!!W.milestone(player,m.id);
+        const choices=[];
+        if(W.canBuy(player,t.id))choices.push({title:t.name+"에 투자한다",desc:money(t.price)+" · 연간 "+money(t.income)+" 순수익",req:{money:t.price},run:()=>{if(valid()&&W.resolveMilestone(player,m.id,true))log(t.name+" 투자 완료");}});
+        choices.push({title:"지금은 자산을 유지한다",desc:"나중에 지출 → 투자에서 사업을 시작할 수 있습니다.",run:()=>{if(valid())W.resolveMilestone(player,m.id,false);}});
+        return {key:"dream_wealth_"+m.id,title:m.title,body:m.body+"\n\n순자산 "+money(W.netWorth(player))+" · 다음 단계로 나아갈 준비를 하세요.",minAge:16,essential:true,major:true,callbackValid:valid,choices};
       }
       function retirementMentorIncome(player=p) {
         const skills=Object.values(player.kid?.skills||{}).map(v=>Number(v)||0);
@@ -4714,7 +4719,7 @@
         const signed = n => (n > 0 ? "+" : n < 0 ? "−" : "") + money(Math.abs(n));
         const row = (label,value) => '<div style="display:flex;justify-content:space-between;gap:8px;margin:3px 0"><span>'+label+'</span><b>'+value+'</b></div>';
         el.innerHTML = '<div style="opacity:.75;margin-bottom:5px">'+(actual?"올해 실제 자동 정산":"현재 조건 기준 예상 정산")+'</div>'+
-          row("연봉",money(f.salary))+(f.pension?row("연금",money(f.pension)):"")+
+          row("소지금",money(p.money))+row("투자 자산",money(window.WealthInvestments.value(p)))+row("순자산",money(window.WealthInvestments.netWorth(p)))+row("연봉",money(f.salary))+(f.pension?row("연금",money(f.pension)):"")+
           (f.investment?row("투자 순수입",signed(f.investment)):"")+(f.retirementFocus?row("은퇴 활동 수입",signed(f.retirementFocus)):"")+
           (f.organization?row(actual?"조직·외교 순변동":"조직 예상 순수입",signed(f.organization)):"")+
           row("생활비",signed(-f.living))+row("유지비",signed(-f.maintenance))+
@@ -6383,7 +6388,7 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
-        if(/^(?:island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
+        if(/^(?:dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
         return key.startsWith("world_control_") || key==="alliance_betray" || key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
@@ -6830,6 +6835,7 @@
           );
         buildExtraScenes();
         const islandOpportunity=!islandAccessLegacyReplay&&window.IslandActions?.offer();if(islandOpportunity)scenes.push(islandOpportunity);
+        const wealthOpportunity=wealthMilestoneScene();if(wealthOpportunity)scenes.push(wealthOpportunity);
         const racial = raceContentScene();
         if (racial) scenes.push(racial);
         scenes = finalizeScenes(scenes);
@@ -21693,8 +21699,8 @@
         rich: {
           name: "엄청난 부자가 되기",
           eligible: () => true,
-          progress: () => Math.min(1, Math.max(0, p.money) / 80000000),
-          done: () => p.money >= 80000000,
+          progress: () => Math.min(1, Math.max(0, window.WealthInvestments.netWorth(p)) / window.WealthInvestments.TARGET),
+          done: () => window.WealthInvestments.netWorth(p) >= window.WealthInvestments.TARGET,
           ending: "바다의 거부",
         },
         family: {
@@ -23054,6 +23060,7 @@
               x=annualSupplementPool().find(s=>s.key===d.key)||null;
               if(x){x._annualQueued=true;if(d.title==="웨더리아 — "+x.title)x.title=d.title;}
             }
+            if(d.key.startsWith("dream_wealth_")) x=wealthMilestoneScene(d.key.slice("dream_wealth_".length));
             if(d.key.startsWith("imu_trust_")) {const candidate=imuPurgeScene();x=candidate?.key===d.key?candidate:null;}
             if(d.key==="imu_exile_future") x=imuExileScene();
             if(d.key==="imu_trust_rebellion_final") x=imuTrustRebellionFinal();
@@ -23426,8 +23433,8 @@
             next="지도와 항해 사건을 이용해 아직 방문하지 않은 바다로 이동하세요.";break;
           }
           case "rich":
-            missing.push("재산 "+money(p.money)+" / 8,000만 베리","부족한 금액 "+money(Math.max(0,80000000-p.money)));
-            next="승진·사업·보물 탐색 등으로 재산을 늘리고 불필요한 지출을 줄이세요.";break;
+            missing.push("순자산 "+money(window.WealthInvestments.netWorth(p))+" / 3억 베리","소지금 "+money(p.money)+" · 투자 자산 "+money(window.WealthInvestments.value(p)),"부족한 금액 "+money(Math.max(0,window.WealthInvestments.TARGET-window.WealthInvestments.netWorth(p))));
+            next="지출 → 투자에서 사업체를 구매하고 연간 투자 수입을 재투자하세요.";break;
           case "family": {
             const spouse=npcById(p.spouseId);
             need("인간 기준 나이",p.age,55);condition(spouse?.alive,"살아 있는 배우자");need("살아 있는 자녀",npcsBy(n=>n.role==="자녀").length,1);
@@ -24051,9 +24058,10 @@
         amount.style.cssText = "font-size:1.35em;color:var(--gold);overflow-wrap:anywhere";
         const owned = make("div",p.story
           ? (p.flags.storySwordIF ? "사용 중인 검: "+(STORY_SWORD_ORDER.find(w=>p.abilities.includes(w))||"없음")+" · 검술 "+skv("검술") : "전투에 필요한 물품을 구입할 수 있습니다.")
-          : "보유: "+[a.house ? HOUSES[a.house].name : "셋방",a.ride || "탈것 없음",a.diet ? "고급 식단" : "평범한 식단",p.vessel ? "배 '"+p.vessel.name+"'" : "",...RETIREMENT_INVESTMENTS.filter(x=>a.investments?.[x.id]).map(x=>x.name)].filter(Boolean).join(" · "),"small");
+          : "보유: "+[a.house ? HOUSES[a.house].name : "셋방",a.ride || "탈것 없음",a.diet ? "고급 식단" : "평범한 식단",p.vessel ? "배 '"+p.vessel.name+"'" : "",...RETIREMENT_INVESTMENTS.filter(x=>window.WealthInvestments.count(p,x.id)).map(x=>x.name+" "+window.WealthInvestments.count(p,x.id)+"개")].filter(Boolean).join(" · "),"small");
         owned.style.marginTop = "6px";
-        balance.append(make("div","현재 재산","small"),amount,owned);
+        balance.append(make("div","현재 소지금","small"),amount,owned);
+        if(!p.story)balance.append(make("div","투자 자산 "+money(window.WealthInvestments.value(p))+" · 순자산 "+money(window.WealthInvestments.netWorth(p)),"small"));
         box.append(heading,balance);
         if (msg) {
           const notice = make("div",msg,"notice");
@@ -24100,7 +24108,7 @@
               const head = make("b");
               head.style.cssText = "display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap";
               const name = make("span",(b.disabled ? "🔒 " : "")+x.name.replace(/^(집 구입|탈것|배|검|직업 장비) — /,""));
-              const price = make("span",x.price ? money(x.price) : "무료");
+              const price = make("span",x.proceeds ? "+"+money(x.proceeds) : x.price ? money(x.price) : "무료");
               price.style.cssText = "color:var(--gold);font-size:.9em;white-space:normal";
               head.append(name,price);
               b.append(head,make("small",x.desc));
@@ -24112,9 +24120,9 @@
               b.onclick = () => {
                 if (b.disabled || finished || p.health <= 0 || p.flags.pendingDeath || forcedDeathCause() || p.money < x.price || (typeof TAC !== "undefined" && TAC.active) || (x.valid && !x.valid())) return;
                 b.disabled = true;
-                p.money -= x.price;
-                const r = x.buy();
-                log(x.name+"에 "+money(x.price)+eul(money(x.price))+" 씀");
+                let r;
+                if(x.transaction){if(!x.transaction()){b.disabled=false;return;}r=x.result;log(x.name+(x.proceeds?" — 매각 수입 "+money(x.proceeds):" — 투자 비용 "+money(x.price)));}
+                else {p.money -= x.price;r=x.buy();log(x.name+"에 "+money(x.price)+eul(money(x.price))+" 씀");}
                 render();
                 saveGame(false);
                 openShop(r,active);
@@ -35416,7 +35424,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           p.job !== "노예" && p.status !== "천룡인" && p.status !== "천룡인 소유 노예" &&
           !/수감/.test(p.job || "") && !p.flags.nation && (p.flags.nationStage ?? -1) === -1 &&
           !p.flags.nationAsked && p.money >= 80000000 &&
-          (gold || (dreamWasCompleted("rich") && ["상인", "과학자"].includes(p.job)));
+          (gold || ((dreamWasCompleted("rich") || p.dream?.id==="rich") && ["상인", "과학자"].includes(p.job)));
       }
       function nationSagaScene() {
         const st = p.flags.nationStage ?? -1;
