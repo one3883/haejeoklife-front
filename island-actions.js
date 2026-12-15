@@ -64,11 +64,11 @@ function open(entry,onClose){
  function update(){
   content.replaceChildren();info.replaceChildren();
   for(const b of tabs.children)b.style.opacity=b.dataset.tab===tab?"1":".65";
-  const i=C.island(p),left=C.left(p),s=p.flags?.islandActions;
-  heading.textContent=({raid:"약탈하기",fate:"섬의 운명",governance:"점령한 섬의 통치 방침",develop:"영토 발전"})[tab]+" — "+(tab==="governance"?p.territory:p.place.name);
+  const target=tab==="develop"?C.developmentPlace(p):p.place.name,i=C.island(p,target),left=C.left(p),s=p.flags?.islandActions;
+  heading.textContent=({raid:"약탈하기",fate:"섬의 운명",governance:"점령한 섬의 통치 방침",develop:C.royalLand(p)?"왕국 발전":"영토 발전"})[tab]+" — "+(tab==="governance"?p.territory:target);
   const summary=el(content,"section",undefined,"border:1px solid #8886;border-radius:9px;padding:9px;margin-bottom:9px");
-  el(summary,"strong","지배 세력: "+C.current(p));
-  el(summary,"p","올해 행동 기회 "+left+"/1 · 현재 섬에서만 실행","font-size:12px");
+  el(summary,"strong","지배 세력: "+C.current(p,target));
+  el(summary,"p","올해 행동 기회 "+left+"/1 · "+(tab==="develop"&&C.royalLand(p)?"왕국 원격 관리 가능":"현재 섬에서만 실행"),"font-size:12px");
   meter(summary,"경제",i.prosperity);meter(summary,"치안",i.security);meter(summary,"주민 평가",i.approval);
   if(tab==="raid"){
    el(content,"p","배를 직접 조종해 상선 또는 해안 수비선을 무력화합니다. 좌·우 선회, 감속 및 양현 포격으로 38초 안에 승리하세요.","font-size:13px");
@@ -100,20 +100,21 @@ function open(entry,onClose){
     },!C.ownsIsland(p,name)||!!C.policy(p,name));
    }
   }else{
-   if(!C.canDevelop(p)){el(content,"p","직접 발전 방침을 선택한 자신의 영토에서만 건설할 수 있습니다.");return;}
+   if(!C.canDevelop(p)){el(content,"p","직접 발전 방침을 선택한 자신의 영토 또는 자신이 건국한 왕국에서만 건설할 수 있습니다.");return;}
    el(content,"p","건물을 배치하고 6턴 계획을 확정하세요. 발전 단계에 따라 건설 영역과 신규 시설이 해금됩니다. 기존 건물은 보존됩니다.","font-size:13px");
    el(content,"p","발전 단계: "+(root.IslandDevelopment?.LEVELS[C.tier(i)-1]||"작은 마을")+" · 방어력 "+C.defensePower(i)+" · 연간 세금 "+fmt(C.taxIncome(p)),"font-size:13px;font-weight:bold");
    const nation=C.pirateNation(p);
    if(nation){
     el(content,"p","독립 해적 국가: "+nation.name,"font-size:14px;font-weight:bold");
     el(content,"p",p.flags.emperor?"이미 사황으로 인정받았습니다.":p.flags.pirateKingAchieved||p.flags.raftel?"이미 해적왕으로 인정받았습니다.":p.bounty>=C.EMPEROR_BOUNTY?"사황 등극 조건 충족 · 다음 연간 사건에서 인정":"세력형 사황 조건: 현상금 "+fmt(p.bounty||0)+" / "+fmt(C.EMPEROR_BOUNTY),"font-size:12px");
-   }else if(C.tier(i)===4){
+   }else if(!C.royalLand(p)&&C.tier(i)===4){
     el(content,"p","해상 강국 달성 — 독립 해적 국가를 건설할 수 있습니다. 해적 신분과 현상금은 유지됩니다.","font-size:13px");
     button(content,"독립 해적 국가 건설 · "+fmt(C.NATION_COST),()=>apply(()=>E.foundPirateNation(),"이 섬에 독립 해적 국가를 건설할까요? "+fmt(C.NATION_COST)+"가 필요합니다."),!C.nationEligible(p));
    }
    if(C.pending(p))el(content,"p","영토에 처리해야 할 소식이 있습니다. 인생 진행 중 해당 사건에서 대응할 수 있습니다.","font-size:12px");
    if(i.project){const x=C.PROJECTS[i.project.id];if(x)el(content,"p","기존 공사 중: "+x.name+" · "+Math.max(0,i.project.due-p.age)+"년 남음","font-weight:bold");}
-   const D=root.IslandDevelopment,origin=p.place.name,age=p.age;
+   if(C.royalLand(p))el(content,"p","왕국의 수도 섬은 원작 섬과 별개의 건국 영토입니다. 다른 섬에 머무는 중에도 왕실을 통해 관리할 수 있습니다.","font-size:12px");
+   const D=root.IslandDevelopment,origin=target,age=p.age;
    if(D)D.mount(content,{island:i,name:origin,budget:Math.max(0,Number(p.money)||0),enabled:!!left&&C.canDevelop(p),commit:commands=>{
     if(!live()||gameActive||!E.developGrid(commands,origin,age))return false;
     normalize();render();saveGame(false);
@@ -196,7 +197,7 @@ function entries(P){
  if(left&&C.canRaid(P))list.push({id:"raid",label:"근해 약탈하기"});
  if(left&&P===p&&C.fateOptions(P,standing(),api.canonicalBlocked()).length)list.push({id:"fate",label:"섬의 운명 바꾸기"});
  if(C.ownsIsland(P)&&!C.policy(P))list.push({id:"governance",label:"점령한 섬의 통치 방침 선택"});
- if(C.canDevelop(P))list.push({id:"develop",label:left?"영토 관리 · 직접 발전시키기":"영토 관리 · 건설 지도 보기"});
+ if(C.canDevelop(P))list.push({id:"develop",label:(C.royalLand(P)?"왕국 관리":"영토 관리")+(left?" · 직접 발전시키기":" · 건설 지도 보기")});
  return list;
 }
 function governanceScene(){
@@ -237,12 +238,12 @@ function offer(kind){
  if(!C.allowed(p)||!C.left(p)||(!kind&&Math.random()>=.32))return null;
  const list=entries(p).filter(x=>x.id!=="governance");if(!list.length)return null;
  const item=kind?list.find(x=>x.id===kind):list[Math.floor(Math.random()*list.length)];if(!item)return null;
- const origin=p.place.name,age=p.age;
- const details={raid:["수평선 너머의 상선","근해를 지나는 상선과 수비선이 보입니다. 배를 직접 조종해 약탈할 기회입니다.","배를 몰아 약탈에 나선다"],fate:["섬의 새로운 질서","현지 세력과 주민들의 갈등이 커지고 있습니다. 당신의 힘으로 섬의 운명을 바꿀 기회입니다.","섬의 운명에 개입한다"],develop:["영토 주민들의 개발 요청","주민들이 더 나은 생활을 위해 주택과 기반 시설을 마련해 달라고 요청합니다.","섬의 건설 계획을 세운다"]}[item.id];
- const valid=()=>p.age===age&&p.place.name===origin&&!!C.left(p)&&entries(p).some(x=>x.id===item.id);
+ const origin=item.id==="develop"?C.developmentPlace(p):p.place.name,age=p.age;
+ const details={raid:["수평선 너머의 상선","근해를 지나는 상선과 수비선이 보입니다. 배를 직접 조종해 약탈할 기회입니다.","배를 몰아 약탈에 나선다"],fate:["섬의 새로운 질서","현지 세력과 주민들의 갈등이 커지고 있습니다. 당신의 힘으로 섬의 운명을 바꿀 기회입니다.","섬의 운명에 개입한다"],develop:[C.royalLand(p)?"왕국 주민들의 개발 요청":"영토 주민들의 개발 요청","주민들이 더 나은 생활을 위해 주택과 기반 시설을 마련해 달라고 요청합니다.","섬의 건설 계획을 세운다"]}[item.id];
+ const valid=()=>p.age===age&&(item.id==="develop"?C.developmentPlace(p):p.place.name)===origin&&!!C.left(p)&&entries(p).some(x=>x.id===item.id);
  return {key:"island_opportunity_"+item.id,islandPlace:origin,minAge:16,minCooldown:4,cooldown:4,callbackValid:valid,title:details[0],body:details[1],choices:[
   {title:details[2],desc:"전용 화면에서 직접 진행",run:()=>{},after:()=>{if(!valid()||!open(item.id,()=>finishScene()))finishScene();}},
   {title:"이번에는 지나친다",desc:"올해 행동 기회를 사용하지 않는다",run:()=>{}}]};
 }
-root.IslandActions={open,refresh,isOpen,entries,governanceScene,offer,restore:key=>key==="island_governance"?governanceScene():offer(key.slice("island_opportunity_".length)),canonicalBlocked:api.canonicalBlocked,beginOccupation:name=>E.beginOccupation(name),ownsIsland:C.ownsIsland,policy:C.policy,annual:()=>E.annual(),describe:(P,name)=>C.describe(P,name),incomeFactor:P=>C.incomeFactor(P),frozen:(P,name)=>C.frozen(P,name),resolveInterrupted:()=>{if(p.flags?.islandActions?.raid){E.abandonRaid();return true;}return false;}};
+root.IslandActions={open,refresh,isOpen,entries,governanceScene,offer,restore:key=>key==="island_governance"?governanceScene():offer(key.slice("island_opportunity_".length)),canonicalBlocked:api.canonicalBlocked,beginOccupation:name=>E.beginOccupation(name),ownsIsland:C.ownsIsland,policy:C.policy,annual:()=>E.annual(),describe:(P,name)=>C.describe(P,name),royalLand:C.royalLand,royalSummary:P=>C.royalLand(P)?C.describe(P,C.royalLand(P)):"",incomeFactor:P=>C.incomeFactor(P),frozen:(P,name)=>C.frozen(P,name),resolveInterrupted:()=>{if(p.flags?.islandActions?.raid){E.abandonRaid();return true;}return false;}};
 })(window);
