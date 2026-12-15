@@ -23484,7 +23484,7 @@
             }else if(stage===0)next="하늘섬 장인의 전승을 조사하세요.";
             else if(stage===1){need("지식",p.knowledge,30);next="방주 맥심의 설계도를 복원하세요.";}
             else if(stage===2){need("열매 숙련도",p.fruitMastery||0,24);next="번개 출력을 수련하고 황금 동력 장치를 완성하세요.";}
-            else if(stage===3){need("건조 자금 (만 베리)",p.money/10000,5000);next="5,000만 베리를 모아 방주 맥심 건조를 의뢰하세요.";}
+            else if(stage===3){need("건조 자금 (만 베리)",p.money/10000,30000);next="3억 베리를 모아 방주 맥심 건조를 의뢰하세요.";}
             else if(stage===4||stage===5){
               need("열매 숙련도",p.fruitMastery||0,34);need("건강",p.health,35);
               if(stage===5)condition(f.goroArkReady,"방주 맥심 시험 비행 성공");
@@ -50660,7 +50660,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="story-mode.js?v=20261213utaRescue" defer></script>
-    <script src="goro-route.js?v=2" defer></script>
+    <script src="goro-route.js?v=3" defer></script>
     <script src="companion-management.js?v=20261213fullship" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
     <script src="future-characters.js?v=3" defer></script>
