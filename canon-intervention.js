@@ -76,7 +76,7 @@ function scene(a){
  cs.push(choice("밀짚모자 일행과 협력한다 — "+foe,"국지전 · 승리 시 명성 및 보상 · 패배 시 부상 또는 사망",()=>fight(a,foe,ally,false,false)));
  if(npcsBy(n=>window.canBattleSupport?window.canBattleSupport(n):n.role==="동료"&&n.aff===myAff()&&n.age>=16).length)cs.push(choice("동료들과 함께 싸운다 — "+foe,"동료 지원 · 동료도 부상이나 사망 위험",()=>fight(a,foe,ally,true,false)));
  }
- if(fighter&&enemy&&alive(enemy)&&(governmentOperation||(!government&&["해적","현상금 사냥꾼"].includes(myAff()))||p.status==="해군"&&!governmentOperation)&&id!=="amazon")
+ if(!window.CompanionDream?.member(p)&&fighter&&enemy&&alive(enemy)&&(governmentOperation||(!government&&["해적","현상금 사냥꾼"].includes(myAff()))||p.status==="해군"&&!governmentOperation)&&id!=="amazon")
  cs.push(choice((governmentOperation?"세계정부의 작전을 지원한다 — ":"밀짚모자 측을 저지한다 — ")+enemy,"국지전 · 원작 결말은 유지",()=>fight(a,enemy,foe,false,true)));
  if(p.age>=13&&!governmentOperation)cs.push(choice(rescue,"건강 감소 · 주민과 인연 및 명성 증가",()=>{p.health-=ri(2,7);p.relationship+=3;gainStanding(1);tie(ally,8,a);befriendLuffy();log(rescue);}));
  if(adult&&loot&&wanted())cs.push(choice("혼란을 틈타 "+loot+"을 확보한다","재산과 현상금 증가 · 주민 관계 감소",()=>{reward(ri(100000,400000),true);p.relationship-=5;p.health-=ri(1,8);tie(ally,-8,a);}));
