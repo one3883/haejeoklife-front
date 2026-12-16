@@ -1,6 +1,6 @@
 /* Run: node tools/test-companion-dream.cjs */
 "use strict";
-const assert=require("node:assert/strict"),D=require("../companion-dream.js");
+const assert=require("node:assert/strict"),D=require("../companion-dream-core.js").createRegistry([require("../companion-dream-strawhat.js")]);
 function fixture(overrides={}){
  let p={name:"테스트",age:18,alive:true,health:80,combat:75,knowledge:75,happiness:60,status:"민간인",job:"어부",flags:{},dream:{id:D.ID,status:"진행"},canonSeen:{luffy_departure:18},place:{name:"로그타운"},npcs:[],...overrides},won=true,fights=0,awards=[],news=[],moves=[];
  const route=D.createAdapter({player:()=>p,blockedTravel:()=>false,captainRank:()=>5,hasPlace:()=>true,ensureShip:name=>{p.ship=name;},suspendShip:()=>{p.ship=null;},arrive:name=>{moves.push(name);p.place={name};return true;},join:ship=>{p.crew=D.CREW;p.status="해적";p.rankTitle="선원";p.rankLevel=1;p.ship=ship;return true;},leave:()=>{p.status="민간인";p.crew=null;},battle:()=>{fights++;return won;},standing:()=>{},log:()=>{},achievement:x=>awards.push(x),news:x=>news.push(x)});
@@ -84,3 +84,30 @@ m.scene().choices[0].run();assert(multi.done(q));assert.equal(multi.endingTitle(
 const legacy=fixture();legacy.route.scene().choices[0].run();delete legacy.p.flags.companionDream.routeId;
 assert.equal(multi.routeId(legacy.p),"strawhat");assert(multi.member(legacy.p));assert.equal(multi.roster(legacy.p)[0].id,"strawhat_crew_luffy");assert.equal(multi.endingTitle(legacy.p),"해적왕의 동료");
 console.log("PASS: profile selection, stale choice guard, isolated crew membership/roster/foes/duties, dynamic title, multi-profile save and legacy save");
+
+/* Live registry: both choices, Kid's IF and actual finale, route isolation. */
+const Live=require("../companion-dream.js"),Kid=require("../companion-dream-kid.js");
+function kidFixture(overrides={}){
+ let p={name:"테스트",age:19,alive:true,health:80,combat:75,knowledge:75,happiness:60,status:"민간인",job:"어부",flags:{},dream:{id:Live.ID,status:"진행"},canonSeen:{luffy_departure:19},place:{name:"모크 타운"},npcs:[],...overrides},won=true,awards=[],news=[],moves=[],fights=[];
+ const route=Live.createAdapter({player:()=>p,blockedTravel:()=>false,captainRank:()=>5,hasPlace:()=>true,ensureShip:name=>{p.ship=name;},arrive:name=>{moves.push(name);p.place={name};return true;},join:(ship,crew,id)=>{p.crew=crew;p.status="해적";p.rankTitle="선원";p.rankLevel=1;p.ship=ship;return true;},leave:()=>{p.status="민간인";p.crew=null;},battle:(foe,base)=>{fights.push(foe);return won;},standing:()=>{},log:()=>{},achievement:x=>awards.push(x),news:x=>news.push(x)});
+ return {get p(){return p;},route,awards,news,moves,fights,loss:()=>won=false,win:()=>won=true,year:()=>{p.age++;route.syncWorld({annual:true});},save:()=>{p=JSON.parse(JSON.stringify(p));return p;},select:()=>route.scene().choices.find(c=>c.title==="키드 해적단").run()};
+}
+const k=kidFixture();assert.equal(k.route.scene().choices.length,2);k.select();assert.equal(Live.routeId(k.p),"kid");assert.equal(k.route.scene().sdId,"kid");
+k.route.scene().choices[0].run();assert(Live.member(k.p));assert.equal(k.p.crew,"키드 해적단");assert.equal(k.p.ship,"빅토리아 펑크호");assert.equal(Live.roster(k.p).length,4);
+assert(Live.roster(k.p).every(n=>n.partyName==="키드 해적단"));assert(Live.isCrewFoe(k.p,"'캡틴' 유스타스 키드"));assert(Live.isCrewFoe(k.p,"킬러"));assert(!Live.isCrewFoe(k.p,"루피"));assert(!k.p.flags.knewLuffy);assert(!Live.sceneAllowed(k.p,"intervention_dress"));
+k.route.daily().choices[0].run();assert.equal(k.p.combat,78);assert.equal(k.route.daily(),null);
+k.year();k.route.scene().choices[0].run();k.year();k.loss();k.route.scene().choices[0].run();assert.equal(k.p.flags.companionDream.step,2);k.year();k.win();k.route.scene().choices[0].run();k.year();assert.equal(k.route.scene(),null);
+k.p.canonSeen.sabaody=k.p.age;k.route.syncWorld();assert.equal(k.p.place.name,"샤본디 제도");k.route.scene().choices[0].run();k.year();assert.equal(k.route.scene(),null);
+k.p.canonSeen.return=k.p.age;k.route.syncWorld();k.route.scene().choices[0].run();assert.equal(k.p.flags.companionDream.stones.length,1);k.year();
+k.p.canonSeen.wano=k.p.age;k.route.syncWorld();assert.equal(k.p.place.name,"꽃의 도읍");k.route.scene().choices[0].run();assert.equal(k.p.flags.companionDream.stones.length,2);k.year();assert.equal(k.route.scene(),null);
+k.p.canonSeen.egghead=k.p.age;k.route.syncWorld();assert.equal(k.p.place.name,"엘바프 항구");
+const fight=k.route.scene();assert(fight.title.includes("엘바프"));k.loss();fight.choices[0].run();assert.equal(k.fights.at(-1),"샹크스와 빨간 머리 해적단");assert.equal(k.p.flags.companionDream.step,6);assert(!k.p.flags.companionDream.elbafOutcome);assert.equal(k.route.scene(),null);
+k.year();k.win();k.route.scene().choices[0].run();assert.equal(k.p.flags.companionDream.elbafOutcome,"victory");k.year();assert.equal(k.p.place.name,"조우");k.save();assert.equal(k.route.restore("companion_dream_7").key,"companion_dream_7");k.route.scene().choices[0].run();k.year();assert.equal(k.p.flags.companionDream.stones.length,3);
+k.route.scene().choices[0].run();assert.equal(k.p.flags.companionDream.stones.length,4);k.year();k.p.combat=40;k.p.knowledge=40;assert(k.route.scene().title.includes("마지막 준비"));k.route.scene().choices[0].run();k.year();k.p.combat=90;k.loss();k.route.scene().choices[0].run();assert(!Live.done(k.p));assert(!k.moves.includes("라프텔"));k.year();k.win();k.route.scene().choices[0].run();assert(Live.done(k.p));assert.equal(k.p.place.name,"라프텔");assert.equal(Live.endingTitle(k.p),"해적왕 키드의 동료");assert.equal(k.news.length,1);assert(!k.p.flags.pirateKingAchieved);assert(!k.p.flags.emperor);assert(!k.p.flags.raftel);
+const retreat=kidFixture({canonSeen:{luffy_departure:19,sabaody:19,return:19,wano:19},combat:55,knowledge:80});retreat.select();retreat.route.scene().choices[0].run();retreat.p.flags.companionDream.step=6;retreat.p.flags.companionDream.trust=55;retreat.p.flags.companionDream.stones=["totland","wano"];retreat.p.canonSeen.egghead=20;retreat.year();
+assert(!retreat.route.scene().choices.some(c=>c.title==="키드와 함께 샹크스에게 맞선다"));retreat.route.scene().choices.find(c=>c.title.includes("철수")).run();assert.equal(retreat.p.flags.companionDream.elbafOutcome,"retreat");assert.equal(retreat.fights.length,0);assert.equal(retreat.p.flags.companionDream.step,7);
+const lateKid=kidFixture({canonSeen:{luffy_departure:19,egghead:19}});assert(!lateKid.route.scene().choices.some(c=>c.title==="키드 해적단"));
+const oldKid=kidFixture({flags:{kidDead:true}});assert(!oldKid.route.scene().choices.some(c=>c.title==="키드 해적단"));
+const stale=kidFixture();stale.select();stale.route.scene().choices[0].run();stale.route.daily().choices.find(c=>c.title.includes("작별")).run();assert(!Live.member(stale.p));stale.year();assert.equal(stale.route.scene().title,"다른 누군가의 꿈 — 캡틴 키드");
+assert.equal(Live.routeId(legacy.p),"strawhat");assert(Live.member(legacy.p));assert.equal(Live.endingTitle(legacy.p),"해적왕의 동료");
+console.log("PASS: live Kid selection, crew and support roster, chronological gates, Shanks victory and retreat IF, losses, four clues, final threshold, save restore, rejoin and legacy isolation");
