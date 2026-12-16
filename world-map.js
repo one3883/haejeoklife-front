@@ -252,6 +252,24 @@ function detailLayout(list,width,points){
  });
  return {points:out,height,cols};
 }
+// The navigation graph is not a travel log. Only recorded arrivals are drawn.
+function displayRoutes(P){
+ const known=new Set((P.visitedPlaces||[]).map(n=>n==="임펠 다운"?"임펠다운":n));
+ const normalize=n=>n==="임펠 다운"?"임펠다운":n;
+ const confirmedKinds=new Set(["이동","항해","수감","표류 후 도착","여행","귀환"]);
+ const seen=new Set(),out=[];
+ for(const e of P.worldMap?.route||[]){
+  if(!e||!confirmedKinds.has(e.kind))continue;
+  const from=normalize(e.from),to=normalize(e.to);
+  if(!from||!to||from===to||!known.has(from)||!known.has(to))continue;
+  const key=JSON.stringify([from,to].sort());
+  if(seen.has(key))continue;
+  seen.add(key);out.push({from,to,active:false});
+ }
+ const v=P.worldMap?.voyage,from=normalize(v?.from),to=normalize(v?.to);
+ if(from&&to&&from!==to&&from===normalize(nameOf(P.place))&&known.has(from)&&!P.worldMap?.drift)out.push({from,to,active:true});
+ return out;
+}
 function selfTest(){
  const result=[],ok=(name,v)=>{if(!v)throw new Error(name);result.push(name);};
  const A={name:"A",sea:"이스트 블루"},B={name:"B",sea:"이스트 블루"},C={name:"C",sea:"신세계"};
@@ -286,11 +304,18 @@ function selfTest(){
  ok("다른 해역 고향 추가·근접 6곳 유지",candidates.length===NEAR_LIMIT+1&&requested(traveler,candidates)===C);
  ok("이동 금지 장소 제외 유지",!eligibleMapDestinations(traveler,graph.filter(x=>x!==C)).some(x=>x===C));
  traveler.flags.impelDown={level:1};ok("수감 중 목적지 지정 제한",eligibleMapDestinations(traveler,graph).length===0);
+ const mapFixture={place:C,visitedPlaces:["A","B","C"],worldMap:{route:[{from:null,to:"A",kind:"출생"},{from:"A",to:"B",kind:"이동"},{from:"B",to:"A",kind:"귀환"},{from:"B",to:"C",kind:"항해"},{from:"C",to:"X",kind:"예정"},{from:"C",to:"X",kind:"이동"},{from:"A",to:"C",kind:"출항"}],preferred:"Y"}};
+ ok("세 섬 방문 시 실제 이동선 두 개만 표시",JSON.stringify(displayRoutes(mapFixture))===JSON.stringify([{from:"A",to:"B",active:false},{from:"B",to:"C",active:false}]));
+ mapFixture.worldMap.voyage={from:"C",to:"X"};
+ ok("항해 중에만 미방문 목적지 연결",displayRoutes(mapFixture).length===3&&displayRoutes(mapFixture).at(-1).active&&displayRoutes(mapFixture).at(-1).to==="X");
+ mapFixture.worldMap.voyage={from:"B",to:"X"};
+ ok("현재 위치와 불일치하는 항해 기록 제외",displayRoutes(mapFixture).length===2);
+ ok("방문 목록만으로 경로 추정 금지",displayRoutes({place:C,visitedPlaces:["A","B","C"],worldMap:{route:[]}}).length===0);
  const d=detailLayout(local,300,regionalPoints(graph));ok("모바일 상세 지도 여유 간격",d.cols===2&&d.height>=6*78&&d.points.size===12);
  ok("해역·특수 장소 분리",regionOf({name:"어인섬",sea:A.sea})==="특수 장소"&&regionOf(A)===A.sea);
  return result;
 }
-const model={isSettled,canSettle,setSettlement,movementChoice,settlementScene,init,sync,initializeNpc,follows,location,present,canFollow,separatedHancock,hancockReunionHint,state,startVoyage,startDrift,requested,layout,regionalPoints,nearbyPlaces,eligibleMapDestinations,detailLayout,regionOf,selfTest,tracked};
+const model={isSettled,canSettle,setSettlement,movementChoice,settlementScene,init,sync,initializeNpc,follows,location,present,canFollow,separatedHancock,hancockReunionHint,state,startVoyage,startDrift,requested,layout,regionalPoints,nearbyPlaces,eligibleMapDestinations,detailLayout,regionOf,displayRoutes,selfTest,tracked};
 if(typeof document==="undefined"){globalThis.WorldMapModel=model;return;}
 let labelEntries=[],resizeMap=null,lastLabelZoom=null;
 let initializing=false,overlay=null,clockBackup=null,selected=null,routeVisible=true,peopleVisible=true,observer=null,viewport=null,stage=null,pan={x:0,y:0,z:1},activePointers=new Map(),dragged=false,focusReturn=null;
@@ -544,7 +569,7 @@ function openMap(){
  const worldCoords=artReady?new Map(all.map(x=>[x.name,{x:art.points[x.name][0],y:art.points[x.name][1],special:!!SPECIAL[x.name]}])):layout(all);
  const points=regionalPoints(all);
  let coords=worldCoords;
- hint.textContent=artReady?"해역을 선택하면 상세 지도가 열립니다.":"해역을 누르면 상세 지도가 열립니다. 섬 배치와 근접 항로는 게임용 도식입니다.";
+ hint.textContent=artReady?"해역을 선택하면 상세 지도가 열립니다.":"해역을 누르면 상세 지도가 열립니다. 이동선은 실제 이동 기록만 표시합니다.";
  const here=nameOf(P.place),birth=nameOf(P.birthPlace),known=new Set(P.visitedPlaces||[]),npcs=(P.npcs||[]).filter(tracked);
  const counts=new Map();
  for(const n of npcs){if(!isAlive(n)||(w.voyage&&follows(P,n)))continue;const loc=location(P,n);if(!loc)continue;const list=counts.get(loc)||[];list.push(n);counts.set(loc,list);}
@@ -648,11 +673,10 @@ function openMap(){
    const compass=el("span","wm-compass","✧ N");stage.append(compass);
   }
   const svg=makeSvg("svg",{viewBox:"0 0 100 100",preserveAspectRatio:"none","aria-hidden":"true",class:"wm-lines"});
-  const edges=new Set();
-  const edge=(a,b,active=false)=>{const x=coords.get(a),y=coords.get(b);if(!x||!y||a===b)return;const k=a+"|"+b;if(!active&&edges.has(k))return;edges.add(k);svg.append(makeSvg("line",{x1:x.x,y1:x.y,x2:y.x,y2:y.y,class:active?"wm-active-route":"wm-past-route","vector-effect":"non-scaling-stroke"}));};
-  if(routeVisible&&!P.story&&routeApi){for(const e of routeApi.edges(travelPlaces())){const a=coords.get(e.from),b=coords.get(e.to);if(a&&b)svg.append(makeSvg("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:"#8ba4b8","stroke-opacity":".48","stroke-width":"1","stroke-dasharray":"3 3","vector-effect":"non-scaling-stroke"}));}}
- if(routeVisible)for(const e of w.route||[])if(e.from)edge(e.from,e.to);
-  if(routeVisible&&w.voyage?.from&&w.voyage?.to)edge(w.voyage.from,w.voyage.to,true);
+  if(routeVisible)for(const e of displayRoutes(P)){
+   const x=coords.get(e.from),y=coords.get(e.to);if(!x||!y)continue;
+   svg.append(makeSvg("line",{x1:x.x,y1:x.y,x2:y.x,y2:y.y,class:e.active?"wm-active-route":"wm-past-route","vector-effect":"non-scaling-stroke"}));
+  }
   stage.append(svg);
   const near=new Set(eligibleDestinations().map(x=>x.name));
   const occupied=shown.filter(x=>x.name===here||peopleVisible&&counts.has(x.name));
@@ -665,7 +689,7 @@ function openMap(){
    const island=el("span","wm-island "+(known.has(loc.name)?"visited":"unknown"));const h=hashName(loc.name);
    island.style.setProperty("--shape",["43% 57% 66% 34% / 59% 38% 62% 41%","63% 37% 46% 54% / 43% 69% 31% 57%","36% 64% 55% 45% / 61% 44% 56% 39%","51% 49% 31% 69% / 38% 62% 38% 62%"][h%4]);
    island.style.setProperty("--tilt",((h%51)-25)+"deg");pin.append(island);
-   if(!region&&!emphasis){pin.classList.add("quiet");if(flags){const small=el("span","wm-quiet-flag",flags);pin.append(small);}continue;}
+   if(!region&&!emphasis&&!known.has(loc.name)){pin.classList.add("quiet");if(flags){const small=el("span","wm-quiet-flag",flags);pin.append(small);}continue;}
    const m=button(emphasis?((flags||"")+(group.length?String(group.length):"")||"●"):(flags||""),
      ()=>{if(dragged)return;selected=loc.name;showDetail();drawMap();},
      emphasis?"wm-marker":"wm-island-hit");
@@ -676,7 +700,7 @@ function openMap(){
    const label=button(loc.name,()=>{if(!dragged){selected=loc.name;showDetail();drawMap();}},"wm-marker-label");
    label.dataset.place=loc.name;label.style.left=c.x+"%";label.style.top=c.y+"%";label.tabIndex=-1;label.title=loc.name;
    if(emphasis)label.classList.add("important");
-   stage.append(label);labelEntries.push({label,c,name:loc.name,marker:emphasis||!!region,priority:isHere?10:emphasis?5:0});
+   stage.append(label);labelEntries.push({label,c,name:loc.name,marker:emphasis||!!region||known.has(loc.name),priority:isHere?10:emphasis?5:known.has(loc.name)?2:0});
   }
   if(w.voyage){const a=coords.get(w.voyage.from),b=coords.get(w.voyage.to);if(a||b){const from=a||b,ship=el("span","wm-ship","⛵ "+npcs.filter(n=>follows(P,n)).length+"명");ship.title="항해 중 · 실제 해상 좌표 미기록";ship.style.left=(a&&b?(a.x+b.x)/2:from.x)+"%";ship.style.top=(a&&b?(a.y+b.y)/2:from.y)+"%";stage.append(ship);}}
   occupiedList.replaceChildren();
@@ -685,8 +709,8 @@ function openMap(){
    const g=peopleVisible?counts.get(loc.name)||[]:[],text=(loc.name===here?"● ":"")+loc.name+(g.length?" · "+g.length+"명":"");
    occupiedList.append(button(text,()=>{if(region){selected=loc.name;showDetail();drawMap();}else switchRegion(regionOf(loc),loc.name);},"wm-occupied-chip"));
   }
-  if(region&&near.size&&shown.some(x=>near.has(x.name)))hint.textContent="지도 안을 위아래로 스크롤하세요. 점선: 기본 항로 · 금색 테두리: 이동 가능 목적지.";
-  else hint.textContent=region?"지도 안을 위아래로 스크롤하세요. 섬을 누르면 위치와 인물 정보를 확인할 수 있습니다.":"해역을 눌러 상세 지도로 이동하세요. 섬 배치와 근접 항로는 게임용 도식입니다.";
+  if(region&&near.size&&shown.some(x=>near.has(x.name)))hint.textContent="지도 안을 위아래로 스크롤하세요. 실선: 실제 이동 · 금색 점선: 항해 중 · 금색 테두리: 이동 가능 목적지.";
+  else hint.textContent=region?"지도 안을 위아래로 스크롤하세요. 섬을 누르면 위치와 인물 정보를 확인할 수 있습니다.":"해역을 눌러 상세 지도로 이동하세요. 실선: 실제 이동 · 금색 점선: 항해 중.";
   clampPan();
   if(nativeRegionalScroll())viewport.scrollTop=previousScroll;
  }
