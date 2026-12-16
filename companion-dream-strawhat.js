@@ -33,20 +33,12 @@ const names=["루피와 동료가 되기","일당에서 맡을 역할 정하기"
 const gates={3:"dressrosa",4:"totland",5:"wano",6:"egghead",7:"egghead"};
 const newsNames={dressrosa:"드레스로자",totland:"토트랜드",wano:"와노쿠니",egghead:"에그헤드"};
 const requirement=P=>Math.max(P.combat||0,P.knowledge||0);
-function guidance(P){
- const s=state(P),step=Number(s?.step)||0,missing=[];
- if(!living(P))missing.push("자유로운 신분·생존한 루피·원래 시대");
- if(P.worldMap?.voyage)missing.push("현재 항해를 마치기");
- if(separated(P))missing.push("흩어진 일당의 수련 및 샤본디 재집결");
- if(!readyWorld(P))missing.push(news(P,"luffy_departure")?"밀짚모자 해적단의 귀환 소식":"밀짚모자 루피의 출항 소식");
- if(!member(P)){if(P.flags.ownCrew||P.flags.emperor||P.flags.warlord||P.flags.yonkoUnder)missing.push("독립 선장·사황·칠무해·사황 산하 신분 정리");missing.push("밀짚모자 해적단 직접 가입");return {missing,next:"루피와 만날 수 있는 "+port(P)+"에서 동료가 되세요. 전용 합류 사건에서 항해할 수 있습니다."};}
- if(P.age<(s.nextAge||0))missing.push("다음 사건까지 "+(s.nextAge-P.age)+"년");
- if(gates[step]&&!news(P,gates[step]))missing.push(newsNames[gates[step]]+" 세계의 소식");
+function stepMissing(P,s,step){
+ const missing=[];
  if(step===6&&requirement(P)<55)missing.push("전투력 또는 지식 55 이상");
  if(step===7){if(s.trust<65)missing.push("선장의 신뢰 "+s.trust+"/65");if(requirement(P)<70)missing.push("전투력 또는 지식 70 이상");}
- return {missing,next:(names[step]||"꿈 달성")+" · 선장의 신뢰 "+s.trust+"/100 · 항로 단서 "+(s.stones?.length||0)+"/4"};
+ return missing;
 }
-
 return {
  crew:CREW,ending:"해적왕의 동료",totalSteps:8,
  living:P=>!P.flags?.luffyDead&&P.fruit!=="고무고무 열매"&&!(P.extraFruits||[]).includes("고무고무 열매")&&!(P.abilities||[]).some(a=>String(a).startsWith("고무고무 열매"))&&!(P.npcs||[]).some(n=>n.alive===false&&(n.canonId==="luffy"||n.name==="몽키 D. 루피")),
@@ -55,7 +47,11 @@ return {
  ageOffset:P=>news(P,"return")?0:2,
  rosterGate:(P,id)=>id==="chopper"&&["드럼섬","알바나"].includes(P.place?.name)||id==="brook"&&P.place?.name==="스릴러 바크",
  blockedScenes:/^(?:childhood_luffy_reunion$|sanji_meet$|fan_letter(?:_|$)|sword_zoro_|blade_zoro$)/,
- isCrewFoe,names,gates,guidance,
+ isCrewFoe,names,gates,newsNames,stepMissing,
+ livingHint:"자유로운 신분·생존한 루피·원래 시대",separationHint:"흩어진 일당의 수련 및 샤본디 재집결",
+ worldHint:P=>news(P,"luffy_departure")?"밀짚모자 해적단의 귀환 소식":"밀짚모자 루피의 출항 소식",
+ joinHint:P=>"루피와 만날 수 있는 "+port(P)+"에서 동료가 되세요. 전용 합류 사건에서 항해할 수 있습니다.",
+ guidanceStatus:s=>"선장의 신뢰 "+s.trust+"/100 · 항로 단서 "+(s.stones?.length||0)+"/4",
  joinScene:(p,dest,at)=>({tags:["Be my company","Luffy"],sdId:"luffy",title:"다른 누군가의 꿈 — 밀짚모자를 쓴 선장",body:at?'루피가 당신을 향해 웃습니다. "난 해적왕이 될 거야! 너도 우리 배에 탈래?"':dest+"에 밀짚모자 일당이 머무르고 있다는 소식을 들었습니다. 그들의 꿈을 함께할 기회를 잡을 수 있습니다.",accept:at?"루피의 동료가 된다":dest+"로 가서 루피의 동료가 된다",log:"몽키 D. 루피의 동료가 됨 — 밀짚모자 해적단"}),
  onJoin:q=>{q.flags.knewLuffy=true;q.flags.childhoodLuffyReunited=true;q.flags.strawHat="friend";},
  separationLog:dest=>"쿠마에 의해 일당과 흩어짐 — "+dest+"에서 재집결을 준비한다",
