@@ -40,7 +40,7 @@ function annualChance(p,chance){
 // are also eligible again, using their recorded event age where available.
 const deferred=s=>s?.status==="deferred"||(s?.status==="closed"&&s.outcome==="declined"&&!s.attempts);
 function available(){
- if(!free())return false;
+ if(!free()||globalThis.CompanionDream?.member(player()))return false;
  const p=player(),chance=careerChance(p);
  if(chance===0)return false;
  const s=state();

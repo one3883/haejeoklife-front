@@ -3,7 +3,7 @@
 const assert=require("node:assert/strict"),D=require("../companion-dream.js");
 function fixture(overrides={}){
  let p={name:"테스트",age:18,alive:true,health:80,combat:75,knowledge:75,happiness:60,status:"민간인",job:"어부",flags:{},dream:{id:D.ID,status:"진행"},canonSeen:{luffy_departure:18},place:{name:"로그타운"},npcs:[],...overrides},won=true,fights=0,awards=[],news=[],moves=[];
- const route=D.createAdapter({player:()=>p,blockedTravel:()=>false,captainRank:()=>5,arrive:name=>{moves.push(name);p.place={name};return true;},join:ship=>{p.crew=D.CREW;p.status="해적";p.rankTitle="선원";p.rankLevel=1;p.ship=ship;return true;},leave:()=>{p.status="민간인";p.crew=null;},battle:()=>{fights++;return won;},standing:()=>{},log:()=>{},achievement:x=>awards.push(x),news:x=>news.push(x)});
+ const route=D.createAdapter({player:()=>p,blockedTravel:()=>false,captainRank:()=>5,hasPlace:()=>true,ensureShip:name=>{p.ship=name;},suspendShip:()=>{p.ship=null;},arrive:name=>{moves.push(name);p.place={name};return true;},join:ship=>{p.crew=D.CREW;p.status="해적";p.rankTitle="선원";p.rankLevel=1;p.ship=ship;return true;},leave:()=>{p.status="민간인";p.crew=null;},battle:()=>{fights++;return won;},standing:()=>{},log:()=>{},achievement:x=>awards.push(x),news:x=>news.push(x)});
  return {p,route,awards,news,moves,get fights(){return fights;},loss:()=>won=false,win:()=>won=true,year:()=>p.age++,save:()=>{p=JSON.parse(JSON.stringify(p));return p;}};
 }
 const allNews={luffy_departure:18,sabaody:19,return:20,dressrosa:20,totland:21,wano:22,egghead:23};
@@ -30,4 +30,25 @@ for(const overrides of [{story:{}},{age:15},{flags:{luffyDead:true}},{flags:{tok
 const late=fixture({canonSeen:allNews,place:{name:"다른 섬"}});late.route.scene().choices[0].run();assert.equal(late.p.place.name,"엘바프");assert.equal(late.p.ship,"사우전드 써니호");
 console.log("PASS: join, refusal gates, role, battle losses, news gates, four clues, save restore, final preparation, finale and personal-title safeguards");
 
-const daily=fixture();daily.route.scene().choices[0].run();const d=daily.route.daily();d.choices[0].run();assert.equal(daily.p.combat,78);assert.equal(daily.route.daily(),null);d.choices[0].run();assert.equal(daily.p.combat,78);daily.year();daily.year();daily.year();daily.route.daily().choices[3].run();assert(!D.member(daily.p));assert.equal(daily.route.scene(),null);daily.year();assert.equal(daily.route.scene().key,"companion_dream_join");console.log("PASS: ordinary crew life cooldown, departure and rejoining");
+const daily=fixture();daily.route.scene().choices[0].run();const d=daily.route.daily();d.choices[0].run();assert.equal(daily.p.combat,78);assert.equal(daily.route.daily(),null);d.choices[0].run();assert.equal(daily.p.combat,78);daily.year();daily.year();daily.year();daily.route.daily().choices.find(c=>c.title==="일당과 작별하고 내 길을 걷는다").run();assert(!D.member(daily.p));assert.equal(daily.route.scene(),null);daily.year();assert.equal(daily.route.scene().key,"companion_dream_join");console.log("PASS: ordinary crew life cooldown, departure and rejoining");
+
+const journey=fixture();journey.route.scene().choices[0].run();
+assert.equal(D.roster(journey.p).length,5);
+assert(D.supportReady(journey.p));assert(D.isCrewFoe(journey.p,"삼도류 검사 롤로노아 조로"));assert(D.isCrewFoe(journey.p,"'검은다리' 상디"));assert(!D.isCrewFoe(journey.p,"밀짚모자 해적단을 습격한 해적"));
+for(const key of ["voyage","island_move_offer","ship_offer","job_yonko","warlord_offer","warlord_law_battle","childhood_luffy_reunion","sanji_meet","fan_letter_sabaody","darkdark_crew","nidhogg_luffy","sroute_청룡_1","island_opportunity_raid","blade_zoro","expo_act","직업을 바꿀 기회"])assert(!D.sceneAllowed(journey.p,key),key);
+for(const key of ["canon_sabaody","companion_dream_2","companion_dream_training","companion_dream_sanji_training","intervention_dress","fam_child_birth","job_navytrain"])assert(D.sceneAllowed(journey.p,key),key);
+assert(D.sceneAllowed(fixture().p,"voyage"));assert(!D.isCrewFoe(fixture().p,"루피"));
+journey.year();assert(journey.route.syncWorld({annual:true}));assert.equal(journey.p.place.name,"리버스 마운틴");
+journey.route.syncWorld({annual:true});assert.equal(journey.p.place.name,"리버스 마운틴");
+journey.p.canonSeen.crocodile=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"모크 타운");assert.equal(D.roster(journey.p).length,7);
+journey.p.canonSeen.enies=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.ship,"사우전드 써니호");assert.equal(D.roster(journey.p).length,8);
+journey.p.canonSeen.sabaody=journey.p.age;journey.route.syncWorld();assert(D.separated(journey.p));assert(!D.supportReady(journey.p));assert.equal(journey.p.ship,null);assert(D.roster(journey.p).every(n=>n.storyAway&&!n.mapFollow));
+const train=journey.route.training();assert.equal(train.key,"companion_dream_training");train.choices[0].run();train.choices[0].run();assert.equal(journey.p.flags.companionDream.trainingTurns,1);assert.equal(journey.route.training(),null);
+journey.year();journey.route.training().choices[1].run();assert.equal(journey.p.flags.companionDream.trainingTurns,2);journey.year();assert.equal(journey.route.training(),null);
+journey.p.canonSeen.return=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"샤본디 제도");assert(D.supportReady(journey.p));assert.equal(journey.p.ship,"사우전드 써니호");
+journey.p.canonSeen.dressrosa=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"조우");
+journey.p.canonSeen.totland=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"꽃의 도읍");
+journey.p.canonSeen.wano=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"에그헤드");assert.equal(D.roster(journey.p).length,10);
+journey.p.canonSeen.egghead=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"엘바프");
+const moved=journey.moves.length;journey.route.syncWorld();assert.equal(journey.moves.length,moved);
+console.log("PASS: crew-only guards, fixed roster, stopovers, ship transition, two training turns, reunion and news-linked routes");

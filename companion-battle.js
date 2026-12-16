@@ -12,7 +12,7 @@ const css=document.createElement("style");css.textContent=`
 #tacActs .ts-back{grid-column:1/-1;min-height:44px}
 `;document.head.append(css);
 const ready=n=>n&&n.alive&&n.age>=16&&!n.dispatched&&!n.mission&&!n.severeInjury&&!(n.dispatchUntil>=p.age)&&!(n.injuredUntil>=p.age)&&!(n.health!=null&&n.health<30)&&!p.flags?.impelDown;
-const eligible=n=>ready(n)&&n.role==="동료"&&n.aff===myAff()&&(!window.isCompanionNow||window.isCompanionNow(n));
+const eligible=n=>n?.canonCrewFixed?!!window.CompanionDream?.supportReady(p)&&!n.storyAway:ready(n)&&n.role==="동료"&&n.aff===myAff()&&(!window.isCompanionNow||window.isCompanionNow(n));
 const spouseMoves={
  hancock:["슬레이브 애로우","hit","hearts"],
  zoro:["삼도류 참격","hit","triple"],
@@ -40,9 +40,10 @@ const isOpponent=(n,st)=>{
  return !!foeId&&window.CanonSD?.npcId(n)===foeId;
 };
 const allowed=(n,st)=>!st?.sparring&&!isOpponent(n,st)&&(eligible(n)||spouseSupport(n)||zoroAlly(st,n));
-const list=st=> (p.npcs||[]).filter(n=>allowed(n,st));
+const list=st=> {const actual=(p.npcs||[]).filter(n=>allowed(n,st));const seen=new Set(actual.map(n=>n.canonId||n.dialogueProfile||window.CanonSD?.npcId(n)));return [...actual,...(window.CompanionDream?.roster(p)||[]).filter(n=>!seen.has(n.canonId)&&allowed(n,st))];};
 const power=n=>Math.max(0,Math.min(100,Number(n.power)||0));
 function options(n,st){
+ if(n.canonCrewFixed){const moves={luffy:["고무고무 피스톨","hit"],zoro:["삼도류 참격","hit","triple"],nami:["썬더 볼트 템포","hit","thunder"],usopp:["엄호 사격","break"],sanji:["연계 발차기","hit"],chopper:["응급 처치","heal"],robin:["꽃꽃 열매 — 포박","break"],franky:["프랑키의 엄호","guard"],brook:["혼의 검격","hit"],jinbe:["어인공수도","hit"]};return [moves[n.canonId]||["엄호 공격","hit"]];}
  if(spouseSupport(n))return [spouseMoves[spouseId(n)]];
  if(zoroAlly(st,n))return [["삼도류 참격","hit","triple"]];
  const j=[n.job,n.title,n.rank,...(Array.isArray(n.abilities)?n.abilities:[])].join(" ");

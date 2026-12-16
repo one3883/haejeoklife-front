@@ -18,7 +18,7 @@ function island(P,name=P.place?.name){return existing(P,name)||{prosperity:50,se
 function touch(P,name=P.place.name){const s=state(P);return s.islands[name]||(s.islands[name]=island(P,name));}
 function allowed(P){return !!P&&!P.story&&!F(P).storyFinale?.completed&&!F(P).tokiFuture&&!F(P).impelDown&&!F(P).pendingDeath&&!F(P).cpInfiltration&&!F(P).cpDispatch&&!P.worldMap?.voyage&&P.age>=16&&P.health>0&&P.job!=="노예"&&!/수감/.test(P.job||"")&&!!P.place?.name;}
 function localAllowed(P){return allowed(P)&&!protectedNames.has(P.place.name)&&!/근해|해역|레드라인|무인도|군함섬 근해/.test(P.place.name)&&P.sea!=="레드라인";}
-function canRaid(P){return allowed(P)&&localAllowed(P)&&P.status==="해적"&&!!P.vessel&&n(P.vessel.hull)>=8&&n(P.vessel.crew)>=2&&!F(P).warlord&&!F(P).retired;}
+function canRaid(P){return !root.CompanionDream?.member(P)&&allowed(P)&&localAllowed(P)&&P.status==="해적"&&!!P.vessel&&n(P.vessel.hull)>=8&&n(P.vessel.crew)>=2&&!F(P).warlord&&!F(P).retired;}
 function owner(P){return P.status==="해적"&&P.rankTitle==="선장"&&F(P).ownCrew&&P.crew&&!F(P).yonkoUnder&&!F(P).warlord;}
 // The existing civilian founding route purchases an unnamed island. Keep it separate
 // from canonical map locations and pirate territory rather than overwriting world control.

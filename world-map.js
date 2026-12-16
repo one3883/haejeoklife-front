@@ -176,7 +176,7 @@ function sync(P,{settle=false,created=false}={}){
 }
 // Explicit settlement is independent from historical residence, so old saves never start locked.
 function isSettled(P){return nameOf(P?.place)!=="리버스 마운틴"&&!!P?.worldMap?.settlementLocked;}
-function canSettle(P,finished=false){return !!P?.place?.name&&P.place.name!=="리버스 마운틴"&&!finished&&!P.story&&P.health>0&&!P.flags?.pendingDeath&&!inPrison(P)&&P.job!=="노예"&&!P.worldMap?.voyage;}
+function canSettle(P,finished=false){return !globalThis.CompanionDream?.member(P)&&!!P?.place?.name&&P.place.name!=="리버스 마운틴"&&!finished&&!P.story&&P.health>0&&!P.flags?.pendingDeath&&!inPrison(P)&&P.job!=="노예"&&!P.worldMap?.voyage;}
 function setSettlement(P,enabled,finished=false){
  if(!P||enabled&&!canSettle(P,finished))return false;
  const w=init(P);w.settlementLocked=!!enabled;
@@ -220,7 +220,7 @@ function state(P){
 }
 function requested(P,candidates){if(isSettled(P))return null;const n=P?.worldMap?.preferred;return n&&Array.isArray(candidates)?candidates.find(x=>x.name===n)||null:null;}
 function eligibleMapDestinations(P,all,{special=false,finished=false,birthAllowed=()=>true}={}){
- if(!P||isSettled(P)||P.story||finished||P.health<=0||P.flags?.pendingDeath||P.age<16||P.job==="노예"||P.status==="천룡인"||inPrison(P)||P.worldMap?.voyage)return [];
+ if(!P||globalThis.CompanionDream?.member(P)||isSettled(P)||P.story||finished||P.health<=0||P.flags?.pendingDeath||P.age<16||P.job==="노예"||P.status==="천룡인"||inPrison(P)||P.worldMap?.voyage)return [];
  const here=nameOf(P.place);
  const routes=globalThis.IslandRoutes;
  const safe=all.filter(x=>x.name!==here&&!/임펠|마리조아/.test(x.name));
@@ -596,7 +596,7 @@ function openMap(){
  });
  settleButton.disabled=finished||(!isSettled(P)&&!canSettle(P,finished));
  summary.append(settleInfo,settleButton);
- if(settleButton.disabled&&!finished)summary.append(el("div","small",here==="리버스 마운틴"?"리버스 마운틴은 환승 지점이라 정착할 수 없습니다.":"항해·수감·스토리 모드 중에는 정착할 수 없습니다."));
+ if(settleButton.disabled&&!finished)summary.append(el("div","small",globalThis.CompanionDream?.member(P)?"밀짚모자 일당과 동행 중에는 개인적으로 정착할 수 없습니다.":here==="리버스 마운틴"?"리버스 마운틴은 환승 지점이라 정착할 수 없습니다.":"항해·수감·스토리 모드 중에는 정착할 수 없습니다."));
  if(w.voyage){summary.append(el("div","small",`동행: ${npcs.filter(n=>follows(P,n)).map(n=>n.name).join(", ")||"없음"}`));}
  const home=eligibleDestinations().find(x=>x.name===birth);
  if(home)summary.append(button("고향 "+birth+" 목적지 지정",()=>{

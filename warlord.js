@@ -4,7 +4,7 @@
 const OFFER="warlord_offer", MORIA="warlord_moria_battle", LAW="warlord_law_battle";
 const news=id=>canonNewsApplied(id);
 const abolished=()=>news("reverie");
-const pirate=()=>p.status==="해적"&&p.job==="해적"&&!p.flags.impelDown&&!p.flags.retired;
+const pirate=()=>!window.CompanionDream?.member(p)&&p.status==="해적"&&p.job==="해적"&&!p.flags.impelDown&&!p.flags.retired;
 const supreme=()=>!!(p.flags.emperor||p.flags.pirateKingAchieved||["사황","해적왕"].includes(p.rankTitle));
 const record=()=>p.flags.warlordRecord ||= {};
 const canOffer=()=>p&&p.age>=16&&pirate()&&!supreme()&&!abolished()&&!worldFreed()&&!p.flags.warlord&&!record().offerResolved&&!record().pending;

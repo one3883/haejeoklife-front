@@ -35,6 +35,7 @@
   const trainingHere = P => trainingPeriod() && P.place?.name === trainingIsland;
   const here = (P,n) => (free(P) || (trainingHere(P) && P.age >= 16 && age() >= 18 && P.status !== "천룡인" && !["노예","수감자"].includes(P.job) && !P.flags?.impelDown && !P.flags?.pendingDeath)) && alive(n) && !!location(P.place?.name);
   function present({p:P,n}) {
+    if(window.CompanionDream?.member(P))return !!window.CompanionDream.supportReady(P)&&free(P)&&alive(n)&&!(n?.role==="배우자"&&P.spouseId!==n.id);
     if (!here(P,n)) return false;
     if (n?.role === "배우자" && P.spouseId !== n.id) return false;
     if (location(P.place.name)==="main") return true;
@@ -129,9 +130,10 @@
   }
   function encounter(ctx) {
     const {p:P,n,restore}=ctx,place=P.place.name,turn=P.age;
-    if(!here(P,n))return null;
+    if(window.CompanionDream?.member(P)?!present({p:P,n}):!here(P,n))return null;
     if(!restore && !trainingHere(P) && !full(P,n) && Math.random()>=0.12)return null;
-    if(location(place)==="stray") {
+    const aboard=window.CompanionDream?.supportReady(P);
+     if(!aboard&&location(place)==="stray") {
       if(restore && P.flags.zoroStrayMeeting?.age!==turn)return null;
       const prior=P.flags.zoroStrayRoll;
       if(prior?.age!==turn||prior.place!==place)P.flags.zoroStrayRoll={age:turn,place,ok:Math.random()<0.09};
@@ -140,7 +142,7 @@
     }
     // 대화는 전용 사건과 별개의 연간 접견으로 유지한다.
     const ready=()=>P===p&&P.age===turn&&P.place.name===place&&present({p:P,n});
-    return {key:meeting,title:trainingHere(P)?"쿠라이가나 섬의 조로":!n?"롤로노아 조로와의 만남":married(n,P)?"조로와 다시 만난 하루":lover(n,P)?"조로와의 재회":"조로와의 만남",body:trainingHere(P)?"미호크의 성 아래 공터에서 조로가 수련을 마치고 검을 내려놓습니다. 같은 섬에 머무는 동안 다시 만날 기회가 있습니다.":location(place)==="stray"?"엉뚱한 골목에서 초록 머리 검사가 방향을 묻습니다. 길을 잃은 조로입니다.":"수련을 마친 초록 머리 검사가 당신 쪽을 돌아봅니다. 당신에게 잠시 이야기할 시간이 생겼습니다.",tags:tags({n}),specialPlace:place,minAge:trainingHere(P)?16:18,essential:true,callbackValid:ready,choices:[c("가볍게 인사하고 돌아간다","각자의 모험을 이어간다",()=>{if(ready())log("조로와 인사를 나눔");})]};
+    return {key:meeting,title:aboard?"선상에서 조로와 대화":trainingHere(P)?"쿠라이가나 섬의 조로":!n?"롤로노아 조로와의 만남":married(n,P)?"조로와 다시 만난 하루":lover(n,P)?"조로와의 재회":"조로와의 만남",body:aboard?"갑판에서 수련을 마친 조로가 당신에게 말을 건다.":trainingHere(P)?"미호크의 성 아래 공터에서 조로가 수련을 마치고 검을 내려놓습니다. 같은 섬에 머무는 동안 다시 만날 기회가 있습니다.":location(place)==="stray"?"엉뚱한 골목에서 초록 머리 검사가 방향을 묻습니다. 길을 잃은 조로입니다.":"수련을 마친 초록 머리 검사가 당신 쪽을 돌아봅니다. 당신에게 잠시 이야기할 시간이 생겼습니다.",tags:tags({n}),specialPlace:place,minAge:trainingHere(P)?16:18,essential:true,callbackValid:ready,choices:[c(aboard?"오늘의 대화를 마친다":"가볍게 인사하고 돌아간다",aboard?"함께 항해를 이어간다":"각자의 모험을 이어간다",()=>{if(ready())log("조로와 인사를 나눔");})]};
   }
   function parallelEncounter(ctx) {
     const {p:P,n}=ctx,d=n?.dialogue;
@@ -169,5 +171,5 @@
     },
     pendingScene:ctx=>ctx.n?.dialogue&&present(ctx)?travelScene(ctx):null,encounter,parallelEncounter
   });
-  window.ZoroRoute={npc,age,location,present,bonded,trainingPeriod,trainingHere,routePlaces:mainRoute,rivalScene,friendlySpar:spar,canChallenge:()=>age()>=18&&alive(npc()),protectedBond:()=>bonded(npc()),spouseNearby:n=>married(n)&&present({p,n}),onArrival:dest=>{const n=npc();if(married(n)&&n.dialogue?.zoroTravel==="together"&&location(dest.name)==="main"&&alive(n)){n.home=dest.name;n.lastSeen=p.age;log("조로와 밀짚모자 해적단 항로에서 다시 합류함");}},familyAllowed:n=>!!n.dialogue?.zoroFamilyPlan,stage:n=>n.rel>=65&&n.dialogue.trust>=65?"마음을 연 사이":n.rel>=52&&n.dialogue.trust>=56?"등을 맡길 수 있는 사이":n.dialogue.visits>=2?"수련 및 모험을 함께하는 사이":"낯선 사람",_test:{general,relationshipEvents,spar,travelScene,encounter}};
+  window.ZoroRoute={npc,age,location,present,bonded,trainingPeriod,trainingHere,routePlaces:mainRoute,rivalScene,friendlySpar:spar,canChallenge:()=>!window.CompanionDream?.member(p)&&age()>=18&&alive(npc()),protectedBond:()=>bonded(npc()),spouseNearby:n=>married(n)&&present({p,n}),onArrival:dest=>{const n=npc();if(married(n)&&n.dialogue?.zoroTravel==="together"&&location(dest.name)==="main"&&alive(n)){n.home=dest.name;n.lastSeen=p.age;log("조로와 밀짚모자 해적단 항로에서 다시 합류함");}},familyAllowed:n=>!!n.dialogue?.zoroFamilyPlan,stage:n=>n.rel>=65&&n.dialogue.trust>=65?"마음을 연 사이":n.rel>=52&&n.dialogue.trust>=56?"등을 맡길 수 있는 사이":n.dialogue.visits>=2?"수련 및 모험을 함께하는 사이":"낯선 사람",_test:{general,relationshipEvents,spar,travelScene,encounter}};
 })();
