@@ -41,6 +41,13 @@ const D=[
 ["cp_obstruction","정부 임무 방해 세력",[],"강력한 일격","shock"],
 ["cp_raider","정부 호송선을 습격한 해적단",[],"강력한 일격","shock"],
 ["cp_armed","기밀 작전을 방해하는 무장 세력",[],"강력한 일격","shock"],
+["rocks","록스 D. 지벡",["록스","데이비 D. 지벡","Rocks D. Xebec"],"이클립스 참격","greatslash"],
+["harald","하랄드",["엘바프의 왕 하랄드"],"거인의 참격","greatslash"],
+["shiki","시키",["금사자 시키"],"쌍검 참격","dual"],
+["ochoku","왕직",["왕 직"],"강력한 참격","slash"],
+["john","캡틴 존",["존 선장"],"검술 참격","slash"],
+["silveraxe","은부",["실버 액스"],"도끼 강타","axes"],
+["eris","에리스",[],"","shock"],
 ["luffy","루피",["몽키 D. 루피","밀짚모자 루피","루피와 밀짚모자 해적단"],"고무고무 피스톨","rubber"],
 ["zoro","조로",["롤로노아 조로","삼도류 검사 롤로노아 조로"],"삼도류 참격","triple"],
 ["shanks","샹크스",["붉은 머리 샹크스","빨간 머리 샹크스","샹크스와 빨간 머리 해적단","사황 붉은 머리 샹크스"],"패왕색을 두른 일격","haki"],
@@ -199,7 +206,7 @@ const cache=new Map();
 const wave3=new Set(["nami","usopp","chopper","robin","franky","brook","vivi","buggy","alvida","morgan","kuro","krieg","mr3","wapol","bellamy","foxy","blueno","oars","hody","caesar","cracker","satori","sabo","smoker","dragon","roger","kid","yamato","marco","sengoku","bonney","koby","shirahoshi","king","queen","shiryu","killer","bartolomeo","kinemon","momonosuke","carrot","vegapunk","sbear","luffy_gear2","luffy_gear3","luffy_boundman","luffy_snakeman","luffy_gear5","kaido_dragon","kaido_hybrid","lucci_awakened","chopper_monster"]);
 const wave2=new Set(["rayleigh","gaban","hancock","fujitora","ryokugyu","magellan","enel","katakuri","moria","wani","seaking"]);
 const seaForms=Object.freeze(["snake","croc","shark","eel","monster"]);
-const variants=id=>id==="seaking"?seaForms.flatMap(v=>[v,v+":bite",v+":tail"]):id==="lucci"?["","cp9","leopard"]:id==="ryokugyu"?["","forest"]:id==="magellan"?["","hydra","venom"]:id==="enel"?["","amaru"]:id==="moria"?["","doppel","asgard"]:id==="wani"?["","poison","flameoff","poisonoff"]:id==="katakuri"?["","mochi"]:[""];
+const variants=id=>id==="rocks"?["","child","demon"]:id==="seaking"?seaForms.flatMap(v=>[v,v+":bite",v+":tail"]):id==="lucci"?["","cp9","leopard"]:id==="ryokugyu"?["","forest"]:id==="magellan"?["","hydra","venom"]:id==="enel"?["","amaru"]:id==="moria"?["","doppel","asgard"]:id==="wani"?["","poison","flameoff","poisonoff"]:id==="katakuri"?["","mochi"]:[""];
 function renderWave3(id,blink=false,breath=false,variant="",doc=document){
  const W=32,H=44,I="#202027",S="#edbc94",D="#b97959",B="#27262e",G="#e9b747",F="#f6f3df",M="#a6b6c4",C="#517cab",RED="#b73d40";
  const c=doc.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
@@ -577,7 +584,27 @@ function renderFuture(id,blink=false,breath=false){
  else {R(5,29,5,5,coat);R(22,29,5,5,coat);}
  return {c,headTop:h-5,hw:12,tw:t,aw:3};
 }
+function renderRocksEra(id,blink,breath,variant){
+ const key=[id,+blink,+breath,variant].join("|");if(cache.has(key))return cache.get(key);
+ const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
+ const p=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h);};const r=(x,y,w,h,col)=>{p(x,y,w,h,INK);p(x+1,y+1,w-2,h-2,col);};
+ const child=id==="rocks"&&variant==="child",demon=id==="rocks"&&variant==="demon",giant=id==="harald",head=(child?24:giant?12:18)-(breath?1:0),body=head+8,bt=35;
+ const palette={rocks:["#552e47","#a72b3b","#292b39"],harald:["#6e4943","#e0b55f","#e0d5aa"],shiki:["#ac652b","#e5b94e","#f1cf64"],ochoku:["#315d5a","#96744b","#23252a"],john:["#3c465f","#7b343d","#b5a17f"],silveraxe:["#607282","#b3c6c7","#323440"],eris:["#75545d","#bd8e98","#392c32"]}[id];
+ const [coat,trim,hair]=palette;const skin=demon?"#a67eaa":SK;
+ if(demon){p(3,head+4,5,17,"#271d35");p(24,head+4,5,17,"#271d35");p(2,head+1,2,12,"#48324f");p(28,head+1,2,12,"#48324f");p(5,head+11,5,10,"#48324f");p(22,head+11,5,10,"#48324f");}
+ r(10,bt,5,7,"#30333f");r(17,bt,5,7,"#30333f");p(10,41,6,1,INK);p(16,41,6,1,INK);
+ r(giant?7:9,body,giant?18:14,Math.max(4,bt-body+1),coat);p(15,body+1,2,Math.max(1,bt-body-1),trim);r(6,body+1,4,Math.max(4,bt-body),coat);r(22,body+1,4,Math.max(4,bt-body),coat);p(7,bt-1,2,2,skin);p(23,bt-1,2,2,skin);
+ r(10,head,12,8,skin);p(11,head+1,10,1,SH);p(12,head+4,2,blink?1:2,demon?"#f74859":INK);p(18,head+4,2,blink?1:2,demon?"#f74859":INK);p(14,head+6,4,1,SH);p(10,head-2,12,3,hair);
+ if(id==="rocks"){p(11,head-5,3,4,"#1b1e29");p(14,head-7,3,6,"#1b1e29");p(17,head-6,3,5,"#e4e3dc");p(20,head-4,3,5,"#1b1e29");p(10,head+1,2,4,"#1b1e29");p(20,head+1,2,3,"#1b1e29");if(!child){p(12,head+6,1,1,INK);p(19,head+6,1,1,INK);p(9,body,14,2,"#b98a4c");p(10,body+3,2,6,trim);p(20,body+3,2,6,trim);}}
+ if(giant){p(8,head-5,2,6,"#e3cf9d");p(22,head-5,2,6,"#e3cf9d");p(12,head+6,8,6,hair);}
+ if(id==="shiki"){p(8,head-1,3,15,hair);p(21,head-1,3,15,hair);p(11,head-4,10,2,hair);}
+ if(id==="silveraxe"){p(10,head-3,12,4,"#909da4");p(11,head+2,10,2,"#909da4");}
+ if(id==="eris"){p(8,head-1,3,16,hair);p(21,head-1,3,16,hair);}else if(!child){p(26,body-5,2,15,"#cdd5df");p(25,body+8,4,2,GOLD);p(26,body+10,2,4,"#584035");}
+ if(demon){p(11,head-8,2,5,"#2b2038");p(20,head-8,2,5,"#2b2038");}
+ const result={c,headTop:Math.max(1,head-8),hw:12,tw:14,aw:4};if(cache.size>=256)cache.clear();cache.set(key,result);return result;
+}
 function render(id,blink=false,breath=false,variant=""){
+ if(["rocks","harald","shiki","ochoku","john","silveraxe","eris"].includes(id))return renderRocksEra(id,blink,breath,variant);
  if(FUTURE_ART[id])return renderFuture(id,blink,breath);
  if(!ids.has(id))return null;
  if(id.startsWith("cp_")){const key=[id,+blink,+breath].join("|");if(cache.has(key))return cache.get(key);const result=renderCipherSprite(id,blink,breath,document);if(cache.size>=128)cache.clear();cache.set(key,result);return result;}
