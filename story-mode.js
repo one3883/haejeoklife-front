@@ -1743,8 +1743,9 @@ let filmGoldVerdict=null,filmRedVerdict=null,deadEndRaceVerdict=null,gaspardeBat
 const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
 for(const name of ["스핑크스","펑크 해저드","에그헤드","엘바프","엘바프 항구","라프텔","성지 마리조아","에레지아"])STORY_ONLY_PLACES[name]={name,country:name,sea:"신세계",canon:"본편",storyOnly:true};
 for(const [name,sea] of [["식시스","이스트 블루"],["바나로섬","그랜드 라인 전반부"],["모비 딕호 근해","신세계"],["신세계 근해","신세계"],["오니가시마","신세계"]])STORY_ONLY_PLACES[name]={name,country:name,sea,canon:"IF",storyOnly:true};
+for(const [name,sea] of [["갓 밸리","웨스트 블루"],["하치노스","신세계"],["오하라","웨스트 블루"]])STORY_ONLY_PLACES[name]={name,country:name,sea,canon:"본편",storyOnly:true};
 function storyDestination(name){return places.find(x=>x.name===name)||STORY_ONLY_PLACES[name];}
-const NativeLuffyStory = createAdapter(LuffyStory,{
+const NativeStoryAPI = {
   pick:xs=>xs[Math.floor(Math.random()*xs.length)],
   arrival:(P,name)=>{const dest=storyDestination(name);if(!dest)throw Error("스토리 목적지 없음: "+name);const x=arrivalScene(dest);x.tags=["island_"+name];if(["임펠다운","마린포드","루스카이나","아마존 릴리","에니에스 로비","어인섬","펑크 해저드","드레스로자 왕도","조우","홀케이크 아일랜드","쿠리","에그헤드","엘바프","엘바프 항구","라프텔","성지 마리조아","후샤 마을"].includes(name)){x.choices=null;x.autoRun=()=>arrive(dest);return x;}const effects=[[["🎲 결과가 갈림","risk"],["⚔ 전투 가능","risk"]],[["▲ 지식","up"],["▲ 관계","up"]],[["▲ 건강","up"],["▲ 선체","up"]]];x.choices.forEach((c,i)=>c.impact=effects[i]);return x;},
   place:(P,name)=>{
@@ -1812,8 +1813,17 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   gaspardeBattle:P=>{const v=gaspardeBattleVerdict;gaspardeBattleVerdict=null;return v?.player===P&&v.story===P.story&&v.step===P.story?.deadEndStep?v.result:null;},
   goldClash:P=>{const v=filmGoldVerdict;filmGoldVerdict=null;return v?.player===P&&v.step===P.story?.goldStep?v.won:null;},
   odds:b=>{const {base,minChance,maxChance=1,storyChanceBonus,storyPowerAdjustment=0,storyFruitFactor=1}=storyBattleRules(b,p,NativeLuffyStory.current(p)?.id);const chance=Math.max(winChance(base,{storyPowerAdjustment,storyFruitFactor}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round(emperorWinChance(Math.min(maxChance,storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance),b.foe,p)*100)+"%";},
-  battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P,NativeLuffyStory.current(P)?.id),nonFatal:true,loseHp:[5,12]})
-});
+  battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P,NativeLuffyStory.current(P)?.id),nonFatal:true,loseHp:[5,12]}),
+  rocksCareer:P=>{setCareer("해적","해적");P.rankTitle="선장";P.rankLevel=Math.max(0,careerLadder().indexOf("선장"));},
+  fruits:()=>StoryDevilFruits.order.flatMap(g=>StoryDevilFruits.grades[g]).filter(f=>!["고무고무 열매","부활부활 열매","시간시간 열매","어둠어둠 열매","흔들흔들 열매","물고기물고기 열매 모델 청룡","소울소울 열매"].includes(f)),
+  rocksClaim:P=>{P.territory="하치노스";setControl("하치노스","록스 해적단");const s=P.flags.islandActions||={v:1,islands:{},history:[],serial:0};s.governance={place:"하치노스",crew:"록스 해적단",mode:"develop"};achieve("하치노스 점령");},
+  rocksFamily:(P,id)=>{if(P.npcs.some(n=>n.canonId===id))return;const eris=id==="eris";const n=makeNpc({name:eris?"에리스":"마샬 D. 티치",role:eris?"지인":"자녀",gender:eris?"여성":"남성",age:eris?Math.max(18,P.age-5):0,rel:90,job:eris?"민간인":"아기",aff:"민간인"});n.canonId=id;n.storyRelative=true;n.home="갓 밸리";if(eris)marry(n,{preserveIdentity:true});else{n.bloodRelative=true;n.bornYear=P.birthYear+P.age;P.children=(P.children||0)+1;npcStory(n,"에리스와 록스 사이에서 태어남");}},
+  rocksRescue:P=>{for(const n of P.npcs.filter(n=>n.storyRelative)){n.home="신세계 근해";n.mapFollow=false;}},
+  rocksRetire:P=>{P.crew=null;P.ship=null;P.vessel=null;P.flags.ownCrew=false;P.flags.retired=true;P.territory=null;setCareer("은퇴자","민간인");},
+  rocksKing:P=>{achieve("세계의 왕 달성");addNews("록스 D. 지벡이 세계의 왕이 됨 (IF)");},
+  rocksFinish:(P,ending)=>{for(const e of CANON_EVENTS)if(e.year<=P.birthYear+P.age)P.canonSeen[e.id]=Math.max(0,e.year-P.birthYear);P.flags.canonNewsPending={};P.flags.gomuSagaStage=99;document.body.classList.remove("story-forced");}
+};
+const NativeLuffyStory = typeof ROCKS_PAGE!=="undefined"&&ROCKS_PAGE?globalThis.RocksStory.createAdapter(NativeStoryAPI):createAdapter(LuffyStory,NativeStoryAPI);
 // Standalone cinematic QTE; the ordinary choice handler still owns normalization and saving.
 // Play the optional intro clip before creating the timed QTE. No game clock runs here.
 function playFilmGoldIntro(button,proceed){
@@ -2020,6 +2030,11 @@ function storyDraw(x,record=true){
   const meta={...info,ship:p.ship||null,place:p.place?.name||null,ifSummary:NativeLuffyStory.ifSummary(p).trim()};
   setEvent(ageLabel()+" — "+x.title,x.body,x.choices||null,"스토리 모드",record,meta,x.fruitAvatar||null);
   showArtFor(x);
+  if(x.rocksGrid&&globalThis.IslandDevelopment){
+    const host=document.createElement("div");host.style.cssText="margin:10px 0;padding:8px;border:1px solid var(--line);border-radius:10px";$( "scene").prepend(host);
+    const owner=p,story=p.story,D=globalThis.IslandDevelopment,island=p.flags.islandActions?.islands?.["하치노스"]||{prosperity:50,security:50,approval:50,buildings:{}};
+    D.mount(host,{island,name:"하치노스",budget:p.money,enabled:true,commit:commands=>{if(p!==owner||p.story!==story||!NativeLuffyStory.grid(p,commands,D))return false;normalize();render();saveGame(false);host.replaceChildren();host.textContent="하치노스 발전 계획이 확정되었습니다. 다음 사건으로 진행하세요.";return true;}});
+  }
   if(x.redSync){
     const f=x.redSync,panel=document.createElement("div");
     panel.style.cssText="margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);white-space:normal";
@@ -2095,6 +2110,7 @@ function showStoryEnding(){
   if(!finished)saveGame(false);
   finished=true;
   const place=finale.settlement||p.place?.name||"후샤 마을";
+  if(finale.rocks){setEvent("엔딩 — "+finale.title,(finale.ending==="king"?"이무를 쓰러뜨리고 세계의 왕이 되었다. 오랜 야망의 끝에서 새로운 시대가 시작된다.":"세계의 왕이라는 꿈을 내려놓고 에리스와 티치, 가족을 지키는 삶을 선택했다.")+NativeLuffyStory.ifSummary({...p,story:p.storyHistory}),null,"록스 스토리 완결",false);showArtFor({tags:["rocks"],sdPlayerId:"rocks"});$("continueBtn").disabled=true;$("hint").textContent="록스 스토리 엔딩을 달성했습니다.";const btn=document.createElement("button");btn.className="choice";btn.textContent="타이틀로 돌아가기";btn.onclick=()=>location.reload();$("choices").appendChild(btn);const fill=$("yearProgress");if(fill)fill.style.width="100%";return true;}
   const body=finale.earlyAce&&finale.earlyAceOutcome==="victory"?"검은수염을 쓰러뜨린 두 형제는 흰수염과 동료들의 품으로 무사히 돌아왔다. 에이스의 공개 처형도 정상전쟁도 일어나지 않았다. 가족을 지켜 낸 불꽃과 고무의 모험은 여기서 막을 내린다.":finale.ending==="mentor"?"해적왕은 바다에서 물러나 "+place+"에서 새로운 세대의 스승이 되었다. 수많은 모험의 경험과 자유를 향한 의지는 제자들에게 이어진다.":"해적왕은 "+place+"에 정착했다. 거센 바다에서의 모험을 추억하며 남은 삶을 평온하게 살아간다.";
   setEvent("엔딩 — "+finale.title,body+"\n\n"+(finale.earlyAce?"에이스 IF 루트가 완결되었습니다.":"해적왕의 모험이 완결되었습니다.")+"\n"+NativeLuffyStory.ifSummary({...p,story:p.storyHistory}),null,"스토리 완결",false);
   showArtFor({tags:finale.earlyAce?["ace"]:["luffy"]});
@@ -2112,15 +2128,15 @@ function storyPresent(record=true){
   if(NativeLuffyStory.finishStory?.(p)){
     if(showStoryEnding())return;
     const finale=p.flags.storyFinale;
-    const body=finale.postWarComplete?"가족들과 함께 마지막 섬에 도달해 해적왕의 꿈을 이뤘습니다. 이제 새로운 바다에서 자유롭게 살아갑니다.":finale.earlyAce?({victory:"에이스와 함께 흰수염 해적단의 새로운 항해를 시작합니다.",rescued:"에이스와 남은 가족을 지키며 새로운 바다로 나아갑니다.",lost:"에이스와 흰수염의 뜻을 기억하며 살아남은 동료들과 항해합니다."}[finale.earlyAceOutcome]):finale.ending==="love"?(p.flags.storyHancockRomance?"아마존 릴리에서 보아 핸콕과 서로의 마음을 확인합니다. 두 사람은 새로운 삶을 함께 시작합니다.":finale.partnerName+"와 함께 "+finale.settlement+"에서 새로운 삶을 시작합니다. 이제 사랑하는 사람과 한 해씩 살아갑니다."):"동료들과 계속해서 새로운 바다를 항해합니다. 지금까지의 모험과 인연은 기록으로 남았습니다.";
-    scenes=[];sceneIndex=0;setEvent("엔딩 — "+(finale.title||"새로운 시대"),body,null,"자유 인생");showArtFor({tags:["luffy"]});saveGame(false);return;
+    const body=finale.rocks?"록스의 모험은 끝나지 않았다. 지금까지의 선택과 인연을 안고 자유롭게 살아갑니다.":finale.postWarComplete?"가족들과 함께 마지막 섬에 도달해 해적왕의 꿈을 이뤘습니다. 이제 새로운 바다에서 자유롭게 살아갑니다.":finale.earlyAce?({victory:"에이스와 함께 흰수염 해적단의 새로운 항해를 시작합니다.",rescued:"에이스와 남은 가족을 지키며 새로운 바다로 나아갑니다.",lost:"에이스와 흰수염의 뜻을 기억하며 살아남은 동료들과 항해합니다."}[finale.earlyAceOutcome]):finale.ending==="love"?(p.flags.storyHancockRomance?"아마존 릴리에서 보아 핸콕과 서로의 마음을 확인합니다. 두 사람은 새로운 삶을 함께 시작합니다.":finale.partnerName+"와 함께 "+finale.settlement+"에서 새로운 삶을 시작합니다. 이제 사랑하는 사람과 한 해씩 살아갑니다."):"동료들과 계속해서 새로운 바다를 항해합니다. 지금까지의 모험과 인연은 기록으로 남았습니다.";
+    scenes=[];sceneIndex=0;setEvent("엔딩 — "+(finale.title||"새로운 시대"),body,null,"자유 인생");showArtFor({tags:[finale.rocks?"rocks":"luffy"],sdPlayerId:finale.rocks?"rocks":null});saveGame(false);return;
   }
   NativeLuffyStory.fixIdentity(p);
   const x=NativeLuffyStory.scene(p);
   if(!x){
     scenes=[];sceneIndex=0;
     setEvent("스토리 완료","지금까지의 모험은 저장됩니다."+NativeLuffyStory.ifSummary(p),null,"스토리 모드",record);
-    showArtFor({tags:["luffy"]});
+    showArtFor({tags:[p.flags.rocksStory?"rocks":"luffy"],sdPlayerId:p.flags.rocksStory?"rocks":null});
     if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
     $("continueBtn").disabled=true;const fill=$("yearProgress");if(fill)fill.style.width="100%";paused=true;saveGame(false);return;
   }

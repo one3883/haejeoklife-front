@@ -1056,7 +1056,8 @@
       captain: P.status === "해적" && (P.rankTitle === "선장" || !!(P.flags && (P.flags.ownCrew || P.flags.pirateKingAchieved))),
       player: true, weapon: resolveWeapon(P), imprisoned:!!P.flags?.impelDown,emperor:!!P.flags?.emperor,bestSword:!!P.flags?.bestSword,
     });
-    if(storyLuffy(P)) { actor.canonId=(P.story?scenePlayerId:null)||"luffy"; actor.stage="adult"; if(!(P.story&&P.flags?.storySwordIF))actor.weapon=null; if(P.story?.prologueStep!==undefined){actor.canonId="luffy";actor.canonVariant=(P.age<13?"child":"teen")+(P.flags?.storyStrawHat?"":"-nohat");} }
+    if(P.flags?.rocksStory){actor.canonId="rocks";actor.canonVariant=P.age<13?"child":P.story?.worldState?.events?.demon&&!P.story?.worldState?.events?.survived?"demon":"";actor.stage=P.age<13?"child":"adult";actor.weapon=null;}
+    else if(storyLuffy(P)) { actor.canonId=(P.story?scenePlayerId:null)||"luffy"; actor.stage="adult"; if(!(P.story&&P.flags?.storySwordIF))actor.weapon=null; if(P.story?.prologueStep!==undefined){actor.canonId="luffy";actor.canonVariant=(P.age<13?"child":"teen")+(P.flags?.storyStrawHat?"":"-nohat");} }
     actor.awakeningCloud = awakeningCloud(P);
     const gashaForm = gashaPlayerForm(P);
     if (gashaForm) {
@@ -1317,7 +1318,7 @@
   function buildCast(P, ctx, maxC) {
     const pl = playerActor(P);
     if (["battle", "encounter", "sea", "crisis", "work"].includes(ctx) && !sceneCanonId) return { list: [pl], pl };
-    if(sceneCanonId&&sceneCanonId!=="seaking"&&!(storyLuffy(P)&&sceneCanonId==="luffy")&&ctx!=="family"&&ctx!=="death"&&ctx!=="birth"){
+    if(sceneCanonId&&sceneCanonId!=="seaking"&&!(storyLuffy(P)&&sceneCanonId==="luffy")&&!(P.flags?.rocksStory&&sceneCanonId==="rocks")&&ctx!=="family"&&ctx!=="death"&&ctx!=="birth"){
       const d=window.CanonSD?.list.find(x=>x.id===sceneCanonId);
       if(d){const n=(P.npcs||[]).find(n=>n.alive&&window.CanonSD.npcId(n)===d.id)||{id:"scene:"+d.id,name:d.name,canonId:d.id,age:35,gender:d.id==="hancock"?"여성":"남성",race:"인간",job:"해적",aff:"해적"};
       return {list:[pl,npcActor(P,n,pl,false)],pl};}
@@ -1383,7 +1384,7 @@
   }
   function computeSig(P) {
     const f = P.flags || {};
-    return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel, storyLuffy(P)?"luffy":"", P.story?(P.npcs||[]).filter(n=>n.storyCrew&&!n.storyAway&&n.alive).map(n=>n.id).join(","):"",
+    return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel, P.flags?.rocksStory?"rocks":storyLuffy(P)?"luffy":"", P.story?(P.npcs||[]).filter(n=>n.storyCrew&&!n.storyAway&&n.alive).map(n=>n.id).join(","):"",
       JSON.stringify(P.look?.custom||null),bodyTypeOf(P.look),P.look?.battleScar||0,P.look?.lootEquipped||"",outfitSelection(P.look),!!f.impelDown,!!f.emperor,!!f.bestSword,
       f.ownCrew ? 1 : 0, f.warlord ? 1 : 0, f.pirateKingAchieved ? 1 : 0, P.place && P.place.name, P.ship ? 1 : 0,
       sceneCtx, sceneCanonId, scenePlayerId, gashaPlayerForm(P), awakeningCloud(P), P.flags?.storyStrawHat?1:0, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
