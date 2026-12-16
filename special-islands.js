@@ -1,4 +1,4 @@
-/* 출생 금지 장소: 전용 사건만 표시하고 정상적인 출항 경로를 유지한다. */
+/* 특수 장소: 지역 전용 사건을 우선 배치하되 공통 인생 진행은 유지한다. */
 (()=>{
 "use strict";
 const data={
@@ -23,18 +23,20 @@ const legacyChild=()=>p?.age<16&&p?.birthPlace?.name==="쿠라이가나 섬"&&p.
 const genericTravel=["unmapped","낯선 섬의 풍경","처음 보는 해안과 건물 사이로 여행자들이 오갑니다. 안전한 곳에서 주변을 살피거나 다음 항로를 준비할 수 있습니다.","주변의 항로 정보를 모은다","안전한 곳에서 휴식한다"];
 const current=()=>p&&p.place&&!legacyChild()&&(data[p.place.name]||(p.place.travelOnly===true?genericTravel:null));
 const oldFit=fitScene;
+// A birthplace restriction is not a life-progression restriction.
+// Region-specific scenes still require their own location and ordinary eligibility.
+const LIFE_KEYS=/^(?:fam_|npc_|dialogue_|cm_|companion_|map_reunion_|marriage(?:_|$)|wedding(?:_|$)|birth_|child_|kid_|childhood_|dream_|job_|jobx_|cp_|revo_|cel_|slave_|retire_|fr_|fruit_|hk_|haki_|martial_|sword_|blade_|kamusari|rokushiki|powerpower_|sroute_|darkdark_|nidhogg_|goro_|void_|pika_|pirate_king_|warlord_|crew_policy_|ship_(?:offer|upgrade|job)|loan_|promise_|spared_|stranger_|revenge_|rivalfinal_|race_|life_|seed_back_|cb_|arc_|saga_|imu_|exnoble_|corrupt_|nation_|island_(?:governance$|opportunity_)|annual_extra_|year_minimum_event$|world_|canon_|news_|impact_|sea_rise$|flood_survive$|battle_|fight_|impel_|toki_|strong_foe$|chosen_|fan_letter_|occupy_|alliance_|legend_)/;
 function allowedSpecialScene(s,d){
  const k=String(sceneKey(s));
  if(s.specialPlace)return s.specialPlace===p.place.name;
- if(/^fam_child_/.test(k)&&window.FamilyRoute?.active())return true;
- if(k==="warlord_offer"||k==="warlord_seraphim_wani"||k.startsWith("warlord_duty_"))return true;
  if(k.startsWith("special_"))return k.startsWith("special_"+d[0]+"_");
- if(k.startsWith("intervention_"))return k==="intervention_"+d[0];
- if(/^(battle_|impel_)/.test(k))return true;
- if(/^(dream_pick|dream_repick|dream_cross|dream_done|dream_after_completion|dream_romance_interest)$/.test(k))return true;
- // 세계적 사건은 어느 지역에서든 전달된다. 일반 섬 사건은 계속 차단한다.
- if((s.tags||[]).includes("world-news") || (s.tags||[]).includes("world") || /^세계의 소식/.test(String(s.title||"")))return true;
- return false;
+ if(k.startsWith("intervention_"))return k==="intervention_"+d[0]||k.startsWith("intervention_reunion_")||!!s.callbackValid;
+ if((s.tags||[]).includes("world-news")||(s.tags||[]).includes("world")||/^세계의 소식/.test(String(s.title||"")))return true;
+ // Physical location events from elsewhere must retain a location guard.
+ if(/^(?:pl_|pe_|pf_|pk_|arrive_|tragedy_|sea_|hz_|isle_)/.test(k)&&k!=="sea_rise")return !!s.callbackValid&&s.callbackValid();
+ if(s.promotion)return true;
+ if(k==="첫 직업을 정하다"||k==="자유를 되찾은 뒤"||k==="직업을 바꿀 기회")return true;
+ return LIFE_KEYS.test(k);
 }
 fitScene=function(s){
  if(!s)return null;
@@ -43,8 +45,9 @@ fitScene=function(s){
   return s.specialPlace&&s.specialPlace!==p.place?.name?null:oldFit.apply(this,arguments);
  if(legacyChild())return s.specialPlace&&s.specialPlace!==p.place.name?null:oldFit.apply(this,arguments);
  const d=current(),k=String(sceneKey(s));
- if(d&&!allowedSpecialScene(s,d))return null;
- if(p&&p.place&&!birthAllowed(p.place)&&!d&&!p.flags.impelDown&&!/^(impel_|battle_)/.test(k))return null;
+ if(d&&!p.flags?.impelDown&&!allowedSpecialScene(s,d))return null;
+ // Prison and other restricted non-travel locations retain their original guard.
+ if(p&&p.place&&!birthAllowed(p.place)&&!d&&!p.flags.impelDown&&!/^(impel_|battle_|npc_death_|world_flood$|flood_survive$)/.test(k))return null;
  if(s.specialPlace&&p.place.name!==s.specialPlace)return null;
  return oldFit.apply(this,arguments);
 };
@@ -98,24 +101,27 @@ const extraEvents={
  ["홀로그램 거리","실물처럼 보이는 영상이 길을 가로막습니다.","영상과 실물을 구별해 본다","안내 표지판을 따라간다","knowledge",4,"happiness",2],
  ["연구시설의 운반 작업","허가된 구역에서 장비 운반을 도울 사람을 찾습니다.","운반 작업을 돕는다","시설 안내를 읽는다","money",20000,"health",-2]]
 };
-function extraScenes(group,name,valid,isAmazon){
+function extraScenes(group,name,valid,isAmazon,restoreKey=null){
  const seen=p.flags.specialEventSeen||(p.flags.specialEventSeen={});
  const rows=id=>(extraEvents[id]||[]).map((r,i)=>({r,id:id+"_"+i}));
- const repeat=isAmazon||group==="karai";
- const pool=isAmazon?[...rows(group),...rows("amazon_daily")]:repeat?rows(group):rows(group).filter(x=>!seen[x.id]);
+ const repeat=isAmazon||group==="karai",cooldown=repeat?2:4;
+ const lastSeen=id=>typeof seen[id]==="number"?seen[id]:-Infinity;
+ const due=id=>p.age-lastSeen(id)>=cooldown;
+ const all=isAmazon?[...rows(group),...rows("amazon_daily")]:rows(group);
+ const pool=all.filter(x=>restoreKey?"special_"+x.id===restoreKey:due(x.id));
  const selected=[];
- const lastSeen=id=>typeof seen[id]==="number"?seen[id]:seen[id]?-1:-Infinity;
  while(pool.length&&selected.length<(repeat?2:1)){
   const oldest=Math.min(...pool.map(x=>lastSeen(x.id)));
-  const pick=rand(pool.filter(x=>lastSeen(x.id)===oldest));
-  selected.push(pick);
-  pool.splice(pool.indexOf(pick),1);
+  const pick=restoreKey?pool[0]:rand(pool.filter(x=>lastSeen(x.id)===oldest));
+  selected.push(pick);pool.splice(pool.indexOf(pick),1);
  }
  return selected.map(({r,id})=>{
-  const record=()=>{seen[id]=repeat?p.age:true;};
-  return {key:"special_"+id,specialPlace:name,essential:true,title:r[0],body:r[1],callbackValid:valid,choices:[
-   {title:r[2],desc:"직접 경험한다",run:()=>{record();p[r[4]]=(p[r[4]]||0)+r[5];p[r[6]]=(p[r[6]]||0)+r[7];if(r[6]==="money")p.money=Math.max(0,p.money);log(r[0]+" — "+r[2]);}},
-   {title:r[3],run:()=>{record();p[r[8]||"happiness"]+=r[9]??1;log(r[0]+" — "+r[3]);}}
+  const ready=()=>valid()&&(p.age-(typeof p.flags.specialEventSeen?.[id]==="number"?p.flags.specialEventSeen[id]:-Infinity)>=cooldown);
+  const record=()=>{(p.flags.specialEventSeen||={})[id]=p.age;};
+  const cost=r[6]==="money"&&r[7]<0?-r[7]:r[4]==="money"&&r[5]<0?-r[5]:0;
+  return {key:"special_"+id,specialPlace:name,essential:true,minAge:16,title:r[0],body:r[1],callbackValid:ready,choices:[
+   {title:r[2],desc:cost?cost.toLocaleString()+" 베리 필요":"직접 경험한다",...(cost?{req:{money:cost}}:{}),run:()=>{if(!ready()||(cost&&p.money<cost))return;record();p[r[4]]=(p[r[4]]||0)+r[5];p[r[6]]=(p[r[6]]||0)+r[7];log(r[0]+" — "+r[2]);}},
+   {title:r[3],run:()=>{if(!ready())return;record();const k=r[8]||"happiness";p[k]=(p[k]||0)+(r[9]??1);log(r[0]+" — "+r[3]);}}
   ]};
  });
 }
@@ -123,8 +129,8 @@ function extraScenes(group,name,valid,isAmazon){
 function kuraiScenes(valid) {
  if(p.age<16||p.health<=0||p.flags.pendingDeath||p.job==="노예"||p.status==="천룡인"||/수감/.test(p.job||""))return [];
  const out=[], f=p.flags.specialEventSeen||(p.flags.specialEventSeen={});
- const due=id=>p.age-(typeof f[id]==="number"?f[id]:-Infinity)>=5;
- const mark=id=>{f[id]=p.age;};
+ const due=id=>p.age-(typeof p.flags.specialEventSeen?.[id]==="number"?p.flags.specialEventSeen[id]:-Infinity)>=5;
+ const mark=id=>{(p.flags.specialEventSeen||={})[id]=p.age;};
  const mihawkAlive=()=>!p.flags.mihawkDead&&!(p.npcs||[]).some(n=>/쥬라큘 미호크|미호크/.test(n.name)&&n.alive===false);
  if(due("kurai_mihawk")&&mihawkAlive()) {
   const ready=()=>valid()&&due("kurai_mihawk")&&mihawkAlive();
@@ -143,9 +149,9 @@ function kuraiScenes(valid) {
  }
  return out;
 }
-function dedicated(){
- const d=current();if(!d)return [];
- const name=p.place.name, key="special_"+d[0]+"_", valid=()=>p.place.name===name&&!p.flags.impelDown;
+function dedicated(restore=null){
+ const d=current();if(!d||!free())return [];
+ const name=p.place.name, key="special_"+d[0]+"_", valid=()=>free()&&p.place.name===name;
  const relation=d[0]==="amazon"?amazonRelationship():null;
  const visitData=amazonVisits[relation]||d;
  const visitValid=()=>valid()&&(d[0]!=="amazon"||relation===amazonRelationship());
@@ -153,19 +159,29 @@ function dedicated(){
  const fallback=travelPlaces().filter(x=>birthAllowed(x)&&x.name!==name);
  const routes=window.IslandRoutes;
  const sequential=routes?.applies(p);
- const dests=sequential?routes.choices(p,travelPlaces()).map(r=>r.dest):[window.WorldMap?.preferred(options)||rand(options.length?options:fallback)].filter(Boolean);
+ const safe=x=>x&&!/임펠|마리조아|라프텔/.test(x.name);
+ const candidates=(options.length?options:fallback).filter(safe);
+ const requested=restore?.choices?.filter(t=>t!=="이곳에 더 머문다")||[];
+ const restored=candidates.filter(to=>requested.includes(to.name+ro(to.name)+" 떠난다"));
+ const dests=sequential?routes.choices(p,travelPlaces()).map(r=>r.dest).filter(safe):restore?(restored.length?restored:candidates.slice(0,1)):[window.WorldMap?.preferred(candidates)||rand(candidates)].filter(Boolean);
  const preferred=window.WorldMap?.preferred(dests);
  if(preferred)dests.sort((a,b)=>Number(b.name===preferred.name)-Number(a.name===preferred.name));
  const dest=dests[0];
  const canLeave=d=>valid()&&!window.WorldMap?.isSettled()&&(!sequential||routes.allowed(p,travelPlaces(),d))&&!CrewPolicy.longRouteLock(d,!!routes?.king(p));
- const visit={key:"special_"+visitData[0]+"_visit",specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:visitData[1],body:visitData[2],callbackValid:visitValid,choices:[
- {title:visitData[3],run:()=>{if(d[0]==="baratie"){p.money-=Math.min(Math.max(0,p.money),10000);p.health+=2;}else if(relation){p.relationship+=2;}else p.knowledge+=2;log(name+" — "+visitData[3]);}},
- {title:visitData[4],run:()=>{p.happiness+=1;log(name+" — "+visitData[4]);}}
+ const visit={key:"special_"+visitData[0]+"_visit",minAge:16,specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:visitData[1],body:visitData[2],callbackValid:visitValid,choices:[
+ {title:visitData[3],...(d[0]==="baratie"?{desc:"식사비 10,000 베리",req:{money:10000}}:{}),run:()=>{if(!visitValid())return;if(d[0]==="baratie"){if(p.money<10000)return;p.money-=10000;p.health+=2;}else if(relation){p.relationship+=2;}else p.knowledge+=2;log(name+" — "+visitData[3]);}},
+ {title:visitData[4],run:()=>{if(!visitValid())return;p.happiness+=1;log(name+" — "+visitData[4]);}}
  ]};
- const leave={key:key+"leave",specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:d[0]==="reverse"?"리버스 마운틴 — 다음 바다 선택":name+"을 떠날 기회",body:d[0]==="reverse"?"네 바다로 이어지는 환승 항로 또는 그랜드 라인으로 향하는 물길을 선택합니다.":dest?dest.name+" 등 연결된 항로로 떠날 수 있습니다.":"아직 출항할 배편이 없습니다.",callbackValid:()=>valid()&&!window.WorldMap?.isSettled(),choices:[
+ const leave={key:key+"leave",minAge:16,specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:d[0]==="reverse"?"리버스 마운틴 — 다음 바다 선택":name+eul(name)+" 떠날 기회",body:d[0]==="reverse"?"네 바다로 이어지는 환승 항로 또는 그랜드 라인으로 향하는 물길을 선택합니다.":dest?dest.name+" 등 연결된 항로로 떠날 수 있습니다.":"아직 출항할 배편이 없습니다.",callbackValid:()=>valid()&&!window.WorldMap?.isSettled()&&dests.some(canLeave),choices:[
  ...dests.map(to=>({title:to.name+ro(to.name)+" 떠난다",desc:to.sea+" · "+(sequential?routes.label(p,travelPlaces(),to):"기존 배편"),_routePriority:!!sequential,_lock:()=>canLeave(to)?null:"현재 항로에서는 이동할 수 없습니다",run:()=>{if(canLeave(to))arrive(to);}})),
  {title:"이곳에 더 머문다",desc:"현재 장소 유지",run:()=>log(name+"에 머무름")}
  ]};
+ if(restore){
+  if(restore.key===visit.key)return [visit];
+  if(restore.key===leave.key)return [leave];
+  if(d[0]==="weatheria")return weatheriaEvents().filter(s=>s.key===restore.key);
+  return d[0]==="kurai"?kuraiScenes(valid).filter(s=>s.key===restore.key):extraScenes(visitData[0],name,visitValid,d[0]==="amazon",restore.key);
+ }
  if(d[0]==="weatheria"){
   const queued=new Set(scenes.filter(s=>s?.key?.startsWith("pl_weatheria_")&&(!s.callbackValid||s.callbackValid())).map(s=>s.key));
   const pool=weatheriaEvents().filter(s=>!queued.has(s.key)&&annualCandidate(s,true));
@@ -173,30 +189,66 @@ function dedicated(){
   while(pool.length&&activities.length<Math.max(0,2-queued.size)){
    const pick=rand(pool);activities.push(pick);pool.splice(pool.indexOf(pick),1);
   }
-  return [visit,...activities,leave];
+  return [visit,...activities,...(leave.callbackValid()?[leave]:[])];
  }
- return [visit,...(d[0]==="kurai"?kuraiScenes(valid):extraScenes(visitData[0],name,visitValid,d[0]==="amazon")),leave];
+ return [visit,...(d[0]==="kurai"?kuraiScenes(valid):extraScenes(visitData[0],name,visitValid,d[0]==="amazon")),...(leave.callbackValid()?[leave]:[])];
 }
+function free(){return !!p?.place&&p.age>=16&&p.health>0&&!p.story&&!p.flags?.pendingDeath&&!p.flags?.impelDown&&p.job!=="노예"&&!/수감/.test(p.job||"");}
+// Low-impact fallback activities, only used when regular eligible events run out.
+const daily=[
+ ["휴식할 시간","안전한 곳에서 잠시 쉬어 갑니다.","충분히 쉰다","가볍게 몸을 푼다","health","combat"],
+ ["지난 경험을 정리하다","지금까지 경험한 일을 차분히 되돌아봅니다.","기록을 정리한다","생각을 가다듬는다","knowledge","happiness"],
+ ["소지품을 점검하다","자주 사용하는 장비를 정리할 시간이 생겼습니다.","장비를 손질한다","짐을 정리한다","knowledge","happiness"],
+ ["기초 체력 관리","무리하지 않고 몸을 단련할 수 있습니다.","가볍게 운동한다","스트레칭을 한다","combat","health"],
+ ["항로 기록을 읽다","지나온 항로와 여행 기록을 다시 살펴봅니다.","기록을 공부한다","여행을 떠올린다","knowledge","happiness"],
+ ["조용한 식사","하루를 마치며 차분히 식사를 합니다.","천천히 식사한다","따뜻한 물을 마신다","health","happiness"],
+ ["마음가짐을 다잡다","앞으로의 계획을 생각할 시간이 있습니다.","계획을 세운다","마음을 정리한다","knowledge","happiness"],
+ ["장비 보관","다음에 사용할 물건을 점검하고 정리합니다.","필요한 물건을 챙긴다","잠깐 휴식한다","knowledge","health"],
+ ["짧은 수련","기초 동작을 반복하며 자세를 가다듬습니다.","기본기를 연습한다","무리하지 않고 쉰다","combat","health"],
+ ["오늘의 기록","오늘 있었던 일을 간단히 기록합니다.","배운 것을 적는다","기분을 전환한다","knowledge","happiness"]
+];
+function supplements(){
+ if(!current()||!free())return [];
+ const name=p.place.name,valid=()=>free()&&p.place.name===name;
+ return daily.map(([title,body,a,b,k1,k2],i)=>({...annualActivity("annual_extra_special_"+i,title,body,[
+  annualChoice(a,"소폭 상승",()=>{if(valid())p[k1]=(p[k1]||0)+1;}),
+  annualChoice(b,"소폭 상승",()=>{if(valid())p[k2]=(p[k2]||0)+1;})],valid,2),specialPlace:name}));
+}
+window.SpecialIslands={active:()=>!!current()&&free(),supplements,restore(d){
+ if(!d||d.specialPlace!==p.place?.name||!current()||!free())return null;
+ const x=dedicated(d).find(s=>s.key===d.key);
+ if(!x||!x.callbackValid?.())return null;
+ return x;
+}};
 // Future mode draws only the approved subset, without the original timeline's named encounters.
 window.FutureSpecialIslands=()=>dedicated().filter(x=>!/^special_(?:kurai_mihawk|amazon_lover_|amazon_spouse_|thriller_)/.test(x.key));
 const oldBuild=buildYearScenes;
 buildYearScenes=function(){
- if(!current()||p.flags.impelDown)return oldBuild.apply(this,arguments);
+ if(!current()||!free())return oldBuild.apply(this,arguments);
  const r=oldBuild.apply(this,arguments);
- scenes=scenes.filter(s=>fitScene(s));
+ // Fatal global events must remain exclusive; no visit/departure can bypass them.
+ if(scenes.some(s=>sceneKey(s)==="world_flood")){scenes=scenes.filter(s=>sceneKey(s)==="world_flood");sceneIndex=0;return r;}
+ scenes=scenes.map(s=>fitScene(s)).filter(Boolean);
  const own=dedicated();
- scenes.push(...own.filter(s=>!scenes.some(x=>sceneKey(x)===s.key)));
+ const fresh=own.filter(s=>!scenes.some(x=>sceneKey(x)===s.key)&&fitScene(s));
+ const leave=fresh.filter(s=>/_leave$/.test(s.key));
+ const local=fresh.filter(s=>!/_leave$/.test(s.key));
+ // Preserve mandatory/queued life events and put local events before optional scenes.
+ const firstOptional=scenes.findIndex(s=>!s.essential&&!s.promotion);
+ scenes.splice(firstOptional<0?scenes.length:firstOptional,0,...local);
+ scenes.push(...leave);
  sceneIndex=0;return r;
 };
 const oldArrive=arrive;
 arrive=function(dest){
- const r=oldArrive.apply(this,arguments);
- if(current()&&!p.story&&!p.flags.impelDown&&!p.flags.tokiFuture){
+ const before=p.place?.name,r=oldArrive.apply(this,arguments);
+ if(scenes.some(s=>sceneKey(s)==="world_flood"&&!s.applied))return r;
+ if(p.place?.name!==before&&current()&&free()&&!p.flags.tokiFuture){
  const own=dedicated();
  const encounter=window.NpcDialogue?.encounter();
  if(encounter)own.splice(0,0,encounter);
- own.splice(own.length-1,0,...(window.NpcDialogue?.parallelEncounters()||[]));
- scenes.splice(sceneIndex+1,0,...own.filter(s=>!scenes.slice(sceneIndex+1).some(x=>sceneKey(x)===s.key)));
+ own.splice(Math.max(0,own.findIndex(s=>/_leave$/.test(s.key))<0?own.length:own.findIndex(s=>/_leave$/.test(s.key))),0,...(window.NpcDialogue?.parallelEncounters()||[]));
+ scenes.splice(sceneIndex+1,0,...own.filter(s=>fitScene(s)&&!scenes.slice(sceneIndex+1).some(x=>sceneKey(x)===s.key&&x.specialPlace===s.specialPlace)));
  }
  return r;
 };

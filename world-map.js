@@ -223,7 +223,7 @@ function eligibleMapDestinations(P,all,{special=false,finished=false,birthAllowe
  const here=nameOf(P.place);
  const routes=globalThis.IslandRoutes;
  const safe=all.filter(x=>x.name!==here&&!/임펠|마리조아/.test(x.name));
- if(routes?.applies(P)&&(!routes.king(P)||routes.isExpanded(P.place)))return routes.choices(P,safe.concat(P.place)).map(r=>r.dest);
+ if(routes?.applies(P)&&(!routes.king(P)||routes.isExpanded(P.place)||routes.isSide?.(P.place)))return routes.choices(P,safe.concat(P.place)).map(r=>r.dest);
  const valid=safe.filter(x=>!special||birthAllowed(x));
  const near=nearbyPlaces(P.place,valid.filter(x=>x.sea===P.sea),all);
  const home=valid.find(x=>x.name===nameOf(P.birthPlace));

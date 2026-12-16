@@ -6422,6 +6422,7 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
+        if(s.specialPlace||/^special_|^pl_weatheria_/.test(key))return true;
         if(/^(?:goro_funding_|dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
         return key.startsWith("world_control_") || key==="alliance_betray" || key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("dream_trial_") || key==="goro_preflight" || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
@@ -9240,8 +9241,9 @@
       }
       function nextAnnualSupplement() {
         if(p.flags.annualSupplementAge!==p.age){p.flags.annualSupplementAge=p.age;p.flags.annualSupplementCount=0;}
-        if((p.flags.annualSupplementCount||0)>=3)return null;
-        const pool=annualSupplementPool().filter(s=>annualCandidate(s,true));
+        if((p.flags.annualSupplementCount||0)>=(window.SpecialIslands?.active()?annualMinimum(p):3))return null;
+        let pool=annualSupplementPool().filter(s=>annualCandidate(s,true));
+        if(!pool.length&&window.SpecialIslands?.active())pool=window.SpecialIslands.supplements().filter(s=>annualCandidate(s,true));
         if(!pool.length)return null;
         const region=pool.filter(s=>/^pl_weatheria_/.test(s.key));
         const s=rand(region.length?region:pool);
@@ -23042,7 +23044,7 @@
       }
       function lifeYearSave() {
         if (p.story || !scenesPending() || !lifeYearReplay || lifeYearReplay.owner!==p || lifeYearReplay.age!==p.age) return null;
-        return {v:1,age:p.age,start:lifeYearReplay.start,rolls:lifeYearReplay.rolls,islandAccess:lifeYearReplay.islandAccess||0,
+        return {v:1,age:p.age,start:lifeYearReplay.start,rolls:lifeYearReplay.rolls,islandAccess:lifeYearReplay.islandAccess||0,specialRecipe:2,
           pending:scenes.slice(sceneIndex).filter(Boolean).map(lifeSceneDescriptor)};
       }
       // 생성한 선택지의 NPC/자산 참조를 유지하면서 최신 저장 상태를 복원한다.
@@ -23095,6 +23097,7 @@
         const latest=p, random=Math.random, originalScenes=scenes, originalIndex=sceneIndex;
         // PR #302 changed the future scene recipe. Keep strict replay for ordinary saves,
         // but allow a second, future-only migration pass without rolling back the player.
+        const specialMigration=allowPartial&&data.specialRecipe!==2&&!!window.SpecialIslands?.active();
         const migrating=allowPartial && !!window.FutureTimeRoute?.active(latest)
           && !!window.FutureTimeRoute?.active(data.start);
         const replayRolls=[];
@@ -23117,7 +23120,7 @@
           if(window.WorldMap?.rebuildYear)window.WorldMap.rebuildYear(build);
           else build();
           Math.random=random;
-          if((overrun||pos!==data.rolls.length)&&!migrating)throw Error("scene recipe changed");
+          if((overrun||pos!==data.rolls.length)&&!migrating&&!specialMigration)throw Error("scene recipe changed");
           const pool=scenes.filter(Boolean);
           // These two fields are newly generated bookkeeping, not player rewards.
           const futureCursor=p.flags?.tokiFuture?.eventMixCursor;
@@ -23159,8 +23162,11 @@
               if(x&&d.title==="에레지아 — "+x.title)x.title=d.title;
             }
             if(!x && /^(annual_extra_|pl_weatheria_)/.test(d.key)){
-              x=annualSupplementPool().find(s=>s.key===d.key)||null;
+              x=annualSupplementPool().find(s=>s.key===d.key)||window.SpecialIslands?.supplements().find(s=>s.key===d.key)||null;
               if(x){x._annualQueued=true;if(d.title==="웨더리아 — "+x.title)x.title=d.title;}
+            }
+            if(d.key.startsWith("special_")&&d.choices!==null&&d.specialPlace===p.place?.name){
+              x=window.SpecialIslands?.restore(d)||x;
             }
             if(d.key.startsWith("goro_funding_")) x=window.GoroFunding?.restore(d.key)||null;
             if(!x&&d.key==="goro_preflight")x=window.GoroFunding?.restoreTrial(d.key)||null;
@@ -23209,6 +23215,9 @@
             // Refreshed route plans are not necessarily identical to the year-start recipe.
             // Reconnect their callbacks to the actual current port, never to the old port.
             let descriptor=d;
+            if(x&&/^special_.*_leave$/.test(d.key)&&d.specialPlace===p.place?.name&&d.choices!==null){
+              descriptor={...d,title:x.title,body:x.body,choices:x.choices.map(c=>c.title)};
+            }
             if(d.key==="voyage"&&d.choices!==null&&(!x||x._voyageOrigin!==p.place.name||x._voyageVessel!==p.vessel)){
               if(!p.vessel||!voyagePlanEligible()){missing++;continue;}
               const samePort=d.voyageOrigin===p.place.name;
@@ -23216,13 +23225,13 @@
               if(x?.key!=="voyage"){missing++;continue;}
               descriptor={...d,body:x.body,choices:samePort&&d.choices.every(t=>x.choices.some(c=>c.title===t))?d.choices:x.choices.map(c=>c.title)};
             }
-            if(!x || String(sceneKey(x))!==d.key || (x.title!==d.title && !(d.reserved&&d.milestone==="marineford")) || !resumeSceneFromDescriptor(x,descriptor)){
+            if(!x || String(sceneKey(x))!==d.key || (x.title!==descriptor.title && !(d.reserved&&d.milestone==="marineford")) || !resumeSceneFromDescriptor(x,descriptor)){
               if(allowPartial){missing++;continue;}
               throw Error("unresolved scene "+d.key);
             }
             // A previously displayed automatic scene is history, not an effect to run again.
             // Other migrated scenes still have to fit the latest job/location/NPC state.
-            if(migrating && !(i===0&&d.counted&&d.choices===null) && !fitScene(x)){
+            if((migrating||specialMigration) && !(i===0&&d.counted&&d.choices===null) && !fitScene(x)){
               missing++;continue;
             }
             if(i===0&&d.counted)x._resumeDisplayed=true;
@@ -23247,7 +23256,7 @@
           }
           if(!queue.length)throw Error("no recoverable scenes");
           scenes=queue;sceneIndex=0;
-          lifeYearReplay={owner:p,age:p.age,start:data.start,rolls:migrating?replayRolls:data.rolls,islandAccess:data.islandAccess||0};
+          lifeYearReplay={owner:p,age:p.age,start:data.start,rolls:(migrating||specialMigration)?replayRolls:data.rolls,islandAccess:data.islandAccess||0};
           success=true;
         } catch(e) {
           console.warn("Saved scene reconstruction incomplete",e);
@@ -30769,7 +30778,7 @@
           isHighNoble() ||
           ["어인", "인어"].includes(p.race) ||
           p.place === MARIJOA ||
-          ["성지 마리조아", "어인섬", "엔젤 아일랜드"].includes(p.place.name)
+          ["성지 마리조아", "어인섬", "엔젤 아일랜드", "스카이피아", "웨더리아"].includes(p.place.name)
         );
       }
       // S등급 열매 루트: 단계마다 나이와 숙련도 조건 (전투 단계는 충분히 성장한 뒤에)
@@ -50759,7 +50768,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=20261215karai" defer></script>
+    <script src="special-islands.js?v=lifeProgress2" defer></script>
     <script src="romance-conversations.js?v=20261215pacing" defer></script>
     <script src="npc-dialogue.js?v=20261215pacing" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -50775,9 +50784,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="cipher-pol.js?v=20261214dispatch" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
-    <script src="island-routes.js?v=7crocodile" defer></script>
+    <script src="island-routes.js?v=sideReturn2" defer></script>
     <script src="visit-history.js?v=1"></script>
-    <script src="world-map.js?v=autoCompanion1" defer></script>
+    <script src="world-map.js?v=specialReturn2" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="dead-end-race.js?v=1" defer></script>
