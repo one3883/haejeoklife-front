@@ -23129,7 +23129,7 @@
         // PR #302 changed the future scene recipe. Keep strict replay for ordinary saves,
         // but allow a second, future-only migration pass without rolling back the player.
         const hubMigration=latest.place?.name==="리버스 마운틴"&&data.specialRecipe!==3&&!latest.story&&!latest.flags?.tokiFuture;
-        const specialMigration=hubMigration||(allowPartial&&data.specialRecipe!==2&&!!window.SpecialIslands?.active());
+        const specialMigration=hubMigration||(allowPartial&&data.specialRecipe!==2&&data.specialRecipe!==3&&!!window.SpecialIslands?.active());
         const migrating=allowPartial && !!window.FutureTimeRoute?.active(latest)
           && !!window.FutureTimeRoute?.active(data.start);
         const replayRolls=[];
