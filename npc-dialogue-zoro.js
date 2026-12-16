@@ -129,9 +129,10 @@
   }
   function encounter(ctx) {
     const {p:P,n,restore}=ctx,place=P.place.name,turn=P.age;
-    if(!here(P,n))return null;
+    if(!window.CompanionDream?.supportReady(P)&&!here(P,n))return null;
     if(!restore && !trainingHere(P) && !full(P,n) && Math.random()>=0.12)return null;
-    if(location(place)==="stray") {
+    const aboard=window.CompanionDream?.supportReady(P);
+     if(!aboard&&location(place)==="stray") {
       if(restore && P.flags.zoroStrayMeeting?.age!==turn)return null;
       const prior=P.flags.zoroStrayRoll;
       if(prior?.age!==turn||prior.place!==place)P.flags.zoroStrayRoll={age:turn,place,ok:Math.random()<0.09};
@@ -140,7 +141,7 @@
     }
     // 대화는 전용 사건과 별개의 연간 접견으로 유지한다.
     const ready=()=>P===p&&P.age===turn&&P.place.name===place&&present({p:P,n});
-    return {key:meeting,title:trainingHere(P)?"쿠라이가나 섬의 조로":!n?"롤로노아 조로와의 만남":married(n,P)?"조로와 다시 만난 하루":lover(n,P)?"조로와의 재회":"조로와의 만남",body:trainingHere(P)?"미호크의 성 아래 공터에서 조로가 수련을 마치고 검을 내려놓습니다. 같은 섬에 머무는 동안 다시 만날 기회가 있습니다.":location(place)==="stray"?"엉뚱한 골목에서 초록 머리 검사가 방향을 묻습니다. 길을 잃은 조로입니다.":"수련을 마친 초록 머리 검사가 당신 쪽을 돌아봅니다. 당신에게 잠시 이야기할 시간이 생겼습니다.",tags:tags({n}),specialPlace:place,minAge:trainingHere(P)?16:18,essential:true,callbackValid:ready,choices:[c("가볍게 인사하고 돌아간다","각자의 모험을 이어간다",()=>{if(ready())log("조로와 인사를 나눔");})]};
+    return {key:meeting,title:aboard?"선상에서 조로와 대화":trainingHere(P)?"쿠라이가나 섬의 조로":!n?"롤로노아 조로와의 만남":married(n,P)?"조로와 다시 만난 하루":lover(n,P)?"조로와의 재회":"조로와의 만남",body:aboard?"갑판에서 수련을 마친 조로가 당신에게 말을 건다.":trainingHere(P)?"미호크의 성 아래 공터에서 조로가 수련을 마치고 검을 내려놓습니다. 같은 섬에 머무는 동안 다시 만날 기회가 있습니다.":location(place)==="stray"?"엉뚱한 골목에서 초록 머리 검사가 방향을 묻습니다. 길을 잃은 조로입니다.":"수련을 마친 초록 머리 검사가 당신 쪽을 돌아봅니다. 당신에게 잠시 이야기할 시간이 생겼습니다.",tags:tags({n}),specialPlace:place,minAge:trainingHere(P)?16:18,essential:true,callbackValid:ready,choices:[c(aboard?"오늘의 대화를 마친다":"가볍게 인사하고 돌아간다",aboard?"함께 항해를 이어간다":"각자의 모험을 이어간다",()=>{if(ready())log("조로와 인사를 나눔");})]};
   }
   function parallelEncounter(ctx) {
     const {p:P,n}=ctx,d=n?.dialogue;
