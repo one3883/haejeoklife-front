@@ -22,6 +22,10 @@ function roster(P){
  return crewDefs.filter(([id,name,job,age,power,gate])=>(!gate||news(P,gate))&&!P.flags?.[id+"Dead"]&&!(P.npcs||[]).some(n=>n.alive===false&&(n.canonId===id||n.dialogueProfile===id||n.name===name))).map(([id,name,job,age,power])=>({id:"strawhat_crew_"+id,canonId:id,canonCrewFixed:true,name,job,role:"동료",aff:"해적",partyName:CREW,age:age-(news(P,"return")?0:2),power,rel:state(P)?.trust||25,alive:true,mapFollow:!apart,storyAway:apart,home:apart?null:P.place?.name}));
 }
 const supportReady=P=>member(P)&&living(P)&&!separated(P);
+function sceneAllowed(P,key){
+ if(!member(P))return true;
+ return !/^(?:darkdark_|nidhogg_|battle_nidhogg_|sroute_|pika_mission$|fruit_crew$|childhood_luffy_reunion$|fan_letter(?:_|$)|ship_offer$|ship_upgrade_|ship_job_|voyage$|island_move_offer$|job_(?:formcrew|recruit|raid|treasure|crewwar|alliance|occupy|yonko)$|occupy_ret$|alliance_betray$|island_opportunity_raid$|warlord_offer$|revo_recruit$|world_control_|child_adult_crew_|companion_offer_|hz_|arrive_|isle_)/.test(String(key));
+}
 function isCrewFoe(P,foe){
  if(!member(P))return false;
  const text=String(foe||"").trim().replace(/^밀짚모자 해적단의 /,"");
@@ -79,7 +83,7 @@ function createAdapter(A){
    if(!s.separated){
     const dest=trainingPlaces.find(n=>A.hasPlace?.(n))||"루스카이나";
     if(!A.arrive(dest))return false;
-    s.separated=true;s.trainingTurns=0;s.trainingLastAge=-1;s.routePort=dest;
+    A.suspendShip?.();s.separated=true;s.trainingTurns=0;s.trainingLastAge=-1;s.routePort=dest;
     A.log("쿠마에 의해 일당과 흩어짐 — "+dest+"에서 재집결을 준비한다");
    }
    return true;
@@ -150,5 +154,5 @@ function createAdapter(A){
  }
  return {scene,daily,syncWorld,training,restore:key=>{const x=key==="companion_dream_daily"?daily():key==="companion_dream_training"?training():scene();return x?.key===key?x:null;}};
 }
-return Object.freeze({ID,CREW,eligible,active,member,done,progress,guidance,ship,separated,roster,supportReady,isCrewFoe,createAdapter});
+return Object.freeze({ID,CREW,eligible,active,member,done,progress,guidance,ship,separated,roster,supportReady,isCrewFoe,sceneAllowed,createAdapter});
 });
