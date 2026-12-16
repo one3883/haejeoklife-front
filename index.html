@@ -2476,7 +2476,9 @@
     <script src="island-actions.js?v=3governance"></script>
     <script src="wealth-investments.js?v=3goaltrials"></script>
     <script src="family-economy.js?v=1"></script>
-    <script src="companion-dream.js?v=beMyCompany1"></script>
+    <script src="companion-dream-core.js?v=crewProfiles1"></script>
+    <script src="companion-dream-strawhat.js?v=crewProfiles1"></script>
+    <script src="companion-dream.js?v=crewProfiles1"></script>
     <script>
       const ROCKS_PAGE = new URLSearchParams(location.search).get("mode") === "rocks";
       const STORY_PAGE = ROCKS_PAGE || new URLSearchParams(location.search).get("mode") === "story";
@@ -21725,7 +21727,7 @@
         suspendShip:()=>{p.vessel=null;p.ship=null;if(p.worldMap){p.worldMap.voyage=null;p.worldMap.settlementLocked=false;}},
         captainRank:()=>careerLadders["해적"].indexOf("선장"),
         arrive:name=>{const dest=name==="라프텔"?RAFTEL:places.find(x=>x.name===name);if(!dest||p.health<=0||p.flags.pendingDeath)return false;arrive(dest);return p.place?.name===name;},
-        join:name=>{if(p.flags.ownCrew||p.flags.emperor||p.flags.warlord||p.flags.yonkoUnder)return false;setCareer("해적","해적");p.crew=window.CompanionDream.CREW;p.flags.ownCrew=false;p.flags.alliance=false;p.rankLevel=1;p.rankTitle=careerLadders["해적"][1];
+        join:(name,crew)=>{if(!crew||p.flags.ownCrew||p.flags.emperor||p.flags.warlord||p.flags.yonkoUnder)return false;setCareer("해적","해적");p.crew=crew;p.flags.ownCrew=false;p.flags.alliance=false;p.rankLevel=1;p.rankTitle=careerLadders["해적"][1];
           // A captain-owned ship is represented for travel, not purchased or counted as a personal achievement.
           p.flags.companionDreamPrivateShip=p.vessel?{vessel:p.vessel,ship:p.ship}:null;p.vessel=makeVessel("캐러벨",name);p.vessel.crew=p.vessel.cap;p.ship=name;return true;},
         leave:()=>setCareer("구직 준비생","민간인"),
@@ -21733,7 +21735,7 @@
         standing:n=>gainStanding(n),log:t=>log(t),achievement:t=>achieve(t),news:t=>addNews(t)
       });
       const DREAMS = {
-        someone_else:{name:"다른 누군가의 꿈",eligible:()=>window.CompanionDream.eligible(p),progress:()=>window.CompanionDream.progress(p),done:()=>window.CompanionDream.done(p),ending:"해적왕의 동료"},
+        someone_else:{name:"다른 누군가의 꿈",eligible:()=>window.CompanionDream.eligible(p),progress:()=>window.CompanionDream.progress(p),done:()=>window.CompanionDream.done(p),get ending(){return window.CompanionDream.endingTitle(p);}},
         cipher_pol: {name:"세계정부 최강의 요원 되기",eligible:()=>p.flags.cpInterest===true&&!p.flags.cpFormer&&!worldFreed(),progress:()=>window.CipherPol?.progress()||0,done:()=>!!window.CipherPol?.done(),ending:"세계정부 최강의 요원"},
         pirate_king: {
           name: "해적왕이 되기",
@@ -21946,7 +21948,7 @@
       const goalMoney = () =>
         p.age >= 16 ? Math.max(1000, Math.round(annualSalary() * 0.02)) : 30;
       const DREAM_GOAL_PICK = {
-        someone_else:{trait:"의리",desc:"원작 해적단의 동료로 합류해 선장의 꿈을 함께 이룬다. 첫 번째 루트: 밀짚모자 해적단",run:()=>{p.happiness+=2;}},
+        someone_else:{trait:"의리",desc:"원작 해적단의 동료로 합류해 선장의 꿈을 함께 이룬다.",run:()=>{p.happiness+=2;}},
         pirate_king: {
           trait: "용기",
           desc: "가슴이 뛰지만 허황되다는 소리를 듣는다",
@@ -30046,7 +30048,7 @@
       };
       // 일반 조우/스카우트만 시대 필터를 사용한다. 고정 루트의 foe 문자열은 건드리지 않는다.
       function canonFoeActive(x) {
-        if(window.CompanionDream.member(p)&&x.g===window.CompanionDream.CREW)return false;
+        if(window.CompanionDream.member(p)&&x.g===window.CompanionDream.crewName(p))return false;
         if(p.flags?.storyFinale?.completed)return false;
         const y=canonYear(), g=x.g, n=x.n;
         if (g==="아론 일당") return seenCanon("arlong") && !seenCanon("crocodile");
@@ -33769,7 +33771,7 @@
       function lifeTitleBadge() {
         if (p.flags.pirateKingAchieved || p.flags.raftel) return "해적왕";
         if (p.flags.emperor) return "사황";
-        if(window.CompanionDream.done(p))return "해적왕의 동료";
+        if(window.CompanionDream.done(p))return window.CompanionDream.endingTitle(p);
         return window.FanLetter?.titleBadge?.() || "";
       }
 
@@ -37588,8 +37590,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       // ── 해적·요리사·현상금 사냥꾼·모험가 + 무투술 40 이상: 상디와의 만남 (한 번) ──
       function sanjiScene({restore=false}={}) {
         if(window.CompanionDream.member(p)){
-          if(!window.CompanionDream.supportReady(p)||p.flags.sanjiMet||skv("무투술")<40||(!restore&&Math.random()>=.25))return null;
-          const valid=()=>window.CompanionDream.supportReady(p)&&!p.flags.sanjiMet;
+          if(window.CompanionDream.routeId(p)!=="strawhat"||!window.CompanionDream.supportReady(p)||p.flags.sanjiMet||skv("무투술")<40||(!restore&&Math.random()>=.25))return null;
+          const valid=()=>window.CompanionDream.routeId(p)==="strawhat"&&window.CompanionDream.supportReady(p)&&!p.flags.sanjiMet;
           return {key:"companion_dream_sanji_training",essential:true,tags:["Sanji"],title:"상디와 함께하는 발차기 수련",body:"갑판에서 당신의 발놀림을 지켜보던 상디가 검은다리 유파를 알려주겠다고 합니다.",callbackValid:valid,choices:[{title:"검은다리 유파를 배운다",desc:"전투 기술 해금 · 무투술 +30",run:()=>{if(!valid())return;p.flags.sanjiMet=true;addAbility("검은다리 유파");sk("무투술",30);achieve("상디에게 검은다리 유파를 배움");log("동료 상디에게 검은다리 유파를 배움");}},{title:"다음 기회에 배운다",desc:"지금은 쉬어 간다.",run:()=>{}}]};
         }
         if (
