@@ -22,6 +22,9 @@ const legacyChild=()=>p?.age<16&&p?.birthPlace?.name==="쿠라이가나 섬"&&p.
 // just because its dedicated event catalogue has not been written yet.
 const genericTravel=["unmapped","낯선 섬의 풍경","처음 보는 해안과 건물 사이로 여행자들이 오갑니다. 안전한 곳에서 주변을 살피거나 다음 항로를 준비할 수 있습니다.","주변의 항로 정보를 모은다","안전한 곳에서 휴식한다"];
 const current=()=>p&&p.place&&!legacyChild()&&(data[p.place.name]||(p.place.travelOnly===true?genericTravel:null));
+const HUB="리버스 마운틴", HUB_PORTS=["로그타운","꽃의 나라","루브닐 왕국","브리스 왕국","위스키 피크"];
+const obsoleteHubArrival=k=>/^saga_arr_.*_리버스 마운틴$/.test(String(k));
+function repairHub(){if(p?.place?.name===HUB&&p.worldMap?.settlementLocked&&!p.story)p.worldMap.settlementLocked=false;}
 const oldFit=fitScene;
 // A birthplace restriction is not a life-progression restriction.
 // Region-specific scenes still require their own location and ordinary eligibility.
@@ -40,6 +43,7 @@ function allowedSpecialScene(s,d){
 }
 fitScene=function(s){
  if(!s)return null;
+ if(obsoleteHubArrival(sceneKey(s)))return null;
  // 엔딩 이후에는 안전한 post-story 사건 풀이 우선이다. 특수 섬의 일반 모드 필터로 항해·가족 사건을 막지 않는다.
  if(p?.flags?.storyFinale?.completed&&!p.flags.storyFinale.terminal)
   return s.specialPlace&&s.specialPlace!==p.place?.name?null:oldFit.apply(this,arguments);
@@ -58,7 +62,10 @@ const amazonVisits={
 const amazonRelationship=()=>window.NpcDialogue?.relationship("hancock")||null;
 
 const extraEvents={
- reverse:[["갈라지는 물길","산 위로 향하는 물살과 바다로 돌아가는 환승 항로를 확인합니다.","해도를 비교한다","항해 준비를 마친다","knowledge",3,"happiness",1]],
+ reverse:[["갈라지는 물길","산 위로 향하는 물살과 바다로 돌아가는 환승 항로를 확인합니다.","해도를 비교한다","항해 준비를 마친다","knowledge",3,"happiness",1],
+ ["거센 해류를 건너는 배","물살에 휩쓸린 작은 배가 가까스로 환승 선착장에 닿습니다. 선원들이 젖은 짐을 옮기고 있습니다.","짐을 옮기는 일을 돕는다","해류의 움직임을 관찰한다","relationship",3,"health",-2,"knowledge",2],
+ ["네 바다에서 온 항해자들","서로 다른 바다에서 온 여행자들이 다음 배편을 기다리며 항로와 고향 이야기를 나눕니다.","다른 바다의 항로를 배운다","여행자들과 이야기를 나눈다","knowledge",3,"happiness",1,"relationship",2],
+ ["다음 항해를 위한 보급","환승 지점에 정박한 배들이 거센 해류를 지나기 전 식량과 밧줄을 점검합니다.","선원들의 준비를 돕는다","안전한 곳에서 휴식한다","money",30000,"health",-1,"health",2]],
  whiskey:[["항구의 낯선 시선","항구의 여행자들이 서로의 배와 짐을 살피고 있습니다.","귀중품을 지킨 채 정보를 모은다","조용히 배로 돌아간다","knowledge",3,"happiness",1]],
  little:[["숲속의 거대한 발자국","해안 근처에서 커다란 발자국과 부러진 나무를 발견합니다.","안전한 거리에서 조사한다","숲을 피해 돌아간다","knowledge",3,"health",-2]],
  enies:[["바다의 거대한 낙차","거센 물살이 항로를 위협합니다. 위험 수역을 표시한 해도가 필요해 보입니다.","위험 구역을 해도에 기록한다","외곽으로 돌아간다","knowledge",3,"health",-1]],
@@ -150,7 +157,7 @@ function kuraiScenes(valid) {
  return out;
 }
 function dedicated(restore=null){
- const d=current();if(!d||!free())return [];
+ repairHub();const d=current();if(!d||!free())return [];
  const name=p.place.name, key="special_"+d[0]+"_", valid=()=>free()&&p.place.name===name;
  const relation=d[0]==="amazon"?amazonRelationship():null;
  const visitData=amazonVisits[relation]||d;
@@ -163,18 +170,22 @@ function dedicated(restore=null){
  const candidates=(options.length?options:fallback).filter(safe);
  const requested=restore?.choices?.filter(t=>t!=="이곳에 더 머문다")||[];
  const restored=candidates.filter(to=>requested.includes(to.name+ro(to.name)+" 떠난다"));
- const dests=sequential?routes.choices(p,travelPlaces()).map(r=>r.dest).filter(safe):restore?(restored.length?restored:candidates.slice(0,1)):[window.WorldMap?.preferred(candidates)||rand(candidates)].filter(Boolean);
+ const hub=d[0]==="reverse";
+ const dests=hub?HUB_PORTS.map(port=>travelPlaces().find(x=>x.name===port)).filter(safe):sequential?routes.choices(p,travelPlaces()).map(r=>r.dest).filter(safe):restore?(restored.length?restored:candidates.slice(0,1)):[window.WorldMap?.preferred(candidates)||rand(candidates)].filter(Boolean);
  const preferred=window.WorldMap?.preferred(dests);
  if(preferred)dests.sort((a,b)=>Number(b.name===preferred.name)-Number(a.name===preferred.name));
  const dest=dests[0];
- const canLeave=d=>valid()&&!window.WorldMap?.isSettled()&&(!sequential||routes.allowed(p,travelPlaces(),d))&&!CrewPolicy.longRouteLock(d,!!routes?.king(p));
- const visit={key:"special_"+visitData[0]+"_visit",minAge:16,specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:visitData[1],body:visitData[2],callbackValid:visitValid,choices:[
- {title:visitData[3],...(d[0]==="baratie"?{desc:"식사비 10,000 베리",req:{money:10000}}:{}),run:()=>{if(!visitValid())return;if(d[0]==="baratie"){if(p.money<10000)return;p.money-=10000;p.health+=2;}else if(relation){p.relationship+=2;}else p.knowledge+=2;log(name+" — "+visitData[3]);}},
- {title:visitData[4],run:()=>{if(!visitValid())return;p.happiness+=1;log(name+" — "+visitData[4]);}}
+ const canLeave=d=>valid()&&!window.WorldMap?.isSettled()&&(hub?HUB_PORTS.includes(d.name):(!sequential||routes.allowed(p,travelPlaces(),d)))&&!CrewPolicy.longRouteLock(d,!!routes?.king(p));
+ const hubReady=()=>!hub||p.flags.reverseMountainStayAge!==p.age;
+ const visitReady=()=>visitValid()&&(!hub||p.flags.reverseMountainVisitAge!==p.age);
+ const markVisit=()=>{if(hub)p.flags.reverseMountainVisitAge=p.age;};
+ const visit={key:"special_"+visitData[0]+"_visit",minAge:16,specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:visitData[1],body:visitData[2],callbackValid:visitReady,choices:[
+ {title:visitData[3],...(d[0]==="baratie"?{desc:"식사비 10,000 베리",req:{money:10000}}:{}),run:()=>{if(!visitReady())return;markVisit();if(d[0]==="baratie"){if(p.money<10000)return;p.money-=10000;p.health+=2;}else if(relation){p.relationship+=2;}else p.knowledge+=2;log(name+" — "+visitData[3]);}},
+ {title:visitData[4],run:()=>{if(!visitReady())return;markVisit();p.happiness+=1;log(name+" — "+visitData[4]);}}
  ]};
- const leave={key:key+"leave",minAge:16,specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:d[0]==="reverse"?"리버스 마운틴 — 다음 바다 선택":name+eul(name)+" 떠날 기회",body:d[0]==="reverse"?"네 바다로 이어지는 환승 항로 또는 그랜드 라인으로 향하는 물길을 선택합니다.":dest?dest.name+" 등 연결된 항로로 떠날 수 있습니다.":"아직 출항할 배편이 없습니다.",callbackValid:()=>valid()&&!window.WorldMap?.isSettled()&&dests.some(canLeave),choices:[
- ...dests.map(to=>({title:to.name+ro(to.name)+" 떠난다",desc:to.sea+" · "+(sequential?routes.label(p,travelPlaces(),to):"기존 배편"),_routePriority:!!sequential,_lock:()=>canLeave(to)?null:"현재 항로에서는 이동할 수 없습니다",run:()=>{if(canLeave(to))arrive(to);}})),
- {title:"이곳에 더 머문다",desc:"현재 장소 유지",run:()=>log(name+"에 머무름")}
+ const leave={key:key+"leave",minAge:16,specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:d[0]==="reverse"?"리버스 마운틴 — 다음 바다 선택":name+eul(name)+" 떠날 기회",body:d[0]==="reverse"?"네 바다로 이어지는 환승 항로 또는 그랜드 라인으로 향하는 물길을 선택합니다.":dest?dest.name+" 등 연결된 항로로 떠날 수 있습니다.":"아직 출항할 배편이 없습니다.",callbackValid:()=>valid()&&hubReady()&&!window.WorldMap?.isSettled()&&dests.some(canLeave),choices:[
+ ...dests.map(to=>({title:to.name+ro(to.name)+" 떠난다",desc:to.sea+" · "+(sequential?routes.label(p,travelPlaces(),to):"기존 배편"),_routePriority:hub||!!sequential,_lock:()=>hubReady()&&canLeave(to)?null:"현재 항로에서는 이동할 수 없습니다",run:()=>{if(hubReady()&&canLeave(to))arrive(to);}})),
+ {title:"이곳에 더 머문다",desc:"현재 장소 유지",run:()=>{if(!valid()||!hubReady())return;if(hub)p.flags.reverseMountainStayAge=p.age;log(name+"에 머무름");}}
  ]};
  if(restore){
   if(restore.key===visit.key)return [visit];
@@ -191,7 +202,7 @@ function dedicated(restore=null){
   }
   return [visit,...activities,...(leave.callbackValid()?[leave]:[])];
  }
- return [visit,...(d[0]==="kurai"?kuraiScenes(valid):extraScenes(visitData[0],name,visitValid,d[0]==="amazon")),...(leave.callbackValid()?[leave]:[])];
+ return [...(visitReady()?[visit]:[]),...(d[0]==="kurai"?kuraiScenes(valid):extraScenes(visitData[0],name,visitValid,d[0]==="amazon")),...(leave.callbackValid()?[leave]:[])];
 }
 function free(){return !!p?.place&&p.age>=16&&p.health>0&&!p.story&&!p.flags?.pendingDeath&&!p.flags?.impelDown&&p.job!=="노예"&&!/수감/.test(p.job||"");}
 // Low-impact fallback activities, only used when regular eligible events run out.
@@ -214,7 +225,16 @@ function supplements(){
   annualChoice(a,"소폭 상승",()=>{if(valid())p[k1]=(p[k1]||0)+1;}),
   annualChoice(b,"소폭 상승",()=>{if(valid())p[k2]=(p[k2]||0)+1;})],valid,2),specialPlace:name}));
 }
-window.SpecialIslands={active:()=>!!current()&&free(),supplements,restore(d){
+// Recover pending hub events without rebuilding the year or rolling back rewards.
+function recoverHub(queue){
+ repairHub();if(p?.place?.name!==HUB||!free()||p.flags?.tokiFuture||p.flags?.storyFinale?.completed||queue.some(s=>sceneKey(s)==="world_flood"))return queue;
+ const cleaned=queue.filter(s=>!obsoleteHubArrival(sceneKey(s))), keys=new Set(cleaned.map(sceneKey));
+ if(!keys.has("special_reverse_leave")&&p.flags.reverseMountainStayAge!==p.age){
+  const leave=dedicated({key:"special_reverse_leave"}).find(s=>s.callbackValid?.());if(leave)cleaned.push(leave);
+ }
+ return cleaned;
+}
+window.SpecialIslands={active:()=>!!current()&&free(),supplements,obsoleteHubArrival,recoverHub,restore(d){
  if(!d||d.specialPlace!==p.place?.name||!current()||!free())return null;
  const x=dedicated(d).find(s=>s.key===d.key);
  if(!x||!x.callbackValid?.())return null;
@@ -224,7 +244,7 @@ window.SpecialIslands={active:()=>!!current()&&free(),supplements,restore(d){
 window.FutureSpecialIslands=()=>dedicated().filter(x=>!/^special_(?:kurai_mihawk|amazon_lover_|amazon_spouse_|thriller_)/.test(x.key));
 const oldBuild=buildYearScenes;
 buildYearScenes=function(){
- if(!current()||!free())return oldBuild.apply(this,arguments);
+ repairHub();if(!current()||!free())return oldBuild.apply(this,arguments);
  const r=oldBuild.apply(this,arguments);
  // Fatal global events must remain exclusive; no visit/departure can bypass them.
  if(scenes.some(s=>sceneKey(s)==="world_flood")){scenes=scenes.filter(s=>sceneKey(s)==="world_flood");sceneIndex=0;return r;}
@@ -244,6 +264,7 @@ arrive=function(dest){
  const before=p.place?.name,r=oldArrive.apply(this,arguments);
  if(scenes.some(s=>sceneKey(s)==="world_flood"&&!s.applied))return r;
  if(p.place?.name!==before&&current()&&free()&&!p.flags.tokiFuture){
+  if(p.place.name===HUB){repairHub();delete p.flags.reverseMountainStayAge;}
  const own=dedicated();
  const encounter=window.NpcDialogue?.encounter();
  if(encounter)own.splice(0,0,encounter);
