@@ -1139,13 +1139,13 @@ function createAdapter(E,A){
     {id:"film_dead_end_trap",title:"경주에 숨겨진 함정",body:"가스파데가 참가자들에게 거짓 항로를 알려 주었다는 사실을 깨닫는다. 해군의 공격을 피해 빠져나와 가스파데의 증기선을 추격한다.",choices:[{label:"나미와 함께 새로운 항로를 찾는다",effect:{knowledge:3},deadEndPrep:1},{label:"동료들과 힘을 합쳐 돌파한다",effect:{bond:3,health:-3}}]},
     {id:"film_dead_end_revenge",title:"슬라이어의 복수",body:"슬라이어는 과거 가스파데에게 가족을 잃었다고 밝힌다. 가스파데에게 맞섰지만 끈적한 사탕 능력 때문에 공격이 통하지 않는다. 일당은 그를 구하기 위해 나선다.",tags:["Shuraiya","Gasparde","Dead End Adventure"],effect:{bond:2}},
     {id:"film_dead_end_flour",title:"사탕사탕 열매의 약점",body:"가스파데의 몸에 공격이 닿아도 끈적한 사탕에 붙잡힌다. 상디는 밀가루를 가져와 그 몸을 굳히면 공격이 통할 것이라고 설명한다.",tags:["Gasparde","Dead End Adventure"],choices:[{label:"상디와 함께 밀가루를 충분히 준비한다",effect:{knowledge:2},deadEndPrep:1},{label:"밀가루를 챙겨 곧장 가스파데에게 맞선다",effect:{combat:1}}]},
-    {id:"film_dead_end_gasparde",title:"가스파데 장군과의 결전",body:"밀가루로 끈적한 몸을 굳힌 가스파데에게 이제 공격이 통한다. 폭풍 속에서 슬라이어와 오소리, 비에라를 지키며 마지막 승부를 벌인다.",tags:["Gasparde","Dead End Adventure"],battle:{foe:"가스파데",level:70,target:.55,win:"가스파데를 쓰러뜨리고 동료들과 함께 증기선에서 탈출했다."},world:{events:{gaspardeDefeated:true}}},
+    {id:"film_dead_end_gasparde",title:"가스파데 장군과의 결전",body:"밀가루로 끈적한 몸을 굳힌 가스파데에게 이제 공격이 통한다. 폭풍 속에서 슬라이어와 오소리, 비에라를 지키며 마지막 승부를 벌인다.",tags:["Gasparde","Dead End Adventure"],gaspardeBattle:true,choices:[{label:"가스파데의 돌진을 맞받아친다",desc:"타이밍 반격 · 두 원이 겹치는 순간 터치"}],world:{events:{gaspardeDefeated:true}}},
     {id:"film_dead_end_reunion",title:"다시 만난 남매",body:"비에라는 오소리가 슬라이어의 잃어버린 여동생 아델이라는 사실을 밝힌다. 남매는 오랜 세월 끝에 재회하고 일당은 그들의 새로운 출발을 축하한다.",tags:["Shuraiya","Anaguma","Dead End Adventure"],effect:{happiness:5,bond:3}},
     {id:"film_dead_end_finish",title:"상금보다 소중한 모험",body:"경주의 마지막까지 살아남은 메리호가 결승점에 다가가지만 해군이 나타난다. 나미는 아쉬워하지만 상금을 포기하고 일당은 무사히 바다로 향한다.",effect:{health:8,happiness:3},world:{events:{deadEndCompleted:true}}}
   ].map(n=>({chapter:13,tags:["Dead End Adventure"],...n}));
   function deadEndNode(P){
     const s=state(P),n=deadEndNodes[s.deadEndStep];if(!n)return n;
-    if(n.id==="film_dead_end_gasparde")return {...n,battle:{...n.battle,powerAdjustment:Math.min(12,(s.deadEndPrep||0)*3)},body:n.body+"\\n\\n준비 보너스: "+Math.min(12,(s.deadEndPrep||0)*3)};
+    if(n.id==="film_dead_end_gasparde")return {...n,body:n.body+"\n\n가시를 돋운 가스파데가 돌진한다! 두 원이 겹치는 순간 반격하자.\n준비 보너스: "+(s.deadEndPrep||0)+"/4"};
     return n;
   }
   const redOffer={id:"film_red_offer",chapter:33,title:"특수 루트 — 세계 최고의 가희",body:"와노쿠니를 떠나려던 중 우타가 에레지아에서 첫 공개 라이브 공연을 연다는 소식이 전해진다. 어린 시절 샹크스의 배에서 함께 놀았던 우타다. 그녀의 노래를 직접 들으러 갈까?",tags:["Film Red","Uta"],choices:[{label:"에레지아의 공연을 보러 간다",filmRed:true,desc:"극장판 필름 레드 특별 스토리"},{label:"에그헤드로 향한다",desc:"기존 원작 스토리 진행"}]};
@@ -1425,6 +1425,16 @@ function createAdapter(E,A){
       if(result.hull===3)redAchievement(P,"흠집 없는 메리호");
       A.log("데드 엔드 레이스 완주 · 획득 베리 "+reward.toLocaleString()+" · 선체 "+result.hull+"/3");
     }
+    if(node.gaspardeBattle){
+      if(i!==0)return false;
+      const v=A.gaspardeBattle?.(P);
+      if(!v||v.won!==true||!["hp","perfect","great","good","miss"].every(k=>Number.isInteger(v[k])&&v[k]>=0))return false;
+      const damage=25*v.perfect+15*v.great+5*v.good,total=v.perfect+v.great+v.good+v.miss;
+      if(v.miss>3||v.hp!==100-25*v.miss||total<4||total>23||damage<100||damage>120)return false;
+      s.worldState.events.gaspardeBattleResult={perfect:v.perfect,great:v.great,good:v.good,miss:v.miss,hp:v.hp};
+      effects(P,{happiness:2,health:3});battleGrowth(P,70);s.attempts=0;
+      A.log("가스파데의 돌진을 맞받아쳐 쓰러뜨리고 동료들과 함께 증기선에서 탈출했다.");
+    }
     if(node.id==="film_dead_end_offer"){
       const o=node.choices?.[i];if(!o)return false;
       s.deadEndDecided=true;
@@ -1697,7 +1707,7 @@ function createAdapter(E,A){
     const battleTag=node.battle?(node.battle.foe==="해왕류"?"seaking":"battle"):null;
     const artTags=battleTag?[...new Set([...tags,battleTag])]:tags;
     const sceneTags=node.chapter===24||node.id==="gl_message"?["summit-war",...artTags.filter(t=>t!=="summit-war"&&t!=="Summit War")]:node.chapter===18?["Enies Lobby",...artTags.filter(t=>t!=="Enies Lobby")]:artTags;
-    return {key:"story_"+node.id,essential:true,deadEndRace:!!node.deadEndRace,goldClash:node.id==="film_gold_clash",redSync:node.redSync?{...redFinalState(P),ready:redReady(redFinalState(P)),pattern:redPattern(redFinalState(P)).name}:null,tags:sceneTags,fruitAvatar:node.fruitAvatar||null,sdId,sdPlayerId:altRoute(P)?null:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||(node.altFruitDeath?"이무":null),title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
+    return {key:"story_"+node.id,essential:true,deadEndRace:!!node.deadEndRace,gaspardeBattle:!!node.gaspardeBattle,goldClash:node.id==="film_gold_clash",redSync:node.redSync?{...redFinalState(P),ready:redReady(redFinalState(P)),pattern:redPattern(redFinalState(P)).name}:null,tags:sceneTags,fruitAvatar:node.fruitAvatar||null,sdId,sdPlayerId:altRoute(P)?null:node.sdPlayerId||sdPlayers[node.id]||null,sdFoe,sdFoeName:node.battle?.foe||(node.altFruitDeath?"이무":null),title:(node.chapter>=36?"IF 최종장 — ":node.chapter===35&&!node.title.startsWith("IF")?"엘바프 — ":"")+event.title,body:event.body+lesson+(node.battle&&s.attempts>0?"\n\n다시 도전할 준비를 마쳤습니다.":""),choices:list?list.map((o,i)=>({...o,impact:o.impact?.length?o.impact:[["스토리 진행","big"]],run:()=>run(i),_romancePriority:true})):null,autoRun:list?undefined:()=>run(0)};
   }
   function finishStory(P){
     const s=state(P);if(s?.earlyAceEnding)return finishEarlyAce(P);
@@ -1729,7 +1739,7 @@ function createAdapter(E,A){
   return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets,battleGrowth,defeatInsight,fatalDefeat,limits,clampGrowth,finishStory,resumePostWar,prepare:ensureIF};
 
 }
-let filmGoldVerdict=null,filmRedVerdict=null,deadEndRaceVerdict=null;
+let filmGoldVerdict=null,filmRedVerdict=null,deadEndRaceVerdict=null,gaspardeBattleVerdict=null;
 const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
 for(const name of ["스핑크스","펑크 해저드","에그헤드","엘바프","엘바프 항구","라프텔","성지 마리조아","에레지아"])STORY_ONLY_PLACES[name]={name,country:name,sea:"신세계",canon:"본편",storyOnly:true};
 for(const [name,sea] of [["식시스","이스트 블루"],["바나로섬","그랜드 라인 전반부"],["모비 딕호 근해","신세계"],["신세계 근해","신세계"],["오니가시마","신세계"]])STORY_ONLY_PLACES[name]={name,country:name,sea,canon:"IF",storyOnly:true};
@@ -1799,6 +1809,7 @@ const NativeLuffyStory = createAdapter(LuffyStory,{
   finish:(P,ending)=>{for(const ev of CANON_EVENTS)if(P.canonSeen[ev.id]===undefined)P.canonSeen[ev.id]=P.age;P.flags.canonNewsPending={};P.flags.gomuSagaStage=99;P.flags.storyFinale.completed=true;if(ending==="mentor"){const n=makeNpc({role:"제자",age:15,job:"해적 견습",rel:75,power:20});n.discArt="무예";}document.body.classList.remove("story-forced");},
   redClash:P=>{const v=filmRedVerdict;filmRedVerdict=null;return v?.player===P&&v.step===P.story?.redStep&&v.turn===P.story?.redTurn?v.result:null;},
   deadEndRace:P=>{const v=deadEndRaceVerdict;deadEndRaceVerdict=null;return v?.player===P&&v.story===P.story&&v.step===P.story?.deadEndStep?v.result:null;},
+  gaspardeBattle:P=>{const v=gaspardeBattleVerdict;gaspardeBattleVerdict=null;return v?.player===P&&v.story===P.story&&v.step===P.story?.deadEndStep?v.result:null;},
   goldClash:P=>{const v=filmGoldVerdict;filmGoldVerdict=null;return v?.player===P&&v.step===P.story?.goldStep?v.won:null;},
   odds:b=>{const {base,minChance,maxChance=1,storyChanceBonus,storyPowerAdjustment=0,storyFruitFactor=1}=storyBattleRules(b,p,NativeLuffyStory.current(p)?.id);const chance=Math.max(winChance(base,{storyPowerAdjustment,storyFruitFactor}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round(emperorWinChance(Math.min(maxChance,storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance),b.foe,p)*100)+"%";},
   battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P,NativeLuffyStory.current(P)?.id),nonFatal:true,loseHp:[5,12]})
@@ -2031,6 +2042,20 @@ function storyDraw(x,record=true){
       btn.disabled=true;
       const opened=globalThis.DeadEndRace.open({active,onClose:()=>{if(btn.isConnected){btn.disabled=false;btn.focus();}},onFinish:result=>{if(active()){deadEndRaceVerdict={player,story,step,result};proceed.call(btn);}}});
       if(!opened)btn.disabled=false;
+    };}
+  }
+  if(x.gaspardeBattle){
+    const btn=$("choices")?.querySelector("button");
+    if(btn){const proceed=btn.onclick;btn.onclick=()=>{
+      if(!awaiting||btn.disabled||!p?.story||typeof globalThis.GaspardeBattle?.open!=="function")return;
+      const player=p,story=p.story,step=story.deadEndStep;
+      const active=()=>p===player&&p.story===story&&story.deadEndStep===step&&btn.isConnected&&awaiting&&!finished;
+      btn.disabled=true;
+      const restore=()=>{if(btn.isConnected){btn.disabled=false;btn.focus();}};
+      const opened=globalThis.GaspardeBattle.open({active,prep:story.deadEndPrep,onClose:restore,onFinish:result=>{
+        if(active()&&globalThis.GaspardeBattle.validResult(result)&&result.won){gaspardeBattleVerdict={player,story,step,result};btn.disabled=false;proceed.call(btn);}else restore();
+      }});
+      if(!opened)restore();
     };}
   }
   if(x.goldClash){
