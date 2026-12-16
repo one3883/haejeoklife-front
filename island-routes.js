@@ -40,7 +40,7 @@ const isExpanded=x=>EXPANDED.has(name(x));
 const name=x=>typeof x==="string"?x:x?.name;
 const price=300000, passagePrice=500000;
 const passagePorts={"이스트 블루":"로그타운","웨스트 블루":"꽃의 나라","노스 블루":"루브닐 왕국","사우스 블루":"브리스 왕국",[GL]:"위스키 피크",[NW]:"드레스로자 왕도"};
-function applies(P){return !!P?.place&&!P.story&&!P.flags?.impelDown&&!P.flags?.cpInfiltration&&P.status!=="해군"&&P.status!=="사이퍼 폴"&&P.status!=="천룡인"&&P.job!=="노예"&&!/수감/.test(P.job||"")&&(!SPECIAL.has(name(P.place))||isExpanded(P.place));}
+function applies(P){return !!P?.place&&!P.story&&!P.flags?.impelDown&&!P.flags?.cpInfiltration&&P.status!=="해군"&&P.status!=="사이퍼 폴"&&P.status!=="천룡인"&&P.job!=="노예"&&!/수감/.test(P.job||"")&&(!SPECIAL.has(name(P.place))||isExpanded(P.place)||SIDE.has(name(P.place)));}
 function king(P){return P?.dream?.id==="pirate_king"&&P.dream.status==="진행"&&P.status==="해적"&&P.rankTitle==="선장"&&(P.flags?.pirateKingSagaStage||0)>=5&&(P.flags?.pirateKingSagaStage||0)<10;}
 function graph(all){
  const by=new Map((all||[]).filter(x=>x?.name&&(!SPECIAL.has(x.name)||SIDE.has(x.name)||isExpanded(x))).map(x=>[x.name,x])), out=new Map(), back=new Map();
@@ -69,7 +69,7 @@ function choices(P,all,{sameSea=false}={}){
  return result;
 }
 function alternate(P,all){
- if(!applies(P)||isHub(P.place)||P.worldMap?.settlementLocked||![GL,NW].includes(P.sea)||king(P))return null;
+ if(!applies(P)||SIDE.has(name(P.place))||isHub(P.place)||P.worldMap?.settlementLocked||![GL,NW].includes(P.sea)||king(P))return null;
  const g=graph(all),here=name(P.place),regular=new Set(choices(P,all).map(r=>r.dest.name)),seen=new Set(P.visitedPlaces||[]);
  // Eternal Pose is a destination-specific, paid direct passage within the current sea.
  return [...g.by.values()].filter(x=>x.sea===P.sea&&x.name!==here&&!regular.has(x.name)&&!seen.has(x.name)&&!SPECIAL.has(x.name)&&!isExpanded(x)&&!["어인섬","샤본디 제도"].includes(x.name)).sort((a,b)=>a.name.localeCompare(b.name,"ko"))[0]||null;
@@ -78,7 +78,7 @@ function alternate(P,all){
 // Prefer Reverse Mountain (60% when eligible), preserving the existing cross-sea gateways.
 // No story, special-island, prisoner, settlement or Pirate King saga bypass.
 function passageCandidates(P,all){
- if(!applies(P)||P.age<16||P.worldMap?.settlementLocked||king(P)||isHub(P.place))return [];
+ if(!applies(P)||SIDE.has(name(P.place))||P.age<16||P.worldMap?.settlementLocked||king(P)||isHub(P.place))return [];
  const g=graph(all),regular=new Set(choices(P,all).map(r=>r.dest.name)),here=name(P.place);
  const ports=Object.entries(passagePorts).filter(([sea])=>sea!==P.sea).map(([sea,n])=>g.by.get(n)).filter(x=>x&&x.sea!==P.sea&&x.name!==here&&!regular.has(x.name));
  const hub=g.by.get(HUB);
@@ -98,5 +98,5 @@ function passageAllowed(P,all,dest){return passageCandidates(P,all).some(x=>x.na
 function allowed(P,all,dest){return choices(P,all).some(r=>r.dest.name===name(dest));}
 function label(P,all,dest){const r=choices(P,all).find(x=>x.dest.name===name(dest));return r?.kind==="hub"?"리버스 마운틴 환승":r?.kind==="back"?"이전 항로":r?.kind==="local"?"근처 항구":r?"다음 항로":"";}
 function edges(all){const g=graph(all),list=[...g.out].flatMap(([from,ns])=>ns.map(to=>({from,to})));for(const e of [...list])if(!SIDE.has(e.to)&&!SIDE.has(e.from)&&!list.some(x=>x.from===e.to&&x.to===e.from))list.push({from:e.to,to:e.from});return list;}
-root.IslandRoutes={applies,king,choices,alternate,allowed,label,edges,price,passages,passageAllowed,passagePrice,isHub,isExpanded};
+root.IslandRoutes={applies,king,choices,alternate,allowed,label,edges,price,passages,passageAllowed,passagePrice,isHub,isExpanded,isSide:x=>SIDE.has(name(x))};
 })(typeof window!=="undefined"?window:globalThis);
