@@ -30017,6 +30017,7 @@
       };
       // 일반 조우/스카우트만 시대 필터를 사용한다. 고정 루트의 foe 문자열은 건드리지 않는다.
       function canonFoeActive(x) {
+        if(window.CompanionDream.member(p)&&x.g===window.CompanionDream.CREW)return false;
         if(p.flags?.storyFinale?.completed)return false;
         const y=canonYear(), g=x.g, n=x.n;
         if (g==="아론 일당") return seenCanon("arlong") && !seenCanon("crocodile");
