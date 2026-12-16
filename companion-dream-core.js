@@ -19,7 +19,22 @@ function define(profileId,build,{legacy=false}={}){
  const C=build({state,news,clip,member,done,living,eligible,separated,supportReady});
  const readyWorld=P=>C.readyWorld(P),port=P=>C.port(P),ship=P=>C.ship(P);
  const progress=P=>done(P)?1:Math.min(.95,Math.max(0,Number(state(P)?.step)||0)/C.totalSteps);
- const guidance=P=>C.guidance(P);
+ function guidance(P){
+  const s=state(P),step=Number(s?.step)||0,missing=[];
+  if(!living(P))missing.push(C.livingHint||"자유로운 신분·생존·원래 시대");
+  if(P.worldMap?.voyage)missing.push("현재 항해를 마치기");
+  if(separated(P))missing.push(C.separationHint||"흩어진 일당의 수련 및 재집결");
+  if(!readyWorld(P))missing.push(C.worldHint?.(P)||"해적단의 출항 소식");
+  if(!member(P)){
+   if(P.flags.ownCrew||P.flags.emperor||P.flags.warlord||P.flags.yonkoUnder)missing.push("독립 선장·사황·칠무해·사황 산하 신분 정리");
+   missing.push(C.crew+" 직접 가입");
+   return {missing,next:C.joinHint?.(P)||port(P)+"에서 "+C.crew+"의 동료가 되세요. 전용 합류 사건에서 항해할 수 있습니다."};
+  }
+  if(P.age<(s.nextAge||0))missing.push("다음 사건까지 "+(s.nextAge-P.age)+"년");
+  if(C.gates[step]&&!news(P,C.gates[step]))missing.push((C.newsNames?.[C.gates[step]]||C.gates[step])+" 세계의 소식");
+  missing.push(...(C.stepMissing?.(P,s,step)||[]));
+  return {missing,next:(C.names[step]||"꿈 달성")+" · "+(C.guidanceStatus?.(s)||"선장의 신뢰 "+s.trust+"/100")};
+ }
  function roster(P){
   if(!member(P))return [];
   const apart=separated(P);
@@ -122,7 +137,7 @@ function createRegistry(routes){
  const endingTitle=P=>current(P)?.ending||"선장의 동료";
  const guidance=P=>current(P)?.guidance(P)||{missing:["함께할 해적단 선택"],next:"전용 합류 사건에서 선장의 꿈을 선택하세요."};
  function createAdapter(A){
-  const adapters=new Map(routes.map(r=>[r.id,r.createAdapter(A)])),P=()=>A.player(),adapter=()=>adapters.get(current(P)?.id);
+  const adapters=new Map(routes.map(r=>[r.id,r.createAdapter(A)])),P=()=>A.player(),adapter=()=>adapters.get(current(P())?.id);
   const available=p=>!rawState(p)&&active(p)?routes.filter(r=>adapters.get(r.id).canJoin(p)):[];
   function selection(){
    const p=P(),list=available(p);
