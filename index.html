@@ -18853,7 +18853,7 @@
           sd = standing(),
           pool = [];
         if (st === "해적") {
-          if(window.CompanionDream.member(p))return null; // dedicated crew duties live in the dream route
+          if(window.CompanionDream.member(p))return companionDreamRoute.daily(); // dedicated crew duties
           if (
             p.rankTitle !== "선장" &&
             p.age >= 20 &&
@@ -21707,6 +21707,7 @@
         join:name=>{if(p.flags.ownCrew||p.flags.emperor||p.flags.warlord||p.flags.yonkoUnder)return false;setCareer("해적","해적");p.crew=window.CompanionDream.CREW;p.flags.ownCrew=false;p.flags.alliance=false;p.rankLevel=1;p.rankTitle=careerLadders["해적"][1];
           // A captain-owned ship is represented for travel, not purchased or counted as a personal achievement.
           p.flags.companionDreamPrivateShip=p.vessel?{vessel:p.vessel,ship:p.ship}:null;p.vessel=makeVessel("캐러벨",name);p.vessel.crew=p.vessel.cap;p.ship=name;return true;},
+        leave:()=>setCareer("구직 준비생","민간인"),
         battle:(foe,base)=>battle({foe,base,extra:.08,nonFatal:true,loseHp:[8,20],ignoreRaftelAutoWin:true}),
         standing:n=>gainStanding(n),log:t=>log(t),achievement:t=>achieve(t),news:t=>addNews(t)
       });
@@ -50816,7 +50817,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="pixel-avatar.js?v=rocks1" defer></script>
     <script src="companion-battle.js?v=20261215spouse" defer></script>
     <script src="battle-visuals.js?v=20261215spouse" defer></script>
-    <script src="canon-intervention.js?v=20261212factions" defer></script>
+    <script src="canon-intervention.js?v=companionDream1" defer></script>
     <script src="impel-down.js?v=20261214doubleagent" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
     <script src="companion-events.js?v=lightWages1" defer></script>
