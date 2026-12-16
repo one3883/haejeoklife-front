@@ -167,7 +167,38 @@ const D=[
 ["giant_lion","거대 사자",["장난감 왕국의 맹수"],"발톱 공격","slash"],
 ["nightmare","킬링엄의 악몽 괴물",["악몽 괴물"],"악몽의 습격","shadow"],
 ["colbo_beast","콜보산의 맹수",["콜보산 맹수"],"물어뜯기","bite"],
-["humandrill","휴먼드릴",["휴먼드릴 무리","원숭이 비비","비비 원숭이","개코원숭이 휴먼드릴","Humandrill","개코원숭이 무리","원숭이 비비 무리","휴먼 드릴 무리"],"모방 검술","slash"]
+["humandrill","휴먼드릴",["휴먼드릴 무리","원숭이 비비","비비 원숭이","개코원숭이 휴먼드릴","Humandrill","개코원숭이 무리","원숭이 비비 무리","휴먼 드릴 무리"],"모방 검술","slash"],
+["bege","카포네 벳지",["벳지","카포네 베지","베지","Capone Bege","갱 벳지","카포네 갱 벳지","카포네 '갱' 벳지"],"성의 포격","shock"],
+["hawkins","바질 호킨스",["호킨스","Basil Hawkins","마술사 호킨스"],"짚 인형","shadow"],
+["cavendish","캐번디시",["캐번디쉬","Cavendish","백마의 캐번디시","백마 캐번디시"],"듀랜달","slash"],
+["caribou","카리브",["Caribou","젖은 머리 카리브"],"늪의 흡수","shadow"],
+["ulti","울티",["Ulti","울티짱"],"울 두즈","shock"],
+["page_one","페이지원",["페이지 원","Page One","PageOne"],"공룡의 일격","bite"],
+["whos_who","후즈 후",["후즈후","후즈·후","Who's Who","Who’s Who"],"아건","finger"],
+["sasaki","사사키",["Sasaki"],"헬리케라톱스","shock"],
+["black_maria","블랙마리아",["블랙 마리아","Black Maria"],"화염과 거미줄","thread"],
+["lafitte","라피트",["라피테","Lafitte","Laffitte","악마 보안관 라피트"],"지팡이 검","slash"],
+["van_auger","반 오거",["반오거","반 오가","Van Augur","Van Auger","음월 반 오거"],"저격","laser"],
+["trebol","트레볼",["Trebol","트레보루"],"끈끈이 사슬","mochi"],
+["diamante","디아만테",["Diamante"],"반월 글레이브","slash"],
+["jozu","죠즈",["조즈","다이아몬드 죠즈","다이아몬드 조즈","Jozu"],"브릴리언트 펑크","shock"],
+["whitebeard_young","젊은 흰수염",["젊은 뉴게이트","젊은 에드워드 뉴게이트","Young Whitebeard"],"무라쿠모기리","greatslash"],
+["kaido_young","젊은 카이도",["Young Kaido","어린 카이도"],"곤봉 강타","club"],
+["bigmom_young","젊은 빅맘",["젊은 샬롯 링링","젊은 링링","Young Big Mom"],"검술 참격","slash"],
+["garp_young","젊은 가프",["젊은 몽키 D. 가프","Young Garp"],"주먹 뼈 충돌","shock"],
+["roger_young","젊은 로저",["젊은 골 D. 로저","Young Roger"],"카무사리","slash"],
+["shakky","샤쿠야쿠",["샤키","샤쿠야쿠의 술집","Shakuyaku","Shakky"],"주먹","shock"],
+["teach_child","어린 티치",["어린 마샬 D. 티치","아들 티치","Child Teach"],"주먹","shock"],
+["loki_child","어린 로키",["어린 왕자 로키","왕자 로키","Child Loki"],"거인의 일격","club"],
+["roger_garp","로저·가프 협공",["로저와 가프","로저·가프","로저와 가프의 협공","Roger and Garp"],"패기의 협공","haki"],
+["nezumi","네즈미",["네즈미 대령","해군 네즈미","Nezumi"],"권총","shock"],
+["hina","히나",["히나 대령","검은 감옥 히나","Hina"],"검은 감옥","blade"],
+["momousagi","모모우사기",["모모우사기 기온","기온","Momousagi","Gion","해군 중장 모모우사기"],"곤피라 참격","slash"],
+["onigumo","오니구모",["오니구모 중장","Onigumo"],"다도류 참격","triple"],
+["doberman","도베르만",["도베르만 중장","Doberman"],"검술 참격","slash"],
+["gasparde","가스파데",["가스파데 장군","가스파데 장군과의 결전","Gasparde"],"엿엿 열매 돌진","mochi"],
+["shuraiya","슬라이어",["슈라이야","슬라이야","슈라이야 바스쿠드","슬라이어 바스쿠드","Shuraiya","Shuraiya Bascud"],"체술 연타","shock"],
+["anaguma","오소리",["아나구마","아델","아델 바스쿠드","Anaguma","Adelle Bascud"],"주먹","shock"]
 ];
 const normalize=v=>String(v??"").normalize("NFKC").toLowerCase().replace(/[.'’‘"“”·・\s()[\]_-]/g,"");
 const ids=new Map(),aliases=new Map();
@@ -179,7 +210,7 @@ function resolve(name){
  if(n==="신의기사단")return "sommers";
  const direct=String(name??"").toLowerCase();if(ids.has(direct))return direct;
  // Only actual faction names can introduce a named canonical opponent; generic crews stay generic.
- const crewName=String(name??"").match(/^(?:검은 고양이 해적단|파이어 탱크 해적단|드레이크 해적단|돈키호테 패밀리|검은수염 해적단|해군 153지부|쿠로네코 해적단|신 어인 해적단|밀짚모자 해적단|알비다 해적단|크리크 해적단|호킨스 해적단|베라미 해적단|바로크 워크스|흰수염 해적단|해군 16지부|로그타운 해군|클리크 해적단|버기 해적단|하트 해적단|키드 해적단|보니 해적단|폭시 해적단|백수 해적단|빅맘 해적단|G-5 지부|바르토 클럽|로저 해적단|쿠자 해적단|스릴러 바크|크로스 길드|신의 기사단|아론 일당|해군 본부|SWORD|임펠다운|CP9|CP0|혁명군|오로성)의\s+(.+)$/i);if(crewName){const found=resolve(crewName[1]);if(found)return found;}
+ const crewName=String(name??"").match(/^(?:검은 고양이 해적단|파이어 탱크 해적단|드레이크 해적단|돈키호테 패밀리|검은수염 해적단|해군 153지부|쿠로네코 해적단|신 어인 해적단|밀짚모자 해적단|알비다 해적단|크리크 해적단|호킨스 해적단|베라미 해적단|바로크 워크스|흰수염 해적단|해군 16지부|로그타운 해군|클리크 해적단|버기 해적단|하트 해적단|키드 해적단|보니 해적단|폭시 해적단|백수 해적단|빅맘 해적단|록스 해적단|가스파데 해적단|G-5 지부|바르토 클럽|로저 해적단|쿠자 해적단|스릴러 바크|크로스 길드|신의 기사단|아론 일당|해군 본부|SWORD|임펠다운|CP9|CP0|혁명군|오로성)의\s+(.+)$/i);if(crewName){const found=resolve(crewName[1]);if(found)return found;}
  const epithet=String(name??"").trim().match(/^['‘’"“”][^'‘’"“”]+['‘’"“”]\s+(.+)$/);if(epithet){const found=resolve(epithet[1]);if(found)return found;}
  if(/^(?:s와니|swani|scrocodile|세라핌크로커다일)/.test(n))return "wani";
  if(/^(?:거대한|초대형|대형)?해왕류(?:출현|의습격|와의전투)?$/.test(n))return "seaking";
@@ -192,7 +223,12 @@ function resolve(name){
 function npcId(n){
  if(!n)return null;
  const explicit=String(n.canonId||n.canonicalId||n.dialogueProfile||"").toLowerCase();
- if(ids.has(explicit))return explicit;
+ if(ids.has(explicit)){
+  const age=Number(n.age);
+  if(n.storyRelative&&explicit==="teach"&&age<16)return "teach_child";
+  if(n.storyCrew&&Number.isFinite(age)){if(explicit==="whitebeard"&&age<50)return "whitebeard_young";if(explicit==="kaido"&&age<40)return "kaido_young";if(explicit==="bigmom"&&age<45)return "bigmom_young";}
+  return explicit;
+ }
  if(explicit&&resolve(explicit))return resolve(explicit);
  const id=resolve(n.canonName||n.name);
  if(!id)return null;
@@ -315,8 +351,8 @@ function renderWave3(id,blink=false,breath=false,variant="",doc=document){
  return {c,headTop,hw:10,tw:16,aw:3};
 }
 // Wave 4: individually authored 32x44 story enemy sprites.
-const wave4=new Set(["uta","uta_child","tot_musica","loki","loki_nidhogg","baccarat","vista","burgess","deuce","sugar","kaku","sentomaru","drake","tashigi","bullet","bullet_armor","bullet_awakened","tesoro","tesoro_giant","pacifista","punk_dragon","isuka","saturn","mars","warcury","nusjuro","jupeter","saturn_gyuki","mars_itsumade","warcury_hoki","nusjuro_bakotsu","jupeter_worm","garling","shamrock","gunko","sommers","killingham","dorry","brogy","dorry_demon","brogy_demon","dorry_brogy_demon","giant_lion","nightmare","colbo_beast","humandrill"]);
-function renderWave4(id,blink=false,breath=false){
+const wave4=new Set(["rocks","bege","hawkins","cavendish","caribou","ulti","page_one","whos_who","sasaki","black_maria","lafitte","van_auger","trebol","diamante","jozu","whitebeard_young","kaido_young","bigmom_young","garp_young","roger_young","shakky","teach_child","loki_child","roger_garp","nezumi","hina","momousagi","onigumo","doberman","gasparde","shuraiya","anaguma"].concat(["uta","uta_child","tot_musica","loki","loki_nidhogg","baccarat","vista","burgess","deuce","sugar","kaku","sentomaru","drake","tashigi","bullet","bullet_armor","bullet_awakened","tesoro","tesoro_giant","pacifista","punk_dragon","isuka","saturn","mars","warcury","nusjuro","jupeter","saturn_gyuki","mars_itsumade","warcury_hoki","nusjuro_bakotsu","jupeter_worm","garling","shamrock","gunko","sommers","killingham","dorry","brogy","dorry_demon","brogy_demon","dorry_brogy_demon","giant_lion","nightmare","colbo_beast","humandrill"]));
+function renderWave4(id,blink=false,breath=false,variant=""){
  const c=document.createElement("canvas");c.width=32;c.height=44;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
  const I="#202027",B="#34323d",F="#efeadc",S="#edbc94",D="#a66c53",G="#d7a54a",M="#b7c6cc",R0="#b44245";
  const P=(x,y,w,h,col)=>{if(w<=0||h<=0)return;if(![x,y,w,h].every(Number.isInteger)||x<1||y<2||x+w>31||y+h>43||!col)throw Error(id+" bounds "+[x,y,w,h,col]);g.fillStyle=col;g.fillRect(x,y-(breath?1:0),w,h);};
@@ -332,7 +368,67 @@ function renderWave4(id,blink=false,breath=false){
  const suit=(hair,beard,shirt="#363c4a",wide=false)=>{person(hair,shirt,B,S,wide);P(13,25,6,6,F);poly([[14,25],[18,25],[16,32]],"#858c9b");P(15,26,2,6,"#653d44");if(beard){P(11,22,10,4,beard);P(13,26,6,4,beard);}};
  const wings=(col,hi)=>{poly([[11,20],[2,10],[2,27],[6,24],[5,34],[12,28]],I);poly([[21,20],[30,10],[30,27],[26,24],[27,34],[20,28]],I);poly([[10,21],[3,13],[3,25],[7,23],[7,31],[11,27]],col);poly([[22,21],[29,13],[29,25],[25,23],[25,31],[21,27]],col);L(4,17,10,25,hi);L(28,17,22,25,hi);};
  const giant=(axe,demon)=>{if(demon)wings("#443240","#79505e");person(axe?"#d4a04e":"#774c35",axe?"#a34d39":"#4c7390","#604b3c",demon?"#98747a":S,true);P(7,24,18,2,"#a78b61");R(8,11,16,5,M);horns(16,demon?"#bd5960":F);P(10,21,12,5,axe?"#d4a04e":"#774c35");P(13,26,6,6,axe?"#d4a04e":"#774c35");if(demon){P(12,19,2,2,"#f16464");P(18,19,2,2,"#f16464");}if(axe){L(27,38,27,13,"#704e36",2);poly([[20,12],[29,9],[30,20],[23,21]],M);P(25,13,4,4,F);}else sword(26,36,28,8);};
+
+ // Individually drawn additional canon cast; no external images.
+ const hat=(color,band=G,y=9)=>{R(10,y,12,6,color);P(7,y+5,18,2,I);P(8,y+5,16,1,color);P(11,y+4,10,1,band);};
+ const navy=()=>{P(6,25,5,2,G);P(21,25,5,2,G);P(6,27,3,9,F);P(23,27,3,9,F);};
+ const tie=(col)=>{P(13,25,6,7,F);P(15,26,2,6,col);};
+ const mane=(col)=>{poly([[9,13],[7,19],[6,30],[10,33],[12,19],[20,19],[22,34],[26,31],[24,17],[22,12]],I);poly([[10,14],[8,20],[7,29],[9,30],[12,18],[20,18],[23,31],[25,29],[23,17],[21,13]],col);};
+ const shades=(col=B)=>{R(10,18,6,4,col);R(17,18,6,4,col);P(15,19,2,1,I);};
+ const sash=(col=G)=>{P(10,33,12,2,col);P(18,35,3,3,col);};
+ const rifle=(col="#745445")=>{L(5,34,28,12,I,3);L(5,34,28,12,col,2);L(16,23,28,12,M);P(5,31,5,5,col);P(21,15,4,2,B);};
+ const child=(hair,shirt,pants=B)=>{R(11,37,4,5,pants);R(17,37,4,5,pants);R(11,32,10,6,shirt);R(8,32,3,5,shirt);R(21,32,3,5,shirt);R(9,22,14,10,S);P(10,21,12,3,hair);P(11,19,10,3,hair);P(9,24,2,4,hair);P(21,24,2,3,hair);eyes(12,26);P(14,29,4,1,D);};
  switch(id){
+ case "rocks":{
+   const childForm=variant==="child", demon=variant==="demon", dark="#252331", pale="#e8e8df", red="#a82d43", edge="#171720";
+   if(childForm){child(dark,"#7d394e","#3f3e4c");poly([[9,23],[8,16],[12,18],[13,12],[16,16],[19,13],[20,18],[25,15],[23,24]],dark);poly([[15,16],[18,13],[19,20],[16,24]],pale);P(11,25,3,1,I);P(18,25,3,1,I);P(13,29,6,1,I);P(14,29,4,1,F);break;}
+   if(demon){wings("#372638","#805162");poly([[10,14],[8,4],[13,9],[14,14]],edge);poly([[22,14],[24,4],[19,9],[18,14]],edge);}
+   // Long captain coat, broad shoulders, swept black-and-white hair and angular grin.
+   poly([[7,24],[25,24],[28,40],[21,42],[17,35],[12,42],[4,40]],edge);
+   poly([[8,25],[24,25],[26,39],[22,40],[17,33],[11,40],[6,39]],demon?"#352537":"#553043");
+   person(dark,demon?"#42303f":"#633044","#302d3c",demon?"#9b7582":S,true);
+   poly([[7,25],[12,25],[15,33],[10,31],[7,35]],red);poly([[25,25],[20,25],[17,33],[22,31],[25,35]],red);
+   P(7,24,5,2,G);P(20,24,5,2,G);P(13,25,6,7,demon?"#9b7582":S);P(15,28,2,2,D);sash("#b78b4a");
+   poly([[9,19],[7,12],[8,8],[11,12],[12,5],[15,9],[17,3],[19,9],[22,5],[23,12],[26,8],[24,17],[22,20],[20,14],[12,14]],edge);
+   poly([[9,16],[9,11],[12,15],[13,8],[16,12],[17,5],[19,12],[22,8],[23,14],[24,12],[23,17],[20,15],[12,15]],dark);
+   poly([[16,13],[17,5],[19,12],[20,15],[17,19],[16,16]],pale);P(18,11,1,3,"#a6a9b2");P(9,16,2,6,dark);P(21,16,2,6,dark);
+   L(11,17,14,18,I);L(18,18,21,17,I);eyes(12,19,6,demon?"#ff4f62":I);
+   P(13,22,6,2,I);P(14,22,4,1,F);P(11,21,2,1,D);P(19,21,2,1,D);
+   sword(26,36,29,7);P(25,36,4,2,"#aa7a44");if(demon){P(9,15,2,2,"#a64b5c");P(21,15,2,2,"#a64b5c");L(5,19,3,10,"#a54b62");L(26,19,29,10,"#a54b62");}break;
+ }
+ case "bege":coat("#30343b");suit(B,null,"#3c424b",true);hat("#35323b","#a87b52",8);P(10,17,12,1,I);P(18,22,7,1,"#93613c");P(24,22,1,1,"#df7845");P(12,22,2,2,B);P(9,25,3,8,"#555662");P(20,25,3,8,"#555662");P(14,29,4,3,G);R(4,29,5,4,M);break;
+ case "hawkins":mane("#d9b95e");coat("#a98675");person("#d9b95e","#e4d7c5","#513f46");P(9,14,3,13,"#d9b95e");P(20,14,3,13,"#d9b95e");for(const x of [11,14,17,20])P(x,16,1,2,I);P(13,25,6,7,"#754554");sash("#a07e58");sword(26,36,28,10);R(3,23,4,9,"#b4955d");P(4,21,2,2,"#d2b97c");break;
+ case "cavendish":mane("#f2d37d");coat("#4882a3");person("#f2d37d",F,"#4a718b");hat("#3b779b",F,8);P(19,6,3,5,F);P(22,4,2,4,"#d0e6e5");P(9,16,3,11,"#f2d37d");P(20,16,3,11,"#f2d37d");P(11,25,10,2,G);P(14,26,4,6,"#bbdbe0");sword(26,36,29,8);break;
+ case "caribou":mane("#373b44");person("#373b44","#8d8566","#343a3f");P(9,16,3,15,B);P(20,16,3,15,B);P(12,20,2,1,I);P(18,20,2,1,I);P(14,22,4,1,I);P(15,23,2,3,"#bf7778");P(9,27,14,2,"#d7d4bf");for(let y=29;y<35;y+=3)P(9,y,14,1,"#d7d4bf");poly([[3,36],[8,31],[12,36],[18,32],[28,36],[29,41],[3,41]],"#575447");break;
+ case "ulti":mane("#68aaca");person("#68aaca","#f2eddf","#ab5b81");horns(13,F);P(10,13,4,5,"#6babc9");P(19,13,3,5,"#e58fb3");P(10,22,12,4,"#e8d3ca");P(12,23,8,1,"#a88c9f");P(10,25,12,2,"#6a93b5");P(12,28,8,5,"#81b3c6");P(12,34,8,3,"#d68db1");break;
+ case "page_one":person("#a575b4","#697d56","#523e64");horns(13,F);P(9,13,14,4,"#a575b4");P(11,15,10,3,"#55516a");P(10,21,12,5,"#43475b");P(11,23,10,1,"#8f9da4");P(9,25,14,2,"#d5cfb7");P(14,27,4,7,"#405043");P(11,35,10,1,G);break;
+ case "whos_who":mane("#b85d88");person("#b85d88","#b7414d","#572e40",S,true);poly([[9,16],[6,8],[11,10],[14,15],[18,15],[21,10],[26,8],[23,16]],I);P(10,14,12,5,"#bc4e5d");P(11,17,4,2,I);P(17,17,4,2,I);P(12,23,8,2,F);P(12,26,8,6,S);P(15,27,2,2,D);sash(G);break;
+ case "sasaki":person("#71a79a","#638e80","#584b66",S,true);hat("#526e71",G,8);horns(15,F);P(9,16,4,5,"#71a79a");P(19,16,4,5,"#71a79a");P(10,22,12,4,I);for(let x=11;x<22;x+=3)P(x,22,2,2,F);P(12,25,8,6,S);P(7,25,5,2,G);P(20,25,5,2,G);sash("#aa564e");sword(26,36,29,10);break;
+ case "black_maria":mane("#e5c36b");person("#e5c36b","#743b62","#663c61");poly([[8,16],[6,6],[11,9],[13,15]],R0);poly([[24,16],[26,6],[21,9],[19,15]],R0);P(8,16,3,17,"#e5c36b");P(21,16,3,17,"#e5c36b");P(10,12,12,3,"#e4c27b");P(11,24,10,2,"#c27eaa");poly([[10,28],[22,28],[26,40],[6,40]],"#79456a");P(10,32,12,3,"#cc9d67");for(const x of [8,13,19,24])P(x,37,2,2,"#e0a6c4");L(27,36,27,15,"#624449",2);E(27,13,3,3,"#b25848");break;
+ case "lafitte":coat("#f4e8d2");person(B,F,B,"#ebd4bd");hat(B,"#923f4c",7);P(9,16,3,8,B);P(20,16,3,8,B);P(13,22,6,1,"#a33d4e");P(12,26,8,2,"#a63e4c");P(14,28,4,6,"#ad444c");L(26,38,26,12,"#765b49",2);E(26,10,2,2,G);break;
+ case "van_auger":coat("#343344");person("#725946","#403f4e","#3c3848");hat("#343344","#a49a87",8);P(9,16,3,10,"#715846");P(20,16,3,10,"#715846");R(17,18,5,4,"#b9c2be");P(19,19,1,2,I);P(12,22,8,1,D);rifle();break;
+ case "trebol":poly([[7,13],[25,13],[28,39],[4,39]],"#5a534e");person("#4c4136","#8f765c","#66615e",S,true);hat("#635447","#b5a17a",8);shades("#5c5145");P(11,23,10,2,I);P(12,23,8,1,F);P(15,21,2,5,"#d6cfa8");P(6,26,4,11,"#a49c76");P(22,26,4,11,"#a49c76");for(let y=27;y<37;y+=3){P(8,y,2,2,"#d2c7a4");P(22,y,2,2,"#d2c7a4");}L(28,37,28,17,"#89694c",2);E(28,15,2,2,G);break;
+ case "diamante":coat("#a74447");person("#a96b43","#cb8e43","#73534e");hat("#7d433c",G,7);P(12,17,2,5,"#ba6f45");P(18,17,2,5,"#ba6f45");P(13,22,6,1,I);P(11,25,10,2,F);for(let y=28;y<34;y+=2)P(11,y,10,1,"#f3d07a");poly([[5,26],[9,25],[7,39],[3,41]],"#b14c4d");poly([[23,25],[27,26],[29,41],[25,39]],"#b14c4d");sword(26,36,29,7);break;
+ case "jozu":person(B,"#39494c","#4b3a42",S,true);P(10,10,12,5,B);P(11,22,10,2,B);P(9,25,14,2,"#b69c72");R(3,24,9,13,"#a7d8e4");poly([[4,26],[8,25],[10,31],[7,35],[4,32]],"#e0f6f5");L(4,29,10,29,"#f2ffff");L(7,26,7,35,"#6599b9");P(13,28,6,5,S);sash("#b47452");break;
+ case "whitebeard_young":mane("#e2c26b");coat("#a84845");person("#e2c26b",S,"#d7d6c8",S,true);P(8,13,4,13,"#e2c26b");P(20,13,4,13,"#e2c26b");P(11,14,10,2,"#f1d18a");poly([[8,20],[12,22],[16,23],[20,22],[24,20],[22,24],[16,26],[10,24]],F);P(7,25,5,2,G);P(20,25,5,2,G);sash("#9b5548");L(27,40,27,9,"#815840",2);poly([[27,6],[29,7],[30,12],[27,15],[25,13],[27,11]],M);break;
+ case "kaido_young":mane(B);person(B,S,"#66516e",S,true);horns(13,F);P(9,13,3,17,B);P(21,13,3,17,B);P(11,16,10,1,B);P(12,22,8,1,D);P(7,25,4,8,"#524052");P(21,25,4,8,"#524052");P(14,26,4,3,D);sash("#a18c71");L(26,36,28,15,"#6e6465",2);R(25,10,5,13,"#6e6465");for(let y=12;y<=20;y+=4)P(24,y,2,2,M);break;
+ case "bigmom_young":mane("#e89db9");coat("#b6547d");person("#e89db9","#e8b1c5","#9b416b");P(9,14,3,15,"#e89db9");P(20,14,3,15,"#e89db9");hat("#b9527b",G,8);P(15,10,2,2,F);P(12,22,8,1,"#a94e65");poly([[10,28],[22,28],[25,40],[7,40]],"#bc527e");P(10,31,12,3,"#edbd86");sword(26,36,29,12);break;
+ case "garp_young":coat("#e4e6dc");person(B,"#628da7","#4a536a",S,true);P(10,11,12,4,B);P(11,22,10,1,I);P(13,23,6,1,F);navy();tie("#6b3c46");R(3,28,7,8,S);P(4,29,5,2,"#f2cca5");break;
+ case "roger_young":coat("#a93d41");person(B,"#a33d42","#79513d",S,true);hat("#a13b40",G,8);P(12,12,8,2,F);P(15,10,2,5,F);P(10,17,2,4,B);P(20,17,2,4,B);L(15,22,9,20,B,2);L(17,22,22,20,B,2);P(13,23,6,1,F);P(7,25,5,2,G);P(20,25,5,2,G);P(13,26,6,7,F);sword(26,36,29,8);break;
+ case "shakky":person(B,"#8b5375","#4a4959");P(9,12,14,4,B);P(9,16,3,8,B);P(20,16,3,8,B);P(11,15,5,2,"#42414c");P(14,22,4,1,"#ad586d");P(18,22,7,1,F);P(24,22,1,1,"#e48351");P(11,25,10,2,"#dc9fbb");P(14,26,4,5,S);P(10,33,12,2,"#4c4355");break;
+ case "teach_child":child(B,"#b65747","#655243");for(const x of [9,12,15,18,21])P(x,19-(x%2),2,4,B);P(12,29,8,2,I);P(13,29,2,1,F);P(17,29,2,1,F);P(10,33,12,1,"#d8a158");break;
+ case "loki_child":child("#d7b666","#9a6d49","#725a62");P(9,21,3,12,"#d7b666");P(21,21,3,12,"#d7b666");L(10,22,5,14,I,2);L(10,22,5,14,F);L(22,22,27,14,I,2);L(22,22,27,14,F);P(10,25,12,3,"#8c6e79");P(11,26,10,1,"#b9a6a1");P(11,33,10,2,G);break;
+ case "roger_garp":{
+   for(const [x,roger] of [[8,true],[23,false]]){const col=roger?"#a63c43":"#648ca2";R(x-4,33,4,8,"#47434a");R(x+1,33,4,8,"#47434a");poly([[x-5,23],[x+5,23],[x+7,40],[x-7,40]],roger?"#763643":F);R(x-5,24,10,11,col);R(x-4,15,9,9,S);P(x-4,13,9,4,B);P(x-2,19,1,blink?1:2,I);P(x+2,19,1,blink?1:2,I);P(x-4,24,3,2,G);P(x+2,24,3,2,G);if(roger){R(x-4,9,9,5,R0);P(x-6,13,13,2,R0);P(x-3,12,7,1,G);L(x-1,22,x-4,21,B);L(x+1,22,x+4,21,B);L(3,34,5,5,M,2);P(2,30,4,2,G);}else{P(x-3,22,6,1,F);R(26,26,4,7,S);P(27,27,2,2,"#f5cba7");}}break;
+ }
+ case "nezumi":coat("#e2e4df");person("#746b65","#f3ebd7","#40536a");hat(F,"#6382a2",9);E(9,12,2,2,"#a4978c");E(23,12,2,2,"#a4978c");P(10,21,3,1,B);P(19,21,3,1,B);L(12,22,8,23,B);L(20,22,24,23,B);P(15,23,2,2,D);navy();tie("#5781a2");R(24,29,5,3,M);break;
+ case "hina":mane("#df91b3");coat(F);person("#df91b3","#963f64","#674b66");P(9,16,3,13,"#df91b3");P(20,16,3,13,"#df91b3");shades("#6b4961");P(19,22,6,1,F);P(24,22,1,1,"#d5784a");navy();tie("#b7567b");for(let x=3;x<9;x+=2)P(x,26,1,13,"#44404b");break;
+ case "momousagi":mane(B);coat(F);person(B,"#d77d9f","#79576e");P(9,16,3,13,B);P(20,16,3,13,B);P(11,13,10,2,B);P(12,22,8,1,"#a64d68");navy();P(14,25,4,6,S);P(11,33,10,2,G);sword(26,36,29,7);break;
+ case "onigumo":mane(B);coat(F);person(B,"#5b4c60","#3c3c48",S,true);hat("#394352",F,8);P(10,20,12,1,I);P(18,22,7,1,"#95694f");navy();tie("#775565");for(const [x,y,xx,yy] of [[6,30,2,11],[8,32,4,18],[24,32,29,15],[26,34,29,7]]){L(x,y,xx,yy,I,2);L(x,y,xx,yy,M);P(x-1,y,3,1,G);}break;
+ case "doberman":coat(F);person("#674d3d","#745461","#3d4051",S,true);P(9,11,14,4,"#674d3d");P(11,22,10,4,"#674d3d");L(11,15,14,20,"#985a55");L(17,16,20,22,"#985a55");P(13,23,6,1,F);navy();tie("#795666");sword(26,36,29,8);break;
+ case "gasparde":coat("#c7b496");person("#8eaa72","#c7b496","#443e3c",S,true);P(9,10,14,5,"#8eaa72");P(10,9,12,2,"#acc08b");P(10,16,3,5,"#8eaa72");P(19,16,3,5,"#8eaa72");P(11,21,10,2,I);P(13,22,6,1,F);P(7,25,5,2,G);P(20,25,5,2,G);P(13,25,6,7,"#54464b");P(15,26,2,6,G);sash("#76594b");R(24,27,5,9,"#80b968");P(25,28,3,2,"#c4df9a");break;
+ case "shuraiya":person("#7d4b37","#95443d","#524e54");poly([[9,17],[8,9],[12,12],[14,7],[17,11],[20,8],[23,12],[24,17]],"#7d4b37");P(11,14,10,2,"#b67d56");P(12,22,8,1,D);P(13,25,6,7,S);P(10,25,3,8,"#97473b");P(19,25,3,8,"#97473b");R(5,29,5,6,"#705449");R(22,29,5,6,"#705449");sash("#c59c6c");break;
+ case "anaguma":child("#8d6848","#a28a61","#665346");R(9,17,14,6,"#b79b6e");P(7,22,18,2,I);P(8,22,16,1,"#c4a77a");P(10,24,12,1,"#8d6848");P(12,32,8,2,"#c6b18d");P(10,35,12,1,"#786044");break;
 
  case "uta":case "uta_child":{
    const child=id==="uta_child", red="#b83d58", light="#f3eae5", pink="#e98baa", dark="#64466d", y=child?22:15, top=y+10;
@@ -604,11 +700,11 @@ function renderRocksEra(id,blink,breath,variant){
  const result={c,headTop:Math.max(1,head-8),hw:12,tw:14,aw:4};if(cache.size>=256)cache.clear();cache.set(key,result);return result;
 }
 function render(id,blink=false,breath=false,variant=""){
- if(["rocks","harald","shiki","ochoku","john","silveraxe","eris"].includes(id))return renderRocksEra(id,blink,breath,variant);
+ if(["harald","shiki","ochoku","john","silveraxe","eris"].includes(id))return renderRocksEra(id,blink,breath,variant);
  if(FUTURE_ART[id])return renderFuture(id,blink,breath);
  if(!ids.has(id))return null;
  if(id.startsWith("cp_")){const key=[id,+blink,+breath].join("|");if(cache.has(key))return cache.get(key);const result=renderCipherSprite(id,blink,breath,document);if(cache.size>=128)cache.clear();cache.set(key,result);return result;}
- if(wave4.has(id)){const key=[id,+blink,+breath].join("|");if(cache.has(key))return cache.get(key);const result=renderWave4(id,blink,breath);if(cache.size>=128)cache.clear();cache.set(key,result);return result;}
+ if(wave4.has(id)){const key=[id,+blink,+breath,variant].join("|");if(cache.has(key))return cache.get(key);const result=renderWave4(id,blink,breath,variant);if(cache.size>=128)cache.clear();cache.set(key,result);return result;}
  if(wave3.has(id)){const key=[id,+blink,+breath].join("|");if(cache.has(key))return cache.get(key);const result=renderWave3(id,blink,breath,variant);if(cache.size>=128)cache.clear();cache.set(key,result);return result;}
  if(wave2.has(id))return renderExtra(id,blink,breath,variant);
  const key=[id,+blink,+breath,variant].join("|");if(cache.has(key))return cache.get(key);
