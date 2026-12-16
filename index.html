@@ -6426,6 +6426,7 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
+        if(/^saga_arr_/.test(key))return true;
         if(s.specialPlace||/^special_|^pl_weatheria_/.test(key))return true;
         if(/^(?:goro_funding_|dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
@@ -23075,7 +23076,7 @@
       }
       function lifeYearSave() {
         if (p.story || !scenesPending() || !lifeYearReplay || lifeYearReplay.owner!==p || lifeYearReplay.age!==p.age) return null;
-        return {v:1,age:p.age,start:lifeYearReplay.start,rolls:lifeYearReplay.rolls,islandAccess:lifeYearReplay.islandAccess||0,specialRecipe:2,
+        return {v:1,age:p.age,start:lifeYearReplay.start,rolls:lifeYearReplay.rolls,islandAccess:lifeYearReplay.islandAccess||0,specialRecipe:3,
           pending:scenes.slice(sceneIndex).filter(Boolean).map(lifeSceneDescriptor)};
       }
       // 생성한 선택지의 NPC/자산 참조를 유지하면서 최신 저장 상태를 복원한다.
@@ -23128,7 +23129,7 @@
         const latest=p, random=Math.random, originalScenes=scenes, originalIndex=sceneIndex;
         // PR #302 changed the future scene recipe. Keep strict replay for ordinary saves,
         // but allow a second, future-only migration pass without rolling back the player.
-        const specialMigration=allowPartial&&data.specialRecipe!==2&&!!window.SpecialIslands?.active();
+        const specialMigration=allowPartial&&data.specialRecipe!==3&&!!window.SpecialIslands?.active();
         const migrating=allowPartial && !!window.FutureTimeRoute?.active(latest)
           && !!window.FutureTimeRoute?.active(data.start);
         const replayRolls=[];
@@ -23291,6 +23292,9 @@
               if(!annualCandidate(s,false))continue;
               queue.push(s);keys.add(k);missing--;
             }
+          }
+          if(specialMigration&&p.place?.name==="리버스 마운틴"){
+            scenes=queue;sceneIndex=0;window.SpecialIslands?.ensureHubExit();
           }
           if(!queue.length)throw Error("no recoverable scenes");
           scenes=queue;sceneIndex=0;
@@ -33961,6 +33965,7 @@
         }
         const previous = scenes[sceneIndex];
         if(!previous&&showPostStoryFirstVoyage())return;
+        window.SpecialIslands?.ensureHubExit();
         // Luffy's departure news unlocks the one-time fan-letter opportunity.
         if(!window.FutureTimeRoute?.active(p) && previous?.key!=="fan_letter_sabaody" && !scenes.slice(sceneIndex+1).some(sc=>sc?.key==="fan_letter_sabaody")){
           const fanLetter=window.FanLetter?.offer();
@@ -49963,12 +49968,15 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               ],
             ],
           ];
-          return mk(
+          const sc=mk(
             "arr_" + kind + "_" + nm,
             `${nm} — ${K[0]}`,
             K[1],
             K[2].map(([title, desc, run]) => ({ title, desc, run })),
+            {valid:()=>p.place?.name===nm},
           );
+          sc.callbackValid=()=>p.place?.name===nm;
+          return sc;
         }
         function islandEventFor(dest) {
           let list = [];
@@ -50003,11 +50011,15 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (typeof arrive === "function") {
           const _arrive = arrive;
           arrive = function (dest) {
+            const before=p?.place?.name;
             const r = _arrive.apply(this, arguments);
             try {
+              // A failed or same-location arrival is not a new island visit.
+              if(!dest?.name||p.place?.name!==dest.name||before===dest.name)return r;
               S()._arrive = p.age;
+              if(window.SpecialIslands?.handlesArrival())return r;
               const sc = islandEventFor(dest);
-              if (sc) followUp(sc);
+              if (sc&&!scenes.slice(sceneIndex+1).some(x=>sceneKey(x)===sceneKey(sc))) followUp(sc);
             } catch (e) {
               console.error("saga arrive", e);
             }
@@ -50826,7 +50838,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=lifeProgress2" defer></script>
+    <script src="special-islands.js?v=reverseTransit3" defer></script>
     <script src="romance-conversations.js?v=20261215pacing" defer></script>
     <script src="npc-dialogue.js?v=dialogueRestore1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -50844,7 +50856,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="island-routes.js?v=sideReturn2" defer></script>
     <script src="visit-history.js?v=1"></script>
-    <script src="world-map.js?v=specialReturn2" defer></script>
+    <script src="world-map.js?v=reverseTransit3" defer></script>
     <script src="warlord.js?v=20261203wani" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="dead-end-race.js?v=1" defer></script>

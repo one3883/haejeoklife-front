@@ -163,6 +163,7 @@ function sync(P,{settle=false,created=false}={}){
   if(w.preferred===here)w.preferred=null;
   w.interruptedVoyage=null;
  }
+ if(here==="리버스 마운틴")w.settlementLocked=false; // migrate invalid legacy settlement locks
  if(!w.lastPlace)w.lastPlace=here;
  if(settle&&here!=="리버스 마운틴"&&!inPrison(P)&&P.job!=="노예"){
   if(w.residence!==here||w.settledAt==null){w.residence=here;w.settledAt=P.age;}
@@ -174,7 +175,7 @@ function sync(P,{settle=false,created=false}={}){
  return w;
 }
 // Explicit settlement is independent from historical residence, so old saves never start locked.
-function isSettled(P){return !!P?.worldMap?.settlementLocked;}
+function isSettled(P){return nameOf(P?.place)!=="리버스 마운틴"&&!!P?.worldMap?.settlementLocked;}
 function canSettle(P,finished=false){return !!P?.place?.name&&P.place.name!=="리버스 마운틴"&&!finished&&!P.story&&P.health>0&&!P.flags?.pendingDeath&&!inPrison(P)&&P.job!=="노예"&&!P.worldMap?.voyage;}
 function setSettlement(P,enabled,finished=false){
  if(!P||enabled&&!canSettle(P,finished))return false;
