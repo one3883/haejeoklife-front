@@ -2476,6 +2476,7 @@
     <script src="island-actions.js?v=3governance"></script>
     <script src="wealth-investments.js?v=3goaltrials"></script>
     <script src="family-economy.js?v=1"></script>
+    <script src="companion-dream.js?v=1"></script>
     <script>
       const ROCKS_PAGE = new URLSearchParams(location.search).get("mode") === "rocks";
       const STORY_PAGE = ROCKS_PAGE || new URLSearchParams(location.search).get("mode") === "story";
@@ -8025,6 +8026,8 @@
       function setCareer(job, status = "민간인", foundingToken) {
         if (job === "왕" && (foundingToken !== NATION_FOUNDING_TOKEN || !p.flags.nation || p.flags.nationStage !== 1)) return false;
         const prevStatus = p.status;
+        const leavingCanonCrew=window.CompanionDream.member(p)&&status!=="해적";
+        const privateShip=leavingCanonCrew?p.flags.companionDreamPrivateShip:null;
         if (prevStatus === "해적" && status !== "해적") {
           p.crew = null;
           if (!p.flags.ownCrew || status === "해군") {
@@ -8058,6 +8061,7 @@
             p.bountyIssued = false;
           }
         }
+        if(leavingCanonCrew){delete p.flags.companionDreamPrivateShip;if(privateShip&&status!=="해군"){p.vessel=privateShip.vessel;p.ship=privateShip.ship;}}
         p.job = job;
         p.status = status;
         p.careerTrack = job;
@@ -8135,6 +8139,7 @@
         return q;
       }
       function promotionReady() {
+        if(window.CompanionDream.member(p))return false;
         const q = currentPromotionRequirements();
         return !!q && !q.missing.length;
       }
@@ -8447,6 +8452,7 @@
         };
       }
       function shouldOfferPromotion() {
+        if(window.CompanionDream.member(p))return false;
         if (p?.status === "사이퍼 폴") return false; // CP 전용 심사 사용
         if (
           !p ||
@@ -9007,6 +9013,7 @@
         };
       }
       function joinPirates() {
+        if(window.CompanionDream.member(p))return;
         setCareer("해적", "해적");
         p.reputation -= 5;
         if (!hasIssuedBounty() && !(p.careerMemory && p.careerMemory["해적"])) {
@@ -15351,6 +15358,7 @@
         if (
           ok &&
           isEmperorFoe(foe) &&
+          !window.CompanionDream.member(p) &&
           p.status === "해적" &&
           !p.flags.emperor
         ) {
@@ -18845,6 +18853,7 @@
           sd = standing(),
           pool = [];
         if (st === "해적") {
+          if(window.CompanionDream.member(p))return null; // dedicated crew duties live in the dream route
           if (
             p.rankTitle !== "선장" &&
             p.age >= 20 &&
@@ -18898,6 +18907,7 @@
               title: "선장이 되어 해적단을 세운다",
               desc: "자신의 해적단과 배를 갖는다.",
               run: () => {
+                if(window.CompanionDream.member(p))return;
                 const old = p.crew;
                 p.crew = `${p.name} 해적단`;
                 const L = careerLadder();
@@ -20252,7 +20262,7 @@
         return s === "신세계" ? 3 : s === "그랜드 라인 전반부" ? 2 : 1;
       }
       function canUpgradeShip(v = p.vessel) {
-        return !!v && !v.upgraded && ["워터 세븐", "에그헤드"].includes(p.place?.name) && p.age >= 18 && p.job !== "노예" && !p.flags.impelDown;
+        return !window.CompanionDream.member(p)&&!!v && !v.upgraded && ["워터 세븐", "에그헤드"].includes(p.place?.name) && p.age >= 18 && p.job !== "노예" && !p.flags.impelDown;
       }
       function shipUpgradeScene() {
         if (!canUpgradeShip()) return null;
@@ -21689,7 +21699,19 @@
         };
       }
       // ── 꿈과 목표 ──
+      // Dedicated crew dream: preserve the ordinary canonical crew recruitment exclusions.
+      const companionDreamRoute=window.CompanionDream.createAdapter({
+        player:()=>p, blockedTravel:()=>!!window.WorldMap?.isSettled?.(),
+        captainRank:()=>careerLadders["해적"].indexOf("선장"),
+        arrive:name=>{const dest=name==="라프텔"?RAFTEL:places.find(x=>x.name===name);if(!dest||p.health<=0||p.flags.pendingDeath)return false;arrive(dest);return p.place?.name===name;},
+        join:name=>{if(p.flags.ownCrew||p.flags.emperor||p.flags.warlord||p.flags.yonkoUnder)return false;setCareer("해적","해적");p.crew=window.CompanionDream.CREW;p.flags.ownCrew=false;p.flags.alliance=false;p.rankLevel=1;p.rankTitle=careerLadders["해적"][1];
+          // A captain-owned ship is represented for travel, not purchased or counted as a personal achievement.
+          p.flags.companionDreamPrivateShip=p.vessel?{vessel:p.vessel,ship:p.ship}:null;p.vessel=makeVessel("캐러벨",name);p.vessel.crew=p.vessel.cap;p.ship=name;return true;},
+        battle:(foe,base)=>battle({foe,base,extra:.08,nonFatal:true,loseHp:[8,20],ignoreRaftelAutoWin:true}),
+        standing:n=>gainStanding(n),log:t=>log(t),achievement:t=>achieve(t),news:t=>addNews(t)
+      });
       const DREAMS = {
+        someone_else:{name:"다른 누군가의 꿈",eligible:()=>window.CompanionDream.eligible(p),progress:()=>window.CompanionDream.progress(p),done:()=>window.CompanionDream.done(p),ending:"해적왕의 동료"},
         cipher_pol: {name:"세계정부 최강의 요원 되기",eligible:()=>p.flags.cpInterest===true&&!p.flags.cpFormer&&!worldFreed(),progress:()=>window.CipherPol?.progress()||0,done:()=>!!window.CipherPol?.done(),ending:"세계정부 최강의 요원"},
         pirate_king: {
           name: "해적왕이 되기",
@@ -21859,7 +21881,7 @@
       function adultDreamIds() {
         const kd = KID_DREAMS[p.kid?.dream]?.adult;
         const priority = [kd, p.status==="해적"?"pirate_king":p.status==="해군"?"navy_hero":null,
-          p.kid?.dream==="검사"?"blades":null];
+          p.kid?.dream==="검사"?"blades":null,"someone_else"];
         const available = Object.keys(DREAMS).filter(id => !dreamWasCompleted(id) &&
           (GENERAL_DREAM_IDS.includes(id) || DREAMS[id].eligible()));
         return [...new Set([...priority.filter(id=>available.includes(id)), ...GENERAL_DREAM_IDS.filter(id=>available.includes(id)), ...available])];
@@ -21902,6 +21924,7 @@
       const goalMoney = () =>
         p.age >= 16 ? Math.max(1000, Math.round(annualSalary() * 0.02)) : 30;
       const DREAM_GOAL_PICK = {
+        someone_else:{trait:"의리",desc:"원작 해적단의 동료로 합류해 선장의 꿈을 함께 이룬다. 첫 번째 루트: 밀짚모자 해적단",run:()=>{p.happiness+=2;}},
         pirate_king: {
           trait: "용기",
           desc: "가슴이 뛰지만 허황되다는 소리를 듣는다",
@@ -22235,6 +22258,7 @@
         return null;
       }
       function dreamScene() {
+        if(window.CompanionDream.member(p)&&p.vessel){const name=window.CompanionDream.ship(p);p.ship=name;p.vessel.name=name;}
         const d = p.dream;
         const next = p.flags.dreamNextAge;
         if (!d || d.status === "포기") {
@@ -22265,6 +22289,7 @@
             },
             summary: `꿈 '${D.name}'을(를) 이룸`,
           };
+        if(d.id==="someone_else"){const scene=companionDreamRoute.scene();if(scene)return scene;}
         if(["swordsman","navy_hero","rich"].includes(d.id)&&!dreamTrialDone(d.id,p)){
           const trial=dreamTrialScene(d.id);if(trial)return trial;
         }
@@ -23183,6 +23208,7 @@
             if(!x&&d.key==="goro_preflight")x=window.GoroFunding?.restoreTrial(d.key)||null;
             if(d.key.startsWith("dream_wealth_")) x=wealthMilestoneScene(d.key.slice("dream_wealth_".length));
             if(!x&&d.key.startsWith("dream_trial_"))x=dreamTrialScene(d.key.slice("dream_trial_".length));
+            if(!x&&d.key.startsWith("companion_dream_"))x=companionDreamRoute.restore(d.key);
             if(d.key.startsWith("imu_trust_")) {const candidate=imuPurgeScene();x=candidate?.key===d.key?candidate:null;}
             if(d.key==="imu_exile_future") x=imuExileScene();
             if(d.key==="imu_trust_rebellion_final") x=imuTrustRebellionFinal();
@@ -23525,6 +23551,7 @@
         const seas=["이스트 블루","웨스트 블루","노스 블루","사우스 블루","그랜드 라인 전반부","신세계"];
         const remainingSeas=()=>seas.filter(x=>!(p.visitedSeas||[]).includes(x));
         switch(d.id){
+          case "someone_else":return window.CompanionDream.guidance(p);
           case "pirate_king": {
             const stage=f.pirateKingSagaStage||0;
             condition(p.status==="해적","해적 신분");condition(p.rankTitle==="선장","선장 직급");
@@ -33707,6 +33734,7 @@
       function lifeTitleBadge() {
         if (p.flags.pirateKingAchieved || p.flags.raftel) return "해적왕";
         if (p.flags.emperor) return "사황";
+        if(window.CompanionDream.done(p))return "해적왕의 동료";
         return window.FanLetter?.titleBadge?.() || "";
       }
 
