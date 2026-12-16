@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const LIMITS={"소형 범선":5,"캐러벨":8,"브리간틴":12,"갤리온":16};
-const fixed=n=>!!(n?.storyCrew||n?.storyFormerCrew||n?.dialogueCanonical);
+const fixed=n=>!!(n?.canonCrewFixed||n?.storyCrew||n?.storyFormerCrew||n?.dialogueCanonical);
 const role=n=>["동료","단짝"].includes(n?.role);
 const member=(P,n)=>!!n&&n.isCrewCompanion!==false&&(role(n)||n.isCrewCompanion===true||(P.flags?.crewCompanions||[]).includes(n.id));
 const mode=n=>n?.companionManagement?.mode;
@@ -234,7 +234,7 @@ let overlay=null,backup=null,tab="active",focusReturn=null,relationsChanged=fals
 const labels={active:"현재 동료",former:"옛 동료",dead:"사망"};
 const dom=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;};
 const button=(text,fn,disabled=false)=>{const x=dom("button",text,"btn secondary");x.type="button";x.disabled=disabled;x.addEventListener("click",fn);return x;};
-const roster=P=>(P.npcs||[]).filter(n=>known(P,n));
+const roster=P=>{const fixedCrew=globalThis.CompanionDream?.roster(P)||[];const ids=new Set(fixedCrew.map(n=>n.canonId));return [...fixedCrew,...(P.npcs||[]).filter(n=>known(P,n)&&!ids.has(n.canonId||n.dialogueProfile))];};
 function updateBox(){
  const P=current(),box=document.getElementById("companionManagementBox");if(!box)return;
  if(!P||P.age<16&&!roster(P).length){box.hidden=true;return;}
