@@ -243,8 +243,9 @@
     // Annual invitations are profile-local: unrelated conversations must not block them.
     if (profile?.annualInvitation?.({ p, n }) || (profile && window.RomanceRoute?.priorityProfile() === profile.id))
       return p.age - (n?.dialogue?.lastVisitAge ?? -Infinity) >= 1;
-    if (profile?.relationship && n?.role === "배우자" && p.spouseId === n.id)
-      return p.age - (n.dialogue?.lastVisitAge ?? -Infinity) >= cooldown;
+    // A different NPC conversation must not remove a scheduled romance meeting.
+    if (profile?.relationship)
+      return p.age - (n?.dialogue?.lastVisitAge ?? -Infinity) >= cooldown;
     return p.age - (p.flags.npcDialogueAge ?? -Infinity) >= cooldown;
   }
 
@@ -253,6 +254,30 @@
       (p.npcs || []).find(n => profile.name === n.name);
   }
 
+  // A completed dialogue is still the same displayed meeting, not a new visit.
+  function markMeetingConsumed(scene,profile) {
+    const owner=p, turn=p.age, place=p.place?.name;
+    scene._dialogueConsumed=true;
+    scene.callbackValid=()=>p===owner&&p.age===turn&&p.place?.name===place&&free()&&profile.present({p,n:findNpc(profile),key:sceneKey(scene)});
+  }
+  function restoreMeeting(d) {
+    if(!d?.choices||!free()||d.specialPlace&&d.specialPlace!==p.place?.name)return null;
+    const profile=[...profiles.values()].find(x=>x.scenes.includes(d.key)||x.id==="law"&&d.key==="dialogue_law_casual");
+    if(!profile)return null;
+    const n=findNpc(profile);
+    if(n?.alive===false||!profile.present({p,n,key:d.key}))return null;
+    // A dialogue already taken (including a manual save during the dialogue) must not
+    // spend another visit or replay its rewards. Resume the pending parent event.
+    const visits=n?.dialogue?.lastVisitAge===p.age?(n.dialogue.visitsThisAge??1):0;
+    const alreadyTaken=d.dialogueConsumed===true||(d.dialogueConsumed===undefined&&d.counted&&visits>(d.key==="dialogue_ace_meeting_again"?1:0));
+    if(alreadyTaken){
+      const fresh=profile.encounter?.({p,n,restore:{...d,dialogueConsumed:true}});
+      const x=fresh?.key===d.key&&fresh.title===d.title&&d.choices.every(t=>fresh.choices?.some(c=>c.title===t))?fresh:{key:d.key,title:d.title,body:d.body,tags:d.tags,specialPlace:d.specialPlace,essential:true,choices:d.choices.map(title=>({title,run:()=>{}}))};
+      markMeetingConsumed(x,profile);return x;
+    }
+    const x=profile.encounter?.({p,n,restore:d});
+    return x?.key===d.key?x:null;
+  }
   function target(scene) {
     if (!scene?.choices || !free() || scene._dialogueConsumed) return null;
     const key = String(sceneKey(scene));
@@ -276,6 +301,7 @@
     const name = match.profile?.name || match.n.name;
     return [...scene.choices, {
       title: match.profile?.id==="hancock"&&p.flags?.storyHancockRomance&&!["연인","배우자"].includes(match.n?.role)?"연애하기":name + wa(name) + " 대화한다",
+      _romancePriority: !!match.profile?.relationship,
       desc: "최대 세 번 행동한 뒤 이 사건으로 돌아옵니다.",
       dialogue: () => enter(scene, resume),
     }];
@@ -351,8 +377,8 @@
     data.visits++;
     if(profile?.visitLimit){
       data.visitsThisAge=data.lastVisitAge===p.age?(data.visitsThisAge??1)+1:1;
-      scene._dialogueConsumed=true;
     }
+    if(profile?.relationship)markMeetingConsumed(scene,profile);
     data.firstVisitAge ??= p.age;
     data.lastVisitAge = p.age;
     n.lastSeen = p.age;
@@ -434,6 +460,7 @@
       log(n.name + wa(n.name) + " 이야기를 나눔");
       profile?.afterDialogue?.({p,n,data});
       resume();
+      if(typeof saveGame==="function")saveGame(false);
     };
 
     function display(options) {
@@ -516,7 +543,8 @@
       initiativeStarted=true;
       const id="vn:"+topic.id;
       const mark=()=>{(data.vnSeen||={})[topic.id]=p.age;used.add(id);};
-      const decline=()=>{mark();left--;notice=undefined;reply="오늘은 다른 이야기를 나누기로 했다.";showMenu();};
+      // Deferring is not completing a story. Keep it available on a later visit.
+      const decline=()=>{used.add(id);left--;notice=undefined;reply="오늘은 다른 이야기를 나누기로 했다.";showMenu();};
       notice=undefined;reply=(intro?intro+"\n\n":"")+topic.prompt;
       if(confession){
         const milestone=menu.relationship.direct?.find(x=>x.id==="confess");
@@ -641,7 +669,7 @@
   }
 
   window.NpcDialogue = {
-    register, offer, reunion, encounter, parallelEncounters, canonLover, exclusiveLover, relationship, romanceEnabled,
+    register, offer, reunion, encounter, parallelEncounters, canonLover, exclusiveLover, relationship, romanceEnabled, restoreMeeting,
     encounterFor(id){
       const profile=profiles.get(id);if(!profile||!free())return null;
       const n=findNpc(profile);if(n?.alive===false||!romanceEncounterAllowed(profile,n))return null;

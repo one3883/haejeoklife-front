@@ -321,16 +321,18 @@
       },
     ],
     pendingScene: travelScene,
-    encounter: ({ p, n }) => {
-      const place = p.place.name;
-      const ready = () => p.place.name === place && present({ p, n }) &&
-        p.age - (p.seenScenes?.[audienceKey] ?? -Infinity) >= ((annualInvitation({ p, n }) || window.FamilyRoute?.priority()==="hancock") ? 1 : 4);
+    encounter: ({ p, n, restore }) => {
+      const place = p.place.name, turn=p.age;
+      let shown=!!restore?.applied;
+      const ready = () => p.age===turn && p.place.name === place && present({ p, n }) &&
+        (shown || p.age - (p.seenScenes?.[audienceKey] ?? -Infinity) >= ((annualInvitation({ p, n }) || window.FamilyRoute?.priority()==="hancock") ? 1 : 4));
+      const mark=()=>{shown=true;(p.seenScenes||={})[audienceKey]=p.age;};
       if (!ready()) return null;
       if (spouseHere(p, n)) {
-        if(!n.dialogue?.travel || p.age-(p.flags.hancockAffectionAge ?? p.flags.marriedAge ?? 0)<8)return null;
+        if(!n.dialogue?.travel || (!shown && p.age-(p.flags.hancockAffectionAge ?? p.flags.marriedAge ?? 0)<8))return null;
         const scene=affectionScene(p,n);
         // Keep the dialogue entry on the substantive spouse event, not a separate greeting.
-        return {...scene,key:meetingKey,effect:()=>{(p.seenScenes ||= {})[audienceKey]=p.age;}};
+        return {...scene,key:meetingKey,callbackValid:ready,effect:mark};
       }
       const title = annualInvitation({ p, n }) ? "보아 핸콕의 초대" :
         n?.role === "연인" ? "핸콕과의 약속 장소" : n ? "다시 마주한 여제" : "쿠자 여제의 접견";
@@ -342,7 +344,7 @@
         minAge: 18,
         essential: true,
         callbackValid: ready,
-        effect: () => { (p.seenScenes ||= {})[audienceKey] = p.age; },
+        effect: mark,
         choices: [n?.role === "연인" || n?.role === "배우자"
           ? { title: "핸콕에게 다음에 보자고 인사한다", run: () => log("핸콕에게 인사를 건넴") }
           : { title: "인사하고 해안으로 돌아간다", run: () => log("쿠자 전사들에게 인사하고 물러남") }],

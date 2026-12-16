@@ -128,10 +128,11 @@
       c("라이벌의 대련을 받아들인다","안전한 대련 · 칭호 유지",()=>spar(n)),c("다음 승부를 약속한다","관계 유지",()=>{gain(n,2,2);record(n,"조로와 다음 대련을 약속함");})],()=>bonded(n)&&swordsman(),4);
   }
   function encounter(ctx) {
-    const {p:P,n}=ctx,place=P.place.name,turn=P.age;
+    const {p:P,n,restore}=ctx,place=P.place.name,turn=P.age;
     if(!here(P,n))return null;
-    if(!trainingHere(P) && !full(P,n) && Math.random()>=0.12)return null;
+    if(!restore && !trainingHere(P) && !full(P,n) && Math.random()>=0.12)return null;
     if(location(place)==="stray") {
+      if(restore && P.flags.zoroStrayMeeting?.age!==turn)return null;
       const prior=P.flags.zoroStrayRoll;
       if(prior?.age!==turn||prior.place!==place)P.flags.zoroStrayRoll={age:turn,place,ok:Math.random()<0.09};
       if(!P.flags.zoroStrayRoll.ok)return null;

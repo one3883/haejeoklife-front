@@ -23039,7 +23039,7 @@
           summary:x.summary, id:x.id, essential:x.essential, sdId:x.sdId,sdFoe:x.sdFoe,sdFoeName:x.sdFoeName,
           islandPlace:x.islandPlace, specialPlace:x.specialPlace,
           choices:Array.isArray(x.choices)?x.choices.filter(c=>!c._mapInjected).map(c=>c.title):null,
-          applied:!!x.applied, chips:x._chips, counted:!!x._canonGapCounted,
+          applied:!!x.applied, dialogueConsumed:!!x._dialogueConsumed, chips:x._chips, counted:!!x._canonGapCounted,
           offerTried:!!x._canonOfferTried, annualRecorded:!!x._annualRecorded,
           progressShown:!!x._progressShown, historyLogged:!!x._historyLogged,
           milestone:x._canonMilestone, local:x._canonLocal, reserved:!!x._canonReserved,
@@ -23092,7 +23092,7 @@
         }
         Object.assign(x,{title:d.title,body:d.body,applied:d.applied,
           islandPlace:d.islandPlace??x.islandPlace,specialPlace:d.specialPlace??x.specialPlace,
-          _chips:d.chips,_canonGapCounted:d.counted,_canonOfferTried:d.offerTried,
+          _dialogueConsumed:!!(x._dialogueConsumed||d.dialogueConsumed),_chips:d.chips,_canonGapCounted:d.counted,_canonOfferTried:d.offerTried,
           _annualRecorded:d.annualRecorded,_progressShown:d.progressShown,_historyLogged:d.historyLogged,
           _canonMilestone:d.milestone,_canonLocal:d.local,_canonReserved:d.reserved,_canonExpanded:d.expanded});
         return x;
@@ -23149,6 +23149,12 @@
               const j=pool.findIndex(v=>String(sceneKey(v))===d.key && v.title===d.title
                 && (d.choices===null? !v.choices : Array.isArray(v.choices)&&d.choices.every(t=>v.choices.some(c=>c.title===t))));
               if(j>=0)x=pool.splice(j,1)[0];
+              // Displayed romance meetings need fresh callbacks bound to the latest NPC,
+              // not the year-start cooldown closure. Never re-roll a reserved meeting.
+              if(d.applied||d.counted||d.dialogueConsumed||!x){
+                const meeting=window.NpcDialogue?.restoreMeeting(d);
+                if(meeting)x=meeting;
+              }
               // 뉴스는 ID가 안정적이며 기존 미완료 예약/지역 사건을 다시 구성할 수 있다.
               if(!x && d.reserved && d.milestone && !seenCanon(d.milestone)){
                 const ev=CANON_EVENTS.find(e=>e.id===d.milestone);
@@ -23194,8 +23200,8 @@
             if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("dialogue_crocodile_")) x=window.CrocodileRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("dialogue_nami_")) x=window.NamiRoute?.restore(d.key)||null;
-            if(!x && /^dialogue_(hancock|zoro|law|ace|nami)_/.test(d.key) && window.FamilyRoute?.free()) {
-              const id=d.key.match(/^dialogue_(hancock|zoro|law|ace|nami)_/)[1];
+            if(!x && /^dialogue_(hancock|zoro|law|ace|nami|crocodile)_/.test(d.key)) {
+              const id=d.key.match(/^dialogue_(hancock|zoro|law|ace|nami|crocodile)_/)[1];
               const candidate=window.NpcDialogue?.encounterFor(id);
               if(candidate?.key===d.key) x=candidate;
             }
@@ -50776,12 +50782,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="special-islands.js?v=lifeProgress2" defer></script>
     <script src="romance-conversations.js?v=20261215pacing" defer></script>
-    <script src="npc-dialogue.js?v=20261215pacing" defer></script>
+    <script src="npc-dialogue.js?v=dialogueRestore1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
-    <script src="npc-dialogue-hancock.js?v=20261215marriedlife" defer></script>
-    <script src="npc-dialogue-law.js?v=20261215marriedlife" defer></script>
-    <script src="npc-dialogue-zoro.js?v=20261215marriedlife" defer></script>
-    <script src="npc-dialogue-ace.js?v=20261215marriedlife" defer></script>
+    <script src="npc-dialogue-hancock.js?v=dialogueRestore1" defer></script>
+    <script src="npc-dialogue-law.js?v=dialogueRestore1" defer></script>
+    <script src="npc-dialogue-zoro.js?v=dialogueRestore1" defer></script>
+    <script src="npc-dialogue-ace.js?v=dialogueRestore1" defer></script>
     <script src="npc-dialogue-nami.js?v=20261215marriedlife" defer></script>
     <script src="npc-dialogue-crocodile.js?v=20261215marriedlife" defer></script>
     <script src="romance-route.js?v=20261215crocodile" defer></script>
