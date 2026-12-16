@@ -2471,12 +2471,12 @@
     <script src="navy-warship-missions.js?v=2warship"></script>
     <script src="faction-board-core.js?v=1"></script>
     <script src="faction-board.js?v=1"></script>
-    <script src="island-action-core.js?v=3governance"></script>
+    <script src="island-action-core.js?v=crewLife2"></script>
     <script src="island-development-grid.js?v=1"></script>
     <script src="island-actions.js?v=3governance"></script>
     <script src="wealth-investments.js?v=3goaltrials"></script>
     <script src="family-economy.js?v=1"></script>
-    <script src="companion-dream.js?v=1"></script>
+    <script src="companion-dream.js?v=crewLife2"></script>
     <script>
       const ROCKS_PAGE = new URLSearchParams(location.search).get("mode") === "rocks";
       const STORY_PAGE = ROCKS_PAGE || new URLSearchParams(location.search).get("mode") === "story";
@@ -5433,6 +5433,7 @@
         };
       }
       function darkDarkSagaScene() {
+        if(window.CompanionDream.member(p))return null;
         const stage = p.flags.darkdarkSagaStage || 0;
         if(FactionEnemies.servingCP(p))return cpConflictScene("darkdark","어둠의 야망","어둠어둠 열매의 야망을 좇으려면 세계정부에서 벗어나야 합니다.",()=>p.fruit==="어둠어둠 열매");
         if (stage === 0)
@@ -5634,6 +5635,7 @@
       }
 
       function nidhoggSagaScene() {
+        if(window.CompanionDream.member(p))return null;
         const stage = p.flags.nidhoggSagaStage || 0;
         if(FactionEnemies.servingCP(p)&&stage>=1)return cpConflictScene("nidhogg","철뢰와 세계정부","라그니르의 힘을 독자적으로 좇으려면 조직과 결별해야 합니다.",()=>p.fruit==="용용 열매 모델 니드호그"&&p.flags.nidhoggSagaStage===stage);
         if (stage === 0)
@@ -6426,6 +6428,7 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
+        if(!window.CompanionDream.sceneAllowed(p,key)||key.startsWith("companion_dream_"))return true;
         if(/^saga_arr_/.test(key))return true;
         if(s.specialPlace||/^special_|^pl_weatheria_/.test(key))return true;
         if(/^(?:goro_funding_|dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
@@ -6435,6 +6438,7 @@
       }
       function currentSceneEligibility(s) {
         const key=String(sceneKey(s));
+        if(!window.CompanionDream.sceneAllowed(p,key))return false;
         if(key.startsWith("world_control_")&&window.IslandActions?.frozen(p,key.slice("world_control_".length)))return false;
         if(key==="job_recruit"&&!canHireSailors())return false;
         if(key==="revo_recruit"&&(p.status==="사이퍼 폴"||window.CipherPol?.spyActive?.()))return false;
@@ -6458,6 +6462,7 @@
         scenes = [];
         sceneIndex = 0;
         let age = p.age;
+        companionDreamRoute.syncWorld();
         const _saga = []; // 전용 스토리 장면은 일반 사건을 다 만든 뒤 맨 앞에 붙인다
         const sagaReady = () =>
           !_saga.length &&
@@ -8711,6 +8716,7 @@
       }
 
       function careerChangeScene() {
+        if(window.CompanionDream.member(p))return null;
         if (window.CipherPol?.spyActive?.()) return null;
         if (p.status === "사이퍼 폴") return null; // 탈퇴는 CP 전용 사건에서
         if (p.job === "왕") return null;
@@ -8992,6 +8998,7 @@
               title: "은퇴하고 조용히 쉰다",
               desc: "건강을 돌본다.",
               run: () => {
+                if(window.CompanionDream.member(p)){retireNow("은퇴함");return;}
                 rememberCareer();
                 p.flags.retirementCareer={job:p.job,rank:p.rankTitle,age:p.age};
                 p.job = "은퇴자";
@@ -9054,6 +9061,7 @@
         return window.VisitHistory.sync(p,catalog);
       }
       function travelToRandom() {
+        if(window.CompanionDream.member(p))return null;
         if (p.job === "노예") {
           log("노예의 몸으로는 성지를 떠날 수 없음");
           return;
@@ -11233,6 +11241,9 @@
         delete p.flags.canonNewsPending[ev.id];
         window.RomanceRoute?.onCanonMilestone(ev.id);
         queueElegiaAfterNews(ev);
+        companionDreamRoute.syncWorld();
+        const training=companionDreamRoute.training();
+        if(training&&!scenes.slice(sceneIndex+1).some(s=>s?.key===training.key))scenes.splice(sceneIndex+1,0,training);
       }
       function canonNewsText(ev) {
         if(ev.id==="marineford"&&window.AceRoute?.saved())return {title:"정상전쟁 발발 — 포트거스 D. 에이스 생존",body:"흰수염 해적단과 해군 본부가 마린포드에서 충돌했습니다. 당신의 구출 작전으로 에이스와 루피는 전장을 벗어났습니다. 흰수염 에드워드 뉴게이트는 전장에서 최후를 맞았고, 에이스는 부상을 치료하며 살아남은 가족과 동료들을 돌보기로 했습니다. 원작과 다른 미래가 시작되었습니다."};
@@ -11390,6 +11401,7 @@
         return null;
       }
       function luffyReunionEligible(revisit = false) {
+        if(window.CompanionDream.member(p))return false;
         if (
           !luffyBondWorld() ||
           !childhoodLuffyBond() ||
@@ -12863,7 +12875,7 @@
         if(romanceIntro) scenes.push(romanceIntro);
         const romanceDest=window.WorldMap?.isSettled()?null:window.RomanceRoute?.destination();
         if (
-          !window.WorldMap?.isSettled() && age >= 16 &&
+          !window.CompanionDream.member(p) && !window.WorldMap?.isSettled() && age >= 16 &&
           (p.status !== "해군" || !!romanceDest) &&
           (p.status !== "사이퍼 폴" || (!p.flags.cpInfiltration&&!p.flags.cpDispatch)) &&
           p.job !== "노예" &&
@@ -12879,11 +12891,11 @@
           const planned=sequential?routes.choices(p,pool).map(r=>r.dest):[window.WorldMap?.preferred(candidates)||rand(special.length&&(!normal.length||Math.random()<0.75)?special:normal)].filter(Boolean);
           const preferred=window.WorldMap?.preferred(planned);
           const dests=[...new Map([romanceDest,preferred,...planned].filter(Boolean).map(x=>[x.name,x])).values()];
-          const valid=d=>p.place.name===origin&&!window.WorldMap?.isSettled()&&p.job!=="노예"&&p.status!=="천룡인"&&!/수감/.test(p.job)&&!p.flags.impelDown&&(window.RomanceRoute?.destination()?.name===d.name||(sequential?routes.allowed(p,travelPlaces(),d):p.sea===d.sea));
+          const valid=d=>!window.CompanionDream.member(p)&&p.place.name===origin&&!window.WorldMap?.isSettled()&&p.job!=="노예"&&p.status!=="천룡인"&&!/수감/.test(p.job)&&!p.flags.impelDown&&(window.RomanceRoute?.destination()?.name===d.name||(sequential?routes.allowed(p,travelPlaces(),d):p.sea===d.sea));
           const move=(d,cost)=>{if(p.money<cost){log("여비가 부족해 이동하지 못함");return;}p.flags.islandOfferAge=p.age;p.money-=cost;arrive(d);p.knowledge+=2;log(d.name+"으로 이동함");};
           const alternate=sequential?routes.alternate(p,pool):null;
           const passages=sequential?routes.passages(p,pool):[];
-          const passageLock=d=>p.place.name!==origin||!routes.passageAllowed(p,travelPlaces(),d)?"현재 장거리 배편을 이용할 수 없습니다":CrewPolicy.longRouteLock(d,false);
+          const passageLock=d=>window.CompanionDream.member(p)||p.place.name!==origin||!routes.passageAllowed(p,travelPlaces(),d)?"현재 장거리 배편을 이용할 수 없습니다":CrewPolicy.longRouteLock(d,false);
           if(dests.length||passages.length)scenes.push({
             key:"island_move_offer",major:true,essential:true,minAge:16,
             title:"다른 섬으로 떠날 기회",
@@ -15276,6 +15288,7 @@
         sparring = false, allyCanon = null, swordDuel = false,
         crewCombat = false, crewGrowth = false,
       }) {
+        if(!sparring&&window.CompanionDream.isCrewFoe(p,foe))return false;
         // 쿠마와의 전투에서는 져도 목숨을 잃지 않는다
         // v66 전략 전투: 다시 실행할 때는 턴제 전투를 치른 상대 이름을 그대로 쓴다
         // 같은 인생에서 루피를 실제로 이긴 적이 있으면 이후 전투는 자동 승리 처리한다.
@@ -20289,6 +20302,7 @@
         };
       }
       function replacePurchasedVessel(type) {
+        if(window.CompanionDream.member(p))return false;
         const previous = p.vessel;
         p.vessel = makeVessel(type);
         if (previous) {
@@ -20302,6 +20316,7 @@
         }
       }
       function shipOfferScene() {
+        if(window.CompanionDream.member(p))return null;
         if (
           p.vessel ||
           p.age < 18 ||
@@ -20414,7 +20429,7 @@
           .slice(0, 4);
       }
       function voyagePlanEligible() {
-        return !!p.place?.name && p.age>=16 && !window.WorldMap?.isSettled() &&
+        return !window.CompanionDream.member(p) && !!p.place?.name && p.age>=16 && !window.WorldMap?.isSettled() &&
           !["해군","사이퍼 폴","천룡인"].includes(p.status) &&
           p.job!=="노예" && !/수감/.test(p.job||"") && !p.flags?.impelDown;
       }
@@ -20619,6 +20634,7 @@
       }
       // opt.safer: 위험을 한 단계 낮춘 항해(동료와 나눈 뱃길), opt.isle: 무인도에 반드시 들름(지도에 없는 섬)
       function voyage(dest, opt = {}) {
+        if(window.CompanionDream.member(p))return;
         if (!p.vessel) {
           log("배가 없어 출항하지 못함");
           return;
@@ -20650,6 +20666,7 @@
       }
       function shipwreck() {
         const v = p.vessel;
+        if(window.CompanionDream.member(p)){if(v)v.hull=Math.max(1,v.hull);return;}
         if(!v)return;
         const origin=p.place;
         p.vessel = null;
@@ -21703,6 +21720,9 @@
       // Dedicated crew dream: preserve the ordinary canonical crew recruitment exclusions.
       const companionDreamRoute=window.CompanionDream.createAdapter({
         player:()=>p, blockedTravel:()=>!!window.WorldMap?.isSettled?.(),
+        hasPlace:name=>places.some(x=>x.name===name),
+        ensureShip:name=>{if(!p.vessel||p.vessel.name!==name){p.vessel=makeVessel("캐러벨",name);p.vessel.crew=p.vessel.cap;}p.ship=name;if(p.worldMap)p.worldMap.settlementLocked=false;},
+        suspendShip:()=>{p.vessel=null;p.ship=null;if(p.worldMap){p.worldMap.voyage=null;p.worldMap.settlementLocked=false;}},
         captainRank:()=>careerLadders["해적"].indexOf("선장"),
         arrive:name=>{const dest=name==="라프텔"?RAFTEL:places.find(x=>x.name===name);if(!dest||p.health<=0||p.flags.pendingDeath)return false;arrive(dest);return p.place?.name===name;},
         join:name=>{if(p.flags.ownCrew||p.flags.emperor||p.flags.warlord||p.flags.yonkoUnder)return false;setCareer("해적","해적");p.crew=window.CompanionDream.CREW;p.flags.ownCrew=false;p.flags.alliance=false;p.rankLevel=1;p.rankTitle=careerLadders["해적"][1];
@@ -22260,7 +22280,7 @@
         return null;
       }
       function dreamScene() {
-        if(window.CompanionDream.member(p)&&p.vessel){const name=window.CompanionDream.ship(p);p.ship=name;p.vessel.name=name;}
+        if(window.CompanionDream.member(p)&&window.CompanionDream.separated(p))return companionDreamRoute.training();
         const d = p.dream;
         const next = p.flags.dreamNextAge;
         if (!d || d.status === "포기") {
@@ -24111,6 +24131,7 @@
             });
         if (
           p.age >= 18 &&
+          !window.CompanionDream.member(p) &&
           p.status !== "해군" &&
           p.status !== "천룡인"
         )
@@ -24318,6 +24339,7 @@
 
       // ── 악마의 열매를 먹은 직후 ──
       function becomeCaptain(why) {
+        if(window.CompanionDream.member(p))return false;
         const prev = p.status;
         if (p.place === MARIJOA) {
           const d = rand(travelPlaces());
@@ -24353,6 +24375,7 @@
         CrewPolicy.queueSelection(true);
       }
       function fruitCrewScene() {
+        if(window.CompanionDream.member(p))return null;
         p.flags.fruitCrewAsked = true;
         return {
           essential: true,
@@ -25285,6 +25308,7 @@
         ]};
       }
       function sRouteScene() {
+        if(window.CompanionDream.member(p))return null;
         const r = p.sRoute;
         if (
           !r ||
@@ -31833,6 +31857,7 @@
         };
       }
       function retireNow(why) {
+        const wasCrew=window.CompanionDream.member(p),privateShip=wasCrew?p.flags.companionDreamPrivateShip:null;
         rememberCareer();
         p.flags.retirementCareer={job:p.job,rank:p.rankTitle,age:p.age};
         p.job = "은퇴자";
@@ -31846,6 +31871,7 @@
           p.vessel = p.flags.ownCrew ? p.vessel : null;
           if (!p.vessel) p.ship = null;
         }
+        if(wasCrew){delete p.flags.companionDreamPrivateShip;p.vessel=privateShip?.vessel||null;p.ship=privateShip?.ship||null;}
         p.health += 5;
         p.happiness += 5;
         log(why || "은퇴함");
@@ -33855,6 +33881,7 @@
           showScene();
           return;
         }
+        if(x&&!x.applied&&!window.CompanionDream.sceneAllowed(p,String(sceneKey(x)))){scenes.splice(sceneIndex,1);showScene();return;}
         if (!resumed && x && x.choices && fitScene(x) !== x)
           x = scenes[sceneIndex] = fitScene(x);
         if (!x) {
@@ -50828,7 +50855,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="collection.js?v=20261212filmRed" defer></script>
     <script src="canon-sd.js?v=rocks1" defer></script>
     <script src="pixel-avatar.js?v=rocks1" defer></script>
-    <script src="companion-battle.js?v=20261215spouse" defer></script>
+    <script src="companion-battle.js?v=crewLife2" defer></script>
     <script src="battle-visuals.js?v=20261215spouse" defer></script>
     <script src="canon-intervention.js?v=companionDream1" defer></script>
     <script src="impel-down.js?v=20261214doubleagent" defer></script>
@@ -50844,20 +50871,20 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=dialogueRestore1" defer></script>
     <script src="npc-dialogue-law.js?v=dialogueRestore1" defer></script>
-    <script src="npc-dialogue-zoro.js?v=dialogueRestore1" defer></script>
+    <script src="npc-dialogue-zoro.js?v=crewLife2" defer></script>
     <script src="npc-dialogue-ace.js?v=dialogueRestore1" defer></script>
-    <script src="npc-dialogue-nami.js?v=20261215marriedlife" defer></script>
+    <script src="npc-dialogue-nami.js?v=crewLife2" defer></script>
     <script src="npc-dialogue-crocodile.js?v=20261215marriedlife" defer></script>
     <script src="romance-route.js?v=20261215crocodile" defer></script>
-    <script src="fan-letter.js?v=7fanTitle" defer></script>
+    <script src="fan-letter.js?v=crewLife2" defer></script>
     <script src="family-route.js?v=20261215crocodile" defer></script>
     <script src="cipher-pol.js?v=20261214dispatch" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="island-routes.js?v=sideReturn2" defer></script>
     <script src="visit-history.js?v=1"></script>
-    <script src="world-map.js?v=confirmedRoutes1" defer></script>
-    <script src="warlord.js?v=20261203wani" defer></script>
+    <script src="world-map.js?v=crewLife2" defer></script>
+    <script src="warlord.js?v=crewLife2" defer></script>
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="dead-end-race.js?v=1" defer></script>
     <script src="gasparde-battle.js?v=1" defer></script>
@@ -50865,7 +50892,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="rocks-story.js?v=3-expansion" defer></script>
     <script src="story-mode.js?v=rocks-expansion1" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
-    <script src="companion-management.js?v=lightWages1" defer></script>
+    <script src="companion-management.js?v=crewLife2" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
     <script src="future-characters.js?v=3" defer></script>
     <script src="future-event-filter.js?v=5karai" defer></script>
