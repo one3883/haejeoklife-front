@@ -1739,7 +1739,7 @@ function createAdapter(E,A){
   return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets,battleGrowth,defeatInsight,fatalDefeat,limits,clampGrowth,finishStory,resumePostWar,prepare:ensureIF};
 
 }
-let filmGoldVerdict=null,filmRedVerdict=null,deadEndRaceVerdict=null,gaspardeBattleVerdict=null;
+let filmGoldVerdict=null,filmRedVerdict=null,deadEndRaceVerdict=null,gaspardeBattleVerdict=null,rocksChallengeVerdict=null;
 const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
 for(const name of ["스핑크스","펑크 해저드","에그헤드","엘바프","엘바프 항구","라프텔","성지 마리조아","에레지아"])STORY_ONLY_PLACES[name]={name,country:name,sea:"신세계",canon:"본편",storyOnly:true};
 for(const [name,sea] of [["식시스","이스트 블루"],["바나로섬","그랜드 라인 전반부"],["모비 딕호 근해","신세계"],["신세계 근해","신세계"],["오니가시마","신세계"]])STORY_ONLY_PLACES[name]={name,country:name,sea,canon:"IF",storyOnly:true};
@@ -1814,12 +1814,14 @@ const NativeStoryAPI = {
   goldClash:P=>{const v=filmGoldVerdict;filmGoldVerdict=null;return v?.player===P&&v.step===P.story?.goldStep?v.won:null;},
   odds:b=>{const {base,minChance,maxChance=1,storyChanceBonus,storyPowerAdjustment=0,storyFruitFactor=1}=storyBattleRules(b,p,NativeLuffyStory.current(p)?.id);const chance=Math.max(winChance(base,{storyPowerAdjustment,storyFruitFactor}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round(emperorWinChance(Math.min(maxChance,storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance),b.foe,p)*100)+"%";},
   battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P,NativeLuffyStory.current(P)?.id),nonFatal:true,loseHp:[5,12]}),
+  rocksChallenge:(P,kind)=>{const v=rocksChallengeVerdict;rocksChallengeVerdict=null;return v?.player===P&&v.story===P.story&&v.step===P.story?.index&&globalThis.RocksChallenges?.validResult(v.result,kind)?v.result:null;},
   rocksCareer:P=>{setCareer("해적","해적");P.rankTitle="선장";P.rankLevel=Math.max(0,careerLadder().indexOf("선장"));},
   fruits:()=>StoryDevilFruits.order.flatMap(g=>StoryDevilFruits.grades[g]).filter(f=>!["고무고무 열매","부활부활 열매","시간시간 열매","어둠어둠 열매","흔들흔들 열매","물고기물고기 열매 모델 청룡","소울소울 열매"].includes(f)),
   rocksClaim:P=>{P.territory="하치노스";setControl("하치노스","록스 해적단");const s=P.flags.islandActions||={v:1,islands:{},history:[],serial:0};s.governance={place:"하치노스",crew:"록스 해적단",mode:"develop"};achieve("하치노스 점령");},
   rocksFamily:(P,id)=>{if(P.npcs.some(n=>n.canonId===id))return;const eris=id==="eris";const n=makeNpc({name:eris?"에리스":"마샬 D. 티치",role:eris?"지인":"자녀",gender:eris?"여성":"남성",age:eris?Math.max(18,P.age-5):0,rel:90,job:eris?"민간인":"아기",aff:"민간인"});n.canonId=id;n.storyRelative=true;n.home="갓 밸리";if(eris)marry(n,{preserveIdentity:true});else{n.bloodRelative=true;n.bornYear=P.birthYear+P.age;P.children=(P.children||0)+1;npcStory(n,"에리스와 록스 사이에서 태어남");}},
   rocksRescue:P=>{for(const n of P.npcs.filter(n=>n.storyRelative)){n.home="신세계 근해";n.mapFollow=false;}},
   rocksRetire:P=>{P.crew=null;P.ship=null;P.vessel=null;P.flags.ownCrew=false;P.flags.retired=true;P.territory=null;setCareer("은퇴자","민간인");},
+  rocksLaughTale:P=>{achieve("마지막 섬 최초 도달 (록스 IF)");},
   rocksKing:P=>{achieve("세계의 왕 달성");addNews("록스 D. 지벡이 세계의 왕이 됨 (IF)");},
   rocksFinish:(P,ending)=>{for(const e of CANON_EVENTS)if(e.year<=P.birthYear+P.age)P.canonSeen[e.id]=Math.max(0,e.year-P.birthYear);P.flags.canonNewsPending={};P.flags.gomuSagaStage=99;document.body.classList.remove("story-forced");}
 };
@@ -2030,6 +2032,20 @@ function storyDraw(x,record=true){
   const meta={...info,ship:p.ship||null,place:p.place?.name||null,ifSummary:NativeLuffyStory.ifSummary(p).trim()};
   setEvent(ageLabel()+" — "+x.title,x.body,x.choices||null,"스토리 모드",record,meta,x.fruitAvatar||null);
   showArtFor(x);
+  if(x.rocksChallenges&&globalThis.RocksChallenges){
+    const buttons=[...$("choices").querySelectorAll("button")];
+    x.rocksChallenges.forEach((challenge,i)=>{const btn=buttons[i];if(!challenge||!btn)return;const proceed=btn.onclick;btn.onclick=()=>{
+      if(!awaiting||btn.disabled||!p?.story)return;
+      const player=p,story=p.story,step=story.index;
+      const active=()=>p===player&&p.story===story&&story.index===step&&btn.isConnected&&awaiting&&!finished;
+      const restore=()=>{if(btn.isConnected){btn.disabled=false;btn.focus();}};
+      btn.disabled=true;
+      const opened=globalThis.RocksChallenges.open({...challenge,active,onClose:restore,onFinish:result=>{
+        if(active()&&globalThis.RocksChallenges.validResult(result,challenge.kind)){rocksChallengeVerdict={player,story,step,result};btn.disabled=false;proceed.call(btn);}else restore();
+      }});
+      if(!opened)restore();
+    };});
+  }
   if(x.rocksGrid&&globalThis.IslandDevelopment){
     const host=document.createElement("div");host.style.cssText="margin:10px 0;padding:8px;border:1px solid var(--line);border-radius:10px";$( "scene").prepend(host);
     const owner=p,story=p.story,D=globalThis.IslandDevelopment,island=p.flags.islandActions?.islands?.["하치노스"]||{prosperity:50,security:50,approval:50,buildings:{}};
