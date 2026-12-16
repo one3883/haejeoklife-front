@@ -23075,7 +23075,7 @@
       }
       function lifeYearSave() {
         if (p.story || !scenesPending() || !lifeYearReplay || lifeYearReplay.owner!==p || lifeYearReplay.age!==p.age) return null;
-        return {v:1,age:p.age,start:lifeYearReplay.start,rolls:lifeYearReplay.rolls,islandAccess:lifeYearReplay.islandAccess||0,specialRecipe:2,
+        return {v:1,age:p.age,start:lifeYearReplay.start,rolls:lifeYearReplay.rolls,islandAccess:lifeYearReplay.islandAccess||0,specialRecipe:3,
           pending:scenes.slice(sceneIndex).filter(Boolean).map(lifeSceneDescriptor)};
       }
       // 생성한 선택지의 NPC/자산 참조를 유지하면서 최신 저장 상태를 복원한다.
@@ -23128,7 +23128,8 @@
         const latest=p, random=Math.random, originalScenes=scenes, originalIndex=sceneIndex;
         // PR #302 changed the future scene recipe. Keep strict replay for ordinary saves,
         // but allow a second, future-only migration pass without rolling back the player.
-        const specialMigration=allowPartial&&data.specialRecipe!==2&&!!window.SpecialIslands?.active();
+        const hubMigration=latest.place?.name==="리버스 마운틴"&&data.specialRecipe!==3&&!latest.story&&!latest.flags?.tokiFuture;
+        const specialMigration=hubMigration||(allowPartial&&data.specialRecipe!==2&&data.specialRecipe!==3&&!!window.SpecialIslands?.active());
         const migrating=allowPartial && !!window.FutureTimeRoute?.active(latest)
           && !!window.FutureTimeRoute?.active(data.start);
         const replayRolls=[];
@@ -23167,6 +23168,7 @@
           // 이미 표시된 자동 사건은 설명만 복원한다. 효과/보상은 최신 p에 들어 있다.
           for(let i=0;i<data.pending.length;i++){
             const d=data.pending[i];
+            if(window.SpecialIslands?.obsoleteHubArrival?.(d.key))continue;
             if(shipCrewFull(latest)&&/^(?:job_recruit$|companion_offer_|poststory_recruit$|crew_policy_infamy$)/.test(d.key)){continue;}
             let x=null;
             if(i===0 && d.counted && d.choices===null){
@@ -23264,7 +23266,7 @@
               descriptor={...d,body:x.body,choices:samePort&&d.choices.every(t=>x.choices.some(c=>c.title===t))?d.choices:x.choices.map(c=>c.title)};
             }
             if(!x || String(sceneKey(x))!==d.key || (x.title!==descriptor.title && !(d.reserved&&d.milestone==="marineford")) || !resumeSceneFromDescriptor(x,descriptor)){
-              if(allowPartial){missing++;continue;}
+              if(allowPartial||hubMigration){missing++;continue;}
               throw Error("unresolved scene "+d.key);
             }
             // A previously displayed automatic scene is history, not an effect to run again.
@@ -23292,8 +23294,9 @@
               queue.push(s);keys.add(k);missing--;
             }
           }
-          if(!queue.length)throw Error("no recoverable scenes");
-          scenes=queue;sceneIndex=0;
+          const recovered=window.SpecialIslands?.recoverHub?.(queue)||queue;
+          if(!recovered.length)throw Error("no recoverable scenes");
+          scenes=recovered;sceneIndex=0;
           lifeYearReplay={owner:p,age:p.age,start:data.start,rolls:(migrating||specialMigration)?replayRolls:data.rolls,islandAccess:data.islandAccess||0};
           success=true;
         } catch(e) {
@@ -33987,6 +33990,10 @@
         if (sceneIndex < scenes.length) {
           showScene();
           return;
+        }
+        if(!finished&&p.health>0&&p.place?.name==="리버스 마운틴"){
+          const recovery=window.SpecialIslands?.recoverHub?.([])||[];
+          if(recovery.length){sceneIndex=scenes.length;scenes.push(...recovery);showScene();return;}
         }
         if (!finished && p.health > 0 && annualShownCount(p) < annualMinimum(p)) {
           const captive=p.job==="노예"||p.flags.impelDown||/수감/.test(p.job||"");
@@ -50003,11 +50010,16 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (typeof arrive === "function") {
           const _arrive = arrive;
           arrive = function (dest) {
+            const before = p.place?.name;
             const r = _arrive.apply(this, arguments);
             try {
+              // An aborted or repeated arrival is not a new location event.
+              if(!dest?.name||p.place?.name!==dest.name||before===dest.name||p.health<=0||p.flags?.pendingDeath)return r;
               S()._arrive = p.age;
+              // The transit hub has its own dedicated event and departure queue.
+              if(dest.name==="리버스 마운틴")return r;
               const sc = islandEventFor(dest);
-              if (sc) followUp(sc);
+              if (sc && !scenes.slice(sceneIndex+1).some(x=>x&&sceneKey(x)===sceneKey(sc))) followUp(sc);
             } catch (e) {
               console.error("saga arrive", e);
             }
@@ -50826,7 +50838,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=lifeProgress2" defer></script>
+    <script src="special-islands.js?v=reverseHubFix1" defer></script>
     <script src="romance-conversations.js?v=20261215pacing" defer></script>
     <script src="npc-dialogue.js?v=dialogueRestore1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
