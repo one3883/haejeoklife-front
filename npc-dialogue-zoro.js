@@ -35,6 +35,7 @@
   const trainingHere = P => trainingPeriod() && P.place?.name === trainingIsland;
   const here = (P,n) => (free(P) || (trainingHere(P) && P.age >= 16 && age() >= 18 && P.status !== "천룡인" && !["노예","수감자"].includes(P.job) && !P.flags?.impelDown && !P.flags?.pendingDeath)) && alive(n) && !!location(P.place?.name);
   function present({p:P,n}) {
+    if(window.CompanionDream?.member(P))return !!window.CompanionDream.supportReady(P)&&free(P)&&alive(n)&&!(n?.role==="배우자"&&P.spouseId!==n.id);
     if (!here(P,n)) return false;
     if (n?.role === "배우자" && P.spouseId !== n.id) return false;
     if (location(P.place.name)==="main") return true;
@@ -129,7 +130,7 @@
   }
   function encounter(ctx) {
     const {p:P,n,restore}=ctx,place=P.place.name,turn=P.age;
-    if(!window.CompanionDream?.supportReady(P)&&!here(P,n))return null;
+    if(window.CompanionDream?.member(P)?!present({p:P,n}):!here(P,n))return null;
     if(!restore && !trainingHere(P) && !full(P,n) && Math.random()>=0.12)return null;
     const aboard=window.CompanionDream?.supportReady(P);
      if(!aboard&&location(place)==="stray") {
@@ -170,5 +171,5 @@
     },
     pendingScene:ctx=>ctx.n?.dialogue&&present(ctx)?travelScene(ctx):null,encounter,parallelEncounter
   });
-  window.ZoroRoute={npc,age,location,present,bonded,trainingPeriod,trainingHere,routePlaces:mainRoute,rivalScene,friendlySpar:spar,canChallenge:()=>age()>=18&&alive(npc()),protectedBond:()=>bonded(npc()),spouseNearby:n=>married(n)&&present({p,n}),onArrival:dest=>{const n=npc();if(married(n)&&n.dialogue?.zoroTravel==="together"&&location(dest.name)==="main"&&alive(n)){n.home=dest.name;n.lastSeen=p.age;log("조로와 밀짚모자 해적단 항로에서 다시 합류함");}},familyAllowed:n=>!!n.dialogue?.zoroFamilyPlan,stage:n=>n.rel>=65&&n.dialogue.trust>=65?"마음을 연 사이":n.rel>=52&&n.dialogue.trust>=56?"등을 맡길 수 있는 사이":n.dialogue.visits>=2?"수련 및 모험을 함께하는 사이":"낯선 사람",_test:{general,relationshipEvents,spar,travelScene,encounter}};
+  window.ZoroRoute={npc,age,location,present,bonded,trainingPeriod,trainingHere,routePlaces:mainRoute,rivalScene,friendlySpar:spar,canChallenge:()=>!window.CompanionDream?.member(p)&&age()>=18&&alive(npc()),protectedBond:()=>bonded(npc()),spouseNearby:n=>married(n)&&present({p,n}),onArrival:dest=>{const n=npc();if(married(n)&&n.dialogue?.zoroTravel==="together"&&location(dest.name)==="main"&&alive(n)){n.home=dest.name;n.lastSeen=p.age;log("조로와 밀짚모자 해적단 항로에서 다시 합류함");}},familyAllowed:n=>!!n.dialogue?.zoroFamilyPlan,stage:n=>n.rel>=65&&n.dialogue.trust>=65?"마음을 연 사이":n.rel>=52&&n.dialogue.trust>=56?"등을 맡길 수 있는 사이":n.dialogue.visits>=2?"수련 및 모험을 함께하는 사이":"낯선 사람",_test:{general,relationshipEvents,spar,travelScene,encounter}};
 })();
