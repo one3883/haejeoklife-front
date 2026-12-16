@@ -6462,7 +6462,7 @@
         scenes = [];
         sceneIndex = 0;
         let age = p.age;
-        companionDreamRoute.syncWorld();
+        companionDreamRoute.syncWorld({annual:true});
         const _saga = []; // 전용 스토리 장면은 일반 사건을 다 만든 뒤 맨 앞에 붙인다
         const sagaReady = () =>
           !_saga.length &&
@@ -18980,7 +18980,7 @@
       function shipCrewFull(P=p) {
         return !!P?.vessel && Number.isFinite(Number(P.vessel.cap)) && Number(P.vessel.cap)>0 && (Number(P.vessel.crew)||0)>=Number(P.vessel.cap);
       }
-      function canHireSailors() {return !!p.vessel && p.status==="해적" && !shipCrewFull();}
+      function canHireSailors() {return !window.CompanionDream.member(p)&&!!p.vessel && p.status==="해적" && !shipCrewFull();}
       function crewRecruitmentScene(source = "위험한 사건에서 만난 인연") {
         if(!p.story&&shipCrewFull())return null;
         const id = `companion_offer_${p.age}_${(p.npcs || []).length}_${String(
@@ -21721,7 +21721,7 @@
       const companionDreamRoute=window.CompanionDream.createAdapter({
         player:()=>p, blockedTravel:()=>!!window.WorldMap?.isSettled?.(),
         hasPlace:name=>places.some(x=>x.name===name),
-        ensureShip:name=>{if(!p.vessel||p.vessel.name!==name){p.vessel=makeVessel("캐러벨",name);p.vessel.crew=p.vessel.cap;}p.ship=name;if(p.worldMap)p.worldMap.settlementLocked=false;},
+        ensureShip:name=>{if(!p.vessel||p.vessel.name!==name)p.vessel=makeVessel("캐러벨",name);p.vessel.crew=p.vessel.cap=1+window.CompanionDream.roster(p).length;p.ship=name;if(p.worldMap)p.worldMap.settlementLocked=false;},
         suspendShip:()=>{p.vessel=null;p.ship=null;if(p.worldMap){p.worldMap.voyage=null;p.worldMap.settlementLocked=false;}},
         captainRank:()=>careerLadders["해적"].indexOf("선장"),
         arrive:name=>{const dest=name==="라프텔"?RAFTEL:places.find(x=>x.name===name);if(!dest||p.health<=0||p.flags.pendingDeath)return false;arrive(dest);return p.place?.name===name;},
@@ -23230,7 +23230,8 @@
             if(!x&&d.key==="goro_preflight")x=window.GoroFunding?.restoreTrial(d.key)||null;
             if(d.key.startsWith("dream_wealth_")) x=wealthMilestoneScene(d.key.slice("dream_wealth_".length));
             if(!x&&d.key.startsWith("dream_trial_"))x=dreamTrialScene(d.key.slice("dream_trial_".length));
-            if(!x&&d.key.startsWith("companion_dream_"))x=companionDreamRoute.restore(d.key);
+            if(!x&&d.key==="companion_dream_sanji_training")x=sanjiScene({restore:true});
+             if(!x&&d.key.startsWith("companion_dream_"))x=companionDreamRoute.restore(d.key);
             if(d.key.startsWith("imu_trust_")) {const candidate=imuPurgeScene();x=candidate?.key===d.key?candidate:null;}
             if(d.key==="imu_exile_future") x=imuExileScene();
             if(d.key==="imu_trust_rebellion_final") x=imuTrustRebellionFinal();
@@ -37583,7 +37584,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         };
       }
       // ── 해적·요리사·현상금 사냥꾼·모험가 + 무투술 40 이상: 상디와의 만남 (한 번) ──
-      function sanjiScene() {
+      function sanjiScene({restore=false}={}) {
+        if(window.CompanionDream.member(p)){
+          if(!window.CompanionDream.supportReady(p)||p.flags.sanjiMet||skv("무투술")<40||(!restore&&Math.random()>=.25))return null;
+          const valid=()=>window.CompanionDream.supportReady(p)&&!p.flags.sanjiMet;
+          return {key:"companion_dream_sanji_training",essential:true,tags:["Sanji"],title:"상디와 함께하는 발차기 수련",body:"갑판에서 당신의 발놀림을 지켜보던 상디가 검은다리 유파를 알려주겠다고 합니다.",callbackValid:valid,choices:[{title:"검은다리 유파를 배운다",desc:"전투 기술 해금 · 무투술 +30",run:()=>{if(!valid())return;p.flags.sanjiMet=true;addAbility("검은다리 유파");sk("무투술",30);achieve("상디에게 검은다리 유파를 배움");log("동료 상디에게 검은다리 유파를 배움");}},{title:"다음 기회에 배운다",desc:"지금은 쉬어 간다.",run:()=>{}}]};
+        }
         if (
           p.flags.sanjiMet ||
           !["해적", "요리사", "현상금 사냥꾼", "모험가"].includes(p.job) ||
@@ -39728,6 +39734,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         };
       }
       function pirateExpoScene() {
+        if(window.CompanionDream.member(p))return null;
         if (
           p.flags.expoOffered ||
           p.age < 18 ||
@@ -50857,7 +50864,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="pixel-avatar.js?v=rocks1" defer></script>
     <script src="companion-battle.js?v=crewLife2" defer></script>
     <script src="battle-visuals.js?v=20261215spouse" defer></script>
-    <script src="canon-intervention.js?v=companionDream1" defer></script>
+    <script src="canon-intervention.js?v=crewLife2" defer></script>
     <script src="impel-down.js?v=20261214doubleagent" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
     <script src="companion-events.js?v=lightWages1" defer></script>
