@@ -52,3 +52,35 @@ journey.p.canonSeen.wano=journey.p.age;journey.route.syncWorld();assert.equal(jo
 journey.p.canonSeen.egghead=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"엘바프");
 const moved=journey.moves.length;journey.route.syncWorld();assert.equal(journey.moves.length,moved);
 console.log("PASS: crew-only guards, fixed roster, stopovers, ship transition, two training turns, reunion and news-linked routes");
+
+/* Test-only second profile; not included in the live game. */
+const Core=require("../companion-dream-core.js"),Strawhat=require("../companion-dream-strawhat.js");
+const other=Core.define("test_crew",({news})=>({
+ crew:"시험 해적단",ending:"시험 선장의 동료",totalSteps:2,
+ readyWorld:p=>news(p,"test_departure"),port:()=>"시험 항구",ship:()=>"시험 선박",
+ phase:()=>"test",legs:{test:["시험 항구","시험 섬"]},
+ crewDefs:[["test_captain","시험 선장","선장",30,80,null]],gates:{},names:["합류","선장의 꿈"],
+ worldHint:()=>"시험 출항 소식",isCrewFoe:(p,foe)=>foe==="시험 선장"||foe==="시험 해적단",
+ joinScene:()=>({title:"시험 합류",body:"시험 합류 사건",tags:["Test"],sdId:"test_captain",accept:"시험 해적단에 합류"}),
+ stepScene:({step,make,task,advance,complete})=>step===1?make("시험 목표","선장의 꿈을 이룬다.","test_captain",[task("완료","",q=>{if(advance(q,step,10,"test_clue"))complete(q);})]):null,
+ dailyScene:()=>({title:"시험 일상",body:"시험 선원과 함께",tags:["Test"],sdId:"test_captain"}),
+ duties:({choice,guarded,valid,finish})=>[choice("시험 선원과 수련","",guarded(valid,q=>finish(q,2,3,0)))]
+}));
+const multi=Core.createRegistry([Strawhat,other]);
+let q={age:20,name:"다중 루트",alive:true,health:80,status:"민간인",job:"어부",flags:{},dream:{id:multi.ID,status:"진행"},canonSeen:{luffy_departure:20,test_departure:20},place:{name:"시험 항구"},npcs:[],combat:50,knowledge:50,happiness:50};
+const multiAwards=[];
+const m=multi.createAdapter({player:()=>q,hasPlace:()=>true,arrive:name=>{q.place={name};return true;},join:(ship,crew,id)=>{assert.equal(id,"test_crew");q.status="해적";q.crew=crew;q.ship=ship;return true;},leave:()=>{q.status="민간인";q.crew=null;},ensureShip:name=>{q.ship=name;},captainRank:()=>5,achievement:x=>multiAwards.push(x),log:()=>{}});
+assert.equal(multi.routeId(q),null);assert.equal(multi.progress(q),0);assert.equal(multi.member(q),false);
+const choose=m.scene();assert.equal(choose.key,"companion_dream_select");assert.equal(choose.choices.length,2);
+assert.equal(m.restore(choose.key).key,choose.key);choose.choices[1].run();choose.choices[0].run();
+assert.equal(multi.routeId(q),"test_crew");assert.equal(m.scene().title,"시험 합류");
+const j=m.scene();j.choices[0].run();j.choices[0].run();assert(multi.member(q));assert.equal(q.crew,"시험 해적단");assert.equal(multi.crewName(q),"시험 해적단");assert.equal(q.ship,"시험 선박");assert.equal(multi.progress(q),.5);
+assert.equal(multi.roster(q).length,1);assert.equal(multi.roster(q)[0].canonId,"test_captain");assert.equal(multi.roster(q)[0].id,"test_crew_crew_test_captain");
+assert(multi.isCrewFoe(q,"시험 선장"));assert(!multi.isCrewFoe(q,"루피"));assert(!multi.sceneAllowed(q,"job_recruit"));assert(multi.sceneAllowed(q,"childhood_luffy_reunion"));assert(!q.flags.knewLuffy);
+assert.equal(m.daily().title,"시험 일상");m.daily().choices[0].run();assert.equal(q.combat,53);assert.equal(m.daily(),null);
+q.age++;assert(m.syncWorld({annual:true}));assert.equal(q.place.name,"시험 섬");
+q=JSON.parse(JSON.stringify(q));assert.equal(multi.routeId(q),"test_crew");assert.equal(m.restore("companion_dream_1").title,"시험 목표");
+m.scene().choices[0].run();assert(multi.done(q));assert.equal(multi.endingTitle(q),"시험 선장의 동료");assert.equal(multi.progress(q),1);assert.equal(multiAwards.length,2);
+const legacy=fixture();legacy.route.scene().choices[0].run();delete legacy.p.flags.companionDream.routeId;
+assert.equal(multi.routeId(legacy.p),"strawhat");assert(multi.member(legacy.p));assert.equal(multi.roster(legacy.p)[0].id,"strawhat_crew_luffy");assert.equal(multi.endingTitle(legacy.p),"해적왕의 동료");
+console.log("PASS: profile selection, stale choice guard, isolated crew membership/roster/foes/duties, dynamic title, multi-profile save and legacy save");
