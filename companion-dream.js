@@ -5,7 +5,7 @@ const ID="someone_else",CREW="밀짚모자 해적단",MAX=8;
 const state=P=>P?.flags?.companionDream||null;
 const member=P=>!!(state(P)?.joined&&P.status==="해적"&&P.crew===CREW&&!P.flags.ownCrew);
 const active=P=>!P?.story&&!P?.flags?.storyMode&&P?.dream?.id===ID&&P.dream.status==="진행";
-const living=P=>!!P&&P.alive!==false&&P.health>0&&P.age>=16&&!P.flags?.pendingDeath&&!P.flags?.impelDown&&!P.flags?.luffyDead&&!P.flags?.tokiFuture&&!P.flags?.storyFinale?.completed&&!/노예|수감/.test(P.job||"")&&!["천룡인","천룡인 소유 노예","사이퍼 폴","해군","혁명군"].includes(P.status)&&P.fruit!=="고무고무 열매"&&!(P.extraFruits||[]).includes("고무고무 열매")&&!(P.abilities||[]).some(a=>String(a).startsWith("고무고무 열매"))&&!(P.npcs||[]).some(n=>!n.alive&&(n.canonId==="luffy"||n.name==="몽키 D. 루피"));
+const living=P=>!!P&&P.alive!==false&&P.health>0&&P.age>=16&&!P.flags?.pendingDeath&&!P.flags?.impelDown&&!P.flags?.luffyDead&&!P.flags?.tokiFuture&&!P.flags?.storyFinale?.completed&&!/노예|수감/.test(P.job||"")&&!["천룡인","천룡인 소유 노예","사이퍼 폴","해군","혁명군"].includes(P.status)&&P.fruit!=="고무고무 열매"&&!(P.extraFruits||[]).includes("고무고무 열매")&&!(P.abilities||[]).some(a=>String(a).startsWith("고무고무 열매"))&&!(P.npcs||[]).some(n=>n.alive===false&&(n.canonId==="luffy"||n.name==="몽키 D. 루피"));
 const news=(P,id)=>P.canonSeen?.[id]!==undefined;
 const readyWorld=P=>news(P,"luffy_departure")&&(!news(P,"sabaody")||news(P,"return"));
 const eligible=P=>!P?.story&&!P?.flags?.storyMode&&!P?.flags?.tokiFuture&&!P?.flags?.storyFinale?.completed&&!P?.flags?.luffyDead&&P?.fruit!=="고무고무 열매";
@@ -20,6 +20,7 @@ const requirement=P=>Math.max(P.combat||0,P.knowledge||0);
 function guidance(P){
  const s=state(P),step=Number(s?.step)||0,missing=[];
  if(!living(P))missing.push("자유로운 신분·생존한 루피·원래 시대");
+ if(P.worldMap?.voyage)missing.push("현재 항해를 마치기");
  if(!readyWorld(P))missing.push(news(P,"luffy_departure")?"밀짚모자 해적단의 귀환 소식":"밀짚모자 루피의 출항 소식");
  if(!member(P)){if(P.flags.ownCrew||P.flags.emperor||P.flags.warlord||P.flags.yonkoUnder)missing.push("독립 선장·사황·칠무해·사황 산하 신분 정리");missing.push("밀짚모자 해적단 직접 가입");return {missing,next:"루피와 만날 수 있는 "+port(P)+"에서 동료가 되세요. 전용 합류 사건에서 항해할 수 있습니다."};}
  if(P.age<(s.nextAge||0))missing.push("다음 사건까지 "+(s.nextAge-P.age)+"년");
@@ -36,7 +37,7 @@ function createAdapter(A){
  const guarded=(valid,fn)=>()=>{const p=P();if(valid(p))return fn(p);};
  const delay=p=>{const s=p.flags.companionDream||(p.flags.companionDream={step:0,trust:0,stones:[]});s.nextAge=p.age+1;};
  const reward=(p,trust,combat=0,knowledge=0)=>{const s=state(p);s.trust=clip(s.trust+trust);p.combat=clip((p.combat||0)+combat);p.knowledge=clip((p.knowledge||0)+knowledge);p.happiness=clip((p.happiness||0)+3);};
- const advance=(p,step,trust,stone)=>{const s=state(p);if(s.step!==step)return false;if(stone&&!s.stones.includes(stone))s.stones.push(stone);reward(p,trust);s.step=step+1;s.nextAge=p.age+1;A.log(names[step]+" 완료");if(s.trust>=65){p.rankTitle="간부";p.rankLevel=Math.max(p.rankLevel||0,Math.min(2,A.captainRank()-1));}return true;};
+ const advance=(p,step,trust,stone)=>{const s=state(p);if(s.step!==step)return false;if(stone&&!s.stones.includes(stone))s.stones.push(stone);reward(p,trust);s.step=step+1;s.nextAge=p.age+1;A.log(names[step]+" 완료");if(s.trust>=65){p.rankTitle="간부";p.rankLevel=Math.max(p.rankLevel||0,Math.min(3,A.captainRank()-1));}return true;};
  const choice=(title,desc,run)=>({title,desc,run});
  function joinScene(p){
   const dest=port(p);
@@ -45,7 +46,7 @@ function createAdapter(A){
   const at=p.place?.name===dest;
   return {key:"companion_dream_join",essential:true,tags:["Luffy"],sdId:"luffy",title:"다른 누군가의 꿈 — 밀짚모자를 쓴 선장",body:at?'루피가 당신을 향해 웃습니다. "난 해적왕이 될 거야! 너도 우리 배에 탈래?"':dest+"에 밀짚모자 일당이 머무르고 있다는 소식을 들었습니다. 그들의 꿈을 함께할 기회를 잡을 수 있습니다.",callbackValid:()=>valid(P()),choices:[
     choice(at?"루피의 동료가 된다":dest+"로 가서 루피의 동료가 된다","현재 소속에서 떠나 밀짚모자 해적단의 선원이 된다. 개인 선장으로 승진하지 않는다.",guarded(valid,q=>{
-      if(!at&&!A.arrive(dest))return;
+      if(q.place?.name!==dest&&!A.arrive(dest))return;
       if(!A.join(ship(q)))return;
       const s=q.flags.companionDream||{step:0,trust:0,stones:[]};q.flags.companionDream=s;s.joined=true;s.step=Math.max(1,s.step||0);s.trust=Math.max(25,s.trust||0);s.stones=Array.isArray(s.stones)?s.stones:[];s.nextAge=q.age+1;
       q.flags.knewLuffy=true;q.flags.strawHat="friend";A.log("몽키 D. 루피의 동료가 됨 — 밀짚모자 해적단");A.achievement("밀짚모자 해적단의 동료");
