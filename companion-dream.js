@@ -13,22 +13,34 @@ const port=P=>news(P,"egghead")?"엘바프":news(P,"wano")?"에그헤드":news(P
 const ship=P=>news(P,"enies")||news(P,"return")?"사우전드 써니호":"고잉 메리호";
 const separated=P=>member(P)&&news(P,"sabaody")&&!news(P,"return");
 const trainingPlaces=["쿠라이가나 섬","웨더리아","보인 열도","루스카이나","토리노 왕국"];
+// Representative stops before the next world-news milestone; never fabricate a completed news event.
+const legs={
+ loguetown:["로그타운","리버스 마운틴","위스키 피크","리틀 가든","드럼섬","알바나"],
+ mock:["모크 타운","엔젤 아일랜드","워터 세븐"],
+ water:["워터 세븐","스릴러 바크","샤본디 제도"],
+ return:["샤본디 제도","어인섬","펑크 해저드","드레스로자 왕도"],
+ zou:["조우","홀케이크 아일랜드"],
+ wano:["꽃의 도읍","쿠리"],
+ egg:["에그헤드"],
+ elbaf:["엘바프"]
+};
+const phase=P=>news(P,"egghead")?"elbaf":news(P,"wano")?"egg":news(P,"totland")?"wano":news(P,"dressrosa")?"zou":news(P,"return")?"return":news(P,"enies")?"water":news(P,"crocodile")?"mock":"loguetown";
 const crewDefs=[
  ["luffy","몽키 D. 루피","선장 · 격투",19,100,null],["zoro","롤로노아 조로","검사",21,92,null],["nami","나미","항해사",20,54,null],["usopp","우솝","저격수",19,52,null],["sanji","상디","요리사 · 격투",21,90,null],["chopper","토니토니 쵸파","의사",17,58,"crocodile"],["robin","니코 로빈","고고학자",30,73,"crocodile"],["franky","프랑키","조선공",36,72,"enies"],["brook","브룩","음악가 · 검사",90,70,"sabaody"],["jinbe","징베","조타수 · 무투",46,88,"wano"]
 ];
 function roster(P){
  if(!member(P))return [];
  const apart=separated(P);
- return crewDefs.filter(([id,name,job,age,power,gate])=>(!gate||news(P,gate))&&!P.flags?.[id+"Dead"]&&!(P.npcs||[]).some(n=>n.alive===false&&(n.canonId===id||n.dialogueProfile===id||n.name===name))).map(([id,name,job,age,power])=>({id:"strawhat_crew_"+id,canonId:id,canonCrewFixed:true,name,job,role:"동료",aff:"해적",partyName:CREW,age:age-(news(P,"return")?0:2),power,rel:state(P)?.trust||25,alive:true,mapFollow:!apart,storyAway:apart,home:apart?null:P.place?.name}));
+ return crewDefs.filter(([id,name,job,age,power,gate])=>(!gate||news(P,gate)||id==="chopper"&&["드럼섬","알바나"].includes(P.place?.name)||id==="brook"&&P.place?.name==="스릴러 바크")&&!P.flags?.[id+"Dead"]&&!(P.npcs||[]).some(n=>n.alive===false&&(n.canonId===id||n.dialogueProfile===id||n.name===name))).map(([id,name,job,age,power])=>({id:"strawhat_crew_"+id,canonId:id,canonCrewFixed:true,name,job,role:"동료",aff:"해적",partyName:CREW,age:age-(news(P,"return")?0:2),power,rel:state(P)?.trust||25,alive:true,mapFollow:!apart,storyAway:apart,home:apart?null:P.place?.name}));
 }
 const supportReady=P=>member(P)&&living(P)&&!separated(P);
 function sceneAllowed(P,key){
  if(!member(P))return true;
- return !/^(?:darkdark_|nidhogg_|battle_nidhogg_|sroute_|pika_mission$|fruit_crew$|childhood_luffy_reunion$|fan_letter(?:_|$)|ship_offer$|ship_upgrade_|ship_job_|voyage$|island_move_offer$|job_(?:formcrew|recruit|raid|treasure|crewwar|alliance|occupy|yonko)$|occupy_ret$|alliance_betray$|island_opportunity_raid$|warlord_offer$|revo_recruit$|world_control_|child_adult_crew_|companion_offer_|hz_|arrive_|isle_)/.test(String(key));
+ return !/^(?:darkdark_|nidhogg_|battle_nidhogg_|sroute_|pika_mission$|fruit_crew$|childhood_luffy_reunion$|fan_letter(?:_|$)|ship_offer$|ship_upgrade_|ship_job_|voyage$|island_move_offer$|job_(?:formcrew|recruit|raid|treasure|crewwar|alliance|occupy|yonko)$|occupy_ret$|alliance_betray$|island_opportunity_raid$|warlord_offer$|warlord_law_battle$|sword_zoro_|blade_zoro$|expo_(?:invite|meet|act)$|revo_recruit$|world_control_|child_adult_crew_|companion_offer_|hz_|arrive_|isle_)/.test(String(key));
 }
 function isCrewFoe(P,foe){
  if(!member(P))return false;
- const text=String(foe||"").trim().replace(/^밀짚모자 해적단의 /,"");
+ const text=String(foe||"").trim().replace(/^밀짚모자 해적단의 /,"").replace(/^삼도류 검사 |^['‘]검은다리['’] /,"");
  return /^(?:루피|몽키 D\.? 루피|밀짚모자 루피|사황 루피|루피와 밀짚모자 해적단|밀짚모자 해적단|조로|롤로노아 조로|나미|우솝|상디|빈스모크 상디|쵸파|토니토니 쵸파|로빈|니코 로빈|프랑키|브룩|징베)$/.test(text);
 }
 const done=P=>state(P)?.completed===true;
@@ -70,30 +82,35 @@ function createAdapter(A){
       if(q.place?.name!==dest&&!A.arrive(dest))return;
       if(!A.join(ship(q)))return;
       const s=q.flags.companionDream||{step:0,trust:0,stones:[]};q.flags.companionDream=s;s.joined=true;s.step=Math.max(1,s.step||0);s.trust=Math.max(25,s.trust||0);s.stones=Array.isArray(s.stones)?s.stones:[];s.nextAge=q.age+1;
-      s.routePort=dest;s.separated=false;q.flags.knewLuffy=true;q.flags.childhoodLuffyReunited=true;q.flags.strawHat="friend";A.log("몽키 D. 루피의 동료가 됨 — 밀짚모자 해적단");A.achievement("밀짚모자 해적단의 동료");
+      s.routePort=dest;s.routePhase=phase(q);s.nextTravelAge=q.age+1;s.separated=false;q.flags.knewLuffy=true;q.flags.childhoodLuffyReunited=true;q.flags.strawHat="friend";A.log("몽키 D. 루피의 동료가 됨 — 밀짚모자 해적단");A.achievement("밀짚모자 해적단의 동료");
     })),
     choice("이번에는 떠나지 않는다","1년 후 다시 기회를 찾는다.",guarded(valid,delay))
   ]};
  }
  // Move only on confirmed news; individual training lasts until the reunion.
- function syncWorld(){
+ function syncWorld({annual=false}={}){
   const p=P();if(!member(p)||!living(p)||done(p))return false;
   const s=state(p);
   if(separated(p)){
    if(!s.separated){
-    const dest=trainingPlaces.find(n=>A.hasPlace?.(n))||"루스카이나";
+    const available=trainingPlaces.filter(n=>A.hasPlace?.(n));const dest=available.length?available[Math.abs(Math.floor(p.age))%available.length]:"루스카이나";
     if(!A.arrive(dest))return false;
     A.suspendShip?.();s.separated=true;s.trainingTurns=0;s.trainingLastAge=-1;s.routePort=dest;
     A.log("쿠마에 의해 일당과 흩어짐 — "+dest+"에서 재집결을 준비한다");
    }
    return true;
   }
-  const dest=port(p);
-  if(s.separated||s.routePort!==dest||p.place?.name!==dest){
+  const era=phase(p),route=legs[era],oldPhase=s.routePhase;
+  let dest=s.routePort;
+  if(s.separated||oldPhase!==era||!route.includes(dest)){
+   dest=port(p);
    if(p.place?.name!==dest&&!A.arrive(dest))return false;
    if(s.separated){A.log("샤본디 재집결 — 밀짚모자 일당과 다시 합류");s.separated=false;}
    else if(s.routePort!==dest)A.log("밀짚모자 일당과 "+dest+"로 항해함");
-   s.routePort=dest;
+   s.routePort=dest;s.routePhase=era;s.nextTravelAge=p.age+1;
+  }else if(annual&&p.age>=(s.nextTravelAge??p.age+1)){
+   const next=route.slice(route.indexOf(dest)+1).find(n=>!A.hasPlace||A.hasPlace(n));
+   if(next&&A.arrive(next)){s.routePort=next;dest=next;s.nextTravelAge=p.age+1;A.log("밀짚모자 일당과 "+next+"에 기항함");}
   }
   A.ensureShip?.(ship(p));
   return true;
@@ -144,12 +161,12 @@ function createAdapter(A){
   const finish=(q,trust,c,k)=>{state(q).lastDutyAge=q.age;reward(q,trust,c,k);};
   return {key:"companion_dream_daily",title:ship(p)+"에서 보내는 하루",body:"일당의 평범한 항해가 이어집니다. 특별한 사건이 없더라도 동료들과 함께 시간을 보낼 수 있습니다.",tags:["Luffy"],sdId:"luffy",callbackValid:()=>valid(P()),choices:[
    choice("조로와 함께 수련한다","전투력 +3 · 신뢰 +2",guarded(valid,q=>finish(q,2,3,0))),
-   choice("나미와 로빈의 항해 기록을 정리한다","지식 +3 · 신뢰 +2",guarded(valid,q=>finish(q,2,0,3))),
+   choice(news(p,"crocodile")?"나미와 로빈의 항해 기록을 정리한다":"나미와 해도를 정리한다","지식 +3 · 신뢰 +2",guarded(valid,q=>finish(q,2,0,3))),
    choice("상디가 준비한 식사와 함께 쉰다","건강 +6 · 신뢰 +2",guarded(valid,q=>{q.health=clip(q.health+6);finish(q,2,0,0);})),
    choice("우솝과 장비를 손본다","지식 +2 · 전투력 +1 · 신뢰 +2",guarded(valid,q=>finish(q,2,1,2))),
    choice("루피와 갑판에서 모험 이야기를 나눈다","행복 증가 · 신뢰 +3",guarded(valid,q=>finish(q,3,0,0))),
    ...(news(p,"enies")?[choice("프랑키와 써니호를 점검한다","지식 +3 · 신뢰 +2",guarded(valid,q=>finish(q,2,0,3)))]:[]),
-   choice("일당과 작별하고 내 길을 걷는다","해적단에서 탈퇴한다. 미완료 목표는 다시 가입하기 전까지 중단된다.",guarded(valid,q=>{state(q).lastDutyAge=q.age;A.leave?.();delay(q);A.log("밀짚모자 해적단에서 떠남");}))
+   {...choice("일당과 작별하고 내 길을 걷는다","해적단에서 탈퇴한다. 미완료 목표는 다시 가입하기 전까지 중단된다.",guarded(valid,q=>{state(q).lastDutyAge=q.age;A.leave?.();delay(q);A.log("밀짚모자 해적단에서 떠남");})),_routePriority:true}
   ]};
  }
  return {scene,daily,syncWorld,training,restore:key=>{const x=key==="companion_dream_daily"?daily():key==="companion_dream_training"?training():scene();return x?.key===key?x:null;}};
