@@ -77,7 +77,7 @@ function createAdapter(A){
   const valid=q=>canJoin(q)&&port(q)===dest;
   if(!valid(p))return null;
   const at=p.place?.name===dest;
-  return {key:"companion_dream_join",essential:true,tags:["Luffy"],sdId:"luffy",title:"다른 누군가의 꿈 — 밀짚모자를 쓴 선장",body:at?'루피가 당신을 향해 웃습니다. "난 해적왕이 될 거야! 너도 우리 배에 탈래?"':dest+"에 밀짚모자 일당이 머무르고 있다는 소식을 들었습니다. 그들의 꿈을 함께할 기회를 잡을 수 있습니다.",callbackValid:()=>valid(P()),choices:[
+  return {key:"companion_dream_join",essential:true,tags:["Be my company","Luffy"],sdId:"luffy",title:"다른 누군가의 꿈 — 밀짚모자를 쓴 선장",body:at?'루피가 당신을 향해 웃습니다. "난 해적왕이 될 거야! 너도 우리 배에 탈래?"':dest+"에 밀짚모자 일당이 머무르고 있다는 소식을 들었습니다. 그들의 꿈을 함께할 기회를 잡을 수 있습니다.",callbackValid:()=>valid(P()),choices:[
     choice(at?"루피의 동료가 된다":dest+"로 가서 루피의 동료가 된다","현재 소속에서 떠나 밀짚모자 해적단의 선원이 된다. 개인 선장으로 승진하지 않는다.",guarded(valid,q=>{
       if(q.place?.name!==dest&&!A.arrive(dest))return;
       if(!A.join(ship(q)))return;
