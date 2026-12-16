@@ -243,8 +243,9 @@
     // Annual invitations are profile-local: unrelated conversations must not block them.
     if (profile?.annualInvitation?.({ p, n }) || (profile && window.RomanceRoute?.priorityProfile() === profile.id))
       return p.age - (n?.dialogue?.lastVisitAge ?? -Infinity) >= 1;
-    if (profile?.relationship && n?.role === "배우자" && p.spouseId === n.id)
-      return p.age - (n.dialogue?.lastVisitAge ?? -Infinity) >= cooldown;
+    // A different NPC conversation must not remove a scheduled romance meeting.
+    if (profile?.relationship)
+      return p.age - (n?.dialogue?.lastVisitAge ?? -Infinity) >= cooldown;
     return p.age - (p.flags.npcDialogueAge ?? -Infinity) >= cooldown;
   }
 
@@ -267,8 +268,10 @@
     if(n?.alive===false||!profile.present({p,n,key:d.key}))return null;
     // A dialogue already taken (including a manual save during the dialogue) must not
     // spend another visit or replay its rewards. Resume the pending parent event.
-    if(d.dialogueConsumed){
-      const fresh=profile.encounter?.({p,n,restore:d});
+    const visits=n?.dialogue?.lastVisitAge===p.age?(n.dialogue.visitsThisAge??1):0;
+    const alreadyTaken=d.dialogueConsumed===true||(d.dialogueConsumed===undefined&&d.counted&&visits>(d.key==="dialogue_ace_meeting_again"?1:0));
+    if(alreadyTaken){
+      const fresh=profile.encounter?.({p,n,restore:{...d,dialogueConsumed:true}});
       const x=fresh?.key===d.key&&fresh.title===d.title&&d.choices.every(t=>fresh.choices?.some(c=>c.title===t))?fresh:{key:d.key,title:d.title,body:d.body,tags:d.tags,specialPlace:d.specialPlace,essential:true,choices:d.choices.map(title=>({title,run:()=>{}}))};
       markMeetingConsumed(x,profile);return x;
     }
