@@ -84,7 +84,19 @@ function createAdapter(A){
   }
   return null;
  }
- return {scene,restore:key=>{const x=scene();return x?.key===key?x:null;}};
+ function daily(){
+  const p=P(),s=state(p);
+  const valid=q=>living(q)&&member(q)&&readyWorld(q)&&!q.worldMap?.voyage&&q.age>=(state(q).lastDutyAge??-99)+3;
+  if(!s||!valid(p))return null;
+  const finish=(q,trust,c,k)=>{state(q).lastDutyAge=q.age;reward(q,trust,c,k);};
+  return {key:"companion_dream_daily",title:ship(p)+"에서 보내는 하루",body:"일당의 평범한 항해가 이어집니다. 특별한 사건이 없더라도 동료들과 함께 시간을 보낼 수 있습니다.",tags:["Luffy"],sdId:"luffy",callbackValid:()=>valid(P()),choices:[
+   choice("조로와 함께 수련한다","전투력 +3 · 신뢰 +2",guarded(valid,q=>finish(q,2,3,0))),
+   choice("나미와 로빈의 항해 기록을 정리한다","지식 +3 · 신뢰 +2",guarded(valid,q=>finish(q,2,0,3))),
+   choice("상디가 준비한 식사와 함께 쉰다","건강 +6 · 신뢰 +2",guarded(valid,q=>{q.health=clip(q.health+6);finish(q,2,0,0);})),
+   choice("일당과 작별하고 내 길을 걷는다","해적단에서 탈퇴한다. 미완료 목표는 다시 가입하기 전까지 중단된다.",guarded(valid,q=>{state(q).lastDutyAge=q.age;A.leave?.();delay(q);A.log("밀짚모자 해적단에서 떠남");}))
+  ]};
+ }
+ return {scene,daily,restore:key=>{const x=key==="companion_dream_daily"?daily():scene();return x?.key===key?x:null;}};
 }
 return Object.freeze({ID,CREW,eligible,active,member,done,progress,guidance,ship,createAdapter});
 });
