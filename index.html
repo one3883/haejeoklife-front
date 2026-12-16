@@ -7150,7 +7150,7 @@
         pool.push = (...xs) =>
           _push(...xs.filter((x) => !BANNED_TITLES.has(x.title)));
         const add = (id, title, body, effect = () => {}, summary = null) =>
-          pool.push({ id, title, body, choices: null, effect, summary });
+          pool.push({ id, title, body, choices: null, effect, summary, ...(id === "reverie" ? { tags: ["Levely"] } : {}) });
         // 자동 진행 사건은 세계 규모의 정세 변화이며, 한 인생에서 최근 본 사건은 반복하지 않는다.
         add(
           "world_gov_reform",
@@ -10492,6 +10492,7 @@
         if (p.status !== "혁명군") return null;
         return {
           title: "성지 마리조아 습격 작전",
+          tags: ["Levely"],
           body: "세계회의가 열리는 동안, 혁명군 군단장들이 성지 마리조아에 잠입해 노예로 붙잡힌 동료를 구출하려 합니다. 당신의 부대에도 지원 요청이 내려왔습니다.",
           choices: [
             {
@@ -10991,7 +10992,7 @@
           year: 1524,
           id: "reverie",
           title: "세계회의 — 칠무해 제도 폐지와 코브라 왕의 죽음",
-          body: "• 성지 마리조아에서 열린 세계회의(레버리)에서 왕하칠무해 제도가 폐지되었습니다. 해군은 곧바로 전 칠무해들을 쫓기 시작했습니다.\n• 회의 기간 중 알라바스타 왕국의 네펠타리 코브라 왕이 사망했다는 소식이 전해졌습니다. 세계정부는 혁명군 참모총장 사보를 범인으로 지목했고, 비비 공주는 행방불명이 되었습니다.\n• 혁명군 본거지 바르티고가 검은수염 해적단의 습격으로 무너졌고, 혁명군은 모모이로 섬으로 거점을 옮겼다는 소문도 돌았습니다.",
+          body: "• 성지 마리조아에서 열린 세계회의(레벨리)에서 왕하칠무해 제도가 폐지되었습니다. 해군은 곧바로 전 칠무해들을 쫓기 시작했습니다.\n• 회의 기간 중 알라바스타 왕국의 네펠타리 코브라 왕이 사망했다는 소식이 전해졌습니다. 세계정부는 혁명군 참모총장 사보를 범인으로 지목했고, 비비 공주는 행방불명이 되었습니다.\n• 혁명군 본거지 바르티고가 검은수염 해적단의 습격으로 무너졌고, 혁명군은 모모이로 섬으로 거점을 옮겼다는 소문도 돌았습니다.",
           effect: () => {
             shiftWorld("unrest", 2);
             addMod({
@@ -11234,7 +11235,7 @@
         const newsText=canonNewsText(ev);
         return {
           essential:true, key:"canon_"+ev.id, _canonMilestone:ev.id, _canonReserved:true,
-          tags:ev.id==="marineford"||ev.id==="ace_exec"?(!p.story&&((p.dream?.id==="romance"&&p.dream.status!=="포기"&&p.flags?.romanceInterest==="ace")||window.NpcDialogue?.relationship("ace"))?["Ace Summit War","Summit War"]:["Summit War"]):undefined,
+          tags:ev.id==="reverie"?["Levely"]:ev.id==="marineford"||ev.id==="ace_exec"?(!p.story&&((p.dream?.id==="romance"&&p.dream.status!=="포기"&&p.flags?.romanceInterest==="ace")||window.NpcDialogue?.relationship("ace"))?["Ace Summit War","Summit War"]:["Summit War"]):undefined,
           title:"세계의 소식 — "+newsText.title, body:newsText.body,
           choices:null, effect:()=>applyCanonMilestone(ev), summary:newsText.title,
         };
@@ -25692,6 +25693,7 @@
           pool.push({
             major: true,
             key: "cel_politics",
+            tags: ["Levely"],
             cooldown: 4,
             title: "가문 간의 권력 다툼",
             body: "성지의 유력 가문들이 세계회의의 의석을 두고 다투고 있습니다. 어느 편에 서느냐에 따라 가문의 운명이 바뀝니다.",
@@ -25824,6 +25826,7 @@
           pool.push({
             major: true,
             key: "cel_reverie_watch",
+            tags: ["Levely"],
             cooldown: 6,
             title: "세계회의 참관",
             body: "성지에서 4년에 한 번 열리는 세계회의. 가맹국의 왕들이 천룡인 앞에서 고개를 숙이고 자국의 사정을 호소합니다. 당신도 귀빈석에 앉아 회의를 내려다봅니다.",
@@ -33311,6 +33314,7 @@
           if (/^imu_|^cel_imu/.test(k)) return "imu";
           if (/^tragedy_|canon_(ohara|gray|flevance)/.test(k)) return "fire";
           if (/^canon_marineford/.test(k)) return "battle";
+          if (x?.tags?.some(tag => /^(levely|reverie)$/i.test(String(tag)))) return "levely";
           if (/^canon_/.test(k)) return "news";
           if (k.startsWith("hz_storm")) return "storm";
           if (k.startsWith("hz_seaking")) return "seaking";
@@ -33441,6 +33445,8 @@
         "Dead End Adventure": "Dead%20End%20Adventure.png",
         Shuraiya: "Shuraiya.png",
         Gasparde: "Gasparde.png",
+        Levely: "Levely.png",
+        reverie: "Levely.png", // legacy image tag for resumed scenes
         Anaguma: "Anaguma.png",
         "island_데드 엔드 레이스 항구": "Dead%20End%20Adventure.png",
         "island_웨더리아": "Weatheria.png",
@@ -35203,7 +35209,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             `<rect x="318" y="6" width="3" height="22" fill="#5a3a22"/><path d="M321 8 L346 14 L321 20Z" fill="#c94a3a"/>` +
             [200, 440].map((x) => house(x, 150, 34, 22, "#e8c9a0", 1)).join(""),
         );
-      ART.reverie = () =>
+      ART.levely = () =>
         frame(
           sky("#efe6d6", "#fbf7ee") +
             `<rect y="140" width="${W}" height="60" fill="#d9c9a8"/><ellipse cx="320" cy="140" rx="220" ry="34" fill="#8a5a3a"/><ellipse cx="320" cy="134" rx="220" ry="34" fill="#a8744a"/>` +
@@ -35221,7 +35227,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         );
       ART_LABEL.lab = "연구실";
       ART_LABEL.kingdom = "나의 나라";
-      ART_LABEL.reverie = "세계회의";
+      ART.reverie = ART.levely; // legacy image fallback
+      ART_LABEL.levely = ART_LABEL.reverie = "레벨리 (세계회의)";
       ART_LABEL.peek = "벽의 구멍";
 
       // ── 과학자 직업 ──
@@ -35625,9 +35632,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             essential: true,
             major: true,
             key: "nation_reverie",
-            tags: ["reverie"],
+            tags: ["Levely"],
             title: "세계회의 참가",
-            body: `${nm}이(가) 세계정부 가맹국으로 인정받아, 4년에 한 번 성지 마리조아에서 열리는 세계회의(레버리)에 초대받았습니다. 각국의 왕들이 한자리에 모이는 자리입니다.`,
+            body: `${nm}이(가) 세계정부 가맹국으로 인정받아, 4년에 한 번 성지 마리조아에서 열리는 세계회의(레벨리)에 초대받았습니다. 각국의 왕들이 한자리에 모이는 자리입니다.`,
             choices: [
               {
                 title: "왕으로서 회의에 참석한다",
@@ -50761,7 +50768,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
       })();
     </script>
-    <script src="place-events.js?v=20261213removeOmatsuri" defer></script>
+    <script src="place-events.js?v=20261216levely" defer></script>
     <!-- 회수 사건: 어린 시절 선택이 남긴 플래그(f_*)가 몇 년 뒤 돌아온다. place-events.js의 CB()를 쓰므로 그 뒤에 불러온다 -->
     <script src="callback-events.js?v=20261126b" defer></script>
     <script src="seed-events.js?v=20261213removeOmatsuri" defer></script>
@@ -50804,7 +50811,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="dead-end-race.js?v=1" defer></script>
     <script src="gasparde-battle.js?v=1" defer></script>
     <script src="rocks-story.js?v=1" defer></script>
-    <script src="story-mode.js?v=rocks1" defer></script>
+    <script src="story-mode.js?v=levely1" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=lightWages1" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>

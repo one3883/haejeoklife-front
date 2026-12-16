@@ -6201,7 +6201,7 @@
   }
   // 데이터 한 개를 게임 사건 객체로 바꾼다. tags에 키를 넣어 두면 그림이 등록됐을 때 그 그림이 나온다.
   function scene(d, kind) {
-    const base = { key: d.key, title: d.title, body: d.body, tags: [d.key] };
+    const base = { key: d.key, title: d.title, body: d.body, tags: d.key === "pe_p66_b" ? ["Levely", d.key] : [d.key] };
     if (d.when?.notStatus) base.callbackValid = () => statusOk(d.when);
     const choices = Array.isArray(d.choices) && d.choices.length ? d.choices.map(makeChoice) : null;
     if (kind === "kid") return { ...base, choices, major: true, cooldown: 99, minAge: 6, kid: true };
