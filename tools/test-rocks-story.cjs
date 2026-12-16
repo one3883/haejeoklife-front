@@ -4,10 +4,13 @@ const assert=require("node:assert/strict");
 const {nodes,createAdapter}=require("../rocks-story.js");
 const D=require("../island-development-grid.js");
 assert.equal(new Set(nodes.map(n=>n.id)).size,nodes.length);
+assert(!JSON.stringify(nodes).includes("데이비"));
 function run({won=true,rng=.01,choose=()=>0,grid=false}={}){
  const P={flags:{}};let battles=0,builds=0;const ad=createAdapter({place:(p,name)=>p.place={name,sea:"신세계"},battle:()=>{battles++;return won;},random:()=>rng,join:(p,name,m)=>p.npcs.push({name,...m,alive:true,storyCrew:true,rel:65}),away:()=>{},returning:()=>{},ship:(p,name)=>{p.ship=name;p.vessel={cap:12,crew:1};},rocksCareer:p=>p.status="해적",rocksFamily:(p,id)=>p.npcs.push({canonId:id,age:0,alive:true}),rocksClaim:p=>p.territory="하치노스",pick:xs=>xs[0],fruits:()=>["모래모래 열매"],fruit:(p,f)=>p.fruit=f});
  ad.initialize(P);
  assert.equal(P.name,"록스 D. 지벡");assert.equal(P.birthPlace.name,"갓 밸리");
+ assert.equal(P.family,"데비 일족");assert.equal(P.parents,"데비 일족의 보호 아래 성장");
+ P.family="데이비 일족";P.parents="데이비 일족의 보호 아래 성장";assert(ad.valid(P));assert.equal(P.family,"데비 일족");assert.equal(P.parents,"데비 일족의 보호 아래 성장");
  let steps=0;
  while(!P.story.ending&&steps++<250){
   assert(ad.valid(P));const node=ad.current(P),x=ad.scene(P);
