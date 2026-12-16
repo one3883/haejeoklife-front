@@ -33292,6 +33292,7 @@
         if (phase === "death") return { id: "death", svg: ART.death() };
         if (phase === "birth") return { id: "birth", svg: ART.birth() };
         if (phase === "yearend") return { id: "yearend", svg: ART.yearend() };
+        if (/^canon_tiger$/.test(k)) return islandSceneArt("성지 마리조아");
         const islandTag=x?.tags?.find(tag=>/^island_/i.test(String(tag)));
         const explicitIsland=x?.islandPlace||x?.specialPlace||(islandTag?String(islandTag).slice(7):null);
         if(explicitIsland)return islandSceneArt(explicitIsland);
@@ -33381,6 +33382,13 @@
       const LUFFY_ART_DATA = "assets/luffy.webp";
       const IMU_ART_DATA = "assets/imu.webp";
       const ART_LABEL = {
+        "god valley": "갓 밸리",
+        "island_갓 밸리": "갓 밸리",
+        hachinosu: "하치노스",
+        "island_하치노스": "하치노스",
+        harald: "하랄드",
+        marijoa: "성지 마리조아",
+        "island_성지 마리조아": "성지 마리조아",
         "child uta": "어린 우타",
         "uta": "우타",
         "film red": "필름 레드",
@@ -33415,6 +33423,14 @@
         "put it down": "뭐하는 거야 우솝? 엘바프 왔잖아, 내려.",
       };
       const CUSTOM_SCENE_ART = {
+        "God Valley": "God%20Valley.jpg",
+        "island_갓 밸리": "God%20Valley.jpg",
+        Hachinosu: "Hachinosu.jpg",
+        "island_하치노스": "Hachinosu.jpg",
+        Harald: "Harald.jpg",
+        Marijoa: "Marijoa.jpg",
+        "island_성지 마리조아": "Marijoa.jpg",
+        celestial: "Marijoa.jpg",
         "island_태엽섬": "Clockwork%20Island.webp",
         "island_꽃의 나라": "Kingdom%20of%20Kano.webp",
         "island_루브닐 왕국": "Lvneel%20Kingdom.webp",
@@ -50803,7 +50819,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="story-final-data.js?v=3endings" defer></script>
     <script src="dead-end-race.js?v=1" defer></script>
     <script src="gasparde-battle.js?v=1" defer></script>
-    <script src="rocks-story.js?v=1" defer></script>
+    <script src="rocks-story.js?v=2-art" defer></script>
     <script src="story-mode.js?v=rocks1" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=lightWages1" defer></script>
