@@ -23,7 +23,7 @@ function canonRoutePlaces(){
 function routePlaces(){const ports=canonRoutePlaces(),n=npc();if(ports.length&&n?.alive&&n.role==="배우자"&&p.spouseId===n.id&&n.dialogue?.namiHome)ports.push(n.dialogue.namiHome);return [...new Set(ports)];}
 const free=P=>!!P&&!P.story&&P.age>=18&&age()>=18&&P.health>0&&P.status!=="천룡인"&&!/노예|수감/.test(P.job||"")&&!P.flags?.impelDown&&!P.flags?.pendingDeath&&!P.flags?.storyFinale?.completed;
 const bonded=(n,P=p)=>!!n?.alive&&(n.role==="연인"&&P.saga?.loverId===n.id||n.role==="배우자"&&P.spouseId===n.id);
-const present=({p:P,n})=>free(P)&&alive()&&n?.alive!==false&&routePlaces().includes(P.place?.name);
+const present=({p:P,n})=>free(P)&&alive()&&n?.alive!==false&&(window.CompanionDream?.member(P)?!window.CompanionDream.separated(P):routePlaces().includes(P.place?.name));
 const eligible=({p:P,n})=>present({p:P,n})&&age()>=18&&(!n||!isBloodRelative(n)&&(!n.spouse||n.spouse===P.name));
 const namiJob=()=>news("crocodile")?"밀짚모자 해적단 항해사":"아론 일당의 측량사";
 const priority=()=>p.dream?.id==="romance"&&p.dream.status==="진행"&&p.flags.romanceInterest==="nami"||window.FamilyRoute?.priority()==="nami"||bonded(npc());
@@ -36,8 +36,8 @@ const choice=(title,desc,run,req)=>({title,desc,run,...(req?{req}:{})});
 function encounter({p:P,n}){
  if(!present({p:P,n}))return null;
  const place=P.place.name,turn=P.age,ready=()=>p===P&&P.age===turn&&P.place.name===place&&present({p:P,n});
- const body=place===trainingIsland?"작은 하늘섬에서 나미가 기상 관측 기구를 조작하고 있다. 수련 중인 그녀는 잠시 이야기를 나눌 시간이 있다고 한다.":place==="코코야시 마을"?(news("crocodile")?"귤밭에서 주황색 머리의 여성이 귤을 따고 있다. 아론의 지배에서 벗어난 마을을 찾아온 나미다.":"귤밭 근처에서 주황색 머리의 나미가 낡은 해도를 접고 있다. 아론 일당의 눈을 피해 잠시 고향으로 돌아온 그녀와 이야기를 나눌 기회가 생긴다."):place==="샤본디 제도"?"항해 물품을 사던 나미가 가게 주인과 흥정하고 있다. 거래를 마친 뒤 당신을 돌아본다.":"항구에서 해도를 정리하는 나미를 만났다. 다음 항해를 준비하던 그녀와 잠시 이야기를 나눌 기회가 생긴다.";
- return {key:meeting,title:bonded(n)?"나미와의 재회":"나미와의 만남",body,tags:tags({n}),specialPlace:place,minAge:18,essential:true,callbackValid:ready,choices:[choice("인사를 나누고 헤어진다","각자의 항해를 이어간다",()=>{if(ready())log("나미와 인사를 나눔");})]};
+ const aboard=window.CompanionDream?.supportReady(P);const body=aboard?"갑판에서 해도를 정리하던 나미가 당신에게 잠시 이야기를 나누자고 한다.":place===trainingIsland?"작은 하늘섬에서 나미가 기상 관측 기구를 조작하고 있다. 수련 중인 그녀는 잠시 이야기를 나눌 시간이 있다고 한다.":place==="코코야시 마을"?(news("crocodile")?"귤밭에서 주황색 머리의 여성이 귤을 따고 있다. 아론의 지배에서 벗어난 마을을 찾아온 나미다.":"귤밭 근처에서 주황색 머리의 나미가 낡은 해도를 접고 있다. 아론 일당의 눈을 피해 잠시 고향으로 돌아온 그녀와 이야기를 나눌 기회가 생긴다."):place==="샤본디 제도"?"항해 물품을 사던 나미가 가게 주인과 흥정하고 있다. 거래를 마친 뒤 당신을 돌아본다.":"항구에서 해도를 정리하는 나미를 만났다. 다음 항해를 준비하던 그녀와 잠시 이야기를 나눌 기회가 생긴다.";
+ return {key:meeting,title:aboard?"선상에서 나미와 대화":bonded(n)?"나미와의 재회":"나미와의 만남",body,tags:tags({n}),specialPlace:place,minAge:18,essential:true,callbackValid:ready,choices:[choice(aboard?"오늘의 대화를 마친다":"인사를 나누고 헤어진다",aboard?"함께 항해를 이어간다":"각자의 항해를 이어간다",()=>{if(ready())log("나미와 인사를 나눔");})]};
 }
 function events(ctx){
  const {p:P,n}=ctx,d=n?.dialogue;if(!d?.visits||!present(ctx))return [];
