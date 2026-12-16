@@ -134,14 +134,14 @@
     ],
     pendingScene:travelScene,parallelEncounter:ctx=>{const n=ctx.n;return fullDialogue(ctx.p,n)&&n?.dialogue?.visits&&eventGap(n.dialogue)?affection(ctx)||teamUp(ctx):null;},
     encounter:ctx=>{
-      const {p,n}=ctx,place=p.place?.name;
+      const {p,n,restore}=ctx,place=p.place?.name;
       const full=fullDialogue(p,n), gap=(news("egghead")||n||window.FamilyRoute?.priority()==="law")?1:4;
       const turn=p.age;
-      let shown=false;
+      let shown=!!restore?.applied;
       const ready=()=>present({p,n})&&p.age===turn&&p.place?.name===place&&fullDialogue(p,n)===full&&(shown||p.age-(p.seenScenes?.lawAudience??-Infinity)>=gap);
       if(!ready())return null;
       // After Egghead, the two ports are the main meeting route (85% per eligible encounter attempt).
-      if(news("egghead") && route(p.place) && window.FamilyRoute?.priority()!=="law" && Math.random()>=0.85)return null;
+      if(!restore && news("egghead") && route(p.place) && window.FamilyRoute?.priority()!=="law" && Math.random()>=0.85)return null;
       const mark=()=>{shown=true;(p.seenScenes||={}).lawAudience=p.age;};
       if(!full)return {key:casualKey,specialPlace:place,tags:artTags({n}),essential:true,minAge:18,callbackValid:ready,
         title:"트라팔가 로와의 만남",body:"항구에서 하트 해적단의 선장 트라팔가 로와 마주쳤습니다. 로가 키코쿠를 어깨에 걸친 채 당신을 살핍니다.",
