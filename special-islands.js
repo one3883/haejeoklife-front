@@ -105,7 +105,7 @@ function extraScenes(group,name,valid,isAmazon,restoreKey=null){
  const seen=p.flags.specialEventSeen||(p.flags.specialEventSeen={});
  const rows=id=>(extraEvents[id]||[]).map((r,i)=>({r,id:id+"_"+i}));
  const repeat=isAmazon||group==="karai",cooldown=repeat?2:4;
- const lastSeen=id=>typeof seen[id]==="number"?seen[id]:seen[id]?-Infinity:-Infinity;
+ const lastSeen=id=>typeof seen[id]==="number"?seen[id]:-Infinity;
  const due=id=>p.age-lastSeen(id)>=cooldown;
  const all=isAmazon?[...rows(group),...rows("amazon_daily")]:rows(group);
  const pool=all.filter(x=>restoreKey?"special_"+x.id===restoreKey:due(x.id));
@@ -242,6 +242,7 @@ buildYearScenes=function(){
 const oldArrive=arrive;
 arrive=function(dest){
  const before=p.place?.name,r=oldArrive.apply(this,arguments);
+ if(scenes.some(s=>sceneKey(s)==="world_flood"&&!s.applied))return r;
  if(p.place?.name!==before&&current()&&free()&&!p.flags.tokiFuture){
  const own=dedicated();
  const encounter=window.NpcDialogue?.encounter();
