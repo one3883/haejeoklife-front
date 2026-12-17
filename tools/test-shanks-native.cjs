@@ -115,3 +115,29 @@ for(const skip of [false,true]){
  }
 }
 console.log('legacy route: replay and skip passed')
+
+// Exercise the actual shared combat and calendar functions, not just the adapter mock.
+const index=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')
+function slice(from,to){const a=index.indexOf(from),b=index.indexOf(to,a+from.length);assert.ok(a>=0&&b>a,from);return index.slice(a,b)}
+const finalPlayer=run(2,true,true,false,false,false)
+const globals={
+ p:finalPlayer,knownRokushiki:()=>[],fruitType:()=>null,raceGiantAlly:()=>false,raceDamageFactor:()=>1,
+ tacCombatGrowth:()=>0,TAC_TUNE:{calGrowthShare:1,guardCap:.65},tacSwordDamageBonus:()=>0,
+ window:{CompanionDream:{done:()=>false}},ensureCanonTimeline:()=>{throw Error('Shanks should not use a stalled news clock')},
+}
+const context=vm.createContext(globals)
+vm.runInContext([
+ slice('const STORY_SWORD_ORDER=','      {\n        const _si65'),
+ slice('const TAC_SWORDS = [','      // ── 악마의 열매 전용 기술:'),
+ slice('function tacBuildActions(st)','      // 전략 전투의 추가 지원'),
+ slice('function canonYear(turnAge','      function pickBirthYear()'),
+ slice('function lifeTitleBadge()','      // ── 그림 파일 목록')
+].join('\n'),context)
+const combat=vm.runInContext('tacAbilities()',context)
+assert.equal(combat.swordName,'그리폰');assert.ok(combat.kamusari&&combat.king>=75)
+assert.ok(vm.runInContext('tacBuildActions({ab:tacAbilities()}).some(a=>a.id==="kamusari")',context))
+assert.equal(vm.runInContext('canonYear()',context),1524)
+assert.equal(vm.runInContext('canonYear(p.age+1)',context),1525)
+assert.ok(!vm.runInContext('canonEraLabel()',context).includes('최종전쟁'))
+assert.equal(vm.runInContext('lifeTitleBadge()',context),'사황 · 세계 최강의 검사')
+console.log('shared combat actions, title badge and post-ending calendar passed')
