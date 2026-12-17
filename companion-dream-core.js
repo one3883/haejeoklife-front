@@ -136,7 +136,7 @@ function define(profileId,build,{legacy=false}={}){
    if(!member(p))return joinScene(p);
    const s=state(p),step=s.step,valid=q=>canStep(q,step);
    if(!valid(p))return null;
-   const make=(title,body,id,choices)=>({key:"companion_dream_"+step,essential:true,tags:[id],sdId:id,title,body:body+"\n\n"+(C.statusText?.(s)||"선장의 신뢰 "+s.trust+"/100"),choices,callbackValid:()=>valid(P())});
+   const make=(title,body,id,choices,artTags=[id])=>({key:"companion_dream_"+step,essential:true,tags:artTags,sdId:id,title,body:body+"\n\n"+(C.statusText?.(s)||"선장의 신뢰 "+s.trust+"/100"),choices,callbackValid:()=>valid(P())});
    const later=choice("다음 기회까지 수련한다","올해 임무는 미룬다.",guarded(valid,q=>{reward(q,0,2,2);delay(q);}));
    const task=(title,desc,fn)=>choice(title,desc,guarded(valid,fn));
    return C.stepScene({p,s,step,make,later,task,reward,advance,delay,complete,A});
