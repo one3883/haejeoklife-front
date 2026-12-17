@@ -6382,6 +6382,7 @@
         const ending=rocks&&p.flags.storyFinale.ending==="free"?"adventure":p.flags.storyFinale.ending;
         const opt=(title,desc,run)=>({title,desc,run});
         const add=(key,title,body,choices)=>scenes.push({key:"poststory_"+key,essential:true,title,body,choices});
+        if(p.flags.storyFinale.shanks)scenes.push(...(NativeLuffyStory.postStoryMentorScenes?.(p)||[]));
         if(!rocks&&!p.flags.storyFinale.shanks&&storyHancockAvailable()){
           const n=(p.npcs||[]).find(n=>n.dialogueProfile==="hancock"||n.canonId==="hancock"||n.name==="보아 핸콕");
           if(!p.flags.storyHancockRomance){
@@ -17095,12 +17096,12 @@
           }[n.aff] || (Math.random() < 0.01 ? "사고" : rand(["병", "돌림병"]))
         );
       }
-      function npcDie(n, cause) {
+      function npcDie(n, cause, notify = true) {
         n.alive = false;
         n.deathAge = n.age;
         n.deathCause = cause || npcDeathCause(n);
         npcStory(n, "사망 — " + n.deathCause);
-        if (["부모", "배우자", "자녀", "형제"].includes(n.role) || n.rel >= 55)
+        if (notify && (["부모", "배우자", "자녀", "형제"].includes(n.role) || n.rel >= 55))
           schedule("npc_death", 0, { id: n.id });
       }
       function npcTick() {
@@ -17127,6 +17128,8 @@
           if (n.caredUntil && n.caredUntil >= p.age) risk *= 0.4;
           if (CompanionGrowth.active(p,n,companionPresent) && p.flags.crewPolicy?.crew===p.crew && p.flags.crewPolicy.id==="protect") risk *= 0.85;
           if (n.fixedDeathAge != null) risk = n.age >= n.fixedDeathAge ? 1 : 0;
+          // Independent Shanks pupils have a dedicated, persisted story death scene.
+          if(p.flags?.shanksStory&&n.shanksMentorFate&&!n.shanksMentorFate.resolved)risk=0;
           if (Math.random() < risk) {
             npcDie(n);
             continue;
@@ -50919,7 +50922,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking.js?v=score3" defer></script>
     <script src="collection.js?v=20261212filmRed" defer></script>
     <script src="canon-sd.js?v=rocks1" defer></script>
-    <script src="pixel-avatar.js?v=rocks1" defer></script>
+    <script src="pixel-avatar.js?v=shanksIdentity2" defer></script>
     <script src="companion-battle.js?v=crewLife2" defer></script>
     <script src="battle-visuals.js?v=20261215spouse" defer></script>
     <script src="canon-intervention.js?v=crewLife2" defer></script>
@@ -50955,8 +50958,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="gasparde-battle.js?v=1" defer></script>
     <script src="rocks-challenges.js?v=1" defer></script>
     <script src="rocks-story.js?v=crewFamilyArt1" defer></script>
-    <script src="shanks-story.js?v=route3" defer></script>
-    <script src="story-mode.js?v=shanksRoute3" defer></script>
+    <script src="shanks-story.js?v=route4" defer></script>
+    <script src="story-mode.js?v=shanksRoute4" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=crewLife2" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
