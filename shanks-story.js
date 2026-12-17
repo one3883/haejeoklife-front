@@ -116,14 +116,25 @@ const postWarAfter={
  youngNews:[['postNewEra',38],['postTerritory',38],['postTraining',38]],
  rFall:[['postReturn',39],['postDressrosa',39],['postFlagReport',39],['postTotland',39],['postReverie',39],['postWano',39],['postOnePiece',39],['postGreenBull',39],['postCrossGuild',39],['postElbaf',39],['postKidScout',39],['postKidBattle',39],['postKidResult',39],['postEgghead',39],['postBarto',39],['postJustice',39],['postPursuit',39]]
 }
-const timeline=revision5Timeline.flatMap(row=>[row,...(postWarAfter[row[0]]||[])])
-const route=timeline.map(x=>x[0]),ages=timeline.map(x=>x[1]),revision=6
+const revision6Timeline=revision5Timeline.flatMap(row=>[row,...(postWarAfter[row[0]]||[])])
+const revision6Route=revision6Timeline.map(x=>x[0])
+const expandedAfter={
+ oneArm:[['fruitOffer',29],['fruitPractice',29]],
+ protect:[['formerEmperorIntro',33],['formerEmperorBattle',33]],
+ whitebeard:[['warDecision',37],['warKaido',37],['warEarly',37],['warAkainu',37]],
+ war:[['warAceAfter',37],['warKaidoAfter',37]]
+}
+const timeline=revision6Timeline.flatMap(row=>[row,...(expandedAfter[row[0]]||[])])
+const route=timeline.map(x=>x[0]),ages=timeline.map(x=>x[1]),revision=7
+const formerEmperor='전 사황 바르가'
+const shanksFruits=['골드골드 열매','눈눈 열매','고양이고양이 열매 모델 검치호']
+const shanksFruitTypes=['초인계','자연계','동물계']
 const postWarKeys=new Set(Object.values(postWarAfter).flat().map(row=>row[0]))
 const postWarStart=route.indexOf('postReturn')
 const lateRivalKeys=new Set(['three','ifPrep','if','ifRetry','ifRematch','end'])
 const fateSpec={m:{name:'미루',years:3,cause:'폭풍 속에서 동료를 지키다 조난으로 사망'},r:{name:'렌',years:4,cause:'해적의 습격으로부터 동료를 지키다 전사'}}
 const deathSlot={mFall:'m',rFall:'r'}
-const places={0:'이르시아 왕국',1:'갓 밸리',2:'신세계 근해',4:'드럼섬',6:'워터 세븐',7:'신세계 근해',9:'샤본디 제도',12:'로그타운',13:'후샤 마을',yasopp:'시롭 마을',roux:'후샤 마을',firstBounty:'후샤 마을',14:'로그타운',m:'워터 세븐',mCargo:'워터 세븐',mFlag:'워터 세븐',mRevisit:'워터 세븐',mPilot:'워터 세븐',mGift:'워터 세븐',r:'샤본디 제도',rBandage:'샤본디 제도',rMarket:'샤본디 제도',rRevisit:'샤본디 제도',rWatch:'샤본디 제도',rGift:'샤본디 제도',redForce:'워터 세븐',fight:'신세계 근해',l:'후샤 마을',lInterview:'후샤 마을',lMap:'후샤 마을',lTraining:'후샤 마을',lFair:'후샤 마을',lFruit:'후샤 마을',lRubber:'후샤 마을',oneArm:'신세계 근해',mentorVisit:'워터 세븐',rReunion:'샤본디 제도',mDeparture:'워터 세븐',rDeparture:'샤본디 제도',protect:'신세계 근해',mentorVoyage:'샤본디 제도',news:'신세계 근해',whitebeard:'모비 딕호 근해',war:'마린포드',youngNews:'신세계 근해',postGraves:'신세계 근해',postNewEra:'신세계 근해',postTerritory:'신세계 근해',postTraining:'신세계 근해',postReturn:'신세계 근해',postDressrosa:'신세계 근해',postFlagReport:'신세계 근해',postTotland:'신세계 근해',postReverie:'신세계 근해',postWano:'신세계 근해',postOnePiece:'신세계 근해',postGreenBull:'신세계 근해',postCrossGuild:'신세계 근해',postElbaf:'엘바프',postKidScout:'엘바프 항구',postKidBattle:'엘바프 항구',postKidResult:'엘바프 항구',postEgghead:'신세계 근해',postBarto:'신세계 근해',postJustice:'신세계 근해',postPursuit:'신세계 근해',three:'엘바프'}
+const places={0:'이르시아 왕국',1:'갓 밸리',2:'신세계 근해',4:'드럼섬',6:'워터 세븐',7:'신세계 근해',9:'샤본디 제도',12:'로그타운',13:'후샤 마을',yasopp:'시롭 마을',roux:'후샤 마을',firstBounty:'후샤 마을',14:'로그타운',m:'워터 세븐',mCargo:'워터 세븐',mFlag:'워터 세븐',mRevisit:'워터 세븐',mPilot:'워터 세븐',mGift:'워터 세븐',r:'샤본디 제도',rBandage:'샤본디 제도',rMarket:'샤본디 제도',rRevisit:'샤본디 제도',rWatch:'샤본디 제도',rGift:'샤본디 제도',redForce:'워터 세븐',fight:'신세계 근해',l:'후샤 마을',lInterview:'후샤 마을',lMap:'후샤 마을',lTraining:'후샤 마을',lFair:'후샤 마을',lFruit:'후샤 마을',lRubber:'후샤 마을',oneArm:'신세계 근해',mentorVisit:'워터 세븐',rReunion:'샤본디 제도',mDeparture:'워터 세븐',rDeparture:'샤본디 제도',protect:'신세계 근해',mentorVoyage:'샤본디 제도',news:'신세계 근해',whitebeard:'모비 딕호 근해',war:'마린포드',fruitOffer:'신세계 근해',fruitPractice:'신세계 근해',formerEmperorIntro:'신세계 근해',formerEmperorBattle:'신세계 근해',warDecision:'신세계 근해',warKaido:'신세계 근해',warEarly:'마린포드',warAkainu:'마린포드',warAceAfter:'마린포드',warKaidoAfter:'신세계 근해',youngNews:'신세계 근해',postGraves:'신세계 근해',postNewEra:'신세계 근해',postTerritory:'신세계 근해',postTraining:'신세계 근해',postReturn:'신세계 근해',postDressrosa:'신세계 근해',postFlagReport:'신세계 근해',postTotland:'신세계 근해',postReverie:'신세계 근해',postWano:'신세계 근해',postOnePiece:'신세계 근해',postGreenBull:'신세계 근해',postCrossGuild:'신세계 근해',postElbaf:'엘바프',postKidScout:'엘바프 항구',postKidBattle:'엘바프 항구',postKidResult:'엘바프 항구',postEgghead:'신세계 근해',postBarto:'신세계 근해',postJustice:'신세계 근해',postPursuit:'신세계 근해',three:'엘바프'}
 const roster={
  yasopp:['야솝','yasopp',26,78,'저격수'],roux:['럭키 루','roux',15,73,'요리사'],
  hongo:['혼고','hongo',28,70,'선의'],limejuice:['라임주스','limejuice',27,76,'전투원'],buildingSnake:['빌딩 스네이크','building_snake',30,72,'항해사'],bonk:['본크 펀치','bonk_punch',30,75,'음악가']
@@ -136,7 +147,7 @@ const state=P=>P.story,active=P=>P.npcs.filter(x=>x.alive&&x.storyCrew&&!x.story
 function fixIdentity(P){Object.assign(P,{name:'샹크스',canonId:'shanks',race:'인간',gender:'남성'})}
  function initialize(P){P.flags||={};P.story={version:2,routeRevision:revision,duelScore:[0,0],mentors:{},sailors:0,mode:"shanks",index:0,attempts:0,w:0,loss:0,draw:0,notes:[],youth:[],ifHistory:[],worldState:{events:{},characters:{},companions:{}}};fixIdentity(P);P.flags.storyMode=true;P.flags.shanksStory=true;P.flags.rankingChallenge=false;P.flags.storySwordIF=false;P.flags.canonNewsPending={};P.flags.emperor=false;P.flags.bestSword=false;P.flags.conqCoat=false;P.flags.ryuo=false;P.flags.foresight=false;P.birthYear=1485;P.lifeBirthYear=1485;P.age=0;P.ageBand="아동기";P.family="출생의 비밀";P.parents="로저 해적단에서 성장";P.parentProfile={occupation:"미상",rank:"미상",wealth:"미상"};Object.assign(P,{status:"민간인",job:"아이",careerTrack:null,rankTitle:"",rankLevel:0,focus:"운동",health:90,happiness:65,knowledge:10,relationship:35,combat:1,money:0,bounty:0,bountyIssued:false,fruit:null,fruitCount:0,fruitMastery:0,npcs:[],haki:[],hakiLv:{"무장색":0,"견문색":0,"패왕색":0},abilities:[],canonSeen:{},crew:null,ship:null,vessel:null});P.kid||={skills:{},memories:[]};P.kid.skills||={};P.kid.skills.검술=0;P.kid.skills.무투술=0;A.place(P,places[0]);P.birthPlace=P.place;}
 function valid(P){
- const s=P.story,len=s?.routeRevision===revision?route.length:s?.routeRevision===5?revision5Route.length:s?.routeRevision===4?revision4Route.length:s?.routeRevision===3?previousRoute.length:oldRoute.length
+ const s=P.story,len=s?.routeRevision===revision?route.length:s?.routeRevision===6?revision6Route.length:s?.routeRevision===5?revision5Route.length:s?.routeRevision===4?revision4Route.length:s?.routeRevision===3?previousRoute.length:oldRoute.length
  return s?.mode==='shanks'&&s.version===2&&P.canonId==='shanks'&&Number.isInteger(s.index)&&s.index>=0&&(s.index<len||s.index===len&&!!s.ending)&&Array.isArray(s.notes)&&Array.isArray(s.youth)&&Array.isArray(s.ifHistory)
 }
 const add=(P,x)=>{if(!P.abilities.includes(x))P.abilities.push(x)}
@@ -201,14 +212,17 @@ function emperor(P){
 function repairOld(P){
  const s=P.story;if(s.routeRevision===revision)return
  P.flags.canonNewsPending||={};P.lifeBirthYear=1485
- if([3,4,5].includes(s.routeRevision)){
-  const oldIndex=s.index,key=(s.routeRevision===5?revision5Route:s.routeRevision===4?revision4Route:previousRoute)[oldIndex],wasReady=s.ready===oldIndex
+ if([3,4,5,6].includes(s.routeRevision)){
+  const oldRevision=s.routeRevision,oldIndex=s.index,key=(oldRevision===6?revision6Route:oldRevision===5?revision5Route:oldRevision===4?revision4Route:previousRoute)[oldIndex],wasReady=s.ready===oldIndex
   s.index=key===undefined?route.length:route.indexOf(key);s.routeRevision=revision
   // If the old save already chose the final rivalry route, finish its duel
   // before entering the new-era chapter. Never replay the title challenge.
-  if(key==='three'||key==='end'&&!s.ending){s.index=postWarStart;delete s.ready;if(key==='end')s.postWarLegacyDuel=true}
+  if(key==='emperor'&&!P.flags.emperor){s.index=route.indexOf('formerEmperorIntro');delete s.ready}
+  else if(key==='war'&&!P.flags.shanksWarEnded){s.index=route.indexOf('warDecision');delete s.ready}
+  else if(key==='newCrew'&&!P.fruit&&P.age<=29){s.index=route.indexOf('fruitOffer');delete s.ready}
+  else if(oldRevision<6&&(key==='three'||key==='end'&&!s.ending)){s.index=postWarStart;delete s.ready;if(key==='end')s.postWarLegacyDuel=true}
   else{
-   if(lateRivalKeys.has(key)&&key!=='end')s.postWarLegacyDuel=true
+   if(oldRevision<6&&lateRivalKeys.has(key)&&key!=='end')s.postWarLegacyDuel=true
    if(wasReady)s.ready=s.index;else delete s.ready
   }
   s.mentors||={};syncFates(P,s);return
@@ -245,7 +259,7 @@ function prepare(P){
  repairOld(P)
  if(s.pendingBattleResult||s.ending)return
  if(route[s.index]==='three'&&s.postWarLegacyDuel&&s.worldState?.events?.shanksPostWarCompleted)s.index=route.indexOf('end')
- while(deathSlot[route[s.index]]&&!mentorDeathDue(P,deathSlot[route[s.index]],ages[s.index]))s.index++
+ while(skipScene(P,s,route[s.index],ages[s.index]))s.index++
  if(s.ready===s.index)return
  const k=route[s.index],age=ages[s.index];if(age===undefined)return
  const delta=age-P.age
@@ -257,8 +271,17 @@ function prepare(P){
  if(k===3){apprentice(P);join(P,'버기','buggy',6,6,'견습 선원')}
  if(k===5){add(P,'일반 검');P.flags.storySwordIF=true}
  if(k===12){for(const x of active(P)){x.storyAway=true;x.mapFollow=false;x.storyCrew=false;x.isCrewCompanion=false;x.partyName="";P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==x.id);if(x.canonId==='roger')x.alive=false}P.crew=null;P.status='민간인';P.rankTitle='';P.rankLevel=0;P.careerTrack=null;P.job='무직';s.sailors=0;A.ship(P,'없음')}
- if(delta>0){effects(P,{health:delta*4,combat:Math.min(delta,4)*(age<9?1:2),...(age>=9?{sword:Math.min(delta,4)*2}:{})});if(age>=18)effects(P,{arm:Math.min(5,delta*2),obs:Math.min(5,delta*2),king:Math.min(5,delta*2)});unlock(P)}
+ if(delta>0){effects(P,{health:delta*4,combat:Math.min(delta,4)*(age<9?1:2),...(P.fruit?{fruitMastery:Math.min(8,delta*2)}:{}),...(age>=9?{sword:Math.min(delta,4)*2}:{})});if(age>=18)effects(P,{arm:Math.min(5,delta*2),obs:Math.min(5,delta*2),king:Math.min(5,delta*2)});unlock(P)}
  s.ready=s.index
+}
+function skipScene(P,s,k,age){
+ const e=postEvents(s)
+ if(deathSlot[k])return !mentorDeathDue(P,deathSlot[k],age)
+ if(k==='fruitPractice')return !P.fruit
+ if(k==='warKaido')return e.shanksWarRoute!=='kaido'
+ if(k==='warEarly'||k==='warAkainu'||k==='warKaidoAfter')return e.shanksWarRoute!=='direct'
+ if(k==='warAceAfter')return e.shanksAceSaved!==true
+ return false
 }
 function mentorDeathDue(P,key,age=P.age){
  const data=(P.story||P.storyHistory)?.mentors?.[key],n=P.npcs.find(x=>x.shanksMentor===key)
@@ -395,8 +418,8 @@ const extra={
  protect:()=>['붉은 기를 올린 항구','신세계의 작은 항구가 해적들의 약탈로 어려움을 겪고 있다. 주민들은 우리가 떠난 뒤 다시 공격받을까 두려워하고 있었다.',[
  option('동료들과 항구를 지키고 보호를 약속한다','해적단의 붉은 깃발을 내걸자 약탈자들이 물러났다. 주민들은 안도했다.',{reputation:12,bond:5},P=>{P.flags.shanksProtectedPort=true;bounty(P,1200000000)},'현상금 12억 베리 · 명성 +12 · 동료 관계 +5'),
  option('주민의 피난과 복구를 돕는다','피난선을 호위하고 주민들이 항구를 다시 세울 수 있도록 도왔다.',{money:-800000,relationship:8,reputation:6},P=>{P.flags.shanksProtectedPort=true;bounty(P,900000000)},'현상금 9억 베리 · 관계 +8 · 80만 베리 지원')]],
- emperor:()=>['새로운 바다의 황제','수년 동안 신세계에서 항로를 지키고 동료를 늘려 왔다. 해군과 다른 거물 해적단도 더 이상 우리를 평범한 해적단으로 취급하지 않았다. 신문은 붉은 머리 해적단을 사황의 한 축이라고 보도했다.',[
- option('사황의 이름에 걸맞게 동료와 영역을 지킨다','붉은 머리 샹크스는 사황으로 인정받았다. 이제 다른 세력도 우리의 결정에 주목한다.',{combat:5,bond:6},P=>emperor(P),'사황 등극 · 현상금 25억 베리 · 동료 관계 +6')]],
+ emperor:(P,s)=>['새로운 바다의 황제',postEvents(s).shanksFormerEmperorWon?'바르가의 패배 이후 그의 깃발을 걷어 낸 항구들이 빨간 머리 해적단의 보호를 받기 시작했다. 다른 세력도 새로운 세력 균형을 인정했다. 신문에 마침내 사황으로 불리는 이름이 실렸다.':'오랜 항해로 빨간 머리 해적단은 신세계의 강대한 세력으로 성장했다. 다른 해적단도 그 이름을 인정하고 있다.',[
+  option('사황으로서 동료와 영역을 지키겠다고 선언한다','빨간 머리 해적단이 사황의 한 축으로 인정받았다.',{combat:5,bond:6},P=>{emperor(P);hakiFloor(P,{무장색:55,견문색:55,패왕색:65})},'사황 등극 · 현상금 25억 베리 · 패기 성장')]],
  mentorVoyage:()=>['두 사람의 편지','미루는 동료들과 배를 마련했다고 편지를 보냈다. 렌 역시 첫 항해를 앞두고 가족에게 인사를 준비하고 있다고 한다. 두 사람에게 출항 직전의 마지막 조언을 전할 때가 왔다.',[
  option('두 사람에게 항해 기록과 보급 목록을 보낸다','미루와 렌은 항해 계획을 최종 점검했다.',{knowledge:3},P=>{mentor(P,'m',1,'항해');mentor(P,'r',1,'항해')},'두 제자 준비 +1'),
  option('동료들의 의견을 끝까지 듣고 돌아올 곳을 잊지 말라고 전한다','두 사람은 동료들과 출항 약속을 나누었다.',{relationship:4},P=>{mentor(P,'m',1,'동료');mentor(P,'r',1,'동료')},'두 제자 준비 +1')]],
@@ -418,15 +441,19 @@ const extra={
  option('동료들과 렌의 마지막 항해를 추모한다','등대 앞에서 나눴던 약속을 기억하며 잔을 내려놓았다.',{happiness:-6,relationship:2},P=>commitMentorDeath(P,'r'),'렌의 사망 기록 · 행복 -6 · 관계 +2')]],
  kamusari:()=>['로저에게서 이어받은 검격','어린 시절 로저의 검격을 지켜보던 기억이 떠올랐다. 지금까지 갈고닦은 검술과 패왕색을 하나의 검격에 집중하며 반복해서 수련했다.',[
  option('패왕색을 그리폰에 집중해 검격을 완성한다','오랜 수련 끝에 카무사리를 자유롭게 사용할 수 있게 되었다.',{sword:7,combat:4},P=>{hakiFloor(P,{무장색:65,견문색:60,패왕색:75});P.kid.skills.검술=Math.max(80,P.kid.skills.검술||0);P.combat=Math.max(85,P.combat);add(P,'그리폰');add(P,'카무사리');A.achievement?.('카무사리 습득')},'카무사리 습득 · 검술 80 이상 · 패기 성장')],'roger'],
- lateTrain:()=>['사황의 수련','오랜 항해 동안 검술은 물론 패기의 사용법도 달라졌다. 미호크와 다시 겨룰 일이 생긴다면 무엇을 더 단련할까?',[
+ lateTrain:(P)=>['사황의 수련','오랜 항해 동안 검술은 물론 패기의 사용법도 달라졌다. 미호크와 다시 겨룰 일이 생긴다면 무엇을 더 단련할까?',[
  option('그리폰의 연속 검격을 연습한다','한 손으로 연속 공격을 이어가는 솜씨가 정교해졌다.',{sword:8,combat:4},null,'검술 +8 · 전투력 +4'),
  option('세 가지 패기를 함께 단련한다','검에 패기를 집중하고 상대의 움직임을 예측하는 훈련을 마쳤다.',{arm:8,obs:8,king:8},null,'세 패기 +8'),
- option('동료들과 충분히 쉰다','선원들과 잔치를 열고 항해의 피로를 풀었다.',{health:18,bond:5},null,'건강 +18 · 동료 관계 +5')]],
+ option('동료들과 충분히 쉰다','선원들과 잔치를 열고 항해의 피로를 풀었다.',{health:18,bond:5},null,'건강 +18 · 동료 관계 +5'),
+ ...(P.fruit?[option(P.fruit+' 능력을 검술과 함께 단련한다','그리폰과 열매 능력을 함께 사용하는 전투 방식을 익혔다.',{fruitMastery:10,sword:3},null,'열매 숙련도 +10 · 검술 +3')]:[])]],
  whitebeard:()=>['흰수염에게 전할 경고','에이스가 검은수염을 추적한다는 소식을 들었다. 흰수염의 배를 찾아가 오래전부터 우려하던 위험을 전했다. 두 선장은 의견이 달랐지만 서로의 뜻을 확인했다.',[
  option('동료를 잃지 않도록 추적을 멈추라고 설득한다','흰수염은 자신의 선원을 믿겠다고 답했다. 더 큰 충돌을 피하고 배로 돌아왔다.',{knowledge:4,relationship:3},null,'지식 +4 · 관계 +3'),
  option('다가올 충돌에 대비해 동료들을 정비한다','흰수염과 헤어진 뒤 베크맨에게 모든 선원의 상태를 점검하라고 했다.',{bond:5,health:5},null,'동료 관계 +5 · 건강 +5')],'whitebeard'],
- war:()=>['정상전쟁을 끝내기 위해','마린포드에서 전쟁이 계속되고 있다는 소식이 들려왔다. 빨간 머리 해적단은 전장에 도착했고, 더 이상의 싸움을 막기 위해 해군과 해적들에게 무기를 거두라고 요청했다.',[
- option('전쟁 중단을 요구하고 남은 사람들을 보호한다','전쟁은 막을 내렸다. 동료들과 함께 더 이상의 희생 없이 전장을 떠날 수 있도록 도왔다.',{reputation:10,bond:4},P=>{bounty(P,4048900000);A.news?.(P,'marineford','붉은 머리 해적단의 중재로 정상전쟁이 막을 내리다');P.flags.shanksWarEnded=true},'현상금 40억 4,890만 베리 · 명성 +10')]],
+ war:(P,s)=>{
+  const e=postEvents(s),direct=e.shanksWarRoute==='direct',saved=e.shanksAceSaved===true
+  return ['정상전쟁을 끝내기 위해',direct?(saved?'에이스와 루피는 동료들의 도움으로 전장에서 벗어났다. 흰수염은 자신의 해적단을 떠나보내고 최후를 맞았다. 더 이상 누구도 희생되지 않도록 해군과 해적들을 멈춰 세워야 한다.':'아카이누를 막으려 했지만 끝내 에이스에게 닿지 못했다. 흰수염 역시 전장에서 최후를 맞았다. 남은 사람들만이라도 지켜야 한다.'):'카이도와의 충돌을 뒤로하고 마린포드에 도착했다. 에이스와 흰수염은 이미 돌이킬 수 없는 최후를 맞았다. 빨간 머리 해적단은 해군과 해적들에게 더 이상의 싸움을 멈추라고 요구했다.',[
+   option('전쟁 중단을 요구하고 남은 사람들을 보호한다',saved?'에이스를 포함해 살아남은 이들이 전장을 떠날 수 있도록 퇴로를 확보했다. 정상전쟁은 막을 내렸다.':'전쟁은 막을 내렸다. 동료들과 함께 더 이상의 희생 없이 전장을 떠날 수 있도록 도왔다.',{reputation:10,bond:4},(P,s)=>{bounty(P,4048900000);const w=writePostEvents(s);w.shanksWarEnded=true;w.shanksAceSaved=saved;w.aceRescue=saved?'survived':direct?'failed':'canon';w.meraMeraOwner=saved?'ace':null;s.worldState.characters||={};Object.assign(s.worldState.characters,{ace:{alive:saved,rescuedAtMarineford:saved,location:saved?'흰수염 해적단 피난선':'마린포드'},whitebeard:{alive:false,deathCause:'정상전쟁'}});if(saved){P.flags.aceRescueOutcome='saved';P.flags.aceRescueAge=P.age;delete P.flags.aceDead}A.news?.(P,'marineford',saved?'IF — 에이스 생환과 빨간 머리 해적단의 중재로 정상전쟁이 막을 내리다':'붉은 머리 해적단의 중재로 정상전쟁이 막을 내리다');P.flags.shanksWarEnded=true},'현상금 40억 4,890만 베리 · 명성 +10')]]
+ },
  youngNews:(P,s)=>['다시 돌아올 사람들에 대한 생각','동료들이 가져온 편지와 신문을 살폈다. '+mentorFateText(P,'m')+' '+mentorFateText(P,'r')+' 루피는 동료들과 다시 만나기 위해 준비하고 있다.\n\n어린 시절의 작은 약속이 누구에게나 같은 결말을 가져오는 것은 아니었다.',[
  option('바다에 나선 아이들이 무사하기를 바란다','동료들과 한동안 바다를 바라봤다.',{happiness:3},null,'행복 +3'),
  option('지금까지 받은 편지와 소식을 기록해 둔다','젊은 해적들이 남긴 이야기들을 항해일지에 모았다.',{knowledge:4},null,'지식 +4')]],
@@ -442,24 +469,59 @@ function writePostEvents(s){s.worldState||={characters:{},companions:{}};return 
 function postMark(key,value=true,newsId=null,headline=null){
  return (P,s)=>{writePostEvents(s)[key]=value;if(newsId)A.news?.(P,newsId,headline);else if(headline)A.storyNews?.(headline)}
 }
+function shanksEat(P,s,fruit){
+ if(P.fruit||P.fruitCount>0||!shanksFruits.includes(fruit))return
+ A.fruit(P,fruit)
+ P.flags.shanksFruitIF=true;writePostEvents(s).shanksFruit=fruit
+ s.ifHistory.push('IF · '+fruit+' 섭취')
+}
+const expandedExtra={
+ fruitOffer:(P,s)=>['IF — 바다에 남을 것인가, 힘을 얻을 것인가','신세계에서 침몰 직전의 상선을 도운 뒤 감사의 뜻으로 악마의 열매가 든 상자를 넘겨받았다. 도감을 펼쳐 보니 세 개의 열매가 서로 다른 능력을 지니고 있었다. 악마의 열매를 먹으면 큰 힘을 얻는 대신 바다에서 스스로 헤엄칠 수 없다. 이미 한 팔을 잃은 해적에게는 무거운 결정이었다.',[
+  option('열매를 먹지 않고 검과 패기로 싸운다','상자를 동료들에게 맡겼다. 지금까지 닦아 온 힘으로 바다를 건너기로 했다.',{sword:3},null,'원작 루트 · 검술 +3'),
+  ...(!P.fruit&&!P.fruitCount?shanksFruits.map((fruit,i)=>option('IF · '+fruit+'를 먹는다','열매의 힘이 몸 안에서 깨어났다. 앞으로 이 능력과 그리폰을 함께 사용하기로 했다.',{},(P,s)=>shanksEat(P,s,fruit),shanksFruitTypes[i]+' · 악마의 열매 능력 획득 · 수영 불가')):[])],'beckman'],
+ fruitPractice:(P,s)=>['새로운 능력, 한 손의 검','열매의 힘을 얻은 뒤 처음으로 그리폰을 들었다. 베크맨은 검술과 열매 능력의 움직임이 서로 방해되지 않도록 연습해야 한다고 조언했다. 또 바다에 떨어지면 동료들의 구조가 필요하므로 구명 장비도 점검했다.',[
+  option('열매 능력을 집중적으로 단련한다','반복해서 능력을 펼치며 힘을 원하는 때에 발동할 수 있게 되었다.',{fruitMastery:12,combat:3},null,'열매 숙련도 +12 · 전투력 +3'),
+  option('그리폰과 능력을 함께 사용한다','한 손의 검술에 능력을 섞는 자신만의 전투법을 익혔다.',{fruitMastery:8,sword:6},null,'열매 숙련도 +8 · 검술 +6')],'beckman'],
+ formerEmperorIntro:()=>['사라진 황제의 깃발','신세계에서 과거 사황으로 군림했던 해적 바르가가 세력을 다시 일으키고 있다. 그는 우리가 보호하던 항구에 나타나 자신의 옛 깃발을 걸고 통행세를 요구했다. 호칭을 잃었어도 오랫동안 신세계에서 싸워 온 강자였다. 베크맨은 녀석을 물리쳐야만 항구의 사람들을 지킬 수 있다고 말했다.',[
+  option('그리폰과 패기를 정비하고 직접 맞선다','레드 포스호가 바르가의 함대 앞에 도착했다. 동료들은 주민을 대피시키고 선장의 승부를 지켜보기로 했다.',{combat:4,sword:4,health:12},postMark('shanksFormerPlan','challenge'),'전투력 +4 · 검술 +4 · 건강 +12'),
+  option('베크맨과 먼저 바르가의 전력을 파악한다','바르가의 부하들과 싸우는 대신 선장끼리의 승부로 결정하도록 도전했다.',{obs:6,bond:5,health:12},postMark('shanksFormerPlan','scout'),'견문색 +6 · 동료 관계 +5 · 건강 +12')]],
+ formerEmperorBattle:(P,s)=>['사황을 건 승부 — 전 사황 바르가',(s.attempts>0?'지난 공방에서 밀린 뒤 물러나 상처를 치료했다. 바르가는 여전히 항구를 장악하고 있다. 동료들과 실패한 공격을 돌아보고 다시 칼을 뽑았다.':'바르가가 거대한 검을 뽑아 들었다. 두 해적단의 선장은 항구의 운명을 걸고 승부를 가리기로 했다. 이 싸움에서 승리해야만 그의 세력을 물러나게 할 수 있다.'),[
+  option(s.attempts>0?'바르가에게 다시 도전한다':'전 사황 바르가와 싸운다','',{},null,'승리해야 사황 등극 · 패배 시 재도전')]],
+ warDecision:()=>['정상전쟁 발발 — 두 갈래의 항로','에이스의 공개 처형과 흰수염 해적단의 움직임이 전해졌다. 동시에 카이도가 흰수염을 노리고 마린포드 쪽으로 향한다는 보고가 들어왔다. 베크맨은 카이도를 막으면 정상전쟁에 늦을 수 있다며 결정을 기다렸다.',[
+  option('카이도를 먼저 막고 마린포드로 향한다','카이도가 전쟁에 가세하지 못하도록 그의 함대를 찾아 나섰다.',{bond:4},postMark('shanksWarRoute','kaido'),'원작 루트 · 카이도와 전투'),
+  option('IF · 카이도를 지나 곧바로 마린포드로 간다','카이도를 상대할 시간을 포기하고 전속력으로 마린포드로 향했다. 정상전쟁의 결말은 아직 정해지지 않았다.',{combat:3},(P,s)=>{writePostEvents(s).shanksWarRoute='direct';s.ifHistory.push('IF · 카이도를 막지 않고 마린포드로 직행')},'IF 루트 · 에이스 구출 기회')],'beckman'],
+ warKaido:()=>['사황의 충돌 — 카이도를 막아라','백수 해적단의 함대와 마주쳤다. 카이도는 흰수염과 싸우겠다며 길을 비키라고 요구했다. 정상전쟁에 또 다른 사황이 들어가면 피해가 훨씬 커질 것이다. 그를 막고 나서 마린포드로 떠나야 한다.',[
+  option('카이도와 맞서 싸운다','',{},null,'사황 전투 · 승패에 따라 결과 변화')],'kaido'],
+ warEarly:()=>['IF — 아직 늦지 않았다','레드 포스호가 마린포드에 도착했다. 전쟁은 절정에 이르렀지만 에이스와 루피는 여전히 살아서 퇴각하려 하고 있었다. 흰수염은 마지막까지 자신의 해적단을 보내려 버티고 있었다. 베크맨이 배에서 두 형제의 퇴로를 확보하겠다고 말했다.',[
+  option('루피와 에이스의 퇴로를 직접 연다','동료들에게 흰수염 해적단과 함께 퇴각할 준비를 지시하고 전장으로 향했다.',{bond:5,health:8},postMark('shanksAcePlan','rescue'),'동료 관계 +5 · 건강 +8 · 구출 지원'),
+  option('해군의 움직임을 살핀 뒤 아카이누를 막는다','견문색으로 두 형제에게 접근하는 위험을 감지하고 앞을 가로막았다.',{obs:5,king:3},postMark('shanksAcePlan','haki'),'견문색 +5 · 패왕색 +3 · 구출 지원')],'ace'],
+ warAkainu:()=>['IF — 아카이누와의 결전','아카이누는 에이스와 루피의 퇴각을 막으려 한다. 두 형제의 앞을 가로막은 해군 대장을 향해 그리폰을 뽑았다. 흰수염 해적단의 구조선이 도착할 때까지 버텨야 한다.',[
+  option('아카이누와 싸워 두 형제를 구한다','',{},null,'승리하면 에이스 생존 · 패배하면 에이스 사망')],'akainu'],
+ warAceAfter:()=>['IF — 돌아온 불꽃','전쟁이 끝난 뒤 에이스와 루피가 구조선에 올랐다는 소식을 받았다. 에이스는 아버지의 마지막 뜻을 따르겠다고 했다. 복수를 위해 혼자 검은수염을 찾아가지 않고 마르코와 함께 흰수염 해적단의 생존자들을 돌보기로 했다.',[
+  option('두 형제가 살아서 다시 바다로 나가도록 격려한다','에이스는 목숨을 걸고 구해 준 것에 감사했다. 루피 역시 자신의 동료들과 재회할 준비를 시작했다.',{happiness:12,relationship:5},postMark('shanksAceTogether',true),'에이스 생존 확정 · 행복 +12 · 관계 +5')],'ace'],
+ warKaidoAfter:()=>['IF — 돌아선 백수 해적단','카이도와 충돌하지 않은 결과, 백수 해적단은 한동안 흰수염을 추격할 항로에 남아 있었다. 하지만 흰수염이 죽고 전쟁이 끝났다는 소식이 도착하자 카이도는 목표를 잃고 신세계로 돌아갔다. 베크맨은 앞으로도 그 움직임을 주시하겠다고 했다.',[
+  option('백수 해적단의 항로를 다시 확인한다','다른 사황의 움직임이 빨간 머리 해적단의 영역에 영향을 미치지 않도록 대비했다.',{knowledge:4},postMark('shanksKaidoReturned',true),'지식 +4 · 백수 해적단 추적')],'kaido']
+}
+
 const postWarExtra={
- postGraves:()=>['흰수염과 에이스의 묘','전쟁이 끝난 뒤 흰수염 해적단과 함께 두 사람의 묘를 마련했다. 바다를 바라보는 언덕에서 마르코가 마지막으로 고개를 숙였다. 루피는 이곳에 오지 못했다. 동료를 잃은 슬픔을 알기에 지금은 그 녀석이 살아 있는 것만으로 다행이라 생각했다.',[
+ postGraves:(P,s)=>[postEvents(s).shanksAceSaved?'흰수염의 묘':'흰수염과 에이스의 묘',postEvents(s).shanksAceSaved?'흰수염의 묘가 마련된 언덕에서 에이스와 마르코가 나란히 고개를 숙였다. 에이스는 자신을 구해 준 아버지와 동료들을 기억하며 남은 해적단을 지키겠다고 했다. 루피에게는 안전하다는 소식을 전했다.':'전쟁이 끝난 뒤 흰수염 해적단과 함께 두 사람의 묘를 마련했다. 바다를 바라보는 언덕에서 마르코가 마지막으로 고개를 숙였다. 루피는 이곳에 오지 못했다. 동료를 잃은 슬픔을 알기에 지금은 그 녀석이 살아 있는 것만으로 다행이라 생각했다.',[
   option('마르코에게 필요한 물자를 건넨다','남은 흰수염 해적단이 스스로 다시 일어설 수 있도록 식량과 약품을 나누었다.',{relationship:5,happiness:-3},postMark('shanksMarcoHelped'),'관계 +5 · 행복 -3'),
-  option('두 사람의 묘 앞에서 동료들과 묵념한다','오랫동안 바다를 함께 누볐던 이들을 기억하며 잔을 내려놓았다.',{bond:5,happiness:-2},null,'동료 관계 +5 · 행복 -2')],'marco'],
+  option(postEvents(s).shanksAceSaved?'흰수염의 묘 앞에서 동료들과 묵념한다':'두 사람의 묘 앞에서 동료들과 묵념한다','오랫동안 바다를 함께 누볐던 이들을 기억하며 잔을 내려놓았다.',{bond:5,happiness:-2},null,'동료 관계 +5 · 행복 -2')],'marco'],
  postNewEra:()=>['흰수염의 빈자리','전쟁으로 바다의 균형이 무너졌다. 검은수염 해적단은 흰수염의 영역으로 세력을 넓혔고 이전보다 많은 해적이 섬들을 노리기 시작했다. 베크맨이 새로운 해군 본부의 위치와 검은수염의 항로를 표시한 지도를 가져왔다.',[
   option('검은수염의 움직임을 먼저 조사하게 한다','항로와 수배서를 모아 티치의 세력이 어디까지 커졌는지 확인했다.',{knowledge:6},postMark('shanksTeachIntel',true,'newera','신시대의 시작 — 검은수염의 세력 확장과 해군 본부 이전'),'지식 +6 · 검은수염 정보 확보'),
   option('위험에 처한 섬에 연락망을 만든다','선원들과 비상 연락망을 정비해 도움을 요청하는 섬에 빠르게 대응할 수 있게 했다.',{bond:6},postMark('shanksIslandNetwork',true,'newera','신시대의 시작 — 해군 본부 이전과 사황의 재편'),'동료 관계 +6 · 보호 연락망 구축')],'beckman'],
  postTerritory:(P,s)=>['사황의 깃발 아래',postEvents(s).shanksIslandNetwork?'새로 만든 연락망을 통해 신세계의 작은 항구가 약탈 위협을 받고 있다는 소식을 먼저 받았다. 어선 몇 척밖에 없는 섬이지만 빨간 머리 해적단의 깃발을 믿고 있다.':'신세계의 항구에서 상인들이 찾아왔다. 인근 해적들이 항구를 위협하고 있다며 빨간 머리 해적단에 도움을 청했다.',[
   option('물자를 지원하고 직접 항로를 지킨다','레드 포스호의 모습을 본 해적들이 물러났다. 항구는 다시 상선을 맞을 수 있었다.',{money:1000000,reputation:4,bond:3},postMark('shanksProtectedPort'),'보호 사례금 100만 베리 · 명성 +4 · 동료 관계 +3'),
   option('주민들과 함께 경비 계획을 세운다','비상시 주민이 안전하게 대피할 수 있는 길과 경비 교대 방법을 정리했다.',{knowledge:4,relationship:5},postMark('shanksProtectedPort'),'지식 +4 · 관계 +5')],'beckman'],
- postTraining:()=>['두 해 동안 갈고닦은 힘','루피와 그 동료들이 다시 모일 때까지 빨간 머리 해적단도 멈출 생각은 없었다. 베크맨과 야솝이 갑판 위에서 각자의 장점을 살린 합동 훈련을 준비했다.',[
+ postTraining:(P)=>['두 해 동안 갈고닦은 힘','루피와 그 동료들이 다시 모일 때까지 빨간 머리 해적단도 멈출 생각은 없었다. 베크맨과 야솝이 갑판 위에서 각자의 장점을 살린 합동 훈련을 준비했다.',[
   option('그리폰과 카무사리의 검격을 연마한다','짧은 순간에 패기를 집중해 검격을 더욱 날카롭게 다듬었다.',{sword:6,combat:4,king:4},postMark('shanksPostTraining','sword'),'검술 +6 · 전투력 +4 · 패왕색 +4'),
   option('넓은 바다의 기척을 읽는 훈련을 한다','동료들의 위치와 먼 곳의 위험을 동시에 감지하는 연습을 했다.',{obs:8,king:4},postMark('shanksPostTraining','haki'),'견문색 +8 · 패왕색 +4'),
-  option('레드 포스호를 정비하고 동료들과 휴식한다','항해 중 생긴 손상을 고치고 선원들의 피로를 풀었다.',{health:20,bond:5},(P,s)=>{writePostEvents(s).shanksPostTraining='crew';if(P.vessel)P.vessel.hull=P.vessel.maxHull},'건강 +20 · 동료 관계 +5 · 선체 수리')],'yasopp'],
- postReturn:()=>['2년 후 — 밀짚모자의 귀환','오랜 기다림 끝에 샤본디 제도에서 밀짚모자 일당이 다시 출항했다는 신문이 도착했다. 두 해 전 전쟁에서 형을 잃었던 아이가 마침내 자신의 동료들에게 돌아온 것이다. 야솝도 우솝이 무사하다는 소식에 오래된 수배서를 꺼내 보았다.',[
+  option('레드 포스호를 정비하고 동료들과 휴식한다','항해 중 생긴 손상을 고치고 선원들의 피로를 풀었다.',{health:20,bond:5},(P,s)=>{writePostEvents(s).shanksPostTraining='crew';if(P.vessel)P.vessel.hull=P.vessel.maxHull},'건강 +20 · 동료 관계 +5 · 선체 수리'),
+  ...(P.fruit?[option('열매 능력과 패기의 조합을 연마한다','능력과 패기를 함께 사용하는 방법을 익혔다.',{fruitMastery:10,arm:3},postMark('shanksPostTraining','fruit'),'열매 숙련도 +10 · 무장색 +3')]:[])],'yasopp'],
+ postReturn:(P,s)=>['2년 후 — 밀짚모자의 귀환','오랜 기다림 끝에 샤본디 제도에서 밀짚모자 일당이 다시 출항했다는 신문이 도착했다. '+(postEvents(s).shanksAceSaved?'두 해 전 구출한 에이스도 동생이 다시 바다로 나섰다는 소식에 기뻐했다.':'두 해 전 전쟁에서 형을 잃었던 아이가 마침내 자신의 동료들에게 돌아온 것이다.')+' 야솝도 우솝이 무사하다는 소식에 오래된 수배서를 꺼내 보았다.',[
   option('루피와 우솝의 귀환을 축하하는 잔치를 연다','야솝과 동료들이 밤늦도록 젊은 해적들의 귀환을 축하했다.',{happiness:6,bond:4},postMark('shanksLuffyReturned',true,'return','밀짚모자 해적단, 2년 만에 재집결하여 신세계로 향하다'),'행복 +6 · 동료 관계 +4'),
   option('그들이 스스로 신세계에 적응하도록 지켜본다','베크맨과 앞으로 밀짚모자 일당이 만날 세력들을 이야기했다.',{knowledge:5},postMark('shanksLuffyReturned',true,'return','밀짚모자 해적단, 2년 만에 재집결하여 신세계로 향하다'),'지식 +5')],'luffy'],
- postDressrosa:()=>['드레스로자를 뒤흔든 해적들','밀짚모자 일당과 트라팔가 로의 동맹이 도플라밍고를 쓰러뜨렸다는 소식이 도착했다. 지하 거래망에 얽힌 여러 해적이 혼란에 빠졌다. 베크맨은 다음에 어떤 세력이 움직일지 예측하고 있었다.',[
+ postDressrosa:(P,s)=>['드레스로자를 뒤흔든 해적들','밀짚모자 일당과 트라팔가 로의 동맹이 도플라밍고를 쓰러뜨렸다는 소식이 도착했다. 지하 거래망에 얽힌 여러 해적이 혼란에 빠졌다. 베크맨은 다음에 어떤 세력이 움직일지 예측하고 있었다.'+(postEvents(s).shanksAceSaved?' 에이스가 살아 있어 이글이글 열매는 다른 사람에게 넘어가지 않았다. 세 형제가 다시 만났다는 소식도 전해졌다.':''),[
   option('도플라밍고의 몰락으로 바뀔 항로를 조사한다','새롭게 열린 거래 항로와 위험 지역을 파악했다.',{knowledge:5},postMark('shanksDoffyFell',true,'dressrosa','도플라밍고 체포 — 밀짚모자와 하트 해적단의 동맹'),'지식 +5'),
   option('루피가 만든 변화를 동료들과 이야기한다','작은 후샤 마을에서 만났던 아이가 이제 나라를 구하는 해적이 되었다.',{happiness:5,bond:2},postMark('shanksDoffyFell',true,'dressrosa','도플라밍고 체포 — 밀짚모자와 하트 해적단의 동맹'),'행복 +5 · 동료 관계 +2')],'beckman'],
  postFlagReport:()=>['불타 버린 붉은 깃발','보호하고 있던 섬에서 바르톨로메오라는 해적이 빨간 머리 해적단의 깃발을 불태우고 밀짚모자 해적단의 깃발을 걸었다고 보고해 왔다. 루피를 따르는 해적이라는 말에 잠시 웃음이 났지만, 주민들은 다음에 누가 자신들을 지켜 줄지 걱정하고 있었다.',[
@@ -546,6 +608,12 @@ function current(P){
   if(s.notes[7]===0&&won&&P.flags.bestSword){title='세계 최강의 검사';body='오랜 수련 끝에 미호크를 넘어섰다. 미호크는 승부를 인정했고 세계 최강의 검사라는 칭호는 샹크스에게 돌아왔다.\n\n하지만 다음 세대의 모험을 향한 약속은 아직 끝나지 않았다.'}
   if(postEvents(s).shanksPostWarCompleted)body+='\n\n와노쿠니에서 시작한 원피스 쟁탈전은 아직 끝나지 않았다. '+(postEvents(s).shanksKidPoneglyphs?'엘바프에서 확보한 단서와 함께':'놓친 단서를 다시 찾기 위해')+' 빨간 머리 해적단의 항해는 계속된다.'
   options=[['빨간 머리 해적단과 자유 인생을 이어간다','']]
+ }else if(expandedExtra[k]){
+  ;[title,body,options,sdId]=expandedExtra[k](P,s)
+  const e=postEvents(s)
+  if(k==='formerEmperorBattle')battle={foe:formerEmperor,level:91,target:.69,maxChance:.92,nonlethal:true,powerAdjustment:Math.min(26,(s.attempts||0)*7)+(e.shanksFormerPlan==='scout'?8:4)}
+  if(k==='warKaido')battle={foe:'카이도',level:113,target:.62,maxChance:.81,nonlethal:true,powerAdjustment:6}
+  if(k==='warAkainu')battle={foe:'해군 대장 아카이누',level:108,target:.64,maxChance:.85,nonlethal:true,powerAdjustment:e.shanksAcePlan==='rescue'?12:7}
  }else if(postWarExtra[k]){
   ;[title,body,options,sdId]=postWarExtra[k](P,s)
   if(k==='postKidBattle')battle={foe:'유스타스 키드',level:89,target:.86,maxChance:.97,nonlethal:true,powerAdjustment:postEvents(s).shanksKidPlan==='fleet'?12:5}
@@ -568,6 +636,7 @@ function advance(P,i=0){
  if(!n||s.pendingBattleResult||P.health<=0||n.options&&!n.options[i])return false
  if(n.options?.[i]?.[2]?.money<0&&P.money< -n.options[i][2].money)return false
  const k=n.k,o=n.options?.[i]
+ if(k==='emperor'&&!P.flags.emperor&&!postEvents(s).shanksFormerEmperorWon)return false
  // A duel must be played and confirmed before the shared story cursor can move.
  // Consume the one-use verdict before any persistent mutation.
  let verdict
@@ -580,9 +649,27 @@ function advance(P,i=0){
  s.note=o?.[1]||''
  if(n.battle){
   const e=writePostEvents(s)
-  e.shanksKidWon=battleWon
-  if(battleWon){effects(P,{combat:4,sword:3,reputation:5});e.shanksKidPoneglyphs=true;s.note='키드 해적단을 제압하고 엘바프의 우군을 지켰다.'}
-  else{P.health=Math.max(10,P.health);if(P.vessel)P.vessel.hull=Math.max(1,(P.vessel.hull||1)-25);effects(P,{health:5,bond:3});s.ifHistory.push('IF · 엘바프에서 키드와의 결투에 패배');s.note='동료들이 퇴로를 확보했다. 피해를 수습했지만 키드는 포네그리프 사본을 가진 채 떠났다.'}
+  if(k==='formerEmperorBattle'){
+   if(!battleWon){
+    s.attempts=(s.attempts||0)+1
+    P.health=Math.max(P.health,65);effects(P,{combat:3,sword:3,health:10})
+    s.note='전 사황 바르가에게 밀렸다. 동료들과 상처를 치료하고 다시 도전하기로 했다.';A.log?.(s.note);unlock(P);return true
+   }
+   e.shanksFormerEmperorWon=true;s.attempts=0;effects(P,{combat:5,sword:4,reputation:8});s.note='전 사황 바르가를 쓰러뜨렸다. 그의 세력은 항구에서 물러났다.'
+   A.achievement?.('전 사황 바르가 격파')
+  }else if(k==='warKaido'){
+   e.shanksKaidoWon=battleWon
+   if(battleWon){effects(P,{combat:4,sword:4,reputation:4});s.note='카이도를 물러나게 했다. 이제 마린포드로 향한다.'}
+   else{P.health=Math.max(10,P.health);effects(P,{health:12,bond:3});s.note='카이도와의 격돌에서 밀렸다. 동료들이 백수 해적단의 항로를 막으면서 시간을 벌었다. 카이도는 긴 충돌을 피하기 위해 물러났지만 마린포드 도착은 늦어졌다.'}
+  }else if(k==='warAkainu'){
+   e.shanksAceSaved=battleWon
+   if(battleWon){P.flags.aceRescueOutcome='saved';P.flags.aceRescueAge=P.age;delete P.flags.aceDead;effects(P,{combat:4,bond:5,happiness:8});s.ifHistory.push('IF · 정상전쟁에서 에이스 구출 성공');s.note='아카이누의 추격을 막아 에이스와 루피를 구조했다.';A.achievement?.('에이스를 구하다')}
+   else{P.flags.aceRescueOutcome='failed';P.health=Math.max(10,P.health);effects(P,{health:8,happiness:-8});s.ifHistory.push('IF · 정상전쟁에서 에이스 구출 실패');s.note='아카이누를 막지 못해 에이스를 잃었다. 동료들과 루피만이라도 보호했다.'}
+  }else if(k==='postKidBattle'){
+   e.shanksKidWon=battleWon
+   if(battleWon){effects(P,{combat:4,sword:3,reputation:5});e.shanksKidPoneglyphs=true;s.note='키드 해적단을 제압하고 엘바프의 우군을 지켰다.'}
+   else{P.health=Math.max(10,P.health);if(P.vessel)P.vessel.hull=Math.max(1,(P.vessel.hull||1)-25);effects(P,{health:5,bond:3});s.ifHistory.push('IF · 엘바프에서 키드와의 결투에 패배');s.note='동료들이 퇴로를 확보했다. 피해를 수습했지만 키드는 포네그리프 사본을 가진 채 떠났다.'}
+  }
  }
  if(n.duel&&n.duel.kind!=='first'){
   const winner=verdict.rounds[0].winner,won=winner==='player'
@@ -630,6 +717,7 @@ function advance(P,i=0){
  if(rivalryDone)s.index=s.postWarLegacyDuel&&!postEvents(s).shanksPostWarCompleted?postWarStart:route.indexOf('end')
  else s.index=/^d\d$/.test(k)?route.indexOf('draw'):s.index+1
  if(k==='postPursuit'&&s.postWarLegacyDuel)s.index=route.indexOf('end')
+ if(k!=='end')while(skipScene(P,s,route[s.index],ages[s.index]))s.index++
  if(k==='end'){s.ending='adventure';s.title=n.title}
  return true
 }
@@ -644,8 +732,8 @@ function choiceTrait(n,i){
 }
 function scene(P){
  prepare(P);const s=P.story,n=current(P);if(!n||s.pendingBattleResult)return null
- const index=s.index,run=i=>P.story===s&&s.index===index&&advance(P,i)
- const art={arm:'Shanks Arm',hat:'straw hat',l:'luffy',1:'god valley',6:'straw hat',postGraves:'Summit War',postNewEra:'Teach',postReturn:'luffy',postWano:'Kaido',postOnePiece:'Shanks',postGreenBull:'Shanks',postCrossGuild:'Cross Guild',postKidScout:'Kid',postKidBattle:'Kid vs Shanks',postKidResult:'Kid vs Shanks',postPursuit:'Shanks'}
+ const index=s.index,attempts=s.attempts,run=i=>P.story===s&&s.index===index&&s.attempts===attempts&&advance(P,i)
+ const art={arm:'Shanks Arm',hat:'straw hat',l:'luffy',1:'god valley',6:'straw hat',war:'Summit War',warDecision:'Summit War',warKaido:'Kaido',warEarly:'Ace Summit War',warAkainu:'Ace Summit War',warAceAfter:'Ace',warKaidoAfter:'Kaido',postGraves:'Summit War',postNewEra:'Teach',postReturn:'luffy',postWano:'Kaido',postOnePiece:'Shanks',postGreenBull:'Shanks',postCrossGuild:'Cross Guild',postKidScout:'Kid',postKidBattle:'Kid vs Shanks',postKidResult:'Kid vs Shanks',postPursuit:'Shanks'}
  // Regenerate old saved childhood outcomes from the recorded choice; don't
  // carry an obsolete sentence into a newly rewritten scene after resuming.
  const prior=route[s.index-1]
@@ -654,8 +742,8 @@ function scene(P){
  const previous=cleanText(oldOutcome??s.note).trim()
  return {key:'story_'+n.id,essential:true,title:n.title,body:cleanText(n.body)+(previous?'\n\n지난 장면의 결과 — '+previous:''),
  tags:[art[n.k],n.duel||n.battle?'battle':null,'island_'+P.place.name].filter(Boolean),
- sdPlayerId:'shanks',sdId:n.sdId,sdFoe:n.duel?'mihawk':n.battle?'kid':null,sdFoeName:n.duel?'미호크':n.battle?.foe||null,shanksDuel:n.duel,
- choices:n.options?.map(([title],i)=>({title,desc:n.battle?((A.odds?.(n.battle)||'전투')+' · 승패에 따라 분기'):n.duel?(n.duel.rounds>1?n.duel.rounds+'라운드 · ':'')+'실시간 결투 · 이동 / 공격 / 회피 / 필살기':n.options[i][4]||({m:['미루 준비 +2','미루 준비 +1'],r:['렌 준비 +2','렌 준비 +1'],l:['루피 친밀도 +10','루피 친밀도 +10'],hat:['루피 친밀도 +10','루피 친밀도 +10']}[n.k]?.[i])||(['train','deck','rest'].includes(n.k)?n.options[i][1]:''),req:n.options[i][2]?.money<0?{money:-n.options[i][2].money}:undefined,shanksTrait:choiceTrait(n,i),impact:[[n.duel?'실시간 결투':n.battle?'전략 전투':'스토리 진행',n.duel||n.battle?'risk':'big']],run:()=>run(i),_romancePriority:true}))||null,autoRun:n.options?undefined:()=>run(0)}
+ sdPlayerId:'shanks',sdId:n.sdId,fruitAvatar:n.k==='fruitPractice'?P.fruit:null,sdFoe:n.duel?'mihawk':n.battle?(({warKaido:'kaido',warAkainu:'akainu',postKidBattle:'kid'})[n.k]||null):null,sdFoeName:n.duel?'미호크':n.battle?.foe||null,shanksDuel:n.duel,
+ choices:n.options?.map(([title],i)=>({title,desc:n.battle?((A.odds?.(n.battle)||'전투')+(n.k==='formerEmperorBattle'?' · 승리 후 사황 등극 · 패배 시 재도전':' · 승패에 따라 분기')):n.duel?(n.duel.rounds>1?n.duel.rounds+'라운드 · ':'')+'실시간 결투 · 이동 / 공격 / 회피 / 필살기':n.options[i][4]||({m:['미루 준비 +2','미루 준비 +1'],r:['렌 준비 +2','렌 준비 +1'],l:['루피 친밀도 +10','루피 친밀도 +10'],hat:['루피 친밀도 +10','루피 친밀도 +10']}[n.k]?.[i])||(['train','deck','rest'].includes(n.k)?n.options[i][1]:''),req:n.options[i][2]?.money<0?{money:-n.options[i][2].money}:undefined,shanksTrait:choiceTrait(n,i),impact:[[n.duel?'실시간 결투':n.battle?'전략 전투':'스토리 진행',n.duel||n.battle?'risk':'big']],run:()=>run(i),_romancePriority:true}))||null,autoRun:n.options?undefined:()=>run(0)}
 }
 function restore(P){
  if(P.story){repairOld(P);fixIdentity(P);return}
@@ -664,7 +752,7 @@ function restore(P){
  fixIdentity(P);if(s.routeRevision===revision)return
  const prior=s.routeRevision;s.routeRevision=revision;P.lifeBirthYear=1485
  P.flags.shanksStory=true;fixIdentity(P);s.mentors||={}
- if([3,4,5].includes(prior)){syncFates(P,s);return}
+ if([3,4,5,6].includes(prior)){syncFates(P,s);return}
  // In the older route both characters sailed in the narrative but had no NPC record.
  for(const [key,slot,meetingAge] of [['m',1,22],['r',2,23]]){
   if(s.notes?.[slot]!==undefined&&!s.mentors[key]){
@@ -689,7 +777,7 @@ function finishStory(P){
 }
 return {initialize,valid,restore,current,prepare,scene,advance,active,fixIdentity,finishStory,postStoryMentorScenes,ifSummary:summary,
  progress:P=>({episode:current(P)?.episode,region:P.place.sea,percent:Math.round(P.story.index*100/route.length),crew:active(P).length,changes:P.story.ifHistory.some(x=>x.startsWith('IF · '))?1:0}),
- resumePostWar:()=>false,clampGrowth:()=>{},fatalDefeat:()=>false,defeatInsight:()=>'',battleGrowth:P=>{effects(P,{combat:2,sword:2});return '전투력 +2 · 검술 +2'}}
+ resumePostWar:()=>false,clampGrowth:()=>{},fatalDefeat:()=>false,defeatInsight:()=>'',battleGrowth:P=>{effects(P,{combat:2,sword:2,...(P.fruit?{fruitMastery:1}:{})});return '전투력 +2 · 검술 +2'+(P.fruit?' · 열매 숙련도 +1':'')}}
 }
 return {createAdapter,text:{youth,later,moves,duelTitles,duelBodies,duelResults,stalemateText,rematchText,finalDuelText,endingText,cleanText}}
 })()
