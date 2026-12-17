@@ -13,7 +13,7 @@ const mockApi=(results=[])=>({
  mentor:(p,key,m)=>{const n={...m,id:key,alive:true};p.npcs.push(n);return n},
  ship:(p,name)=>{p.ship=name==='없음'?null:name;p.vessel=p.ship?{name,hull:40,maxHull:40,cap:6,food:70}:null},
  rocksCareer(p){p.status='해적';p.job='해적';p.rankTitle='선장'},rocksFinish(){},battle(){return results.shift()??false},
- achievement(){},emperor(p){assert.ok(p.flags.emperor)},storyNews(){},news(){}
+ mentorDeath(p,n,cause){assert.equal(n.alive,true);n.alive=false;n.deathAge=n.age;n.deathCause=cause},achievement(){},emperor(p){assert.ok(p.flags.emperor)},storyNews(){},news(){}
 })
 function run(j,firstWin,finalWin,skip,retry,retryWin){
  let P={flags:{}},endTitle,duelResult,oldAge=-1
@@ -36,6 +36,18 @@ function run(j,firstWin,finalWin,skip,retry,retryWin){
   if(cur.k==='draw')duelResult=P.story.duelScore[0]-P.story.duelScore[1]
   if(cur.k==='l')assert.ok(n.choices[1].title.includes(firstWin?'승리한':'배운 점'))
   if(cur.k==='lateTrain'){assert.ok(P.flags.emperor);assert.ok(P.abilities.includes('카무사리'));assert.equal(P.vessel.type,'갤리온');assert.ok(P.vessel.crew>10);assert.equal(x.active(P).length,7);assert.equal(P.vessel.name,'레드 포스호')}
+  if(cur.k==='mDeparture'||cur.k==='rDeparture'){
+   const key=cur.k==='mDeparture'?'m':'r'
+   assert.equal(P.story.mentors[key].launched,false)
+  }
+  for(const key of ['m','r']){
+   const d=P.story.mentors[key],person=P.npcs.find(n=>n.shanksMentor===key)
+   if(d?.launched&&P.age<d.deathDue)assert.equal(person.alive,true,'premature NPC death '+key)
+  }
+  if(cur.k==='mFall'||cur.k==='rFall'){
+   const key=cur.k==='mFall'?'m':'r',person=P.npcs.find(n=>n.shanksMentor===key),d=P.story.mentors[key]
+   assert.equal(P.age,d.launchAge+(key==='m'?3:4));assert.ok(person.alive)
+  }
   if(cur.k==='end'){
    endTitle=cur.title
    assert.equal(endTitle,skip?'새로운 시대를 향해':finalWin||retry&&retryWin?'세계 최강의 검사':'끝나지 않은 경쟁')
@@ -43,8 +55,12 @@ function run(j,firstWin,finalWin,skip,retry,retryWin){
    assert.ok(P.bounty>=4048900000)
    assert.equal(P.flags.emperor,true)
    assert.ok(P.npcs.some(n=>n.shanksMentor==='l'&&n.job==='해적'&&!n.isCrewCompanion))
-   assert.ok(P.npcs.some(n=>n.shanksMentor==='m'&&!n.isCrewCompanion))
-   assert.ok(P.npcs.some(n=>n.shanksMentor==='r'&&!n.isCrewCompanion))
+   for(const [key,launch,death,age] of [['m',34,37,26],['r',35,39,26]]){
+    const person=P.npcs.find(n=>n.shanksMentor===key),d=P.story.mentors[key]
+    assert.ok(person&&!person.isCrewCompanion&&!person.alive&&person.deathCause)
+    assert.equal(person.deathAge,age)
+    assert.equal(d.launchAge,launch);assert.equal(d.deathDue,death);assert.equal(d.deathYear,death);assert.ok(d.deathResolved)
+   }
   }
   let selected=cur.k==='three'?Number(skip):cur.k==='ifRetry'?Number(!retry):/^d\d$/.test(cur.k)?Math.floor(j/3**Number(cur.k[1]))%3:n.choices?j%n.choices.length:0
   if(n.choices?.[selected].req?.money>P.money)selected=0
@@ -68,9 +84,10 @@ let count=0
 for(let j=0;j<27;j++)for(const firstWin of [true,false])for(const finalWin of [true,false])for(const skip of [true,false])for(const retry of [true,false])for(const retryWin of [true,false]){
  run(j,firstWin,finalWin,skip,retry,retryWin);count++
 }
-assert.equal(coverage.size,55)
+assert.equal(coverage.size,64)
 for(const [id,choices] of coverage)assert.ok(choices.size>=1,id)
-for(const key of ['d0','d1','d2','mentorVisit','mentorVoyage','lateTrain','ifPrep'])assert.equal(coverage.get('shanks_'+key).size,3,key)
+for(const key of ['d0','d1','d2','lateTrain','ifPrep'])assert.equal(coverage.get('shanks_'+key).size,3,key)
+for(const key of ['m','mTrial','r','rTrial','mentorVisit','rReunion','mentorVoyage','mDeparture','rDeparture','mFall','rFall'])assert.equal(coverage.get('shanks_'+key).size,2,key)
 assert.equal(T.cleanText('문장\\n\\n문장'),'문장\n\n문장')
 assert.equal(T.cleanText('문장\\\\n문장'),'문장\n문장')
 console.log(count+' complete route runs; '+coverage.size+' scenes exercised')
@@ -141,3 +158,53 @@ assert.equal(vm.runInContext('canonYear(p.age+1)',context),1525)
 assert.ok(!vm.runInContext('canonEraLabel()',context).includes('최종전쟁'))
 assert.equal(vm.runInContext('lifeTitleBadge()',context),'사황 · 세계 최강의 검사')
 console.log('shared combat actions, title badge and post-ending calendar passed')
+
+// Revision 3 active save at the old "youngNews" node keeps the same scene,
+// and its launched pupils get fixed fate dates without resetting unrelated progress.
+const old3={flags:{}};x.initialize(old3);old3.age=38;old3.story.routeRevision=3;old3.story.index=48;old3.story.ready=48
+old3.story.mentors={m:{score:5,launched:true},r:{score:5,launched:true}}
+old3.npcs=['m','r'].map(key=>({id:key,name:key,alive:true,shanksMentor:key,age:24,rel:70,job:'해적'}))
+old3.story.w=7;assert.ok(x.valid(old3));x.restore(old3)
+assert.equal(x.current(old3).k,'youngNews');assert.equal(old3.story.w,7)
+assert.equal(old3.story.mentors.m.deathDue,37);assert.equal(old3.story.mentors.r.deathDue,38)
+assert.equal(old3.npcs[0].shanksMentorFate.due,37)
+
+// Already-completed old revision 3 save: missed death scenes appear once in free life.
+// A non-departed pupil does not get a fictitious death event.
+const legacyEnd=run(0,true,true,false,false,false)
+legacyEnd.storyHistory.routeRevision=3
+for(const key of ['m','r']){
+ const person=legacyEnd.npcs.find(n=>n.shanksMentor===key),d=legacyEnd.storyHistory.mentors[key]
+ Object.assign(person,{alive:true,age:27});delete person.deathAge;delete person.deathCause;delete person.shanksMentorFate
+ delete d.launchAge;delete d.deathDue;delete d.deathResolved;delete d.deathYear;d.launched=key==='m'
+}
+legacyEnd.age=40;x.restore(legacyEnd)
+const post=x.postStoryMentorScenes(legacyEnd)
+assert.equal(post.length,1);assert.ok(post[0].key.endsWith('_m'))
+post[0].choices[0].run();assert.equal(legacyEnd.npcs.find(n=>n.shanksMentor==='m').alive,false)
+assert.equal(legacyEnd.npcs.find(n=>n.shanksMentor==='r').alive,true)
+const once=JSON.stringify(legacyEnd);post[0].choices[0].run();assert.equal(JSON.stringify(legacyEnd),once)
+assert.equal(x.postStoryMentorScenes(legacyEnd).length,0)
+assert.equal(x.postStoryMentorScenes(finalPlayer).length,0)
+console.log('v3 route migration, scheduled pupil deaths, and free-life once-only catch-up passed')
+
+// Use the actual avatar actor and cache signature with minimal canvas-independent stubs.
+const avatar=fs.readFileSync(path.join(__dirname,'../pixel-avatar.js'),'utf8')
+function avSlice(from,to){const a=avatar.indexOf(from),b=avatar.indexOf(to,a+from.length);assert.ok(a>=0&&b>a);return avatar.slice(a,b)}
+const actorCtx=vm.createContext({
+ P:finalPlayer, G:()=>null, playerLook:()=>({}), makeActor:a=>a,tierOf:()=>0,
+ resolveWeapon:()=>null,awakeningCloud:()=>null,scenePlayerId:null,realAge:()=>39,
+ bodyTypeOf:()=>"normal",outfitSelection:()=>"",famSig:()=>"",sceneCtx:"calm",sceneCanonId:null,cw:400
+})
+vm.runInContext([avSlice('const storyLuffy=P=>','  window.inheritChildLook'),avSlice('function computeSig(P)','  function resize()')].join('\n'),actorCtx)
+assert.equal(vm.runInContext('playerActor(P).canonId',actorCtx),'shanks')
+assert.ok(vm.runInContext('computeSig(P).includes("|shanks|")',actorCtx))
+actorCtx.P=JSON.parse(JSON.stringify(finalPlayer));actorCtx.P.story=actorCtx.P.storyHistory;actorCtx.scenePlayerId='luffy'
+assert.equal(vm.runInContext('playerActor(P).canonId',actorCtx),'shanks')
+delete actorCtx.P.story;delete actorCtx.P.flags.shanksStory;delete actorCtx.P.storyHistory
+assert.equal(vm.runInContext('playerActor(P).canonId',actorCtx),'shanks')
+actorCtx.P={...actorCtx.P,canonId:'luffy',flags:{storyFinale:{completed:true}},name:'루피'}
+assert.equal(vm.runInContext('playerActor(P).canonId',actorCtx),'luffy')
+actorCtx.P={...actorCtx.P,canonId:'rocks',flags:{rocksStory:true},name:'록스'}
+assert.equal(vm.runInContext('playerActor(P).canonId',actorCtx),'rocks')
+console.log('shared avatar identity, cache key, and Luffy/Rocks regression passed')
