@@ -64,3 +64,42 @@ for(const id of ["eb_nidhogg","eb_coop","eb_if_depart","fw_loki_support","ep_lok
  assert(node&&!node.tags.some(t=>t.toLowerCase()==="loki"),id);
 }
 console.log("PASS: six optimized event images, case-insensitive mapping, priority, fallback and Loki scene isolation");
+
+// Previously uploaded but unconnected art: test actual renderer, aliases and scene generators.
+const fn=name=>slice("      function "+name+"(", "\n      }")+"\n      }";
+const expectArt=(scene,file)=>{
+ assert(scene,"scene must exist");art.showArtFor(scene);
+ assert.equal(box.nodes[0]?.src,file,scene.key||scene.id||scene.title);
+ const data=fs.readFileSync(path.join(__dirname,"..",decodeURIComponent(file)));
+ assert.equal(data.toString("ascii",0,4),"RIFF");assert.equal(data.toString("ascii",8,12),"WEBP");
+};
+const levelyFile="Levely.webp",teachFile="assets/scene-teach.webp",guildFile="Cross%20Guild.webp";
+for(const tags of [["Levely"],["reverie"],["pe_p66_b"],["Levely","Marijoa","battle"]])
+ expectArt({key:"art_levely",tags},levelyFile);
+box.nodes[0].onerror();assert.equal(box.nodes[0]?.src,"Marijoa.jpg");
+for(const tag of ["Teach","blackbeard","Blackbeard"])
+ expectArt({key:"art_teach",tags:[tag,"battle"]},teachFile);
+expectArt({key:"art_cross",tags:["Cross Guild","buggy"]},guildFile);
+for(const id of ["ff_blackbeard_meet","ff_fleet_battle","ff_darkness","ff_teach"])
+ expectArt(finale.find(n=>n.id===id),teachFile);
+expectArt(finale.find(n=>n.id==="ff_cross"),guildFile);
+art.showArtFor(finale.find(n=>n.id==="ff_croc"));assert.equal(box.nodes[0]?.src,"Crocodile.jpg"); // distinct opponent art kept
+
+const newsScene=new Function("p","window","canonNewsText",fn("canonNewsScene")+";return canonNewsScene;")(p,{},ev=>ev);
+expectArt(newsScene({id:"reverie",title:"세계회의",body:""}),levelyFile);
+assert.deepEqual(newsScene({id:"marineford",title:"test",body:""}).tags,["Summit War"]);
+assert.equal(newsScene({id:"wano",title:"test",body:""}).tags,undefined);
+const revoScene=new Function("p","worldFreed",fn("revoReverieScene")+";return revoReverieScene;")(p,()=>false);
+p.status="혁명군";expectArt(revoScene(),levelyFile);p.status="해적";assert.equal(revoScene(),null);
+const randomScene=new Function("p","BANNED_TITLES","seenCanon","annualCandidate","rand",fn("randomScene")+";return randomScene;")(p,new Set(),()=>true,()=>true,pool=>pool.find(x=>x.id==="reverie"));
+expectArt(randomScene(p.age),levelyFile);
+const cel=new Function("p","standing","celestialMajorScene","npcsBy","rand","pickMajorFirst",fn("celestialJobScene")+";return celestialJobScene;")(p,()=>0,()=>null,()=>[],a=>a[0],a=>a);
+p.status="천룡인";p.rankLevel=0;const celEvents=cel();
+for(const key of ["cel_politics","cel_reverie_watch"])expectArt(celEvents.find(s=>s.key===key),levelyFile);
+p.status="민간인";p.job="왕";p.flags.nationStage=1;p.flags.nation="테스트 왕국";
+const nationScene=new Function("p",fn("nationSagaScene")+";return nationSagaScene;")(p);
+expectArt(nationScene(),levelyFile);
+const placeData=fs.readFileSync(path.join(__dirname,"..","place-events.js"),"utf8");
+assert.match(placeData,/key: "pe_p66_b",[\s\S]{0,100}title: "세계회의 철의 손님들"/);
+assert(placeData.includes("tags: [d.key]"));
+console.log("PASS: Levely news, revolution, noble, king and local event art; Teach and Cross Guild scene art");

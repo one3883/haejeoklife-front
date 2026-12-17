@@ -44,7 +44,7 @@ function run(random,forceVivi,forceAce,forceRescueWin,abandonUsopp=false){
      assert(x.choices[1].impact.some(c=>c[0].includes("전투")));
    }
    if(["nw_mmera","nw_sabo","nw_tama","nw_yamato"].includes(node.id)){assert.equal(!!node.ifCallback,aceWon);if(aceWon)assert(x.body.includes("검은수염"));}
-   if(node.id==="nw_reverie")assert.equal(!!node.ifCallback,viviSelected);
+   if(node.id==="nw_reverie"){assert.equal(!!node.ifCallback,viviSelected);assert.equal(x.tags[0],"Levely");}
    if(node.id==="nw_vivi_signal")assert(viviSelected);
    const beforeBattles=battles;
    if(node.chapter===24||node.id==="gl_message")assert.equal(x.tags[0],"summit-war");
