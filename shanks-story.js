@@ -46,12 +46,12 @@ function youth(h){
 function later(s,i){
  const m=s.notes,choice=(title,body,options,id)=>[title,body,options,id]
  switch(i){
- case 1:return choice('작은 뗏목의 선장','항구에서 미루라는 아이가 혼자 만든 뗏목을 바다에 띄우려 애쓰고 있었다. 해적이 되고 싶다지만 함께 탈 친구가 아무도 없다고 한다.\n\n“저도 언젠가는 제 배를 타고 바다를 모험할 거예요.”',[
- ['하루 동안 미루의 선원이 되어 준다','미루와 함께 잔잔한 해안에서 뗏목을 움직이는 법을 연습했다. 처음으로 선장 역할을 맡은 미루의 얼굴이 환해졌다.'],
- ['어떤 바다를 모험하고 싶은지 물어본다','미루는 모래 위에 가 보고 싶은 섬을 그렸다. 이야기를 듣던 동네 아이들이 하나둘 모여들어 함께 항해하겠다며 손을 들었다.']])
- case 2:return choice('검보다 중요한 것','등대지기의 아들 렌은 나와 미호크의 결투에 관한 소문을 듣고 목검을 들고 찾아왔다. 강한 검사가 되어 바다로 나가고 싶다고 했다. 그때 짙은 안개 때문에 항구를 찾지 못한 어선의 종소리가 들려왔다.',[
- ['렌과 함께 항구를 찾아올 수 있도록 등대에 불을 밝힌다','렌은 등대에서 빛으로 신호를 보내 아버지의 일을 도왔다. 어선들이 무사히 돌아오자 검을 쓰지 않고도 사람을 지킬 수 있다는 사실을 깨달았다.'],
- ['렌에게 구조용 밧줄을 준비하자고 한다','렌은 아버지와 함께 항구에서 구조용 밧줄을 건네 길을 잃은 배를 안내했다. 바다에서는 힘만큼이나 동료와 협력하는 법이 중요하다는 걸 배웠다.']])
+ case 1:return choice('워터 세븐 · 뗏목을 고치는 아이','워터 세븐의 손질이 끝난 배를 보러 갔다가 조선소 뒤편에서 열한 살쯤 된 아이를 만났다. 미루는 버려진 판자를 묶어 작은 뗏목을 만들고 있었다. 물에 띄우자마자 밧줄이 느슨해져 판자들이 벌어졌다.\n\n“다들 해적은 무섭다고 하는데, 저는 바다 반대편에 뭐가 있는지 궁금해요. 선장이 되면 친구들이랑 같이 갈 거예요.”\n\n미루는 물에 젖은 종이를 펴 보였다. 가 보고 싶은 섬들과 동료를 모집할 자리까지 그려 놓은 지도였다.',[
+ ['뗏목을 함께 고치며 항해의 기본을 알려 준다','미루는 밧줄을 다시 묶고 판자 사이로 물이 들어오는 곳을 찾아냈다. 함께 만든 뗏목은 잔잔한 물 위에서 무사히 떠 있었다.'],
+ ['지도를 살펴보고 어떤 선장이 되고 싶은지 묻는다','미루는 친구가 다친다면 보물을 포기해도 좋다고 답했다. 항해를 준비하는 일부터 차근차근 시작하기로 했다.']])
+ case 2:return choice('샤본디 제도 · 등대지기의 아들','샤본디 제도의 작은 등대 앞에서 열 살 된 렌이 목검을 휘두르고 있었다. 등대지기인 아버지를 도우면서도 틈만 나면 검을 연습한다고 했다. 내 이름을 알아본 렌은 목검을 내밀었다.\n\n“해적이 되면 강해져야 하잖아요. 저도 누구에게도 지지 않는 검사가 되고 싶어요.”\n\n그때 안개 속에서 어선의 종소리가 들려왔다. 렌의 아버지는 등대 위로 뛰어 올라갔지만 불빛이 희미했다. 렌은 목검을 쥔 채 어디로 가야 할지 망설였다.',[
+ ['목검을 내려놓고 렌과 등대에 불을 밝힌다','렌과 함께 등잔을 정비하고 어선에 신호를 보냈다. 어부들이 무사히 돌아오자 렌은 검을 들어야 할 때와 내려놓아야 할 때가 있다는 것을 배웠다.'],
+ ['렌에게 밧줄과 구조 장비를 준비하자고 한다','렌은 부두에서 아버지를 도와 구조용 밧줄을 챙겼다. 처음에는 서툴렀지만 마지막 어선이 들어올 때까지 자리를 지켰다.']])
  case 4:return choice('후샤 마을 · 선장의 자격','후샤 마을에 머물던 중 루피가 빈 술통 위로 올라섰다.\n\n“나도 해적단 선장이 될 거야! 나한테도 선장 일을 알려 줘!”\n\n동료를 이끌고 책임지는 일이 얼마나 중요한지 직접 깨닫게 해 주고 싶었다.',[
  ['루피에게 잔치 준비를 맡겨 본다','음식은 금방 동났지만 루피는 늦게 온 선원에게 자기 몫을 내밀었다. 동료를 챙기는 모습을 보니 웃음이 나왔다.'],
  [(s.lastDuelWon??s.w>0)?'미호크와의 결투에서 승리한 이야기를 들려준다':'미호크와 결투하며 배운 점을 이야기한다','루피는 누가 더 강한지도 궁금해했지만, 패배나 실수에도 다시 도전할 수 있다는 이야기를 듣고 눈을 반짝였다.']],'luffy')
@@ -83,15 +83,24 @@ function endingText(s,skipped=s.notes[7]===1,lastWon=s.lastDuelWon){
 }
 // Route ids are stable. v2 saves stored numeric offsets, so retain the previous table.
 const oldRoute=[0,1,2,3,4,5,'train',6,7,8,9,10,11,12,13,'deck',14,15,16,17,'d0','d1','d2','draw','m','r','rest','fight','l','arm','hat','news','three','if','end']
-const timeline=[
+const previousTimeline=[
  [0,0],[1,1],[2,3],[3,6],[4,8],[5,9],['train',9],[6,10],['rogerLesson',11],[7,12],[8,13],[9,13],[10,14],[11,14],[12,15],
  [13,17],['yasopp',18],['roux',19],['deck',19],['firstBounty',20],['griffon',20],[14,21],[15,21],[16,21],[17,21],
  ['d0',21],['d1',21],['d2',21],['draw',21],['m',22],['r',23],['redForce',23],['rest',24],['fight',25],
  ['l',27],['arm',27],['hat',27],['oneArm',28],['newCrew',29],['mentorVisit',30],['protect',31],['emperor',33],['mentorVoyage',34],['kamusari',35],['lateTrain',36],
  ['news',37],['whitebeard',37],['war',37],['youngNews',38],['three',39],['ifPrep',39],['if',39],['ifRetry',39],['ifRematch',39],['end',39]
 ]
-const route=timeline.map(x=>x[0]),ages=timeline.map(x=>x[1]),revision=3
-const places={0:'이르시아 왕국',1:'갓 밸리',2:'신세계 근해',4:'드럼섬',6:'워터 세븐',7:'신세계 근해',9:'샤본디 제도',12:'로그타운',13:'후샤 마을',yasopp:'시롭 마을',roux:'후샤 마을',firstBounty:'후샤 마을',14:'로그타운',m:'워터 세븐',r:'샤본디 제도',redForce:'워터 세븐',fight:'신세계 근해',l:'후샤 마을',oneArm:'신세계 근해',mentorVisit:'워터 세븐',protect:'신세계 근해',mentorVoyage:'샤본디 제도',news:'신세계 근해',whitebeard:'모비 딕호 근해',war:'마린포드',youngNews:'신세계 근해',three:'엘바프'}
+const previousRoute=previousTimeline.map(x=>x[0])
+const insertedAfter={
+ m:[['mTrial',22]],r:[['rTrial',23]],mentorVisit:[['rReunion',30]],
+ mentorVoyage:[['mDeparture',34],['rDeparture',35]],lateTrain:[['mLetter',36]],
+ news:[['rLetter',37]],war:[['mFall',37]],youngNews:[['rFall',39]]
+}
+const timeline=previousTimeline.flatMap(row=>[row,...(insertedAfter[row[0]]||[])])
+const route=timeline.map(x=>x[0]),ages=timeline.map(x=>x[1]),revision=4
+const fateSpec={m:{name:'미루',years:3,cause:'폭풍 속에서 동료를 지키다 조난으로 사망'},r:{name:'렌',years:4,cause:'해적의 습격으로부터 동료를 지키다 전사'}}
+const deathSlot={mFall:'m',rFall:'r'}
+const places={0:'이르시아 왕국',1:'갓 밸리',2:'신세계 근해',4:'드럼섬',6:'워터 세븐',7:'신세계 근해',9:'샤본디 제도',12:'로그타운',13:'후샤 마을',yasopp:'시롭 마을',roux:'후샤 마을',firstBounty:'후샤 마을',14:'로그타운',m:'워터 세븐',r:'샤본디 제도',redForce:'워터 세븐',fight:'신세계 근해',l:'후샤 마을',oneArm:'신세계 근해',mentorVisit:'워터 세븐',rReunion:'샤본디 제도',mDeparture:'워터 세븐',rDeparture:'샤본디 제도',protect:'신세계 근해',mentorVoyage:'샤본디 제도',news:'신세계 근해',whitebeard:'모비 딕호 근해',war:'마린포드',youngNews:'신세계 근해',three:'엘바프'}
 const firstDuel=[
  ['미호크와 검이 맞붙었다. 서로의 힘을 가늠하며 한 발씩 물러났다.','미호크의 내려베기를 흘려 어깨의 외투를 갈랐다. 첫 공방을 앞서 나갔다.','미호크가 한발 먼저 파고들었다. 몸을 비틀어 피했지만 균형을 잃었다.'],
  ['두 사람 모두 움직임을 속인 탓에 검끝만 맞부딪쳤다.','속임수를 간파하고 먼저 검을 내질렀다. 미호크가 뒤로 물러났다.','미호크의 유인에 걸렸다. 급히 검을 거두었지만 반격 기회를 놓쳤다.'],
@@ -109,7 +118,7 @@ const state=P=>P.story,active=P=>P.npcs.filter(x=>x.alive&&x.storyCrew&&!x.story
 function fixIdentity(P){Object.assign(P,{name:'샹크스',canonId:'shanks',race:'인간',gender:'남성'})}
  function initialize(P){P.flags||={};P.story={version:2,routeRevision:revision,duelScore:[0,0],mentors:{},sailors:0,mode:"shanks",index:0,attempts:0,w:0,loss:0,draw:0,notes:[],youth:[],ifHistory:[],worldState:{events:{},characters:{},companions:{}}};fixIdentity(P);P.flags.storyMode=true;P.flags.shanksStory=true;P.flags.rankingChallenge=false;P.flags.storySwordIF=false;P.flags.canonNewsPending={};P.flags.emperor=false;P.flags.bestSword=false;P.flags.conqCoat=false;P.flags.ryuo=false;P.flags.foresight=false;P.birthYear=1485;P.lifeBirthYear=1485;P.age=0;P.ageBand="아동기";P.family="출생의 비밀";P.parents="로저 해적단에서 성장";P.parentProfile={occupation:"미상",rank:"미상",wealth:"미상"};Object.assign(P,{status:"민간인",job:"아이",careerTrack:null,rankTitle:"",rankLevel:0,focus:"운동",health:90,happiness:65,knowledge:10,relationship:35,combat:1,money:0,bounty:0,bountyIssued:false,fruit:null,fruitCount:0,fruitMastery:0,npcs:[],haki:[],hakiLv:{"무장색":0,"견문색":0,"패왕색":0},abilities:[],canonSeen:{},crew:null,ship:null,vessel:null});P.kid||={skills:{},memories:[]};P.kid.skills||={};P.kid.skills.검술=0;P.kid.skills.무투술=0;A.place(P,places[0]);P.birthPlace=P.place;}
 function valid(P){
- const s=P.story,len=s?.routeRevision===revision?route.length:oldRoute.length
+ const s=P.story,len=s?.routeRevision===revision?route.length:s?.routeRevision===3?previousRoute.length:oldRoute.length
  return s?.mode==='shanks'&&s.version===2&&P.canonId==='shanks'&&Number.isInteger(s.index)&&s.index>=0&&(s.index<len||s.index===len&&!!s.ending)&&Array.isArray(s.notes)&&Array.isArray(s.youth)&&Array.isArray(s.ifHistory)
 }
 const add=(P,x)=>{if(!P.abilities.includes(x))P.abilities.push(x)}
@@ -132,7 +141,7 @@ function join(P,name,canonId,age,power,job='해적'){
 function enlist(P,key){join(P,...roster[key])}
 function apprentice(P){P.status='해적';P.job='해적';P.careerTrack='해적';P.rankTitle='견습 선원';P.rankLevel=0;P.careerStartAge=6}
 function mentor(P,key,amount,focus){
- const s=P.story;let n=P.npcs.find(x=>x.shanksMentor===key)
+ const s=P.story||P.storyHistory;s.mentors||={};let n=P.npcs.find(x=>x.shanksMentor===key)
  if(!n){
   const names={m:'미루',r:'렌',l:'몽키 D. 루피'},age=key==='l'?7:key==='m'?11:10
   n=A.mentor?.(P,key,{name:names[key],age,role:'제자',job:'아이',rel:45,power:5})||{id:'shanks_mentor_'+key,name:names[key],age,role:'제자',job:'아이',rel:45,power:5,alive:true}
@@ -146,13 +155,25 @@ function mentor(P,key,amount,focus){
  n.lastSeen=P.age
  return n
 }
-function mentorResult(P,key){
- const data=P.story.mentors[key],n=P.npcs.find(x=>x.shanksMentor===key)
- if(!n||!data)return
- data.launched=key==='l'||data.score>=4
+function setFate(P,s,key,launchAge){
+ const spec=fateSpec[key],data=s.mentors?.[key],n=P.npcs.find(x=>x.shanksMentor===key)
+ if(!spec||!data?.launched||!n?.alive)return
+ data.launchAge??=launchAge;data.deathDue??=data.launchAge+spec.years
+ // This persisted mark reserves the independently launched NPC for their story death,
+ // including the free-life years of existing completed saves.
+ n.shanksMentorFate={due:data.deathDue,cause:spec.cause}
+}
+function syncFates(P,s){
+ for(const key of ['m','r'])if(s.mentors?.[key]?.launched)setFate(P,s,key,34)
+}
+function mentorResult(P,key,force=false){
+ const s=P.story||P.storyHistory,data=s.mentors?.[key],n=P.npcs.find(x=>x.shanksMentor===key)
+ if(!n||!data||!n.alive||data.launched)return
+ data.launched=key==='l'||force||data.score>=4
  n.role=data.launched?'친구':'제자';n.job=data.launched?'해적':key==='r'?'등대지기':'항해사';n.aff=data.launched?'해적':'민간인';n.title=data.launched?'독립 해적':null
  n.home=key==='m'?'워터 세븐':key==='r'?'샤본디 제도':'후샤 마을'
  n.mapFollow=false;n.storyCrew=false;n.isCrewCompanion=false
+ if(data.launched){data.launchAge=P.age;setFate(P,s,key,P.age);n.rank='선장'}
  A.companionGrowthNotice?.(n,data.launched?'자신의 동료들과 독립하여 바다로 나감':'아직 항구에서 자신의 꿈을 준비하고 있음')
 }
 function emperor(P){
@@ -162,6 +183,12 @@ function emperor(P){
 function repairOld(P){
  const s=P.story;if(s.routeRevision===revision)return
  P.flags.canonNewsPending||={};P.lifeBirthYear=1485
+ if(s.routeRevision===3){
+  const oldIndex=s.index,key=previousRoute[oldIndex],wasReady=s.ready===oldIndex
+  s.index=key===undefined?route.length:route.indexOf(key);s.routeRevision=revision
+  if(wasReady)s.ready=s.index;else delete s.ready
+  s.mentors||={};syncFates(P,s);return
+ }
  const key=oldRoute[s.index];s.index=key===undefined?route.length:route.indexOf(key);s.routeRevision=revision;delete s.ready
  s.duelScore=[0,0];s.mentors={};s.sailors=0
  s.ifHistory=s.ifHistory.filter(x=>/^IF · /.test(x))
@@ -183,17 +210,19 @@ function repairOld(P){
  }
  if(P.age>=22&&s.notes[1]!==undefined){mentor(P,'m',2,'항해');P.npcs.find(x=>x.shanksMentor==='m').age=11+P.age-22}
  if(P.age>=23&&s.notes[2]!==undefined){mentor(P,'r',2,'검술');P.npcs.find(x=>x.shanksMentor==='r').age=10+P.age-23}
- if(P.age>=34){mentorResult(P,'m');mentorResult(P,'r')}
+ if(P.age>=34){mentorResult(P,'m',true);mentorResult(P,'r',true);for(const key of ['m','r']){const d=s.mentors[key];if(d?.launched){d.launchAge=34;d.deathDue=34+fateSpec[key].years;setFate(P,s,key,34)}}}
  if(P.age>=27&&s.notes[4]!==undefined){mentor(P,'l',3,'동료');P.npcs.find(x=>x.shanksMentor==='l').age=7+P.age-27;if(P.age>=37)mentorResult(P,'l')}
  crewCount(P);unlock(P)
 }
 function prepare(P){
  const s=P.story;if(!s)return
  repairOld(P)
- if(s.pendingBattleResult||s.ending||s.ready===s.index)return
+ if(s.pendingBattleResult||s.ending)return
+ while(deathSlot[route[s.index]]&&!mentorDeathDue(P,deathSlot[route[s.index]],ages[s.index]))s.index++
+ if(s.ready===s.index)return
  const k=route[s.index],age=ages[s.index];if(age===undefined)return
  const delta=age-P.age
- for(const x of P.npcs)x.age+=delta
+ for(const x of P.npcs)if(x.alive)x.age+=delta
  P.age=age;P.ageBand=age<13?'아동기':age<17?'청소년기':'성인기'
  if(places[k]&&P.place.name!==places[k])A.place(P,places[k])
  if(k===1){P.crew='로저 해적단';s.sailors=18;vessel(P,'오로 잭슨호','갤리온')
@@ -203,6 +232,38 @@ function prepare(P){
  if(k===12){for(const x of active(P)){x.storyAway=true;x.mapFollow=false;x.storyCrew=false;x.isCrewCompanion=false;x.partyName="";P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==x.id);if(x.canonId==='roger')x.alive=false}P.crew=null;P.status='민간인';P.rankTitle='';P.rankLevel=0;P.careerTrack=null;P.job='무직';s.sailors=0;A.ship(P,'없음')}
  if(delta>0){effects(P,{health:delta*4,combat:Math.min(delta,4)*(age<9?1:2),...(age>=9?{sword:Math.min(delta,4)*2}:{})});if(age>=18)effects(P,{arm:Math.min(5,delta*2),obs:Math.min(5,delta*2),king:Math.min(5,delta*2)});unlock(P)}
  s.ready=s.index
+}
+function mentorDeathDue(P,key,age=P.age){
+ const data=(P.story||P.storyHistory)?.mentors?.[key],n=P.npcs.find(x=>x.shanksMentor===key)
+ return !!(data?.launched&&n?.alive&&Number.isFinite(data.deathDue)&&age>=data.deathDue&&!data.deathResolved)
+}
+function commitMentorDeath(P,key){
+ if(!mentorDeathDue(P,key))return false
+ const s=P.story||P.storyHistory,data=s.mentors[key],n=P.npcs.find(x=>x.shanksMentor===key),spec=fateSpec[key]
+ if(A.mentorDeath)A.mentorDeath(P,n,spec.cause)
+ else {n.alive=false;n.deathAge=n.age;n.deathCause=spec.cause}
+ data.deathResolved=true;data.deathYear=P.age;if(n.shanksMentorFate)n.shanksMentorFate.resolved=true
+ A.log?.(spec.name+'의 사망 소식을 들음')
+ return true
+}
+function deathStory(key){
+ return key==='m'?['미루가 남긴 항해일지','한 상선이 붉은 머리 해적단을 찾아왔다. 선원은 물에 젖은 항해일지를 내밀었다. 자신만의 해적단을 이끌고 출항했던 미루의 것이었다. 출항한 지 세 해째에 벌어진 일을 선원은 조심스레 들려주었다.\n\n미루의 배는 거센 폭풍으로 파손되었다. 그는 동료들을 구조선에 먼저 태웠지만 끝내 돌아오지 못했다. 살아남은 동료들은 미루가 마지막까지 선장으로 남았다고 전했다. 일지에는 어린 시절 함께 보았던 지도가 끼워져 있었다.']:
+ ['렌의 마지막 당직','샤본디에서 보낸 편지가 도착했다. 렌이 바다에 나간 지 네 해째 되던 해의 일이 적혀 있었다. 낯선 해적단의 습격에 휘말렸을 때 렌은 동료들을 피신시킨 뒤 끝내 살아 돌아오지 못했다.\n\n렌의 동료가 그의 목검을 보내 왔다. 등대 앞에서 처음 만났던 날 들고 있던 검이었다. 편지 끝에는 그가 자신을 가르쳐 준 선장에게 언제나 고마워했다는 말이 적혀 있었다.']
+}
+function mentorFateText(P,key){
+ const n=P.npcs.find(x=>x.shanksMentor===key),d=(P.story||P.storyHistory)?.mentors?.[key],name=key==='m'?'미루':key==='r'?'렌':'루피'
+ if(d?.deathResolved||n&&!n.alive)return name+'의 마지막 항해를 기억하고 있다.'
+ if(d?.launched)return name+'은(는) 자신만의 동료들과 항해하고 있다.'
+ return n?name+'은(는) 아직 '+n.home+'에서 항해를 준비하고 있다.':name+'의 소식은 아직 들려오지 않았다.'
+}
+function postStoryMentorScenes(P){
+ if(!P.flags?.storyFinale?.shanks||!P.storyHistory)return []
+ syncFates(P,P.storyHistory)
+ return ['m','r'].filter(key=>mentorDeathDue(P,key)).map(key=>{
+  const [title,body]=deathStory(key),actual=()=>A.currentPlayer?.()||P
+  const run=()=>{const player=actual();if(commitMentorDeath(player,key))player.happiness=clamp((player.happiness||0)-8)}
+  return {key:'poststory_shanks_mentor_death_'+key,title,body,essential:true,sdPlayerId:'shanks',callbackValid:()=>mentorDeathDue(actual(),key),choices:[{title:'동료들과 함께 마지막 항해를 기억한다',desc:'제자의 사망 기록 · 행복 -8',run}]}
+ })
 }
 const option=(title,outcome,effect,apply,desc)=>[title,outcome,effect,apply,desc]
 const extra={
@@ -228,19 +289,42 @@ const extra={
  newCrew:()=>['신세계를 함께 누빌 간부들','더 먼 항해를 앞둔 배에 선의 혼고, 항해사 빌딩 스네이크와 전투원 라임주스, 음악가 본크 펀치가 합류할 뜻을 밝혔다. 각자의 역할을 분명히 정해 주기로 했다.',[
  option('항해와 의료 담당에게 장비를 우선 지원한다','새 간부들의 역할이 정해졌다. 선원들은 긴 항해를 준비했다.',{knowledge:5,health:8},(P,s)=>{for(const key of ['hongo','limejuice','buildingSnake','bonk'])enlist(P,key);s.sailors+=6;crewCount(P)},'간부 4명 · 선원 6명 영입 · 건강 +8'),
  option('전투 담당과 합동 훈련한다','새 간부들과 손발을 맞추며 배를 지키는 훈련을 했다.',{combat:5,bond:4},(P,s)=>{for(const key of ['hongo','limejuice','buildingSnake','bonk'])enlist(P,key);s.sailors+=6;crewCount(P)},'간부 4명 · 선원 6명 영입 · 전투력 +5')]],
- mentorVisit:(P,s)=>['수년 만에 만난 두 아이','워터 세븐에 들르자 자라난 미루가 찾아왔다. 샤본디의 렌도 편지를 보내 왔다. 둘은 여전히 언젠가 바다를 누비겠다는 꿈을 갖고 있었다. 어느 쪽의 준비를 도울까?',[
- option('미루에게 항로와 동료 모집을 가르친다','미루는 안전한 항로와 동료에게 일을 맡기는 법을 배웠다.',{relationship:4},P=>mentor(P,'m',3,'항해'),'미루의 항해 준비 +3 · 친밀도 +15'),
- option('렌을 만나 검술과 구조 훈련을 돕는다','렌은 검술과 위험한 상황에서 동료를 지키는 방법을 배웠다.',{relationship:4},P=>mentor(P,'r',3,'검술'),'렌의 항해 준비 +3 · 친밀도 +15'),
- option('두 사람에게 보급과 항해 기록을 보내 준다','미루와 렌은 보급품과 기록을 바탕으로 각자의 계획을 다듬었다.',{money:-500000},P=>{mentor(P,'m',2,'항해');mentor(P,'r',2,'항해')},'50만 베리 지원 · 두 제자의 준비 +2')]],
+ mTrial:()=>['미루의 첫 항해 연습','다음 날 미루는 조선소에서 만난 친구 둘을 데리고 나타났다. 만든 뗏목으로 운하를 따라 짧은 모험을 하고 싶다고 했다. 어제와 달리 무거운 짐을 한쪽에만 실어 뗏목이 기울어져 있었다.\n\n선장은 혼자 모든 것을 결정하는 사람이 아니다. 미루가 직접 친구들과 해결하도록 지켜보기로 했다.',[
+ option('동료들이 각자 맡을 일을 정하도록 돕는다','친구들은 방향을 잡는 사람, 짐을 정리하는 사람을 나눴다. 미루는 모두의 의견을 듣고 뗏목을 출발시켰다.',{relationship:3},P=>mentor(P,'m',2,'협력'),'미루 준비 +2 · 친밀도 +10'),
+ option('조류를 읽고 짐을 나누는 법을 가르친다','미루는 물살과 무게중심을 살펴보고 친구들과 짐을 옮겼다. 짧은 운하 항해를 무사히 마쳤다.',{knowledge:3},P=>mentor(P,'m',2,'항해'),'미루 준비 +2 · 친밀도 +10')]],
+ rTrial:()=>['렌과 목검을 맞대다','어선이 돌아온 다음 날 렌이 목검 두 자루를 가져왔다. 조금 전까지도 등대 계단을 닦던 아이였다. 렌은 힘껏 검을 휘둘렀지만 발을 옮길 때마다 균형이 무너졌다.\n\n어린 시절 레일리에게 배웠던 기본 자세가 떠올랐다.',[
+ option('검을 쥐는 법과 발의 위치부터 가르친다','렌은 몇 번이고 자세를 바로잡으며 검을 내려놓는 순간까지 연습했다.',{sword:2},P=>mentor(P,'r',2,'검술'),'렌 준비 +2 · 친밀도 +10'),
+ option('상대의 공격을 피하고 동료를 지키는 법을 가르친다','렌은 무리하게 공격하기보다 주변을 살피고 피하는 법을 배웠다.',{relationship:3},P=>mentor(P,'r',2,'구조'),'렌 준비 +2 · 친밀도 +10')]],
+ mentorVisit:(P,s)=>['미루가 모은 동료들','오랜만에 워터 세븐을 찾았다. 부두에서 미루가 뛰어왔다. 이제 그는 조선소에서 일하고 남은 돈으로 항해에 필요한 장비를 마련하고 있었다. 어린 시절 뗏목을 함께 만들었던 친구들도 모여 있었다.\n\n미루는 십여 명의 해적을 거느리는 것보다 서로 믿을 수 있는 작은 해적단을 만들고 싶다고 했다. 그동안 적어 둔 항해 계획을 보여 주었다.',[
+ option('항로를 함께 확인하고 보급 계획을 세운다','미루는 항구마다 필요한 식량과 물을 기록하고, 위험할 때 돌아올 곳을 정했다.',{knowledge:3},P=>mentor(P,'m',3,'항해'),'미루 준비 +3 · 친밀도 +15'),
+ option('미루가 동료들에게 계획을 설명하게 한다','동료들과 의논한 끝에 미루는 의견이 갈릴 때 결정을 내리는 방법을 익혔다.',{relationship:4},P=>mentor(P,'m',3,'동료'),'미루 준비 +3 · 친밀도 +15')]],
+ rReunion:()=>['어른이 되어 가는 렌','샤본디 제도에 들르자 렌이 등대 앞에서 기다리고 있었다. 목검 대신 실제 검을 들고 있었지만, 아버지의 등대 일은 여전히 거들고 있었다.\n\n“몇 명이 저랑 같이 배를 타겠다고 했어요. 그런데 다들 제가 강하다는 말만 믿고 따라오는 게 아닐까 걱정돼요.”\n\n렌은 검술만큼이나 동료에게 책임을 지는 일에 대해 고민하고 있었다.',[
+ option('함께 대련하며 힘을 조절하는 법을 가르친다','렌은 무리한 일격을 피하고 동료의 위치를 살피는 훈련을 했다.',{sword:3},P=>mentor(P,'r',3,'검술'),'렌 준비 +3 · 친밀도 +15'),
+ option('등대에서 구조 훈련을 함께 한다','렌은 동료들에게 위험한 상황에서 서로를 구조하는 역할을 맡겼다.',{relationship:4},P=>mentor(P,'r',3,'구조'),'렌 준비 +3 · 친밀도 +15')]],
  protect:()=>['붉은 기를 올린 항구','신세계의 작은 항구가 해적들의 약탈로 어려움을 겪고 있다. 주민들은 우리가 떠난 뒤 다시 공격받을까 두려워하고 있었다.',[
  option('동료들과 항구를 지키고 보호를 약속한다','해적단의 붉은 깃발을 내걸자 약탈자들이 물러났다. 주민들은 안도했다.',{reputation:12,bond:5},P=>{P.flags.shanksProtectedPort=true;bounty(P,1200000000)},'현상금 12억 베리 · 명성 +12 · 동료 관계 +5'),
  option('주민의 피난과 복구를 돕는다','피난선을 호위하고 주민들이 항구를 다시 세울 수 있도록 도왔다.',{money:-800000,relationship:8,reputation:6},P=>{P.flags.shanksProtectedPort=true;bounty(P,900000000)},'현상금 9억 베리 · 관계 +8 · 80만 베리 지원')]],
  emperor:()=>['새로운 바다의 황제','수년 동안 신세계에서 항로를 지키고 동료를 늘려 왔다. 해군과 다른 거물 해적단도 더 이상 우리를 평범한 해적단으로 취급하지 않았다. 신문은 붉은 머리 해적단을 사황의 한 축이라고 보도했다.',[
  option('사황의 이름에 걸맞게 동료와 영역을 지킨다','붉은 머리 샹크스는 사황으로 인정받았다. 이제 다른 세력도 우리의 결정에 주목한다.',{combat:5,bond:6},P=>emperor(P),'사황 등극 · 현상금 25억 베리 · 동료 관계 +6')]],
- mentorVoyage:(P,s)=>['각자의 출항 준비','미루와 렌은 더 이상 작은 아이들이 아니다. 미루는 동료를 모았고 렌은 배를 살 자금을 모으고 있다. 마지막으로 어떤 조언을 전할까?',[
- option('미루에게 닻을 올리기 전 동료와 약속을 정하라고 한다','미루는 책임을 나누고 함께 항해할 준비를 마쳤다.',{relationship:3},P=>{mentor(P,'m',2,'동료');mentorResult(P,'m');mentorResult(P,'r')},'미루 준비 +2 · 독립 여부 결정'),
- option('렌에게 준비가 끝났을 때만 출항하라고 한다','렌은 동료와 함께 안전한 출항 계획을 세웠다.',{relationship:3},P=>{mentor(P,'r',2,'항해');mentorResult(P,'m');mentorResult(P,'r')},'렌 준비 +2 · 독립 여부 결정'),
- option('둘에게 필요한 비용을 지원하되 스스로 선택하게 한다','두 사람은 자신의 꿈에 맞는 항로와 동료를 선택했다.',{money:-1000000},P=>{mentor(P,'m',1,'항해');mentor(P,'r',1,'항해');mentorResult(P,'m');mentorResult(P,'r')},'100만 베리 지원 · 두 제자 준비 +1')]],
+ mentorVoyage:()=>['두 사람의 편지','미루는 동료들과 배를 마련했다고 편지를 보냈다. 렌 역시 첫 항해를 앞두고 가족에게 인사를 준비하고 있다고 한다. 두 사람에게 출항 직전의 마지막 조언을 전할 때가 왔다.',[
+ option('두 사람에게 항해 기록과 보급 목록을 보낸다','미루와 렌은 항해 계획을 최종 점검했다.',{knowledge:3},P=>{mentor(P,'m',1,'항해');mentor(P,'r',1,'항해')},'두 제자 준비 +1'),
+ option('동료들의 의견을 끝까지 듣고 돌아올 곳을 잊지 말라고 전한다','두 사람은 동료들과 출항 약속을 나누었다.',{relationship:4},P=>{mentor(P,'m',1,'동료');mentor(P,'r',1,'동료')},'두 제자 준비 +1')]],
+ mDeparture:(P,s)=>['미루의 출항','워터 세븐의 부두에 미루가 마련한 작은 해적선이 떠 있었다. 함께 뗏목을 만들었던 친구들이 배 위에서 손을 흔들었다. 미루는 어린 시절 그린 지도를 항해일지에 끼워 넣었다.\n\n“선장님! 이제 저도 제 배의 선장이에요. 꼭 다시 만나서 서로의 모험을 이야기해요.”',[
+ option('첫 항해를 축하하고 무사히 돌아오라고 당부한다','미루는 새로 올린 깃발 아래에서 손을 흔들었다. 자신만의 동료들과 항해를 시작했다.',{happiness:4},P=>mentorResult(P,'m',true),'미루 해적단 출항 · 행복 +4'),
+ option('동료들이 함께 돌아오는 것이 가장 중요하다고 말한다','미루는 친구들의 이름을 하나씩 부르며 항해를 시작했다.',{relationship:4},P=>mentorResult(P,'m',true),'미루 해적단 출항 · 관계 +4')]],
+ rDeparture:()=>['렌의 출항','등대 아래 부두에서 렌이 아버지와 작별 인사를 나누고 있었다. 렌은 검과 오래된 목검을 배에 실었다. 주변에는 함께 항해할 동료들이 기다리고 있었다.\n\n“강한 검사만 되고 싶었는데, 이제는 동료들과 함께 바다를 건너고 싶어요. 돌아오면 선장님께 제 항해 이야기를 들려드릴게요.”',[
+ option('검보다 동료를 소중히 여기라고 당부한다','렌은 아버지에게 마지막 인사를 건네고 동료들과 배에 올라 출항했다.',{relationship:4},P=>mentorResult(P,'r',true),'렌 해적단 출항 · 관계 +4'),
+ option('등대 불빛을 기억하며 안전하게 돌아오라고 한다','렌은 등대 쪽을 바라보며 미소를 지었다. 마침내 자신만의 항해를 시작했다.',{happiness:4},P=>mentorResult(P,'r',true),'렌 해적단 출항 · 행복 +4')]],
+ mLetter:(P,s)=>['바다에서 도착한 미루의 소식',s.mentors.m?.launched?'상선을 통해 미루의 편지를 받았다. 지도에 없던 작은 섬에 도착해 주민들과 음식을 나누었다고 했다. 배가 파손되었을 때도 동료들과 수리해 위기를 넘겼다며 제법 선장다운 답장을 보내 왔다.':'워터 세븐에서 미루가 항해를 준비하고 있다는 소식을 들었다.',[
+ option('동료들과 소식을 나누고 답장을 보낸다','미루에게 무리하지 않고 한 항구씩 나아가라고 전했다.',{happiness:3},null,'행복 +3')]],
+ rLetter:(P,s)=>['렌이 보낸 항해일지',s.mentors.r?.launched?'렌에게서 짧은 항해일지가 도착했다. 구조를 요청한 상선을 동료들과 도왔고, 그 일로 새 항구에서 환영을 받았다는 소식이었다. 등대 앞에서 가르쳤던 일이 생각났다.':'렌이 등대에서 동료들과 출항을 준비한다는 편지가 도착했다.',[
+ option('언젠가 직접 이야기를 들려달라고 답장을 쓴다','렌의 소식을 항해일지에 남겼다.',{happiness:3},null,'행복 +3')]],
+ mFall:()=>[...deathStory('m'),[
+ option('미루의 항해일지를 동료들과 읽는다','작은 뗏목을 고치던 날부터 마지막 항해까지 기억했다.',{happiness:-8},P=>commitMentorDeath(P,'m'),'미루의 사망 기록 · 행복 -8'),
+ option('살아 돌아온 동료들에게 미루의 이야기를 듣는다','동료들과 미루가 그렸던 지도를 보며 마지막 인사를 나눴다.',{happiness:-6,relationship:2},P=>commitMentorDeath(P,'m'),'미루의 사망 기록 · 행복 -6 · 관계 +2')]],
+ rFall:()=>[...deathStory('r'),[
+ option('렌의 목검을 등대에 돌려보내기로 한다','렌의 가족에게 그가 마지막까지 동료를 지키려 했다는 이야기를 전했다.',{happiness:-8},P=>commitMentorDeath(P,'r'),'렌의 사망 기록 · 행복 -8'),
+ option('동료들과 렌의 마지막 항해를 추모한다','등대 앞에서 나눴던 약속을 기억하며 잔을 내려놓았다.',{happiness:-6,relationship:2},P=>commitMentorDeath(P,'r'),'렌의 사망 기록 · 행복 -6 · 관계 +2')]],
  kamusari:()=>['로저에게서 이어받은 검격','어린 시절 로저의 검격을 지켜보던 기억이 떠올랐다. 지금까지 갈고닦은 검술과 패왕색을 하나의 검격에 집중하며 반복해서 수련했다.',[
  option('패왕색을 그리폰에 집중해 검격을 완성한다','오랜 수련 끝에 카무사리를 자유롭게 사용할 수 있게 되었다.',{sword:7,combat:4},P=>{hakiFloor(P,{무장색:65,견문색:60,패왕색:75});P.kid.skills.검술=Math.max(80,P.kid.skills.검술||0);P.combat=Math.max(85,P.combat);add(P,'그리폰');add(P,'카무사리');A.achievement?.('카무사리 습득')},'카무사리 습득 · 검술 80 이상 · 패기 성장')],'roger'],
  lateTrain:()=>['사황의 수련','오랜 항해 동안 검술은 물론 패기의 사용법도 달라졌다. 미호크와 다시 겨룰 일이 생긴다면 무엇을 더 단련할까?',[
@@ -252,9 +336,9 @@ const extra={
  option('다가올 충돌에 대비해 동료들을 정비한다','흰수염과 헤어진 뒤 베크맨에게 모든 선원의 상태를 점검하라고 했다.',{bond:5,health:5},null,'동료 관계 +5 · 건강 +5')],'whitebeard'],
  war:()=>['정상전쟁을 끝내기 위해','마린포드에서 전쟁이 계속되고 있다는 소식이 들려왔다. 빨간 머리 해적단은 전장에 도착했고, 더 이상의 싸움을 막기 위해 해군과 해적들에게 무기를 거두라고 요청했다.',[
  option('전쟁 중단을 요구하고 남은 사람들을 보호한다','전쟁은 막을 내렸다. 동료들과 함께 더 이상의 희생 없이 전장을 떠날 수 있도록 도왔다.',{reputation:10,bond:4},P=>{bounty(P,4048900000);A.news?.(P,'marineford','붉은 머리 해적단의 중재로 정상전쟁이 막을 내리다');P.flags.shanksWarEnded=true},'현상금 40억 4,890만 베리 · 명성 +10')]],
- youngNews:(P,s)=>['자신의 항로를 택한 제자들','동료들이 가져온 편지와 신문을 살폈다. '+['m','r'].map(key=>{const n=P.npcs.find(x=>x.shanksMentor===key);return n?n.name+'은(는) '+(s.mentors[key]?.launched?'자신의 해적단을 이끌고 항해하고 있다.':'아직 항구에 머물며 다음 항해를 준비하고 있다.'):'한동안 소식이 닿지 않았다.'}).join(' ')+' 루피는 자신의 동료들과 다시 만나기 위해 준비하고 있다.',[
- option('각자의 선택을 존중하고 응원하는 편지를 보낸다','자기 꿈을 스스로 선택한 것을 자랑스럽게 여긴다고 전했다.',{relationship:5,happiness:5},null,'관계 +5 · 행복 +5'),
- option('그들의 모험을 기록해 두기로 한다','베크맨과 함께 젊은 세대의 항해 소식을 모았다.',{knowledge:5,happiness:3},null,'지식 +5 · 행복 +3')]],
+ youngNews:(P,s)=>['다시 돌아올 사람들에 대한 생각','동료들이 가져온 편지와 신문을 살폈다. '+mentorFateText(P,'m')+' '+mentorFateText(P,'r')+' 루피는 동료들과 다시 만나기 위해 준비하고 있다.\n\n어린 시절의 작은 약속이 누구에게나 같은 결말을 가져오는 것은 아니었다.',[
+ option('바다에 나선 아이들이 무사하기를 바란다','동료들과 한동안 바다를 바라봤다.',{happiness:3},null,'행복 +3'),
+ option('지금까지 받은 편지와 소식을 기록해 둔다','젊은 해적들이 남긴 이야기들을 항해일지에 모았다.',{knowledge:4},null,'지식 +4')]],
  ifRetry:()=>['한 번 더 겨룰 기회','이번 결투에서는 미호크에게 패배했다. 미호크는 잠시 휴식을 취한 뒤 다시 겨룰 기회를 주겠다고 말했다. 마지막으로 도전할까?', [option('휴식 후 다시 한 번 도전한다','부족했던 자세를 돌아보고 다시 검을 들었다.',{health:20,sword:3},null,'건강 +20 · 검술 +3 · 재도전 1회'),option('이번 패배를 인정한다','미호크와 악수를 나누고 각자의 항해를 이어가기로 했다.',{relationship:3},null,'재도전하지 않음')],'mihawk'],
  ifPrep:()=>['칭호를 건 승부 전날','미호크와 마지막 결투를 하기로 했다. 상대는 여전히 만만치 않다. 승부 전에 한 가지 준비를 선택할 수 있다.',[
  option('한 손 검술을 마지막으로 점검한다','발과 검을 맞추고 실전 감각을 되살렸다.',{sword:8,combat:3},null,'검술 +8 · 전투력 +3'),
@@ -301,8 +385,8 @@ function current(P){
   ;[title,body,options,sdId]=later(s,({m:1,r:2,l:4,hat:5,news:6,three:7})[k])
  }
  if(k==='three'){
-  const outcome=(key,name)=>{const n=P.npcs.find(x=>x.shanksMentor===key),d=s.mentors[key];return d?.launched?name+'은(는) 자신만의 동료들과 출항했다.':n?name+'은(는) 아직 '+n.home+'에서 항해를 준비하고 있다.':name+'의 소식은 아직 들려오지 않았다.'}
-  body=outcome('m','미루')+'\n'+outcome('r','렌')+'\n'+outcome('l','루피')+'\n\n미호크가 다시 찾아왔다. 이제 그와의 경쟁에 어떤 결말을 내릴지 정해야 한다.'
+  title='남은 약속과 오랜 라이벌'
+  body=mentorFateText(P,'m')+'\n'+mentorFateText(P,'r')+'\n'+mentorFateText(P,'l')+'\n\n미호크가 다시 찾아왔다. 떠나간 아이들과 아직 바다를 달리는 아이들을 생각하며, 이제 그와의 경쟁에 어떤 결말을 내릴지 정해야 한다.'
   options[0]=['세계 최강의 검사 칭호에 도전한다 · IF','미호크는 이번만큼은 칭호를 걸고 승부하자고 말했다.']
  }
  return {id,k,title,episode,body,options,sdId,battle}
@@ -379,11 +463,20 @@ function scene(P){
  choices:n.options?.map(([title],i)=>({title,desc:n.battle?A.odds?.(n.battle)||'':n.options[i][4]||({m:['미루 준비 +2','미루 준비 +1'],r:['렌 준비 +2','렌 준비 +1'],l:['루피 친밀도 +10','루피 친밀도 +10'],hat:['루피 친밀도 +10','루피 친밀도 +10']}[n.k]?.[i])||(['train','deck','rest'].includes(n.k)?n.options[i][1]:''),req:n.options[i][2]?.money<0?{money:-n.options[i][2].money}:undefined,shanksTrait:choiceTrait(n,i),impact:[[n.battle?'전략 전투':'스토리 진행',n.battle?'risk':'big']],run:()=>run(i),_romancePriority:true}))||null,autoRun:n.options?undefined:()=>run(0)}
 }
 function restore(P){
- if(P.story){repairOld(P);return}
+ if(P.story){repairOld(P);fixIdentity(P);return}
  const s=P.storyHistory
- if(!P.flags?.storyFinale?.shanks||!s||s.routeRevision===revision)return
- s.routeRevision=revision;P.lifeBirthYear=1485
- P.flags.shanksStory=true
+ if(!P.flags?.storyFinale?.shanks||!s)return
+ fixIdentity(P);if(s.routeRevision===revision)return
+ const prior=s.routeRevision;s.routeRevision=revision;P.lifeBirthYear=1485
+ P.flags.shanksStory=true;fixIdentity(P);s.mentors||={}
+ if(prior===3){syncFates(P,s);return}
+ // In the older route both characters sailed in the narrative but had no NPC record.
+ for(const [key,slot,meetingAge] of [['m',1,22],['r',2,23]]){
+  if(s.notes?.[slot]!==undefined&&!s.mentors[key]){
+   const n=mentor(P,key,4,'항해');n.age=(key==='m'?11:10)+Math.max(0,P.age-meetingAge)
+   mentorResult(P,key,true);const d=s.mentors[key];d.launchAge=34;d.deathDue=34+fateSpec[key].years;setFate(P,s,key,34)
+  }
+ }
  if(P.status==='해적'&&P.crew==='빨간 머리 해적단'){
   add(P,'그리폰');add(P,'카무사리');hakiFloor(P,{무장색:65,견문색:60,패왕색:75})
   P.kid.skills.검술=Math.max(80,P.kid.skills.검술||0);P.combat=Math.max(85,P.combat)
@@ -399,7 +492,7 @@ function finishStory(P){
  P.flags.storyFinale={version:2,completed:true,terminal:false,shanks:true,ending:s.ending,title:s.title,settlement:P.place.name}
  delete P.story;A.rocksFinish(P,'free');return true
 }
-return {initialize,valid,restore,current,prepare,scene,advance,active,fixIdentity,finishStory,ifSummary:summary,
+return {initialize,valid,restore,current,prepare,scene,advance,active,fixIdentity,finishStory,postStoryMentorScenes,ifSummary:summary,
  progress:P=>({episode:current(P)?.episode,region:P.place.sea,percent:Math.round(P.story.index*100/route.length),crew:active(P).length,changes:P.story.ifHistory.some(x=>x.startsWith('IF · '))?1:0}),
  resumePostWar:()=>false,clampGrowth:()=>{},fatalDefeat:()=>false,defeatInsight:()=>'',battleGrowth:P=>{effects(P,{combat:2,sword:2});return '전투력 +2 · 검술 +2'}}
 }
