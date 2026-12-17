@@ -1761,6 +1761,8 @@ const NativeStoryAPI = {
   fruit:(P,fruit="고무고무 열매")=>eatFirstFruit(fruit),
   relative:(P,id,m)=>{const n=makeNpc(m);n.canonId=id;n.storyRelative=true;return n;},
   mentor:(P,key,m)=>makeNpc({...m,gender:"남성",aff:"민간인"}),
+  mentorDeath:(P,n,cause)=>npcDie(n,cause,false),
+  currentPlayer:()=>p,
   achievement:title=>achieve(title),
   storyNews:title=>addNews(title),
   memory:(P,line)=>mem(line),
