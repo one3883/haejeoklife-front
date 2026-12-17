@@ -2,7 +2,7 @@
 globalThis.ShanksStory=(()=>{
 // Shared text for the native route and the old standalone save viewer.
 const moves=['먼저 공격한다','상대의 칼을 흘려 반격한다','빈틈을 보이는 척 유인한다']
-const cleanText=value=>String(value??'').replace(/\\r\\n|\\n|\\r/g,'\n')
+const cleanText=value=>String(value??'').replace(/\\+r\\+n|\\+n|\\+r/g,'\n')
 function youth(h){
  return [
  [0,'웨스트 블루','태어난 날',null,'아기가 힘차게 울음을 터뜨렸다. 붉은 머리카락을 가진 이 아이의 이름은 샹크스. 아직 아무것도 모르는 작은 아이의 인생이 이제 막 시작되었다.',

@@ -2459,7 +2459,7 @@
         상황은 이 브라우저에 자동 저장됩니다.
       </div>
     </div>
-    <script src="event-text-polish.js?v=1"></script>
+    <script src="event-text-polish.js?v=2"></script>
     <script src="devil-fruits.js?v=20261212toki"></script>
     <script src="faction-enemies.js?v=1"></script>
     <script src="fruit-avatar.js?v=20261212toki"></script>
@@ -4190,7 +4190,7 @@
         $("storyTravelStatus").textContent = travel;
         $("storyTravelStatus").hidden = !travel;
         $("storyRegion").textContent = meta.region + " — " + meta.episode + " 편";
-        $("storyIFHistory").textContent = meta.ifSummary || "";
+        $("storyIFHistory").textContent = EventTextPolish.plain(meta.ifSummary || "");
         $("storyIFHistory").hidden = !meta.ifSummary;
         $("storyMetaLabel").textContent = meta.ifSummary ? "상세 정보 · IF 선택 기록" : "상세 정보";
       }
@@ -34286,7 +34286,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         title.textContent = "인생 정보";
         title.style.marginTop = "0";
         const content = document.createElement("div");
-        content.textContent = info + (typeof NativeLuffyStory !== "undefined" && (p.story||p.storyHistory) ? NativeLuffyStory.ifSummary(p.story?p:{...p,story:p.storyHistory}) : "") + (p.flags?.storyFinale?.completed?"\n\n"+(p.flags.storyFinale.rocks?"록스 IF 루트 완료":p.flags.storyFinale.earlyAce?"에이스 IF 루트 완료":"IF 최종장 완료")+" · "+p.flags.endingTitle:"");
+        content.textContent = EventTextPolish.plain(info + (typeof NativeLuffyStory !== "undefined" && (p.story||p.storyHistory) ? NativeLuffyStory.ifSummary(p.story?p:{...p,story:p.storyHistory}) : "") + (p.flags?.storyFinale?.completed?"\n\n"+(p.flags.storyFinale.rocks?"록스 IF 루트 완료":p.flags.storyFinale.earlyAce?"에이스 IF 루트 완료":"IF 최종장 완료")+" · "+p.flags.endingTitle:""));
         const close = document.createElement("button");
         close.className = "btn";
         close.textContent = "닫기 · 사건 화면으로 돌아가기";
@@ -50947,7 +50947,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="gasparde-battle.js?v=1" defer></script>
     <script src="rocks-challenges.js?v=1" defer></script>
     <script src="rocks-story.js?v=crewFamilyArt1" defer></script>
-    <script src="shanks-story.js?v=native1" defer></script>
+    <script src="shanks-story.js?v=nativeText2" defer></script>
     <script src="story-mode.js?v=shanksNative1" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=crewLife2" defer></script>

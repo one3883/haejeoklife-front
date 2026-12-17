@@ -5,6 +5,11 @@ const fs=require("node:fs");
 const path=require("node:path");
 const polish=require("../event-text-polish.js");
 const tests=[
+ ["첫 문장\\n\\n둘째 문장","첫 문장\n\n둘째 문장"],
+ ["첫 문장\\\\n둘째 문장","첫 문장\n둘째 문장"],
+ ["첫 문장\\r\\n둘째 문장","첫 문장\n둘째 문장"],
+ ["첫 문장\\\\r\\\\n둘째 문장","첫 문장\n둘째 문장"],
+ ["첫 문장\n둘째 문장","첫 문장\n둘째 문장"],
  ["조로이(가) 웃습니다.","조로가 웃습니다."],
  ["샹크스이(가) 웃습니다.","샹크스가 웃습니다."],
  ["로빈은(는) 돌아옵니다.","로빈은 돌아옵니다."],
@@ -23,14 +28,17 @@ for(const [before,after] of tests){
  assert.equal(polish.plain(after),after);
 }
 assert.equal(polish.html('<b title="할수 있습니다">조로이(가)</b>'),'<b title="할수 있습니다">조로가</b>');
+assert.equal(polish.html('<b title="\\n">첫 문장\\n둘째 문장</b>'),'<b title="\\n">첫 문장\n둘째 문장</b>');
 assert.equal(polish.plain(null),null);
 assert.equal(polish.issues("할수 있습니다.").length,1);
 assert.equal(polish.issues("변경할 내용 없음").length,0);
 const root=path.join(__dirname,"..");
 const index=fs.readFileSync(path.join(root,"index.html"),"utf8");
-assert.ok(index.includes('src="event-text-polish.js?v=1"'));
+assert.ok(index.includes('src="event-text-polish.js?v=2"'));
 assert.ok(index.includes("EventTextPolish.plain"));
 assert.ok(index.includes("EventTextPolish.html"));
+assert.ok(index.includes('src="shanks-story.js?v=nativeText2"'));
+assert.ok(index.includes('$("storyIFHistory").textContent = EventTextPolish.plain(meta.ifSummary || "");'));
 
 const {detect,extract,localScripts,audit}=require("./event-text-audit.cjs");
 let assertions=tests.length*2+7;

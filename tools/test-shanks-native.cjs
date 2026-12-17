@@ -76,6 +76,8 @@ for(const [id,choices] of coverage){
  assert.equal(choices.size,expected,id+' all choices covered')
 }
 assert.equal(T.cleanText('문장\\n\\n문장'),'문장\n\n문장')
+assert.equal(T.cleanText('문장\\\\n문장'),'문장\n문장')
+assert.equal(T.cleanText('문장\\\\r\\\\n문장'),'문장\n문장')
 console.log(count+' complete route runs; '+coverage.size+' scenes and every choice covered')
 
 // Exercise the explicitly supported old standalone route using the same text.
