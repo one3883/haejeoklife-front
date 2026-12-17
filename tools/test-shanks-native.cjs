@@ -261,3 +261,22 @@ for(const day of [1,2]){
  api.shanksDuel=real;assert.ok(n.choices[0].run());assert.equal(a.current(p).k,'draw');assert.deepEqual(p.story.duelScore,[3-day,day]);assert.ok(!n.choices[0].run())
 }
 console.log('partial old duel save, missing/invalid result and duplicate confirmation passed')
+
+// Actual storyDraw modal bridge: cancel, stale result, single confirmation,
+// and API redemption must not advance the save before a completed duel.
+{
+ const storyMode=fs.readFileSync(path.join(__dirname,'../story-mode.js'),'utf8');
+ const a=storyMode.indexOf('  if(x.shanksDuel){'),b=storyMode.indexOf('  if(x.rocksChallenges',a);
+ assert.ok(a>=0&&b>a);
+ const apiLine=storyMode.split('\n').find(line=>line.trim().startsWith('shanksDuel:(P,config)=>'));
+ let callback,proceeds=0;
+ const player={story:{index:5}},btn={disabled:false,isConnected:true,focus(){},onclick(){proceeds++;}};
+ const ctx=vm.createContext({p:player,x:{shanksDuel:{kind:'title',rounds:1}},awaiting:true,finished:false,shanksDuelVerdict:null,
+  $:()=>({querySelector:()=>btn}),ShanksDuel:{validResult:globalThis.ShanksDuel.validResult,open(opts){callback=opts;return true;}}});
+ vm.runInContext('const API={'+apiLine+'};'+storyMode.slice(a,b),ctx);
+ btn.onclick();assert.equal(proceeds,0);assert.ok(btn.disabled);callback.onClose();assert.equal(btn.disabled,false);assert.equal(proceeds,0);
+ btn.onclick();player.story.index++;callback.onFinish({version:1,rounds:[round('player')]});assert.equal(proceeds,0);assert.equal(btn.disabled,false);
+ btn.onclick();callback.onFinish({version:1,rounds:[round('player')]});assert.equal(proceeds,1);
+ const valid=vm.runInContext('API.shanksDuel(p,x.shanksDuel)',ctx);assert.ok(valid);assert.equal(vm.runInContext('API.shanksDuel(p,x.shanksDuel)',ctx),null);
+}
+console.log('native storyDraw bridge: cancel, stale result, confirmed API consumption passed')
