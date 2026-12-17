@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict')
+require('../shanks-duel.js')
 require('../shanks-story.js')
 const T=globalThis.ShanksStory.text
 const checkText=(str,label)=>{
@@ -13,17 +14,18 @@ const childhoodVisits={
  l:{lInterview:[27,7],lMap:[27,7],lTraining:[27,7],lFair:[27,7],lFruit:[27,7],lRubber:[27,7]}
 }
 const visitKeys=Object.values(childhoodVisits).flatMap(Object.keys)
-const mockApi=(results=[])=>({
+const round=winner=>({winner,playerMax:100,enemyMax:100,playerHp:winner==='enemy'?0:100,enemyHp:winner==='player'?0:100,time:winner==='draw'?0:10})
+const mockApi=(results=[],first=[round('draw'),round('draw'),round('draw')])=>({
  place:(p,name)=>p.place={name,sea:'sea'},
  join:(p,name,m)=>p.npcs.push({...m,name,id:m.canonId,alive:true,rel:65,storyCrew:true}),
  mentor:(p,key,m)=>{const n={...m,id:key,alive:true};p.npcs.push(n);return n},
  ship:(p,name)=>{p.ship=name==='없음'?null:name;p.vessel=p.ship?{name,hull:40,maxHull:40,cap:6,food:70}:null},
- rocksCareer(p){p.status='해적';p.job='해적';p.rankTitle='선장'},rocksFinish(){},battle(){return results.shift()??false},
+ rocksCareer(p){p.status='해적';p.job='해적';p.rankTitle='선장'},rocksFinish(){},battle(){throw Error('Mihawk must not invoke shared combat')},shanksDuel(p,c){return {version:1,rounds:c.kind==='first'?first.slice(-c.rounds):[round(results.shift()?'player':'enemy')]}},
  mentorDeath(p,n,cause){assert.equal(n.alive,true);n.alive=false;n.deathAge=n.age;n.deathCause=cause},achievement(){},emperor(p){assert.ok(p.flags.emperor)},storyNews(){},news(){}
 })
 function run(j,firstWin,finalWin,skip,retry,retryWin){
  let P={flags:{}},endTitle,duelResult,oldAge=-1
- const A=mockApi([firstWin,finalWin,retryWin]),x=globalThis.ShanksStory.createAdapter(A)
+ const A=mockApi([firstWin,finalWin,retryWin],[0,1,2].map(i=>round(['draw','player','enemy'][Math.floor(j/3**i)%3]))),x=globalThis.ShanksStory.createAdapter(A)
  x.initialize(P)
  for(let t=0;t<100;t++){
   x.prepare(P)
@@ -39,6 +41,7 @@ function run(j,firstWin,finalWin,skip,retry,retryWin){
   if(P.age>=6&&P.age<15){assert.equal(P.status,'해적');assert.equal(P.rankTitle,'견습 선원');assert.equal(P.vessel.type,'갤리온')}
   if(cur.k===2){assert.ok(n.body.includes('\n\n지난 장면의 결과 — '));P.story.note='옛 결과\\n\\n잘못된 줄바꿈';assert.ok(!x.scene(P).body.includes('옛 결과'));P.story.note=JSON.parse(before).story.note}
   if(cur.k==='fight')assert.ok(P.abilities.includes('그리폰'))
+  if(cur.duel){assert.ok(n.shanksDuel);assert.equal(cur.battle,undefined);assert.equal(n.choices.length,1);assert.equal(n.shanksDuel.oneArm,cur.k==='if'||cur.k==='ifRematch');assert.equal(n.shanksDuel.rounds,cur.k==='d0'?3:1)}
   if(cur.k==='draw')duelResult=P.story.duelScore[0]-P.story.duelScore[1]
   if(cur.k==='l')assert.ok(n.choices[1].title.includes(firstWin?'승리한':'배운 점'))
   for(const [key,visits] of Object.entries(childhoodVisits))if(visits[cur.k]){
@@ -79,7 +82,7 @@ function run(j,firstWin,finalWin,skip,retry,retryWin){
     assert.equal(d.launchAge,launch);assert.equal(d.deathDue,death);assert.equal(d.deathYear,death);assert.ok(d.deathResolved)
    }
   }
-  let selected=cur.k==='three'?Number(skip):cur.k==='ifRetry'?Number(!retry):/^d\d$/.test(cur.k)?Math.floor(j/3**Number(cur.k[1]))%3:n.choices?j%n.choices.length:0
+  let selected=cur.k==='three'?Number(skip):cur.k==='ifRetry'?Number(!retry):/^d\d$/.test(cur.k)?0:n.choices?j%n.choices.length:0
   if(n.choices?.[selected].req?.money>P.money)selected=0
   for(const [i,o] of (cur.options||[]).entries()){
    checkText(o[0],cur.id+' option '+i);if(o[1])checkText(o[1],cur.id+' outcome '+i)
@@ -107,9 +110,9 @@ let count=0
 for(let j=0;j<27;j++)for(const firstWin of [true,false])for(const finalWin of [true,false])for(const skip of [true,false])for(const retry of [true,false])for(const retryWin of [true,false]){
  run(j,firstWin,finalWin,skip,retry,retryWin);count++
 }
-assert.equal(coverage.size,80)
+assert.equal(coverage.size,78)
 for(const [id,choices] of coverage)assert.ok(choices.size>=1,id)
-for(const key of ['d0','d1','d2','lateTrain','ifPrep'])assert.equal(coverage.get('shanks_'+key).size,3,key)
+for(const key of ['lateTrain','ifPrep'])assert.equal(coverage.get('shanks_'+key).size,3,key)
 for(const key of ['m','mTrial','r','rTrial','mentorVisit','rReunion','mentorVoyage','mDeparture','rDeparture','mFall','rFall',...visitKeys])assert.equal(coverage.get('shanks_'+key).size,2,key)
 assert.equal(T.cleanText('문장\\n\\n문장'),'문장\n\n문장')
 assert.equal(T.cleanText('문장\\\\n문장'),'문장\n문장')
@@ -243,3 +246,18 @@ const fateBefore=JSON.stringify(completed4.storyHistory.mentors)
 x.restore(completed4);assert.equal(JSON.stringify(completed4.storyHistory.mentors),fateBefore)
 assert.equal(x.postStoryMentorScenes(completed4).length,0)
 console.log('revision 4 active/completed migration and child-lesson persistence passed')
+
+// Already-saved day 2/3: only the remaining rounds play; previous score survives.
+for(const day of [1,2]){
+ const api=mockApi([],Array.from({length:3-day},()=>round('player')))
+ const a=globalThis.ShanksStory.createAdapter(api),p={flags:{}}
+ a.initialize(p)
+ while(a.current(p).k!=='d0'){a.prepare(p);const n=a.scene(p);assert.ok((n.autoRun||n.choices[0].run)())}
+ p.story.index+=day;p.story.duelScore=[0,day];a.prepare(p)
+ const n=a.scene(p),saved=JSON.stringify(p)
+ assert.equal(n.shanksDuel.rounds,3-day);assert.equal(n.shanksDuel.kind,'first')
+ const real=api.shanksDuel;api.shanksDuel=()=>null;assert.equal(n.choices[0].run(),false);assert.equal(JSON.stringify(p),saved)
+ api.shanksDuel=()=>({version:1,rounds:[]});assert.equal(n.choices[0].run(),false);assert.equal(JSON.stringify(p),saved)
+ api.shanksDuel=real;assert.ok(n.choices[0].run());assert.equal(a.current(p).k,'draw');assert.deepEqual(p.story.duelScore,[3-day,day]);assert.ok(!n.choices[0].run())
+}
+console.log('partial old duel save, missing/invalid result and duplicate confirmation passed')
