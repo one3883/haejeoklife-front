@@ -49,6 +49,7 @@ const D=[
 ["silveraxe","은부",["실버 액스"],"도끼 강타","axes"],
 ["eris","에리스",[],"","shock"],
 ["luffy","루피",["몽키 D. 루피","밀짚모자 루피","루피와 밀짚모자 해적단"],"고무고무 피스톨","rubber"],
+["luffy_marine","해군 루피",["해군 대위 루피","해군 신병 루피","Marine Luffy"],"철권","shock"],
 ["zoro","조로",["롤로노아 조로","삼도류 검사 롤로노아 조로"],"삼도류 참격","triple"],
 ["shanks","샹크스",["붉은 머리 샹크스","빨간 머리 샹크스","샹크스와 빨간 머리 해적단","사황 붉은 머리 샹크스"],"패왕색을 두른 일격","haki"],
 ["kaido","카이도",["백수의 카이도","카이도와 백수 해적단"],"뇌명팔괘","clubthunder"],
@@ -222,6 +223,7 @@ function resolve(name){
 }
 function npcId(n){
  if(!n)return null;
+ if(n.shanksMarineLuffy&&n.canonId==="luffy")return "luffy_marine";
  const explicit=String(n.canonId||n.canonicalId||n.dialogueProfile||"").toLowerCase();
  if(ids.has(explicit)){
   const age=Number(n.age);
@@ -712,6 +714,15 @@ function render(id,blink=false,breath=false,variant=""){
  const P=(x,y,w,h,col)=>{if(!col||w<=0||h<=0)return;if(!Number.isInteger(x)||!Number.isInteger(y)||x<1||y<1||x+w>31||y+h>43)throw Error(id+" pixel bounds: "+[x,y,w,h]);g.fillStyle=col;g.fillRect(x,y,w,h);};
  const R=(x,y,w,h,col,edge=INK)=>{P(x,y,w,h,edge);if(w>2&&h>2)P(x+1,y+1,w-2,h-2,col);};
  const L=(x,y,x2,y2,col,width=1)=>{let dx=Math.abs(x2-x),dy=-Math.abs(y2-y),sx=x<x2?1:-1,sy=y<y2?1:-1,e=dx+dy;for(;;){P(x,y,width,width,col);if(x===x2&&y===y2)break;let v=2*e;if(v>=dy){e+=dy;x+=sx;}if(v<=dx){e+=dx;y+=sy;}}};
+ if(id==="luffy_marine"){
+  const head=18-(breath?1:0),body=head+8,bt=35;
+  R(10,head,12,8,SK);P(10,head-2,12,3,BLACK);P(10,head+1,2,3,BLACK);P(20,head+1,2,3,BLACK);P(12,head+4,2,blink?1:2,INK);P(18,head+4,2,blink?1:2,INK);P(12,head+6,2,1,"#915749");P(15,head+6,2,1,SH);
+  R(10,head-6,12,5,WHITE);P(9,head-2,14,2,INK);P(11,head-2,10,1,"#39638e");P(15,head-5,2,2,"#39638e");
+  R(10,body,12,bt-body,WHITE);R(7,body+1,3,bt-body-1,WHITE);R(22,body+1,3,bt-body-1,WHITE);P(8,bt-1,2,2,SK);P(23,bt-1,2,2,SK);
+  P(12,body+1,8,1,"#39638e");P(13,body+2,2,2,"#39638e");P(17,body+2,2,2,"#39638e");P(15,body+4,2,3,"#39638e");P(11,body,2,1,GOLD);P(19,body,2,1,GOLD);P(11,bt-1,10,1,"#26384e");
+  R(10,bt,6,6,"#344d69");R(17,bt,5,6,"#344d69");P(9,41,7,1,BLACK);P(17,41,7,1,BLACK);
+  const result={c,headTop:head-6,hw:12,tw:12,aw:3};if(cache.size>=256)cache.clear();cache.set(key,result);return result;
+ }
  if(id==="luffy"&&/^(child|teen)(-nohat)?$/.test(variant)){
   const teen=variant.startsWith("teen"),head=(teen?19:24)-(breath?1:0),body=head+8,bt=teen?35:36;
   R(10,head,12,8,SK);P(11,head+1,10,1,SH);P(10,head-2,12,3,BLACK);P(12,head-3,8,1,BLACK);P(10,head+1,2,3,BLACK);P(20,head+1,2,3,BLACK);P(12,head+4,2,blink?1:2,INK);P(18,head+4,2,blink?1:2,INK);P(12,head+6,2,1,"#915749");P(15,head+6,2,1,SH);
@@ -949,6 +960,7 @@ const rules={
  tot_musica:[[/포효|선율|재생|붕괴/,"shadow"],[/음표/,"wave"]],
  loki:[[/라그니르|철뢰|뇌격|번개/,"clubthunder"]],loki_nidhogg:[[/뇌격|번개|포효/,"clubthunder"]],vista:[[/쌍검|참격|검술/,"dual"]],burgess:[[/주먹|엘보|파동/,"shock"]],kaku:[[/람각|참격|검술/,"slash"]],sentomaru:[[/아시가라|충격|패기/,"shock"]],drake:[[/참격|쌍무기/,"dual"]],tashigi:[[/시구레|참격|검술/,"slash"]],
  luffy:[[/고무고무|바즈랑건|니카|개틀링|피스톨/,"rubber"]],
+ luffy_marine:[[/철권/,"shock"]],
  zoro:[[/삼도류|귀기|아수라|오니기리/,"triple"]],
  shanks:[[/패왕색|카무사리|신피/,"haki"],[/신속의 검/,"slash"]],
  kaido:[[/뇌명팔괘|뇌격/,"clubthunder"],[/곤봉|철퇴/,"club"],[/열식|불꽃 숨결/,"fire"]],
