@@ -853,6 +853,14 @@ function choiceTrait(n,i){
 function scene(P){
  prepare(P);const s=P.story,n=current(P);if(!n||s.pendingBattleResult)return null
  const index=s.index,attempts=s.attempts,run=i=>P.story===s&&s.index===index&&s.attempts===attempts&&advance(P,i)
+ // Match the scene first; keep the existing world/character art as a fallback.
+ const chapterArt={
+  3:'Shanks and Buggy',4:'Shanks and Buggy',5:'Child Shanks',6:'Child Shanks',7:'Shanks and Buggy',8:'Shanks and Buggy',9:'Shanks and Buggy',
+  13:'Red Hair Pirates',14:'Shanks Mihawk First Meeting',15:'Shanks Mihawk First Meeting',16:'Shanks Mihawk First Meeting',17:'Shanks Mihawk First Meeting',
+  redForce:'Red Hair Pirates',newCrew:'Red Hair Pirates',postOnePiece:'Red Hair Pirates'
+ }
+ const marine=gomuIF(s)
+ const sceneArt=marine&&['postReturn','marineEncounter'].includes(n.k)?'Marine Luffy':!marine&&n.k==='war'?'Shanks Summit War':chapterArt[n.k]
  const art={convoyIntro:'navy',convoyBattle:'navy',gomuChoice:'Shanks',marineTraining:'navy',marineEncounter:'navy',arm:'Shanks Arm',hat:'straw hat',l:'luffy',1:'god valley',6:'straw hat',war:'Summit War',warDecision:'Summit War',warKaido:'Kaido',warEarly:'Ace Summit War',warAkainu:'Ace Summit War',warAceAfter:'Ace',warKaidoAfter:'Kaido',postGraves:'Summit War',postNewEra:'Teach',postReturn:'luffy',postWano:'Kaido',postOnePiece:'Shanks',postGreenBull:'Shanks',postCrossGuild:'Cross Guild',postKidScout:'Kid',postKidBattle:'Kid vs Shanks',postKidResult:'Kid vs Shanks',postPursuit:'Shanks'}
  // Regenerate old saved childhood outcomes from the recorded choice; don't
  // carry an obsolete sentence into a newly rewritten scene after resuming.
@@ -861,7 +869,7 @@ function scene(P){
  const oldOutcome=Number.isInteger(oldChoice)?youth(s.youth)[prior]?.[5+oldChoice]?.[1]:undefined
  const previous=cleanText(oldOutcome??s.note).trim()
  return {key:'story_'+n.id,essential:true,title:n.title,body:cleanText(n.body)+(previous?'\n\n지난 장면의 결과 — '+previous:''),
- tags:[gomuIF(s)&&['postReturn','postDressrosa','postFlagReport','postTotland','postEgghead'].includes(n.k)?'navy':art[n.k],n.duel||n.battle?'battle':null,'island_'+P.place.name].filter(Boolean),
+ tags:[sceneArt,marine&&['news','postReturn','postDressrosa','postFlagReport','postTotland','postEgghead'].includes(n.k)?'navy':art[n.k],n.duel||n.battle?'battle':null,'island_'+P.place.name].filter(Boolean),
  sdPlayerId:'shanks',sdId:n.sdId,fruitAvatar:n.k==='gomuChoice'?'고무고무 열매':['fruitPractice','gomuPractice'].includes(n.k)?P.fruit:null,sdFoe:n.duel?'mihawk':n.battle?(({convoyBattle:'whos_who',warKaido:'kaido',warAkainu:'akainu',postKidBattle:'kid'})[n.k]||null):null,sdFoeName:n.duel?'미호크':n.battle?.foe||null,shanksDuel:n.duel,
  choices:n.options?.map(([title],i)=>({title,desc:n.battle?((A.odds?.(n.battle)||'전투')+(n.k==='formerEmperorBattle'?' · 승리 후 사황 등극 · 패배 시 재도전':n.k==='convoyBattle'?' · 승리 후 열매 획득 · 패배 시 재도전':' · 승패에 따라 분기')):n.duel?(n.duel.rounds>1?n.duel.rounds+'라운드 · ':'')+'실시간 결투 · 이동 / 공격 / 회피 / 필살기':n.options[i][4]||({m:['미루 준비 +2','미루 준비 +1'],r:['렌 준비 +2','렌 준비 +1'],l:['루피 친밀도 +10','루피 친밀도 +10'],hat:['루피 친밀도 +10','루피 친밀도 +10']}[n.k]?.[i])||(['train','deck','rest'].includes(n.k)?n.options[i][1]:''),req:n.options[i][2]?.money<0?{money:-n.options[i][2].money}:undefined,shanksTrait:choiceTrait(n,i),impact:[[n.duel?'실시간 결투':n.battle?'전략 전투':'스토리 진행',n.duel||n.battle?'risk':'big']],run:()=>run(i),_romancePriority:true}))||null,autoRun:n.options?undefined:()=>run(0)}
 }
