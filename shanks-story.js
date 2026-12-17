@@ -152,8 +152,22 @@ function raceRecord(r,name,outcome,player,rival){
  raceBump(r,'player',player);raceBump(r,'rival',rival)
  r.history.push({name,outcome,player,rival})
 }
-const timeline=revision8Timeline.flatMap(row=>row[0]==='three'?[row,...renownStages.map(k=>[k,39])]:[row])
-const route=timeline.map(x=>x[0]),ages=timeline.map(x=>x[1]),revision=9
+const revision9Timeline=revision8Timeline.flatMap(row=>row[0]==='three'?[row,...renownStages.map(k=>[k,39])]:[row])
+const revision9Route=revision9Timeline.map(x=>x[0])
+// Uta's childhood, the disaster, and the consequences stay in chronological
+// order in both the ordinary and the Gomu-Gomu IF routes.
+const utaAfter={
+ deck:[['utaFound',19],['utaFamily',19]],
+ redForce:[['utaSong',23]],
+ fight:[['utaPromise',25]],
+ lFair:[['utaLuffy',27],['utaElegia',27],['utaDisaster',27],['utaDecision',27],['utaAboard',27]],
+ rReunion:[['utaLetter',30],['utaPractice',30]],
+ kamusari:[['utaDream',35]],
+ postTotland:[['utaConcert',39],['utaTruth',39],['utaTot',39],['utaAftermath',39],['utaFuture',39]]
+}
+const utaKeys=new Set(Object.values(utaAfter).flat().map(x=>x[0]))
+const timeline=revision9Timeline.flatMap(row=>[row,...(utaAfter[row[0]]||[])])
+const route=timeline.map(x=>x[0]),ages=timeline.map(x=>x[1]),revision=10
 const gomuIF=s=>s?.worldState?.events?.shanksGomuIF===true
 const skippedFuusha=new Set(['l','lInterview','lMap','lTraining','lFair','lFruit','lRubber','arm','hat','oneArm'])
 const skippedMarinePirateScenes=new Set(['postBarto','postJustice'])
@@ -166,6 +180,7 @@ const lateRivalKeys=new Set(['three','ifPrep','if','ifRetry','ifRematch','end'])
 const fateSpec={m:{name:'미루',years:3,cause:'폭풍 속에서 동료를 지키다 조난으로 사망'},r:{name:'렌',years:4,cause:'해적의 습격으로부터 동료를 지키다 전사'}}
 const deathSlot={mFall:'m',rFall:'r'}
 const places={0:'이르시아 왕국',1:'갓 밸리',2:'신세계 근해',4:'드럼섬',6:'워터 세븐',7:'신세계 근해',9:'샤본디 제도',12:'로그타운',13:'로그타운',yasopp:'시롭 마을',roux:'오렌지 마을',firstBounty:'쉘즈 타운',14:'로그타운',m:'워터 세븐',mCargo:'워터 세븐',mFlag:'워터 세븐',mRevisit:'워터 세븐',mPilot:'워터 세븐',mGift:'워터 세븐',r:'샤본디 제도',rBandage:'샤본디 제도',rMarket:'샤본디 제도',rRevisit:'샤본디 제도',rWatch:'샤본디 제도',rGift:'샤본디 제도',convoyIntro:'로그타운',convoyBattle:'로그타운',gomuChoice:'로그타운',gomuPractice:'로그타운',marineTraining:'신세계 근해',marineEncounter:'신세계 근해',redForce:'워터 세븐',fight:'신세계 근해',l:'후샤 마을',lInterview:'후샤 마을',lMap:'후샤 마을',lTraining:'후샤 마을',lFair:'후샤 마을',lFruit:'후샤 마을',lRubber:'후샤 마을',oneArm:'신세계 근해',mentorVisit:'워터 세븐',rReunion:'샤본디 제도',mDeparture:'워터 세븐',rDeparture:'샤본디 제도',protect:'신세계 근해',mentorVoyage:'샤본디 제도',news:'신세계 근해',whitebeard:'모비 딕호 근해',war:'마린포드',fruitOffer:'신세계 근해',fruitPractice:'신세계 근해',formerEmperorIntro:'신세계 근해',formerEmperorBattle:'신세계 근해',warDecision:'신세계 근해',warKaido:'신세계 근해',warEarly:'마린포드',warAkainu:'마린포드',warAceAfter:'마린포드',warKaidoAfter:'신세계 근해',youngNews:'신세계 근해',postGraves:'신세계 근해',postNewEra:'신세계 근해',postTerritory:'신세계 근해',postTraining:'신세계 근해',postReturn:'신세계 근해',postDressrosa:'신세계 근해',postFlagReport:'신세계 근해',postTotland:'신세계 근해',postReverie:'신세계 근해',postWano:'신세계 근해',postOnePiece:'신세계 근해',postGreenBull:'신세계 근해',postCrossGuild:'신세계 근해',postElbaf:'엘바프',postKidScout:'엘바프 항구',postKidBattle:'엘바프 항구',postKidResult:'엘바프 항구',postEgghead:'신세계 근해',postBarto:'신세계 근해',postJustice:'신세계 근해',postPursuit:'신세계 근해',three:'엘바프'}
+Object.assign(places,{utaFound:'신세계 근해',utaFamily:'신세계 근해',utaSong:'신세계 근해',utaPromise:'신세계 근해',utaLuffy:'후샤 마을',utaElegia:'에레지아',utaDisaster:'에레지아',utaDecision:'에레지아',utaAboard:'신세계 근해',utaLetter:'신세계 근해',utaPractice:'신세계 근해',utaDream:'신세계 근해',utaConcert:'에레지아',utaTruth:'에레지아',utaTot:'에레지아',utaAftermath:'에레지아',utaFuture:'신세계 근해'})
 const roster={
  yasopp:['야솝','yasopp',26,78,'저격수'],roux:['럭키 루','roux',15,73,'요리사'],
  hongo:['혼고','hongo',28,70,'선의'],limejuice:['라임주스','limejuice',27,76,'전투원'],buildingSnake:['빌딩 스네이크','building_snake',30,72,'항해사'],bonk:['본크 펀치','bonk_punch',30,75,'음악가']
@@ -178,14 +193,14 @@ const state=P=>P.story,active=P=>P.npcs.filter(x=>x.alive&&x.storyCrew&&!x.story
 function fixIdentity(P){Object.assign(P,{name:'샹크스',canonId:'shanks',race:'인간',gender:'남성'})}
  function initialize(P){P.flags||={};P.story={version:2,routeRevision:revision,duelScore:[0,0],mentors:{},sailors:0,mode:"shanks",index:0,attempts:0,w:0,loss:0,draw:0,notes:[],youth:[],ifHistory:[],worldState:{events:{},characters:{},companions:{}}};fixIdentity(P);P.flags.storyMode=true;P.flags.shanksStory=true;P.flags.rankingChallenge=false;P.flags.storySwordIF=false;P.flags.canonNewsPending={};P.flags.emperor=false;P.flags.bestSword=false;P.flags.conqCoat=false;P.flags.ryuo=false;P.flags.foresight=false;P.birthYear=1485;P.lifeBirthYear=1485;P.age=0;P.ageBand="아동기";P.family="출생의 비밀";P.parents="로저 해적단에서 성장";P.parentProfile={occupation:"미상",rank:"미상",wealth:"미상"};Object.assign(P,{status:"민간인",job:"아이",careerTrack:null,rankTitle:"",rankLevel:0,focus:"운동",health:90,happiness:65,knowledge:10,relationship:35,combat:1,money:0,bounty:0,bountyIssued:false,fruit:null,fruitCount:0,fruitMastery:0,npcs:[],haki:[],hakiLv:{"무장색":0,"견문색":0,"패왕색":0},abilities:[],canonSeen:{},crew:null,ship:null,vessel:null});P.kid||={skills:{},memories:[]};P.kid.skills||={};P.kid.skills.검술=0;P.kid.skills.무투술=0;A.place(P,places[0]);P.birthPlace=P.place;}
 function valid(P){
- const s=P.story,len=s?.routeRevision===revision?route.length:s?.routeRevision===8?revision8Route.length:s?.routeRevision===7?revision7Route.length:s?.routeRevision===6?revision6Route.length:s?.routeRevision===5?revision5Route.length:s?.routeRevision===4?revision4Route.length:s?.routeRevision===3?previousRoute.length:oldRoute.length
+ const s=P.story,len=s?.routeRevision===revision?route.length:s?.routeRevision===9?revision9Route.length:s?.routeRevision===8?revision8Route.length:s?.routeRevision===7?revision7Route.length:s?.routeRevision===6?revision6Route.length:s?.routeRevision===5?revision5Route.length:s?.routeRevision===4?revision4Route.length:s?.routeRevision===3?previousRoute.length:oldRoute.length
  return s?.mode==='shanks'&&s.version===2&&P.canonId==='shanks'&&Number.isInteger(s.index)&&s.index>=0&&(s.index<len||s.index===len&&!!s.ending)&&Array.isArray(s.notes)&&Array.isArray(s.youth)&&Array.isArray(s.ifHistory)
 }
 const add=(P,x)=>{if(!P.abilities.includes(x))P.abilities.push(x)}
 function bounty(P,value){P.bounty=Math.max(P.bounty||0,value);P.bountyIssued=true}
 function hakiFloor(P,values){for(const [h,v] of Object.entries(values)){if(!P.haki.includes(h))P.haki.push(h);P.hakiLv[h]=Math.max(P.hakiLv[h]||0,v);add(P,h+' 패기')}unlock(P)}
 function crewCount(P){
- if(P.vessel)P.vessel.crew=Math.min(P.vessel.cap,1+active(P).length+(P.story?.sailors||0))
+ if(P.vessel)P.vessel.crew=Math.min(P.vessel.cap,1+active(P).length+(P.story?.sailors||0)+(P.npcs.some(n=>n.shanksUta&&n.alive&&n.mapFollow)?1:0))
 }
 function vessel(P,name,type){
  A.ship(P,name)
@@ -243,12 +258,14 @@ function emperor(P){
 function repairOld(P){
  const s=P.story;if(s.routeRevision===revision)return
  P.flags.canonNewsPending||={};P.lifeBirthYear=1485
- if([3,4,5,6,7,8].includes(s.routeRevision)){
-  const oldRevision=s.routeRevision,oldIndex=s.index,key=(oldRevision===8?revision8Route:oldRevision===7?revision7Route:oldRevision===6?revision6Route:oldRevision===5?revision5Route:oldRevision===4?revision4Route:previousRoute)[oldIndex],wasReady=s.ready===oldIndex
+ if([3,4,5,6,7,8,9].includes(s.routeRevision)){
+  const oldRevision=s.routeRevision,oldIndex=s.index,key=(oldRevision===9?revision9Route:oldRevision===8?revision8Route:oldRevision===7?revision7Route:oldRevision===6?revision6Route:oldRevision===5?revision5Route:oldRevision===4?revision4Route:previousRoute)[oldIndex],wasReady=s.ready===oldIndex
   s.index=key===undefined?route.length:route.indexOf(key);s.routeRevision=revision
   // If the old save already chose the final rivalry route, finish its duel
   // before entering the new-era chapter. Never replay the title challenge.
   if(oldRevision===8&&key==='ifPrep'&&!P.flags.bestSword){startSwordRace(s);s.index=route.indexOf('renownIntro');delete s.ready}
+  else if(oldRevision===9&&key==='firstBounty'&&P.age<=19&&!postEvents(s).shanksUtaFound){s.index=route.indexOf('utaFound');delete s.ready}
+  else if(oldRevision===9&&key==='lFruit'&&P.age<=27&&!postEvents(s).shanksUtaRoute){s.index=route.indexOf('utaElegia');delete s.ready}
   else if(key==='l'&&s.notes?.[4]===undefined&&!s.mentors?.l&&!P.fruit){s.index=route.indexOf('convoyIntro');delete s.ready}
   else if(oldRevision<7&&key==='emperor'&&!P.flags.emperor){s.index=route.indexOf('formerEmperorIntro');delete s.ready}
   else if(oldRevision<7&&key==='war'&&!P.flags.shanksWarEnded){s.index=route.indexOf('warDecision');delete s.ready}
@@ -292,6 +309,7 @@ function prepare(P){
  const s=P.story;if(!s)return
  repairOld(P)
  if(s.pendingBattleResult||s.ending)return
+ ensureUtaPast(P,s)
  if(route[s.index]==='three'&&s.postWarLegacyDuel&&s.worldState?.events?.shanksPostWarCompleted)s.index=route.indexOf('end')
  while(skipScene(P,s,route[s.index],ages[s.index]))s.index++
  // Save one draw as soon as the event is reached, including an older save
@@ -307,6 +325,7 @@ function prepare(P){
  for(const x of P.npcs)if(x.alive)x.age+=delta
  P.age=age;P.ageBand=age<13?'아동기':age<17?'청소년기':'성인기'
  if(places[k]&&P.place.name!==places[k])A.place(P,places[k])
+ if(utaNpc(P))syncUta(P,s)
  if(k===1){P.crew='로저 해적단';s.sailors=18;vessel(P,'오로 잭슨호','갤리온')
  join(P,'골 D. 로저','roger',39,99,'선장');join(P,'실버즈 레일리','rayleigh',40,96,'부선장');join(P,'스코퍼 가반','gaban',40,94)}
  if(k===3){apprentice(P);join(P,'버기','buggy',6,6,'견습 선원')}
@@ -317,6 +336,9 @@ function prepare(P){
 }
 function skipScene(P,s,k,age){
  const e=postEvents(s),marine=gomuIF(s)
+ if(k==='utaLuffy')return marine
+ if(['utaLetter','utaConcert','utaTruth','utaTot','utaAftermath'].includes(k))return e.shanksUtaRoute!=='elegia'
+ if(['utaAboard','utaPractice','utaDream','utaFuture'].includes(k))return e.shanksUtaRoute!=='aboard'
  if(renownStages.includes(k)&&(!s.swordRace||k==='renownLast'&&raceReady(s.swordRace)))return true
  if(marine&&(skippedFuusha.has(k)||skippedMarinePirateScenes.has(k)||k==='fruitOffer'))return true
  if(['gomuPractice','marineTraining','marineEncounter'].includes(k))return !marine
@@ -361,6 +383,110 @@ function postStoryMentorScenes(P){
  })
 }
 const option=(title,outcome,effect,apply,desc)=>[title,outcome,effect,apply,desc]
+const utaNpc=P=>P.npcs.find(n=>n.shanksUta===true||n.canonId==='uta')
+function syncUta(P,s){
+ const n=utaNpc(P);if(!n)return
+ const e=postEvents(s),onboard=e.shanksUtaRoute!=='elegia'
+ // Daughter/passenger, not a recruit used as a combatant. Track her separately
+ // from the seven fixed fighting crew members.
+ n.mapFollow=onboard;n.home=onboard?P.place.name:'에레지아';n.indep=!onboard&&n.age>=18
+ n.storyCrew=false;n.isCrewCompanion=false;n.partyName=onboard?P.crew:null
+ if(n.age>=16){n.job='가수';n.pathChosen=true;n.adultCrewEventShown=true}
+ if(n.age>=5)n.fruit='노래노래 열매'
+ s.worldState.characters||={}
+ s.worldState.characters.uta={alive:n.alive!==false,age:n.age,fruit:n.fruit||null,location:n.home,relationship:'딸',aboard:onboard,career:n.age>=16?'가수':'아이'}
+}
+function adoptUta(P,s,quiet=false){
+ let n=utaNpc(P)
+ if(!n){
+  const spec={name:'우타',age:Math.max(1,P.age-18),gender:'여성',race:'인간',role:'자녀',title:'딸',job:'아이',aff:'민간인',power:5,rel:65}
+  n=A.relative?.(P,'uta',spec)||{...spec,id:'shanks_uta',alive:true}
+  if(!P.npcs.includes(n))P.npcs.push(n)
+  P.children=(P.children||0)+1
+ }
+ Object.assign(n,{canonId:'uta',shanksUta:true,storyRelative:true,role:'자녀',title:'딸',adopted:true,bloodRelative:false,pathChosen:true})
+ const e=writePostEvents(s);e.shanksUtaFound=true
+ e.shanksUtaControl??=10
+ if(!quiet){A.companionGrowthNotice?.(n,'빨간 머리 해적단에서 샹크스의 딸로 자라게 됨');A.achievement?.('우타를 가족으로 맞이하다')}
+ syncUta(P,s);crewCount(P);return n
+}
+function utaBond(P,s,rel,control=0,lesson=''){
+ const n=utaNpc(P)||adoptUta(P,s,true),e=writePostEvents(s)
+ n.rel=clamp((n.rel||0)+rel);e.shanksUtaControl=clamp((e.shanksUtaControl||0)+control)
+ if(lesson)A.companionGrowthNotice?.(n,lesson)
+ syncUta(P,s)
+}
+function utaDisaster(P,s,quiet=false){
+ const e=writePostEvents(s);e.shanksElegiaDestroyed=true;P.flags.elegiaDisasterShown=true;delete P.flags.elegiaDisasterPending
+ if(!quiet)A.storyNews?.('음악의 나라 에레지아가 하룻밤 사이에 폐허로 변했다')
+}
+function chooseUtaRoute(P,s,aboard,quiet=false){
+ const e=writePostEvents(s),n=utaNpc(P)||adoptUta(P,s,true)
+ if(e.shanksUtaRoute)return
+ e.shanksUtaRoute=aboard?'aboard':'elegia';P.flags.shanksUtaIF=aboard
+ if(aboard){
+  e.shanksUtaTruth=true;n.rel=clamp((n.rel||0)+(quiet?0:10))
+  if(!quiet){s.ifHistory.push('IF · 에레지아 이후에도 우타와 함께 항해');A.achievement?.('딸을 두고 가지 않다')}
+ }else if(!quiet)n.rel=clamp((n.rel||0)-12)
+ syncUta(P,s);crewCount(P)
+}
+function ensureUtaPast(P,s){
+ // A numeric save from v9 or earlier may already be past the new childhood
+ // nodes. Reconstruct only established history, never rewind age or pay rewards.
+ if(s.index>route.indexOf('utaFound')&&!postEvents(s).shanksUtaFound)adoptUta(P,s,true)
+ if(s.index>route.indexOf('utaDisaster')&&!postEvents(s).shanksElegiaDestroyed)utaDisaster(P,s,true)
+ if(s.index>route.indexOf('utaDecision')&&!postEvents(s).shanksUtaRoute)chooseUtaRoute(P,s,false,true)
+}
+const utaOption=(title,outcome,effect,rel,control,lesson)=>option(title,outcome,effect,(P,s)=>utaBond(P,s,rel,control,lesson),'우타 친밀도 '+(rel>=0?'+':'')+rel+(control?' · 능력 제어 +'+control:''))
+const utaExtra={
+ utaFound:()=>['보물상자에서 발견한 아이','약탈선이 떠난 뒤 바다 위에 버려진 상자에서 울음소리가 들렸다. 뚜껑을 열자 빨간색과 흰색 머리카락을 가진 어린아이가 몸을 웅크리고 있었다. 오래전 로저 해적단이 나를 발견했을 때도 이런 모습이었을까. 아이에게는 우타라는 이름을 지어 주었다.',[
+  option('우타를 내 딸로 받아들인다','베크맨은 웃으며 작은 담요를 건넸다. 이제 이 배는 우타의 집이 되었다.',{happiness:6,bond:3},(P,s)=>adoptUta(P,s),'우타 입양 · 가족 관계 추가'),
+  option('선원들과 함께 우타를 키우기로 한다','선원들은 각자 무엇을 해야 할지 서툴렀지만, 모두 아이를 가족으로 맞았다.',{happiness:4,bond:5},(P,s)=>adoptUta(P,s),'우타 입양 · 가족 관계 추가')],'uta_child'],
+ utaFamily:()=>['선장의 새로운 일과','배가 흔들릴 때마다 우타가 울음을 터뜨렸다. 야솝은 망루에서 내려와 장난감을 만들었고 럭키 루는 아이가 먹을 음식을 고민했다. 어린 시절의 내가 로저의 배에서 그랬던 것처럼, 이제 이 아이에게 배의 모든 사람이 가족이다.',[
+  utaOption('우타를 안고 갑판을 걸으며 재운다','우타는 내 어깨에 얼굴을 묻고 잠들었다.',{happiness:5},5,0,'아버지와 선원들 품에서 자람'),
+  utaOption('선원들과 함께 우타를 위한 자리를 마련한다','작은 침대와 장난감을 갖춘 선실을 만들었다.',{bond:4},4,0,'편안한 선실을 만들어 줌')],'uta_child'],
+ utaSong:()=>['바다 위의 작은 음악가','어느 날 우타가 노래를 부르자 주변 선원들이 잠든 듯 움직임을 멈췄다. 노래노래 열매의 힘이었다. 우타는 사람들을 즐겁게 해 주고 싶었을 뿐이라고 말했다. 이 힘은 단순한 노래와는 다르다는 것을 함께 알아가야 했다.',[
+  utaOption('우타가 노래할 때 곁에서 지켜본다','혼자서 무리하지 않도록 능력을 사용하는 규칙을 함께 정했다.',{knowledge:3},5,15,'노래노래 열매 제어 연습'),
+  utaOption('선원들에게 평범한 음악을 함께 연주하게 한다','선원들이 박자를 맞추자 우타는 능력을 쓰지 않고도 즐거운 노래를 만들 수 있음을 배웠다.',{bond:4,happiness:3},7,8,'동료들과 합주')],'uta_child'],
+ utaPromise:()=>['세상에서 가장 멋진 노래','우타는 항해 지도 위에 작은 음표를 그렸다. 언젠가 모든 바다에서 자기 노래를 들을 수 있게 하겠다는 꿈이었다. 선장이 되겠다는 아이들과는 다른 꿈이지만, 그 눈빛은 알고 있는 눈빛과 같았다.',[
+  utaOption('꿈을 이루려면 우선 자신을 아껴야 한다고 말한다','우타는 아프거나 지칠 때에는 쉬겠다고 약속했다.',{relationship:4},7,10,'자신을 아끼겠다는 약속'),
+  utaOption('세상 곳곳의 음악을 함께 들어 보자고 약속한다','우타는 지도에 다음 공연 장소를 그려 넣었다.',{happiness:5},9,4,'함께 음악을 찾아갈 약속')],'uta_child'],
+ utaLuffy:()=>['후샤 마을의 두 꿈','루피는 우타가 배의 음악가라며 자랑하는 모습을 보고 자신도 해적단에 들어가겠다고 소리쳤다. 두 아이는 서로 먼저 꿈을 이룰 거라며 부두에서 경쟁했다.',[
+  utaOption('두 아이에게 각자의 꿈을 소개하게 한다','루피는 해적왕을, 우타는 세상을 행복하게 만드는 가수를 꿈꾼다고 외쳤다.',{happiness:4,bond:2},5,0,'루피와 나눈 꿈'),
+  utaOption('둘에게 힘보다 약속이 중요하다고 가르친다','두 아이는 투덜거리면서도 서로의 꿈을 응원하기로 했다.',{relationship:4},4,5,'루피와의 약속')],'uta_child'],
+ utaElegia:()=>['음악의 나라 에레지아','우타가 그토록 기대했던 음악의 나라에 도착했다. 국왕 고든은 어린 우타의 재능을 알아보고 무대에 설 기회를 주었다. 궁전에는 오래된 악보가 보관되어 있었지만 그 중에는 평범한 음악으로 설명할 수 없는 것도 있었다.',[
+  utaOption('공연을 앞둔 우타에게 격려를 전한다','우타는 한껏 긴장한 표정으로 무대에 올랐다.',{happiness:4},5,3,'에레지아에서의 공연'),
+  utaOption('고든에게 우타의 능력을 함께 살펴 달라고 부탁한다','고든은 공연이 끝난 뒤 안전하게 능력을 다룰 방법을 의논하기로 했다.',{knowledge:3},3,8,'고든과 한 약속')],'uta_child'],
+ utaDisaster:()=>['에레지아의 멸망','봉인된 악보에 이끌린 우타의 노래가 토트 무지카를 깨워 버렸다. 거대한 마왕이 음악의 도시를 집어삼켰고, 공연장과 거리는 폐허로 변했다. 선원들과 함께 우타를 구해 냈지만 에레지아는 이미 돌이킬 수 없는 피해를 입었다.\n\n정신을 잃은 우타는 자신이 무슨 일을 일으켰는지도 알지 못한다.',[
+  option('쓰러진 우타와 살아남은 사람들을 구한다','마왕의 힘이 잦아든 뒤 선원들이 남은 사람들을 안전한 곳으로 옮겼다. 고든이 우타를 살폈다.',{happiness:-10,health:-8,bond:4},(P,s)=>utaDisaster(P,s),'에레지아 멸망 · 우타 생존')],'tot_musica'],
+ utaDecision:()=>['IF — 우타를 두고 떠날 것인가','잔해 속에서 고든과 마주했다. 그는 우타가 음악을 포기하지 않도록 돌봐 주겠다고 약속했다. 어린 우타에게 재앙의 책임을 떠넘기고 싶지 않았다. 하지만 자신이 진실을 모른 채 눈을 떴을 때, 아버지마저 떠나 버렸다면 어떤 마음일까.\n\n우타에게 더 안전한 미래를 맡길지, 위험을 감수하더라도 함께 살아갈지 결정해야 한다.',[
+  option('고든에게 우타를 맡기고 떠난다','내가 에레지아를 멸망시킨 것처럼 책임을 짊어졌다. 우타는 고든과 섬에 남았다.',{happiness:-8},(P,s)=>chooseUtaRoute(P,s,false),'원작 루트 · 우타는 에레지아에 남음'),
+  option('우타를 딸로서 데리고 간다 · IF','우타를 혼자 두지 않기로 했다. 고든에게 사과하고 진실을 감당할 준비가 되면 함께 이야기하겠다고 약속했다. 우타와 함께 다시 출항했다.',{happiness:8,bond:5},(P,s)=>chooseUtaRoute(P,s,true),'IF · 우타 동행 · 이후 전용 사건 해금')],'uta_child'],
+ utaAboard:()=>['IF — 다시 아버지의 배에서','우타가 선실에서 눈을 떴다. 무대가 어떻게 되었는지 물었고, 내 표정을 보자 불안해했다. 숨기거나 거짓말하지 않고, 힘을 통제하지 못한 일과 사람들이 입은 피해를 아이가 이해할 수 있는 말로 설명했다. 우타는 눈물을 흘리며 다시는 노래하지 않겠다고 말했다.',[
+  utaOption('잘못을 기억하되 꿈까지 포기하지 말라고 말한다','우타는 자기가 할 수 있는 일부터 찾겠다고 했다.',{relationship:5,happiness:4},10,10,'에레지아의 진실과 책임을 함께 나눔'),
+  utaOption('당분간 노래를 쉬고 곁에 있겠다고 약속한다','우타는 한동안 내 손을 잡고 놓지 않았다. 선원들이 일상을 되찾을 수 있도록 도왔다.',{health:5,happiness:5},12,5,'아버지와 함께 마음을 추스름')],'uta_child'],
+ utaLetter:()=>['고든에게서 온 편지','고든에게서 편지가 도착했다. 우타는 여전히 노래를 좋아하지만 바다로 떠난 아버지를 이해하지 못한다고 했다. 편지를 몇 번이고 다시 읽었다.',[
+  utaOption('고든에게 우타의 안부를 묻는 답장을 보낸다','고든이 우타의 음악을 계속 지켜 주기를 부탁했다.',{happiness:2},2,0,'고든에게 안부를 전함'),
+  utaOption('우타가 사용할 악기와 생활 물자를 보낸다','선원들이 직접 구한 물자를 상선에 실었다.',{money:-150000,bond:3},4,0,'에레지아에 물자를 보냄')],'uta_child'],
+ utaPractice:(P,s)=>['IF — 노래의 힘을 다루다','우타가 다시 한 음절씩 노래하기 시작했다. '+((postEvents(s).shanksUtaControl||0)>=35?'어릴 때 정해 둔 약속을 기억하며 스스로 힘을 멈추는 데 익숙해졌다.':'여전히 에레지아의 기억이 떠오를 때마다 노래를 멈췄다.')+' 선원들은 능력을 쓰지 않는 노래와 열매의 힘을 구분해 주었다.',[
+  utaOption('우타와 안전한 능력 훈련을 한다','짧게 노래하고 스스로 의식을 되돌리는 연습을 반복했다.',{knowledge:4},7,18,'능력을 스스로 멈추는 훈련'),
+  utaOption('선원들과 함께 평범한 공연을 연다','우타는 특별한 힘을 쓰지 않아도 사람들을 웃게 만들 수 있다는 것을 다시 깨달았다.',{bond:4,happiness:5},10,10,'평범한 음악을 되찾음')],'uta_child'],
+ utaDream:()=>['IF — 우타의 새로운 꿈','이제 우타는 어린아이가 아니다. 해적의 습격으로 좌절한 사람들의 이야기를 듣고, 자신의 노래가 오히려 그들을 가둘 수도 있음을 고민했다. 그녀는 힘으로 행복을 강요하는 대신 자유롭게 들을 수 있는 음악을 만들고 싶다고 말했다.',[
+  utaOption('우타의 부탁대로 구호선을 호위한다','구호선에서 우타가 부른 노래는 지친 사람들에게 위로가 되었다.',{reputation:5,bond:4},8,12,'구호 활동과 위로의 노래'),
+  utaOption('우타의 첫 자작곡을 함께 완성한다','우타는 공연의 수익을 에레지아 복구에 쓰고 싶다고 했다.',{happiness:6,knowledge:3},10,8,'에레지아를 기억하는 자작곡')],'uta'],
+ utaConcert:()=>['바다에 전해진 우타의 노래','전보벌레를 통해 우타의 공연 소식이 들려왔다. 고든이 전한 편지와 달리, 우타는 모두가 자신이 만든 세계에서 행복하게 살길 바라고 있었다. 노래를 강요하는 위험한 계획이라는 소식을 듣고 에레지아로 향했다.',[
+  option('레드 포스호를 이끌고 우타에게 간다','선원들과 우타를 구할 방법을 의논했다.',{bond:4},(P,s)=>{writePostEvents(s).shanksUtaConcert=true},'우타 공연 개입')],'uta'],
+ utaTruth:()=>['딸에게 전하는 진실','우타 앞에 나타나자 오랫동안 쌓인 원망이 한꺼번에 터져 나왔다. 에레지아의 재앙을 혼자 책임지려 했던 일이 오히려 우타에게 상처를 남겼음을 깨달았다. 지금이라도 숨겼던 진실을 말하고 그녀가 선택할 수 있도록 해야 한다.',[
+  option('그날 무슨 일이 있었는지 솔직하게 전한다','우타는 말을 잇지 못했다. 고든과 선원들이 그날의 일을 증언했다.',{relationship:4},(P,s)=>{writePostEvents(s).shanksUtaTruth=true;utaBond(P,s,12,8,'에레지아의 진실을 알게 됨')},'우타 친밀도 +12 · 진실 공개'),
+  option('먼저 관객들을 안전한 곳으로 옮기고 우타를 만난다','선원들과 관객들이 피해를 입지 않도록 준비했다. 고든이 우타에게 진실을 설명했다.',{bond:5},(P,s)=>{const e=writePostEvents(s);e.shanksUtaTruth=true;e.shanksUtaEvacuation=true;utaBond(P,s,5,4)},'구조 준비 · 전투 보정')],'uta'],
+ utaTot:()=>['다시 나타난 토트 무지카','우타의 힘이 폭주하며 에레지아의 재앙을 일으켰던 마왕이 다시 나타났다. 노래의 세계에 있는 사람들과 현실의 선원들이 공격을 맞추어야 한다. 우타를 지키면서 마왕의 힘을 끊어 내자.',[
+  option('동료들과 공격을 맞춰 토트 무지카와 싸운다','')],'tot_musica'],
+ utaAftermath:(P,s)=>['공연이 끝난 뒤',postEvents(s).shanksUtaTotWon?'마왕이 물러났다. 우타는 힘을 너무 많이 사용해 쓰러졌지만, 혼고와 고든이 곁에서 간호하고 있다. 우타에게 앞으로 어떻게 살 것인지는 스스로 선택할 기회를 주고 싶었다.':'마왕의 힘을 끊어 내는 데 실패했다. 선원들이 관객의 대피를 도왔고, 우타는 의식을 잃은 채 고든과 혼고의 치료를 받기 시작했다.',[
+  option('우타가 회복할 때까지 곁을 지킨다','이번에는 말없이 떠나지 않았다. 우타의 상태를 지켜보고 고든에게 치료를 부탁했다.',{happiness:3,bond:3},(P,s)=>{writePostEvents(s).shanksUtaConcertOutcome=postEvents(s).shanksUtaTotWon?'rescued':'recovering';utaBond(P,s,8,0,'다시 만난 아버지가 곁을 지켜 줌')},'우타 치료 및 회복 기록')],'uta'],
+ utaFuture:(P,s)=>['IF — 자유롭게 울려 퍼지는 노래','우타는 해적단의 배와 작은 항구를 오가며 노래하고 있다. 에레지아의 기억을 잊지는 않았지만 그 일을 혼자 감추며 살지도 않았다.\n\n우타 친밀도 '+(utaNpc(P)?.rel||0)+' · 능력 제어 '+(postEvents(s).shanksUtaControl||0)+'/100\n\n우타는 이제 자신이 원하는 음악으로 새로운 시대를 맞이하려 한다.',[
+  option('우타와 함께 세계를 여행하며 공연한다','빨간 머리 해적단의 음악가가 된 우타는 새로운 항구마다 노래를 들려주었다.',{happiness:8,reputation:5,bond:3},(P,s)=>{writePostEvents(s).shanksUtaPerformer='travel';utaBond(P,s,5,5,'자유로운 바다의 음악가');A.achievement?.('우타와 이어 가는 새로운 시대')},'우타 동행 유지 · 음악가의 꿈'),
+  option('우타의 공연 수익으로 에레지아의 재건을 돕는다','우타는 음악으로 생긴 수익을 폐허가 된 고향의 복구에 보냈다. 우리 배는 그녀의 집으로 남았다.',{money:-200000,reputation:8,happiness:5},(P,s)=>{writePostEvents(s).shanksUtaPerformer='rebuild';utaBond(P,s,7,5,'에레지아 복구를 돕는 음악가');A.achievement?.('우타와 이어 가는 새로운 시대')},'우타 동행 유지 · 복구 지원 20만 베리')],'uta']
+}
 function childOption(key,id,title,outcome,effect,lesson,amount=1,after=null){
  const name=key==='m'?'미루':key==='r'?'렌':'루피'
  return option(title,outcome,effect,(P,s)=>{
@@ -773,8 +899,14 @@ function current(P){
    title='끝나지 않은 경쟁';body='검사들과 겨루며 명성을 쌓았지만, 미호크에게서 세계 최강의 검사 칭호를 가져오지는 못했다. 두 검사의 경쟁은 아직 끝나지 않았다.'
   }
   if(s.swordRace)body+='\n\n최종 검사 명성 · 샹크스 '+s.swordRace.player+' / 미호크 '+s.swordRace.rival
+  if(postEvents(s).shanksUtaRoute==='aboard')body+='\n\n우타는 이제 자신만의 음악을 만드는 가수로 성장했다. 에레지아의 기억을 함께 짊어진 딸과 빨간 머리 해적단은 새로운 바다로 향한다.'
+  else if(postEvents(s).shanksUtaConcertOutcome)body+='\n\n에레지아에서 다시 만난 우타에게 이번에는 진실을 전했다. 고든과 함께 우타의 회복을 기다리기로 했다.'
   if(postEvents(s).shanksPostWarCompleted)body+='\n\n'+(gomuIF(s)?'새로운 세계선의 원피스 쟁탈전은 아직 끝나지 않았다. ':'와노쿠니에서 시작한 원피스 쟁탈전은 아직 끝나지 않았다. ')+(postEvents(s).shanksKidPoneglyphs?'엘바프에서 확보한 단서와 함께':'놓친 단서를 다시 찾기 위해')+' 빨간 머리 해적단의 항해는 계속된다.'
   options=[['빨간 머리 해적단과 자유 인생을 이어간다','']]
+ }else if(utaExtra[k]){
+  ;[title,body,options,sdId]=utaExtra[k](P,s)
+  episode=postEvents(s).shanksUtaRoute==='aboard'?'IF · 딸과 함께하는 항해':'샹크스와 우타'
+  if(k==='utaTot')battle={foe:'토트 무지카',level:100,target:.72,maxChance:.9,nonlethal:true,powerAdjustment:8+(postEvents(s).shanksUtaEvacuation?10:0)}
  }else if(gomuIF(s)&&marineExtra[k]){
   ;[title,body,options,sdId]=marineExtra[k](P,s)
   if(k==='warAkainu')battle={foe:'해군 대장 아카이누',level:108,target:.64,maxChance:.85,nonlethal:true,powerAdjustment:postEvents(s).shanksAcePlan==='rescue'?12:7}
@@ -849,6 +981,10 @@ function advance(P,i=0){
    e.shanksAceSaved=battleWon
    if(battleWon){P.flags.aceRescueOutcome='saved';P.flags.aceRescueAge=P.age;delete P.flags.aceDead;effects(P,{combat:4,bond:5,happiness:8});s.ifHistory.push('IF · 정상전쟁에서 에이스 구출 성공');s.note=gomuIF(s)?'아카이누의 추격을 막아 에이스를 구조했다. 루피는 해군에 남았다.':'아카이누의 추격을 막아 에이스와 루피를 구조했다.';A.achievement?.('에이스를 구하다')}
    else{P.flags.aceRescueOutcome='failed';P.health=Math.max(10,P.health);effects(P,{health:8,happiness:-8});s.ifHistory.push('IF · 정상전쟁에서 에이스 구출 실패');s.note=gomuIF(s)?'아카이누를 막지 못해 에이스를 잃었다. 해군 루피는 형의 죽음을 마주했다.':'아카이누를 막지 못해 에이스를 잃었다. 동료들과 루피만이라도 보호했다.'}
+  }else if(k==='utaTot'){
+   e.shanksUtaTotWon=battleWon
+   if(battleWon){effects(P,{combat:3,bond:5,happiness:4});s.note='동료들과 두 세계의 공격을 맞춰 토트 무지카를 물리쳤다.';A.achievement?.('토트 무지카로부터 우타를 구하다')}
+   else{P.health=Math.max(10,P.health);effects(P,{health:8,bond:3,happiness:-5});s.note='마왕을 쓰러뜨리지는 못했다. 동료들과 우타와 관객을 대피시키며 피해를 줄였다.'}
   }else if(k==='postKidBattle'){
    e.shanksKidWon=battleWon
    if(battleWon){effects(P,{combat:4,sword:3,reputation:5});e.shanksKidPoneglyphs=true;s.note='키드 해적단을 제압하고 엘바프의 우군을 지켰다.'}
@@ -937,7 +1073,8 @@ function scene(P){
   redForce:'Red Hair Pirates',newCrew:'Red Hair Pirates',postOnePiece:'Red Hair Pirates'
  }
  const marine=gomuIF(s)
- const sceneArt=renownStages.includes(n.k)&&n.duel?'Mihawk':marine&&['postReturn','marineEncounter'].includes(n.k)?'Marine Luffy':!marine&&n.k==='war'?'Shanks Summit War':chapterArt[n.k]
+ const utaArt={utaFound:'child Uta',utaFamily:'child Uta',utaSong:'child Uta',utaPromise:'child Uta',utaLuffy:'child Uta',utaElegia:'Elegia',utaDisaster:'Tot Musica',utaDecision:'Elegia',utaAboard:'child Uta',utaLetter:'child Uta',utaPractice:'child Uta',utaDream:'Uta',utaConcert:'Film Red',utaTruth:'Uta',utaTot:'Tot Musica',utaAftermath:'Uta',utaFuture:'Uta'}
+ const sceneArt=utaArt[n.k]|| (renownStages.includes(n.k)&&n.duel?'Mihawk':marine&&['postReturn','marineEncounter'].includes(n.k)?'Marine Luffy':!marine&&n.k==='war'?'Shanks Summit War':chapterArt[n.k])
  const art={convoyIntro:'navy',convoyBattle:'navy',gomuChoice:'Shanks',marineTraining:'navy',marineEncounter:'navy',arm:'Shanks Arm',hat:'straw hat',l:'luffy',1:'god valley',6:'straw hat',war:'Summit War',warDecision:'Summit War',warKaido:'Kaido',warEarly:'Ace Summit War',warAkainu:'Ace Summit War',warAceAfter:'Ace',warKaidoAfter:'Kaido',postGraves:'Summit War',postNewEra:'Teach',postReturn:'luffy',postWano:'Kaido',postOnePiece:'Shanks',postGreenBull:'Shanks',postCrossGuild:'Cross Guild',postKidScout:'Kid',postKidBattle:'Kid vs Shanks',postKidResult:'Kid vs Shanks',postPursuit:'Shanks'}
  // Regenerate old saved childhood outcomes from the recorded choice; don't
  // carry an obsolete sentence into a newly rewritten scene after resuming.
@@ -946,9 +1083,9 @@ function scene(P){
  const oldOutcome=Number.isInteger(oldChoice)?youth(s.youth)[prior]?.[5+oldChoice]?.[1]:undefined
  const previous=cleanText(oldOutcome??s.note).trim()
  return {key:'story_'+n.id,essential:true,title:n.title,body:cleanText(n.body)+(previous?'\n\n지난 장면의 결과 — '+previous:''),
- tags:[sceneArt,marine&&['news','postReturn','postDressrosa','postFlagReport','postTotland','postEgghead'].includes(n.k)?'navy':art[n.k],n.duel||n.battle?'battle':null,'island_'+P.place.name].filter(Boolean),
+ tags:[sceneArt,n.k==='utaDecision'||n.k==='utaElegia'?'child Uta':n.k==='utaConcert'?'Uta':null,marine&&['news','postReturn','postDressrosa','postFlagReport','postTotland','postEgghead'].includes(n.k)?'navy':art[n.k],n.duel||n.battle?'battle':null,'island_'+P.place.name].filter(Boolean),
  swordRace:s.swordRace&&([...renownStages,'ifPrep','if','ifRetry','ifRematch','end'].includes(n.k))?{player:s.swordRace.player,rival:s.swordRace.rival,max:raceCap,wins:s.swordRace.wins,losses:s.swordRace.losses,qualified:raceReady(s.swordRace),status:s.swordRace.status,latest:s.swordRace.history.at(-1)||null}:null,
- sdPlayerId:'shanks',sdId:n.sdId,fruitAvatar:n.k==='gomuChoice'?'고무고무 열매':n.k==='fruitOffer'&&validShanksFruit(s.fruitOfferFruit)?{name:s.fruitOfferFruit,label:'발견한 열매 (정체 미확인)'}:['fruitPractice','gomuPractice'].includes(n.k)?P.fruit:null,sdFoe:n.duel?'mihawk':n.battle?(renownInfo[n.k]?.sd||({convoyBattle:'whos_who',warKaido:'kaido',warAkainu:'akainu',postKidBattle:'kid'})[n.k]||null):null,sdFoeName:n.duel?'미호크':n.battle?.foe||null,shanksDuel:n.duel,
+ sdPlayerId:'shanks',sdId:n.sdId,fruitAvatar:n.k==='gomuChoice'?'고무고무 열매':n.k==='fruitOffer'&&validShanksFruit(s.fruitOfferFruit)?{name:s.fruitOfferFruit,label:'발견한 열매 (정체 미확인)'}:['fruitPractice','gomuPractice'].includes(n.k)?P.fruit:null,sdFoe:n.duel?'mihawk':n.battle?(renownInfo[n.k]?.sd||({convoyBattle:'whos_who',warKaido:'kaido',warAkainu:'akainu',utaTot:'tot_musica',postKidBattle:'kid'})[n.k]||null):null,sdFoeName:n.duel?'미호크':n.battle?.foe||null,shanksDuel:n.duel,
  choices:n.options?.map(([title],i)=>({title,desc:n.battle?((A.odds?.(n.battle)||'전투')+(n.k==='formerEmperorBattle'?' · 승리 후 사황 등극 · 패배 시 재도전':n.k==='convoyBattle'?' · 승리 후 열매 획득 · 패배 시 재도전':' · 승패에 따라 분기')):n.duel?(n.duel.rounds>1?n.duel.rounds+'라운드 · ':'')+'실시간 결투 · 이동 / 공격 / 회피 / 필살기':n.options[i][4]||({m:['미루 준비 +2','미루 준비 +1'],r:['렌 준비 +2','렌 준비 +1'],l:['루피 친밀도 +10','루피 친밀도 +10'],hat:['루피 친밀도 +10','루피 친밀도 +10']}[n.k]?.[i])||(['train','deck','rest'].includes(n.k)?n.options[i][1]:''),req:n.options[i][2]?.money<0?{money:-n.options[i][2].money}:undefined,shanksTrait:choiceTrait(n,i),impact:[[n.duel?'실시간 결투':n.battle?'전략 전투':'스토리 진행',n.duel||n.battle?'risk':'big']],run:()=>run(i),_romancePriority:true}))||null,autoRun:n.options?undefined:()=>run(0)}
 }
 function restore(P){
@@ -958,7 +1095,7 @@ function restore(P){
  fixIdentity(P);if(s.routeRevision===revision)return
  const prior=s.routeRevision;s.routeRevision=revision;P.lifeBirthYear=1485
  P.flags.shanksStory=true;fixIdentity(P);s.mentors||={}
- if([3,4,5,6,7,8].includes(prior)){syncFates(P,s);return}
+ if([3,4,5,6,7,8,9].includes(prior)){syncFates(P,s);return}
  // In the older route both characters sailed in the narrative but had no NPC record.
  for(const [key,slot,meetingAge] of [['m',1,22],['r',2,23]]){
   if(s.notes?.[slot]!==undefined&&!s.mentors[key]){
