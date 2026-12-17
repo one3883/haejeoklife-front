@@ -149,6 +149,14 @@ const order=Object.freeze(Object.keys(grades));
 for(const g of order){Object.freeze(grades[g]);Object.freeze(acquisition[g]);}
 const weighted=Object.freeze(order.flatMap(g=>Array(weights[g]).fill(g)));
 const gradeOf=Object.freeze(Object.fromEntries(order.flatMap(g=>grades[g].map(f=>[f,g]))));
-const api=Object.freeze({grades:Object.freeze(grades),order,weights:Object.freeze(weights),weighted,gradeOf,power:Object.freeze(power),acquisition:Object.freeze(acquisition),awakening:Object.freeze(awakening),damage:Object.freeze(damage)});
+// The same grade-weighted draw is used by normal mode and scripted discoveries.
+function roll(excluded=[],random=Math.random){
+ const omit=new Set(excluded),eligible=Object.fromEntries(order.map(g=>[g,grades[g].filter(f=>!omit.has(f))]));
+ const pool=weighted.filter(g=>eligible[g].length);
+ if(!pool.length)return null;
+ const grade=pool[Math.floor(random()*pool.length)],fruits=eligible[grade];
+ return fruits[Math.floor(random()*fruits.length)];
+}
+const api=Object.freeze({grades:Object.freeze(grades),order,weights:Object.freeze(weights),weighted,gradeOf,roll,power:Object.freeze(power),acquisition:Object.freeze(acquisition),awakening:Object.freeze(awakening),damage:Object.freeze(damage)});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.DevilFruits=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

@@ -1,12 +1,32 @@
 "use strict";
 const assert=require("node:assert/strict"),F=require("../devil-fruits.js"),A=require("../fruit-avatar.js");
 assert.deepEqual(F.order,["SS","S","A","B","C","D"]);
-assert.deepEqual(F.order.map(g=>F.grades[g].length),[3,10,11,15,14,18]);
+assert.deepEqual(F.order.map(g=>F.grades[g].length),[3,10,11,15,15,18]);
 assert.equal(F.gradeOf["떡떡 열매"],"B");
 assert.equal(F.gradeOf["찰강찰강 열매"],"A");
 assert.equal(F.gradeOf["꽃꽃 열매"],"B");
 assert.equal(F.weighted.length,100);
-assert.equal(Object.keys(F.gradeOf).length,71);
+assert.equal(Object.keys(F.gradeOf).length,72);
 for(const g of F.order){assert.equal(F.weighted.filter(x=>x===g).length,F.weights[g]);for(const f of F.grades[g]){assert.equal(F.gradeOf[f],g);assert.equal(A.catalog().find(x=>x.name===f).grade,g);}}
 for(let i=1;i<F.order.length;i++){const hi=F.order[i-1],lo=F.order[i];for(const map of [F.power,F.damage,F.awakening])assert(map[hi]>map[lo]);assert(F.acquisition[hi][0]>F.acquisition[lo][0]);}
-console.log("PASS: 71 fruits, six grades, weights and avatar alignment");
+console.log("PASS: 72 fruits, six grades, weights and avatar alignment");
+
+// Shared sampler: all choices remain reachable with the same grade weights.
+{
+ const fruits=require('../devil-fruits.js'),seen=new Set()
+ for(const g of fruits.order){
+  const eligible=fruits.grades[g].filter(f=>f!=='고무고무 열매')
+  const gradeRoll=(fruits.weighted.indexOf(g)+.5)/fruits.weighted.length
+  for(let i=0;i<eligible.length;i++){
+   const rolls=[gradeRoll,(i+.5)/eligible.length]
+   const fruit=fruits.roll(['고무고무 열매'],()=>rolls.shift())
+   if(fruit!==eligible[i])throw Error('Unexpected roll: '+fruit+' vs '+eligible[i])
+   seen.add(fruit)
+  }
+ }
+ const all=fruits.order.flatMap(g=>fruits.grades[g])
+ if(seen.size!==all.length-1||seen.has('고무고무 열매'))throw Error('Excluded pool incorrect')
+ if(fruits.roll([],()=>0)!=='고무고무 열매')throw Error('Normal pool changed')
+ if(fruits.roll(all,()=>0)!==null)throw Error('Empty pool incorrectly handled')
+ console.log('PASS: normal grade-weighted roll and '+seen.size+' reachable non-Gomu fruits')
+}

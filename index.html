@@ -2460,7 +2460,7 @@
       </div>
     </div>
     <script src="event-text-polish.js?v=2"></script>
-    <script src="devil-fruits.js?v=20261212toki"></script>
+    <script src="devil-fruits.js?v=sharedRoll1"></script>
     <script src="faction-enemies.js?v=1"></script>
     <script src="fruit-avatar.js?v=20261212toki"></script>
     <script src="fruit-utility.js?v=20261212toki"></script>
@@ -14670,9 +14670,7 @@
       const FRUIT_GRADES = DevilFruits.grades;
       // 등급별 발견 비중은 devil-fruits.js에서 관리한다.
       function rollFruit() {
-        const r = Math.random();
-        const g = DevilFruits.weighted[Math.floor(r * DevilFruits.weighted.length)];
-        return rand(FRUIT_GRADES[g]);
+        return DevilFruits.roll();
       }
       function fruitGrade(f) {
         for (const g of Object.keys(FRUIT_GRADES))
@@ -33478,6 +33476,8 @@
       const LUFFY_ART_DATA = "assets/luffy.webp";
       const IMU_ART_DATA = "assets/imu.webp";
       const ART_LABEL = {
+        "treasure shanks": "보물상자 속의 아기",
+        "whitebeard vs shanks": "흰수염에게 전할 경고",
         "child shanks": "어린 샹크스",
         "shanks and buggy": "어린 샹크스와 버기",
         "shanks mihawk first meeting": "샹크스와 미호크의 첫 만남",
@@ -33536,6 +33536,8 @@
         "put it down": "뭐하는 거야 우솝? 엘바프 왔잖아, 내려.",
       };
       const CUSTOM_SCENE_ART = {
+        "treasure Shanks": "treasure%20Shanks.webp",
+        "Whitebeard vs Shanks": "Whitebeard%20vs%20Shanks.webp",
         "Child Shanks": "Child%20Shanks.webp",
         "Shanks and Buggy": "Shanks%20and%20Buggy.webp",
         "Shanks Mihawk First Meeting": "Shanks%20Mihawk%20First%20Meeting.webp",
@@ -50971,7 +50973,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="rocks-challenges.js?v=1" defer></script>
     <script src="rocks-story.js?v=crewFamilyArt1" defer></script>
     <script src="shanks-duel.js?v=2" defer></script>
-    <script src="shanks-story.js?v=swordRace1" defer></script>
+    <script src="shanks-story.js?v=randomFruitArt1" defer></script>
     <script src="story-mode.js?v=shanksSwordRace1" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=crewLife2" defer></script>
