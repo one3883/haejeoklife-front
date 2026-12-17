@@ -14,20 +14,21 @@ const childhoodVisits={
  l:{lInterview:[27,7],lMap:[27,7],lTraining:[27,7],lFair:[27,7],lFruit:[27,7],lRubber:[27,7]}
 }
 const visitKeys=Object.values(childhoodVisits).flatMap(Object.keys)
+const newEraKeys=['postGraves','postNewEra','postTerritory','postTraining','postReturn','postDressrosa','postFlagReport','postTotland','postReverie','postWano','postOnePiece','postGreenBull','postCrossGuild','postElbaf','postKidScout','postKidBattle','postKidResult','postEgghead','postBarto','postJustice','postPursuit']
 const round=winner=>({winner,playerMax:100,enemyMax:100,playerHp:winner==='enemy'?0:100,enemyHp:winner==='player'?0:100,time:winner==='draw'?0:10})
-const mockApi=(results=[],first=[round('draw'),round('draw'),round('draw')])=>({
+const mockApi=(results=[],first=[round('draw'),round('draw'),round('draw')],kidWon=true)=>({
  place:(p,name)=>p.place={name,sea:'sea'},
  join:(p,name,m)=>p.npcs.push({...m,name,id:m.canonId,alive:true,rel:65,storyCrew:true}),
  mentor:(p,key,m)=>{const n={...m,id:key,alive:true};p.npcs.push(n);return n},
  ship:(p,name)=>{p.ship=name==='없음'?null:name;p.vessel=p.ship?{name,hull:40,maxHull:40,cap:6,food:70}:null},
- rocksCareer(p){p.status='해적';p.job='해적';p.rankTitle='선장'},rocksFinish(){},battle(){throw Error('Mihawk must not invoke shared combat')},shanksDuel(p,c){return {version:1,rounds:c.kind==='first'?first.slice(-c.rounds):[round(results.shift()?'player':'enemy')]}},
+ rocksCareer(p){p.status='해적';p.job='해적';p.rankTitle='선장'},rocksFinish(){},battle(p,b){assert.equal(b.foe,'유스타스 키드','Mihawk must not invoke shared combat');assert.equal(b.nonlethal,true);return kidWon},shanksDuel(p,c){return {version:1,rounds:c.kind==='first'?first.slice(-c.rounds):[round(results.shift()?'player':'enemy')]}},
  mentorDeath(p,n,cause){assert.equal(n.alive,true);n.alive=false;n.deathAge=n.age;n.deathCause=cause},achievement(){},emperor(p){assert.ok(p.flags.emperor)},storyNews(){},news(){}
 })
-function run(j,firstWin,finalWin,skip,retry,retryWin){
+function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0){
  let P={flags:{}},endTitle,duelResult,oldAge=-1
- const A=mockApi([firstWin,finalWin,retryWin],[0,1,2].map(i=>round(['draw','player','enemy'][Math.floor(j/3**i)%3]))),x=globalThis.ShanksStory.createAdapter(A)
+ const A=mockApi([firstWin,finalWin,retryWin],[0,1,2].map(i=>round(['draw','player','enemy'][Math.floor(j/3**i)%3])),kidWon),x=globalThis.ShanksStory.createAdapter(A)
  x.initialize(P)
- for(let t=0;t<100;t++){
+ for(let t=0;t<130;t++){
   x.prepare(P)
   assert.ok(x.valid(P))
   if(x.finishStory(P))break
@@ -68,11 +69,22 @@ function run(j,firstWin,finalWin,skip,retry,retryWin){
    const key=cur.k==='mFall'?'m':'r',person=P.npcs.find(n=>n.shanksMentor===key),d=P.story.mentors[key]
    assert.equal(P.age,d.launchAge+(key==='m'?3:4));assert.ok(person.alive)
   }
+  if(newEraKeys.includes(cur.k)){
+   assert.match(cur.episode,/정상전쟁 이후|2년 후/);assert.ok(P.age>=37)
+   if(newEraKeys.indexOf(cur.k)>=newEraKeys.indexOf('postReturn'))assert.equal(P.age,39)
+  }
+  if(cur.k==='postKidBattle'){assert.equal(n.sdFoe,'kid');assert.ok(n.tags.includes('Kid vs Shanks'));assert.equal(n.choices.length,1)}
+  if(cur.k==='postKidResult'){assert.equal(P.story.worldState.events.shanksKidWon,kidWon);assert.equal(!!P.story.worldState.events.shanksKidPoneglyphs,kidWon);assert.equal(cur.title.startsWith('IF'),!kidWon)}
   if(cur.k==='end'){
    endTitle=cur.title
    assert.equal(endTitle,skip?'새로운 시대를 향해':finalWin||retry&&retryWin?'세계 최강의 검사':'끝나지 않은 경쟁')
    assert.equal(!!P.flags.bestSword,!skip&&(finalWin||retry&&retryWin))
    assert.ok(P.bounty>=4048900000)
+   const e=P.story.worldState.events
+   assert.ok(e.shanksPostWarCompleted&&e.shanksLuffyReturned&&e.shanksOnePieceRace&&e.shanksGreenBullRetreated&&e.shanksEggheadNews)
+   assert.equal(e.shanksKidAftermath,kidWon?'victory':'defeat')
+   assert.ok(['canon','mercy'].includes(e.shanksBartoJudgment))
+   assert.match(cur.body,/원피스 쟁탈전/)
    assert.equal(P.flags.emperor,true)
    assert.ok(P.npcs.some(n=>n.shanksMentor==='l'&&n.job==='해적'&&!n.isCrewCompanion))
    for(const [key,launch,death,age] of [['m',34,37,26],['r',35,39,26]]){
@@ -110,9 +122,10 @@ let count=0
 for(let j=0;j<27;j++)for(const firstWin of [true,false])for(const finalWin of [true,false])for(const skip of [true,false])for(const retry of [true,false])for(const retryWin of [true,false]){
  run(j,firstWin,finalWin,skip,retry,retryWin);count++
 }
-assert.equal(coverage.size,78)
+assert.equal(coverage.size,78+newEraKeys.length)
+for(const k of newEraKeys)assert.ok(coverage.has('shanks_'+k),k)
 for(const [id,choices] of coverage)assert.ok(choices.size>=1,id)
-for(const key of ['lateTrain','ifPrep'])assert.equal(coverage.get('shanks_'+key).size,3,key)
+for(const key of ['lateTrain','ifPrep','postTraining'])assert.equal(coverage.get('shanks_'+key).size,3,key)
 for(const key of ['m','mTrial','r','rTrial','mentorVisit','rReunion','mentorVoyage','mDeparture','rDeparture','mFall','rFall',...visitKeys])assert.equal(coverage.get('shanks_'+key).size,2,key)
 assert.equal(T.cleanText('문장\\n\\n문장'),'문장\n\n문장')
 assert.equal(T.cleanText('문장\\\\n문장'),'문장\n문장')
@@ -280,3 +293,45 @@ console.log('partial old duel save, missing/invalid result and duplicate confirm
  const valid=vm.runInContext('API.shanksDuel(p,x.shanksDuel)',ctx);assert.ok(valid);assert.equal(vm.runInContext('API.shanksDuel(p,x.shanksDuel)',ctx),null);
 }
 console.log('native storyDraw bridge: cancel, stale result, confirmed API consumption passed')
+
+// Revision 5 active-saves at the old closing scenes enter the new chapter without
+// duplicate Mihawk rewards or replaying a decided title fight.
+{
+ const adapter=globalThis.ShanksStory.createAdapter(mockApi([true]))
+ // Obtain snapshots with actual player stats, then reconstruct revision-5 cursors
+ // (the inserted postwar scenes were absent from that numeric route).
+ let p={flags:{}},snapshots={}
+ adapter.initialize(p)
+ for(let t=0;t<130;t++){
+  adapter.prepare(p)
+  const n=adapter.current(p);if(!n)break
+  if(['three','ifPrep','if','end'].includes(n.k))snapshots[n.k]=JSON.parse(JSON.stringify(p))
+  const scene=adapter.scene(p);assert.ok((scene.autoRun||scene.choices[0].run)())
+ }
+ // Remove the 21 new nodes from the new cursor for the old v5 closing nodes.
+ for(const key of ['three','ifPrep','if','end']){
+  const old=snapshots[key];assert.ok(old,key)
+  old.story.routeRevision=5;old.story.index-=newEraKeys.length;old.story.ready=old.story.index
+  delete old.story.worldState.events.shanksPostWarCompleted
+  for(const event of Object.keys(old.story.worldState.events))if(event.startsWith('shanks'))delete old.story.worldState.events[event]
+  assert.ok(adapter.valid(old));adapter.restore(old);adapter.prepare(old)
+  assert.equal(adapter.current(old).k,key==='three'||key==='end'?'postReturn':key)
+  let seenNew=false,seenThree=0,seenTitleDuel=0
+  for(let t=0;t<45;t++){
+   adapter.prepare(old)
+   const n=adapter.current(old);if(!n)break
+   if(n.k==='postReturn')seenNew=true
+   if(n.k==='three')seenThree++
+   if(n.k==='if')seenTitleDuel++
+   const scene=adapter.scene(old);assert.ok((scene.autoRun||scene.choices[0].run)(),n.k)
+  }
+  assert.ok(seenNew,key);assert.equal(seenThree,key==='three'?1:0)
+  assert.equal(seenTitleDuel,key==='end'?0:1)
+  assert.ok(old.story.ending&&old.story.worldState.events.shanksPostWarCompleted,key)
+ }
+ const completed=run(0,true,true,true,false,false)
+ completed.storyHistory.routeRevision=5
+ const before=JSON.stringify(completed.npcs);adapter.restore(completed)
+ assert.equal(completed.story,undefined);assert.equal(JSON.stringify(completed.npcs),before)
+ console.log('revision 5 closing-scene migration and completed-save preservation passed')
+}
