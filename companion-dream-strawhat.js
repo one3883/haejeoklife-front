@@ -36,18 +36,27 @@ const requirement=P=>Math.max(P.combat||0,P.knowledge||0);
 function stepMissing(P,s,step){
  const missing=[];
  if(step===6&&requirement(P)<55)missing.push("전투력 또는 지식 55 이상");
- if(step===7){if(s.trust<65)missing.push("선장의 신뢰 "+s.trust+"/65");if(requirement(P)<70)missing.push("전투력 또는 지식 70 이상");}
+ if(step===7){if(s.trust<65)missing.push("선장의 신뢰 "+s.trust+"/65");if(requirement(P)<70)missing.push("전투력 또는 지식 70 이상");if((s.stones||[]).length!==4)missing.push("로드 포네그리프 "+(s.stones||[]).length+"/4");}
  return missing;
 }
+const captainAlive=P=>!P.flags?.luffyDead&&!(P.npcs||[]).some(n=>n.alive===false&&(n.canonId==="luffy"||n.name==="몽키 D. 루피"));
+const rubber=P=>P.fruit==="고무고무 열매"||(P.extraFruits||[]).includes("고무고무 열매")||(P.abilities||[]).some(a=>String(a).startsWith("고무고무 열매"));
+const livingIssues=P=>[
+ ...(!captainAlive(P)?["루피 생존 (사망했다면 진행 불가)"]:[]),
+ ...(rubber(P)?["고무고무 열매 능력 미보유"]:[])
+];
 return {
  crew:CREW,ending:"해적왕의 동료",totalSteps:8,
- living:P=>!P.flags?.luffyDead&&P.fruit!=="고무고무 열매"&&!(P.extraFruits||[]).includes("고무고무 열매")&&!(P.abilities||[]).some(a=>String(a).startsWith("고무고무 열매"))&&!(P.npcs||[]).some(n=>n.alive===false&&(n.canonId==="luffy"||n.name==="몽키 D. 루피")),
+ living:P=>livingIssues(P).length===0,livingIssues,
  eligible:P=>!P.flags?.luffyDead&&P.fruit!=="고무고무 열매",
  readyWorld,port,ship,separated:separation,trainingPlaces,trainingFallback:"루스카이나",phase,legs,crewDefs,
  ageOffset:P=>news(P,"return")?0:2,
  rosterGate:(P,id)=>id==="chopper"&&["드럼섬","알바나"].includes(P.place?.name)||id==="brook"&&P.place?.name==="스릴러 바크",
  blockedScenes:/^(?:childhood_luffy_reunion$|sanji_meet$|fan_letter(?:_|$)|sword_zoro_|blade_zoro$)/,
  isCrewFoe,names,gates,newsNames,stepMissing,
+ warnings:["고무고무 열매 능력을 얻지 말고 루피를 죽이지 마세요."],
+ requirements:["루피 출항 이후 합류 가능. 샤본디에서 일당이 흩어지면 재집결을 기다립니다.","마지막 단서: 전투력 또는 지식 55 이상. 최종 항해: 전투력 또는 지식 70 이상 · 신뢰 65 이상 · 로드 포네그리프 4개 · 최종 전투 승리."],
+ selectionHint:"고무고무 열매 금지 · 최종 전투력 또는 지식 70 이상 / 신뢰 65 이상 / 탁본 4개",
  livingHint:"자유로운 신분·생존한 루피·원래 시대",separationHint:"흩어진 일당의 수련 및 샤본디 재집결",
  worldHint:P=>news(P,"luffy_departure")?"밀짚모자 해적단의 귀환 소식":"밀짚모자 루피의 출항 소식",
  joinHint:P=>"루피와 만날 수 있는 "+port(P)+"에서 동료가 되세요. 전용 합류 사건에서 항해할 수 있습니다.",

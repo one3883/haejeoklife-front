@@ -111,3 +111,78 @@ const oldKid=kidFixture({flags:{kidDead:true}});assert(!oldKid.route.scene().cho
 const stale=kidFixture();stale.select();stale.route.scene().choices[0].run();stale.route.daily().choices.find(c=>c.title.includes("작별")).run();assert(!Live.member(stale.p));stale.year();assert.equal(stale.route.scene().title,"다른 누군가의 꿈 — 캡틴 키드");
 assert.equal(Live.routeId(legacy.p),"strawhat");assert(Live.member(legacy.p));assert.equal(Live.endingTitle(legacy.p),"해적왕의 동료");
 console.log("PASS: live Kid selection, crew and support roster, chronological gates, Shanks victory and retreat IF, losses, four clues, final threshold, save restore, rejoin and legacy isolation");
+
+/* Guidance starts before a crew is chosen, stays specific to a selected route,
+ * and explains the same gates the real scene uses without modifying saves. */
+const guide=kidFixture();
+let g=Live.guidance(guide.p);
+assert.equal(g.routeGuides.length,2);
+assert(g.warnings.some(x=>x.includes("독립 선장")));
+assert(g.warnings.some(x=>x.includes("미래")));
+assert(g.warnings.some(x=>x.includes("해군")));
+assert(g.warnings.some(x=>x.includes("탈퇴")));
+assert(g.routeGuides.find(r=>r.crew==="밀짚모자 해적단").requirements.some(t=>t.includes("70 이상")));
+assert(g.routeGuides.find(r=>r.crew==="키드 해적단").requirements.some(t=>t.includes("80 이상")));
+const before=JSON.stringify(guide.p);
+const chooseGuide=guide.route.scene();
+assert(chooseGuide.body.includes("미래"));
+assert(chooseGuide.choices.find(c=>c.title==="밀짚모자 해적단").desc.includes("고무고무"));
+assert(chooseGuide.choices.find(c=>c.title==="키드 해적단").desc.includes("에그헤드"));
+assert.equal(JSON.stringify(guide.p),before);
+
+for(const [overrides,expected] of [
+ [{age:15},"16세"],
+ [{status:"해군"},"해군 신분"],
+ [{flags:{tokiFuture:{}}},"미래"],
+ [{flags:{ownCrew:true}},"독립 선장"],
+ [{rankTitle:"선장"},"독립 선장"],
+ [{flags:{impelDown:true}},"수감"],
+ [{worldMap:{voyage:{}}},"항해"],
+ [{worldMap:{settlementLocked:true}},"섬 정착 해제"]
+]){
+ const fixture=kidFixture(overrides);
+ assert(Live.guidance(fixture.p).missing.some(t=>t.includes(expected)),expected);
+}
+const river=kidFixture({place:{name:"리버스 마운틴"},worldMap:{settlementLocked:true}});
+assert(!Live.guidance(river.p).missing.some(t=>t.includes("섬 정착 해제")));
+const restricted=kidFixture({extraFruits:["고무고무 열매"],abilities:["자기자기 열매"]});
+g=Live.guidance(restricted.p);
+assert(g.routeGuides[0].missing.includes("고무고무 열매 능력 미보유"));
+assert(g.routeGuides[1].missing.includes("자기자기 열매 능력 미보유"));
+assert.equal(restricted.route.scene(),null);
+const deadGuide=kidFixture({flags:{luffyDead:true,kidDead:true}});
+assert(Live.guidance(deadGuide.p).routeGuides.every(r=>r.missing.some(t=>t.includes("사망"))));
+const lateGuide=kidFixture({canonSeen:{luffy_departure:19,egghead:19}});
+assert(Live.guidance(lateGuide.p).routeGuides[1].missing.some(t=>t.includes("신규 선택 불가")));
+assert(!lateGuide.route.scene().choices.some(c=>c.title==="키드 해적단"));
+const earlyGuide=kidFixture({canonSeen:{}});
+assert(Live.guidance(earlyGuide.p).routeGuides.every(r=>r.missing.some(t=>t.includes("출항"))));
+
+guide.select();
+assert(guide.route.scene().body.includes("자기자기 열매 금지"));
+assert.equal(Live.guidance(guide.p).routeGuides.length,1);
+assert.equal(Live.guidance(guide.p).routeGuides[0].crew,"키드 해적단");
+guide.route.scene().choices[0].run();
+guide.p.canonSeen.egghead=guide.p.age;
+assert(!Live.guidance(guide.p).missing.some(t=>t.includes("신규 선택 불가")));
+guide.p.flags.companionDream.step=9;
+guide.p.flags.companionDream.trust=60;
+guide.p.flags.companionDream.stones=["totland","wano"];
+guide.p.combat=guide.p.knowledge=50;
+g=Live.guidance(guide.p);
+assert(g.missing.includes("전투력 또는 지식 80 이상"));
+assert(g.missing.includes("선장의 신뢰 60/75"));
+assert(g.missing.includes("로드 포네그리프 2/4"));
+guide.p.abilities=["자기자기 열매"];
+assert(Live.guidance(guide.p).missing.includes("자기자기 열매 능력 미보유"));
+assert.equal(guide.route.scene(),null);
+const strawGuide=fixture();
+strawGuide.route.scene().choices[0].run();
+strawGuide.p.flags.companionDream.step=7;
+Object.assign(strawGuide.p.canonSeen,allNews);
+g=D.guidance(strawGuide.p);
+assert.equal(g.routeGuides.length,1);
+assert(g.missing.includes("로드 포네그리프 0/4"));
+assert(g.missing.includes("선장의 신뢰 25/65"));
+assert(g.routeGuides[0].warnings.some(t=>t.includes("고무고무")));
+console.log("PASS: common and profile-specific dream guidance, actual blockers, cutoff, selected profile, final missing clues and safe read-only guidance");

@@ -5,6 +5,7 @@ return Core.define("kid",({state,news,clip})=>{
  const CREW="키드 해적단",SHIP="빅토리아 펑크호";
  const captainAlive=P=>!P.flags?.kidDead&&!(P.npcs||[]).some(n=>n.alive===false&&(n.canonId==="kid"||/^(?:유스타스 (?:캡틴 )?키드|키드)$/.test(n.name||"")));
  const magnet=P=>[P.fruit,...(P.extraFruits||[]),...(P.abilities||[])].some(f=>/^(?:자기자기|자력자력|자석자석) 열매/.test(String(f||"")));
+ const livingIssues=P=>[...(!captainAlive(P)?["키드 생존 (사망했다면 진행 불가)"]:[]),...(magnet(P)?["자기자기 열매 능력 미보유"]:[])];
  const readyWorld=P=>news(P,"luffy_departure")&&(!news(P,"egghead")||!!state(P));
  const phase=P=>{
   if(news(P,"egghead")&&state(P)?.step>=7)return state(P).step===7?"zou":"final";
@@ -39,11 +40,14 @@ return Core.define("kid",({state,news,clip})=>{
  return {
   crew:CREW,ending:"해적왕 키드의 동료",totalSteps:names.length,initialTrust:20,officerTrust:65,
   eligible:P=>captainAlive(P)&&!magnet(P)&&(!news(P,"egghead")||!!state(P)),
-  living:P=>captainAlive(P)&&!magnet(P),readyWorld,port,ship:()=>SHIP,phase,legs,crewDefs,
+  living:P=>livingIssues(P).length===0,livingIssues,readyWorld,port,ship:()=>SHIP,phase,legs,crewDefs,
   ageOffset:P=>news(P,"return")?0:2, names,gates,newsNames,stepMissing,isCrewFoe,
   blockedScenes:/^(?:childhood_luffy_reunion$|fan_letter(?:_|$)|intervention_|sanji_meet$)/,
+  warnings:["자기자기 열매 능력을 얻지 말고 키드를 죽이지 마세요.","에그헤드 세계의 소식이 나오기 전에 키드 루트를 선택하세요. 이후에는 새로 선택할 수 없습니다."],
+  requirements:["루피 출항 이후, 에그헤드 소식 이전에 선택 가능.","엘바프 위기: 전투력 70·신뢰 50 이상 또는 지식 55·신뢰 45 이상. 마지막 단서: 전투력 또는 지식 65 이상.","최종 항해: 전투력 또는 지식 80 이상 · 신뢰 75 이상 · 로드 포네그리프 4개 · 최종 전투 승리."],
+  selectionHint:"자기자기 열매 금지 · 에그헤드 이전 선택 · 최종 전투력 또는 지식 80 이상 / 신뢰 75 이상 / 탁본 4개",
   livingHint:"자유로운 신분·생존한 키드·원래 시대·키드의 능력과 중복되지 않음",
-  worldHint:P=>news(P,"egghead")?"엘바프 패배 이전에 키드 루트 선택":"신예 해적들의 출항 소식",
+  worldHint:P=>news(P,"egghead")&&!state(P)?"에그헤드 소식 이후 신규 선택 불가":"밀짚모자 루피의 출항 소식",
   joinHint:P=>port(P)+"에서 키드의 동료가 되세요. 선장의 꿈은 해적왕입니다.",
   statusText:s=>"선장의 신뢰 "+s.trust+"/100 · 로드 포네그리프 "+clues(s).length+"/4",
   guidanceStatus:s=>"선장의 신뢰 "+s.trust+"/100 · 항로 단서 "+clues(s).length+"/4",

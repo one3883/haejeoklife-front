@@ -7,6 +7,31 @@ const clip=n=>Math.max(0,Math.min(100,n));
 const active=P=>!P?.story&&!P?.flags?.storyMode&&P?.dream?.id===ID&&P.dream.status==="진행";
 const baseEligible=P=>!!P&&!P.story&&!P.flags?.storyMode&&!P.flags?.tokiFuture&&!P.flags?.storyFinale?.completed;
 const baseLiving=P=>baseEligible(P)&&P.alive!==false&&P.health>0&&P.age>=16&&!P.flags?.pendingDeath&&!P.flags?.impelDown&&!/노예|수감/.test(P.job||"")&&!["천룡인","천룡인 소유 노예","사이퍼 폴","해군","혁명군"].includes(P.status);
+// Guide text describes existing gates only; selecting the dream does not change eligibility.
+const commonWarnings=[
+ "독립 선장·사황·칠무해·사황 산하가 되지 마세요. 해당 신분에서는 합류할 수 없습니다.",
+ "해군·혁명군·사이퍼 폴·천룡인 신분이나 노예·수감 상태에서는 합류 및 진행이 불가능합니다.",
+ "인간 기준 16세부터 합류할 수 있습니다. 항해 중이거나 섬에 정착했다면 항해를 끝내고 정착을 해제하세요.",
+ "시간시간 열매로 미래에 가지 마세요. 원래 시대에서만 진행할 수 있습니다.",
+ "합류 후 탈퇴하거나 은퇴하면 재가입 전까지 꿈의 진행이 중단됩니다. 선장의 항로와 전용 임무를 따르세요."
+];
+const independent=P=>!!(P.flags?.ownCrew||P.flags?.emperor||P.flags?.warlord||P.flags?.yonkoUnder||P.rankTitle==="선장");
+const settled=P=>P.place?.name!=="리버스 마운틴"&&!!P.worldMap?.settlementLocked;
+function commonMissing(P,joining){
+ const missing=[];
+ if(P.story||P.flags?.storyMode||P.flags?.storyFinale?.completed)missing.push("일반 모드에서 진행");
+ if(P.flags?.tokiFuture)missing.push("원래 시대에서 진행 (미래에서는 진행 불가)");
+ if(P.alive===false||!(P.health>0)||P.flags?.pendingDeath)missing.push("생존 및 건강 회복");
+ if(P.age<16)missing.push("인간 기준 16세 이상");
+ if(P.flags?.impelDown||/노예|수감/.test(P.job||"")||P.status==="천룡인 소유 노예")missing.push("노예·수감 상태에서 벗어나기");
+ if(["천룡인","사이퍼 폴","해군","혁명군"].includes(P.status))missing.push(P.status+" 신분을 벗어나기");
+ if(P.worldMap?.voyage)missing.push("현재 항해를 마치기");
+ if(joining){
+  if(independent(P))missing.push("독립 선장·사황·칠무해·사황 산하 신분 정리");
+  if(settled(P))missing.push("세계지도에서 섬 정착 해제");
+ }
+ return missing;
+}
 const commonBlocked=/^(?:darkdark_|nidhogg_|battle_nidhogg_|sroute_|pika_mission$|fruit_crew$|직업을 바꿀 기회$|ship_offer$|ship_upgrade_|ship_job_|voyage$|island_move_offer$|job_(?:formcrew|recruit|raid|treasure|crewwar|alliance|occupy|yonko)$|occupy_ret$|alliance_betray$|island_opportunity_raid$|warlord_offer$|warlord_law_battle$|expo_(?:invite|meet|act)$|revo_recruit$|world_control_|child_adult_crew_|companion_offer_|hz_|arrive_|isle_)/;
 function define(profileId,build,{legacy=false}={}){
  const state=P=>{const s=rawState(P);return s&&(s.routeId===profileId||legacy&&!s.routeId)?s:null;};
@@ -19,21 +44,27 @@ function define(profileId,build,{legacy=false}={}){
  const C=build({state,news,clip,member,done,living,eligible,separated,supportReady});
  const readyWorld=P=>C.readyWorld(P),port=P=>C.port(P),ship=P=>C.ship(P);
  const progress=P=>done(P)?1:Math.min(.95,Math.max(0,Number(state(P)?.step)||0)/C.totalSteps);
+ function routeMissing(P){
+  const missing=C.livingIssues?.(P)||((C.living?.(P)??true)?[]:[C.livingHint||"선장 생존 및 전용 합류 조건"]);
+  return readyWorld(P)?[...missing]:[...missing,C.worldHint?.(P)||"해적단의 출항 소식"];
+ }
+ function routeGuide(P,showStatus=false){
+  return {crew:C.crew,warnings:C.warnings||[],requirements:C.requirements||[],...(showStatus?{missing:routeMissing(P)}:{})};
+ }
  function guidance(P){
-  const s=state(P),step=Number(s?.step)||0,missing=[];
-  if(!living(P))missing.push(C.livingHint||"자유로운 신분·생존·원래 시대");
-  if(P.worldMap?.voyage)missing.push("현재 항해를 마치기");
+  const s=state(P),step=Number(s?.step)||0,joined=member(P);
+  const missing=[...commonMissing(P,!joined),...routeMissing(P)];
+  const info={warnings:commonWarnings,routeGuides:[routeGuide(P)]};
   if(separated(P))missing.push(C.separationHint||"흩어진 일당의 수련 및 재집결");
-  if(!readyWorld(P))missing.push(C.worldHint?.(P)||"해적단의 출항 소식");
-  if(!member(P)){
-   if(P.flags.ownCrew||P.flags.emperor||P.flags.warlord||P.flags.yonkoUnder)missing.push("독립 선장·사황·칠무해·사황 산하 신분 정리");
+  if(P.age<(s?.nextAge||0))missing.push("다음 사건까지 "+(s.nextAge-P.age)+"년");
+  if(!joined){
+   const blocked=missing.length>0;
    missing.push(C.crew+" 직접 가입");
-   return {missing,next:C.joinHint?.(P)||port(P)+"에서 "+C.crew+"의 동료가 되세요. 전용 합류 사건에서 항해할 수 있습니다."};
+   return {...info,missing,next:blocked?"위 합류 제한이 없는 상태에서만 전용 합류 사건이 나타납니다.":C.joinHint?.(P)||port(P)+"에서 "+C.crew+"의 동료가 되세요. 전용 합류 사건에서 항해할 수 있습니다."};
   }
-  if(P.age<(s.nextAge||0))missing.push("다음 사건까지 "+(s.nextAge-P.age)+"년");
   if(C.gates[step]&&!news(P,C.gates[step]))missing.push((C.newsNames?.[C.gates[step]]||C.gates[step])+" 세계의 소식");
   missing.push(...(C.stepMissing?.(P,s,step)||[]));
-  return {missing,next:(C.names[step]||"꿈 달성")+" · "+(C.guidanceStatus?.(s)||"선장의 신뢰 "+s.trust+"/100")};
+  return {...info,missing,next:(C.names[step]||"꿈 달성")+" · "+(C.guidanceStatus?.(s)||"선장의 신뢰 "+s.trust+"/100")};
  }
  function roster(P){
   if(!member(P))return [];
@@ -45,7 +76,7 @@ function define(profileId,build,{legacy=false}={}){
  function createAdapter(A){
   const P=()=>A.player();
   const selected=p=>!rawState(p)||!!state(p);
-  const canJoin=p=>selected(p)&&living(p)&&active(p)&&readyWorld(p)&&!done(p)&&!member(p)&&!p.flags.ownCrew&&!p.flags.emperor&&!p.flags.warlord&&!p.flags.yonkoUnder&&p.rankTitle!=="선장"&&!p.worldMap?.voyage&&!A.blockedTravel?.()&&p.age>=(state(p)?.nextAge||0);
+  const canJoin=p=>selected(p)&&living(p)&&active(p)&&readyWorld(p)&&!done(p)&&!member(p)&&!independent(p)&&!p.worldMap?.voyage&&!A.blockedTravel?.()&&p.age>=(state(p)?.nextAge||0);
   const canStep=(p,step)=>living(p)&&active(p)&&member(p)&&readyWorld(p)&&!done(p)&&state(p).step===step&&p.age>=(state(p).nextAge||0)&&!p.worldMap?.voyage&&(!C.gates[step]||news(p,C.gates[step]));
   const guarded=(valid,fn)=>()=>{const p=P();if(valid(p))return fn(p);};
   const ensure=p=>{const s=state(p)||{routeId:profileId,step:0,trust:0,stones:[]};p.flags.companionDream=s;s.routeId=profileId;return s;};
@@ -58,7 +89,7 @@ function define(profileId,build,{legacy=false}={}){
    const dest=port(p),valid=q=>canJoin(q)&&port(q)===dest;
    if(!valid(p))return null;
    const at=p.place?.name===dest,j=C.joinScene(p,dest,at);
-   return {key:"companion_dream_join",essential:true,tags:j.tags,sdId:j.sdId,title:j.title,body:j.body,callbackValid:()=>valid(P()),choices:[
+   return {key:"companion_dream_join",essential:true,tags:j.tags,sdId:j.sdId,title:j.title,body:j.body+(C.selectionHint?"\n\n합류 전 확인: "+C.selectionHint:""),callbackValid:()=>valid(P()),choices:[
     choice(j.accept,j.desc||"현재 소속에서 떠나 "+C.crew+"의 선원이 된다. 개인 선장으로 승진하지 않는다.",guarded(valid,q=>{
      if(q.place?.name!==dest&&!A.arrive(dest))return;
      if(!A.join(ship(q),C.crew,profileId))return;
@@ -123,7 +154,7 @@ function define(profileId,build,{legacy=false}={}){
   }
   return {scene,daily,syncWorld,training,canJoin,restore:key=>{const x=key==="companion_dream_daily"?daily():key==="companion_dream_training"?training():scene();return x?.key===key?x:null;}};
  }
- return Object.freeze({id:profileId,crew:C.crew,ending:C.ending,legacy,eligible,active,member,done,progress,guidance,ship,separated,roster,supportReady,isCrewFoe,sceneAllowed,createAdapter});
+ return Object.freeze({id:profileId,crew:C.crew,ending:C.ending,legacy,eligible,active,member,done,progress,guidance,routeGuide,selectionHint:C.selectionHint,ship,separated,roster,supportReady,isCrewFoe,sceneAllowed,createAdapter});
 }
 function createRegistry(routes){
  if(!routes.length||new Set(routes.map(r=>r.id)).size!==routes.length)throw Error("Invalid crew profiles");
@@ -135,7 +166,14 @@ function createRegistry(routes){
  const crewName=P=>current(P)?.crew||"";
  const routeId=P=>current(P)?.id||null;
  const endingTitle=P=>current(P)?.ending||"선장의 동료";
- const guidance=P=>current(P)?.guidance(P)||{missing:["함께할 해적단 선택"],next:"전용 합류 사건에서 선장의 꿈을 선택하세요."};
+ function guidance(P){
+  const r=current(P);if(r)return r.guidance(P);
+  const missing=commonMissing(P,true),routeGuides=routes.map(r=>r.routeGuide(P,true));
+  const available=!missing.length&&routeGuides.some(r=>!r.missing.length);
+  return {missing:[...missing,"함께할 해적단 선택"],
+   next:available?"전용 합류 사건에서 선장의 꿈을 선택하세요. 개인 선장이 될 필요는 없습니다.":"아래 해적단별 제한과 위 공통 조건을 확인하세요. 조건을 충족해야 합류 선택지가 나타납니다.",
+   warnings:commonWarnings,routeGuides};
+ }
  function createAdapter(A){
   const adapters=new Map(routes.map(r=>[r.id,r.createAdapter(A)])),P=()=>A.player(),adapter=()=>adapters.get(current(P())?.id);
   const available=p=>!rawState(p)&&active(p)?routes.filter(r=>adapters.get(r.id).canJoin(p)):[];
@@ -143,7 +181,7 @@ function createRegistry(routes){
    const p=P(),list=available(p);
    if(!list.length)return null;
    const valid=()=>!rawState(P())&&available(P()).length>0;
-   return {key:"companion_dream_select",essential:true,title:"다른 누군가의 꿈 — 함께할 선장",body:"어떤 해적단의 꿈을 함께 이루고 싶습니까?",callbackValid:valid,choices:list.map(r=>({title:r.crew,desc:r.ending,run:()=>{const q=P();if(!valid()||!available(q).includes(r))return;q.flags.companionDream={routeId:r.id,step:0,trust:0,stones:[]};}}))};
+   return {key:"companion_dream_select",essential:true,title:"다른 누군가의 꿈 — 함께할 선장",body:"어떤 해적단의 꿈을 함께 이루고 싶습니까?\n\n독립 선장이 되거나 다른 조직의 특수 신분을 얻으면 합류할 수 없습니다. 미래로 이동하지 말고, 선장과 같은 열매 능력은 얻지 마세요. 선택한 해적단의 전용 임무를 진행해야 합니다.",callbackValid:valid,choices:list.map(r=>({title:r.crew,desc:r.ending+(r.selectionHint?" · "+r.selectionHint:""),run:()=>{const q=P();if(!valid()||!available(q).includes(r))return;q.flags.companionDream={routeId:r.id,step:0,trust:0,stones:[]};}}))};
   }
   const scene=()=>adapter()?.scene()||(!current(P())?selection():null);
   return {scene,daily:()=>adapter()?.daily()||null,training:()=>adapter()?.training()||null,syncWorld:opts=>adapter()?.syncWorld(opts)||false,restore:key=>key==="companion_dream_select"?selection():adapter()?.restore(key)||null};
