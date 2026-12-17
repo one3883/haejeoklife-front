@@ -1825,7 +1825,7 @@ const NativeStoryAPI = {
   rocksKing:P=>{achieve("세계의 왕 달성");addNews("록스 D. 지벡이 세계의 왕이 됨 (IF)");},
   rocksFinish:(P,ending)=>{for(const e of CANON_EVENTS)if(e.year<=P.birthYear+P.age)P.canonSeen[e.id]=Math.max(0,e.year-P.birthYear);P.flags.canonNewsPending={};P.flags.gomuSagaStage=99;document.body.classList.remove("story-forced");}
 };
-const NativeLuffyStory = typeof ROCKS_PAGE!=="undefined"&&ROCKS_PAGE?globalThis.RocksStory.createAdapter(NativeStoryAPI):createAdapter(LuffyStory,NativeStoryAPI);
+const NativeLuffyStory = typeof SHANKS_PAGE!=="undefined"&&SHANKS_PAGE?globalThis.ShanksStory.createAdapter(NativeStoryAPI):typeof ROCKS_PAGE!=="undefined"&&ROCKS_PAGE?globalThis.RocksStory.createAdapter(NativeStoryAPI):createAdapter(LuffyStory,NativeStoryAPI);
 // Standalone cinematic QTE; the ordinary choice handler still owns normalization and saving.
 // Play the optional intro clip before creating the timed QTE. No game clock runs here.
 function playFilmGoldIntro(button,proceed){
@@ -2144,8 +2144,8 @@ function storyPresent(record=true){
   if(NativeLuffyStory.finishStory?.(p)){
     if(showStoryEnding())return;
     const finale=p.flags.storyFinale;
-    const body=finale.rocks?"록스의 모험은 끝나지 않았다. 지금까지의 선택과 인연을 안고 자유롭게 살아갑니다.":finale.postWarComplete?"가족들과 함께 마지막 섬에 도달해 해적왕의 꿈을 이뤘습니다. 이제 새로운 바다에서 자유롭게 살아갑니다.":finale.earlyAce?({victory:"에이스와 함께 흰수염 해적단의 새로운 항해를 시작합니다.",rescued:"에이스와 남은 가족을 지키며 새로운 바다로 나아갑니다.",lost:"에이스와 흰수염의 뜻을 기억하며 살아남은 동료들과 항해합니다."}[finale.earlyAceOutcome]):finale.ending==="love"?(p.flags.storyHancockRomance?"아마존 릴리에서 보아 핸콕과 서로의 마음을 확인합니다. 두 사람은 새로운 삶을 함께 시작합니다.":finale.partnerName+"와 함께 "+finale.settlement+"에서 새로운 삶을 시작합니다. 이제 사랑하는 사람과 한 해씩 살아갑니다."):"동료들과 계속해서 새로운 바다를 항해합니다. 지금까지의 모험과 인연은 기록으로 남았습니다.";
-    scenes=[];sceneIndex=0;setEvent("엔딩 — "+(finale.title||"새로운 시대"),body,null,"자유 인생");showArtFor({tags:[finale.rocks?"rocks":"luffy"],sdPlayerId:finale.rocks?"rocks":null});saveGame(false);return;
+    const body=finale.shanks?"빨간 머리 해적단과 자유롭게 항해합니다.\n"+NativeLuffyStory.ifSummary(p):finale.rocks?"록스의 모험은 끝나지 않았다. 지금까지의 선택과 인연을 안고 자유롭게 살아갑니다.":finale.postWarComplete?"가족들과 함께 마지막 섬에 도달해 해적왕의 꿈을 이뤘습니다. 이제 새로운 바다에서 자유롭게 살아갑니다.":finale.earlyAce?({victory:"에이스와 함께 흰수염 해적단의 새로운 항해를 시작합니다.",rescued:"에이스와 남은 가족을 지키며 새로운 바다로 나아갑니다.",lost:"에이스와 흰수염의 뜻을 기억하며 살아남은 동료들과 항해합니다."}[finale.earlyAceOutcome]):finale.ending==="love"?(p.flags.storyHancockRomance?"아마존 릴리에서 보아 핸콕과 서로의 마음을 확인합니다. 두 사람은 새로운 삶을 함께 시작합니다.":finale.partnerName+"와 함께 "+finale.settlement+"에서 새로운 삶을 시작합니다. 이제 사랑하는 사람과 한 해씩 살아갑니다."):"동료들과 계속해서 새로운 바다를 항해합니다. 지금까지의 모험과 인연은 기록으로 남았습니다.";
+    scenes=[];sceneIndex=0;setEvent("엔딩 — "+(finale.title||"새로운 시대"),body,null,"자유 인생");showArtFor({tags:[finale.shanks?"shanks":finale.rocks?"rocks":"luffy"],sdPlayerId:finale.shanks?"shanks":finale.rocks?"rocks":null});saveGame(false);return;
   }
   NativeLuffyStory.fixIdentity(p);
   const x=NativeLuffyStory.scene(p);
