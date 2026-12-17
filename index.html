@@ -9467,7 +9467,7 @@
         return (p.lifeBirthYear ?? p.birthYear ?? 1500) + turnAge;
       }
       function canonYear(turnAge = p.age) {
-        if((p.flags?.rocksStory||p.flags?.shanksStory)&&p.story)return p.birthYear+turnAge;
+        if(p.flags?.shanksStory||p.flags?.rocksStory&&p.story)return p.birthYear+turnAge;
         ensureCanonTimeline();
         let year = p.birthYear ?? 1500;
         for (const ev of CANON_EVENTS) {
@@ -9477,7 +9477,7 @@
         return year;
       }
       function canonEraLabel() {
-        if(p.flags?.shanksStory&&p.story)return p.age<15?"로저의 시대":"대해적시대";
+        if(p.flags?.shanksStory)return p.age<15?"로저의 시대":p.age<37?"대해적시대":p.age<39?"정상전쟁과 그 이후":"새로운 시대 · 대해적시대";
         if(p.flags?.rocksStory)return p.story?.worldState?.events?.survived||p.flags?.storyFinale?.completed?"록스 생존 IF — 새로운 시대":"록스의 시대";
         if(p.flags?.storyFinale?.earlyAce)return p.flags.storyFinale.postWarComplete?"IF — 해적왕 등극 이후":p.flags.storyFinale.earlyAceOutcome==="victory"?"IF — 정상전쟁 미발생":"IF — 정상전쟁 이후";
         if(p.story?.earlyAceStep!==undefined)return p.story.postWarOutcome?"IF — 정상전쟁 이후":p.story.worldState?.events?.marinefordOccurred?"IF — 정상전쟁":p.story.worldState?.events?.aceCaptured?"IF — 에이스 체포":"IF — 에이스와의 항해";
@@ -14713,7 +14713,7 @@
                 "유바시리",
                 "화도 일문자",
                 "엔마",
-                "무라쿠모기리", "일반 검", "강철 검", "정밀 단조검", "명공의 검",
+                "무라쿠모기리", "일반 검", "강철 검", "정밀 단조검", "명공의 검", "그리폰",
               ].includes(a),
           ).length * 4;
         return Math.max(0, Math.min(specialCap(), v));
@@ -23499,6 +23499,7 @@
         stopClock();
         if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
         p = LifeScore.attach(d.p);
+        if(SHANKS_PAGE)NativeLuffyStory.restore?.(p);
         window.IslandActions?.resolveInterrupted();
         ensureCanonTimeline();
         relinkPlaces();
@@ -30234,6 +30235,11 @@
         };
       }
       function traitFrom(c, src) {
+        if (p.flags?.shanksStory && p.story && Object.prototype.hasOwnProperty.call(c,"shanksTrait")) {
+          if (!c.shanksTrait) return null;
+          const t=p.traits||={용기:0,신중:0,선량:0,야심:0};
+          const old=t[c.shanksTrait]||0; t[c.shanksTrait]=old+1; return [c.shanksTrait,old];
+        }
         const T = (p.traits = p.traits || {
           용기: 0,
           신중: 0,
@@ -33816,6 +33822,7 @@
       }
       function lifeTitleBadge() {
         if (p.flags.pirateKingAchieved || p.flags.raftel) return "해적왕";
+        if(p.flags.shanksStory&&p.flags.bestSword)return p.flags.emperor?"사황 · 세계 최강의 검사":"세계 최강의 검사";
         if (p.flags.emperor) return "사황";
         if(window.CompanionDream.done(p))return window.CompanionDream.endingTitle(p);
         return window.FanLetter?.titleBadge?.() || "";
@@ -37704,7 +37711,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
 
       // ── 비능력자 최상위 검술: 샹크스의 카무사리 ──
       function kamusariEligible() {
-        return !!p && p.age >= 30 && p.job !== "노예" &&
+        return !!p && !p.flags?.shanksStory && p.age >= 30 && p.job !== "노예" &&
           !p.flags.impelDown && !/수감/.test(p.job) &&
           !p.fruit && !(p.fruitCount > 0) &&
           !(p.extraFruits || []).some(Boolean) && !p.flags.smile &&
@@ -37768,8 +37775,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         {name:"정밀 단조검",price:180000,bonus:0.18,skill:5},
         {name:"명공의 검",price:650000,bonus:0.30,skill:8},
       ];
-      const STORY_SWORD_ORDER=["이클립스","명공의 검","정밀 단조검","유바시리","강철 검","일반 검"];
-      const STORY_SWORD_BONUS={"이클립스":0.35,"명공의 검":0.30,"정밀 단조검":0.18,"유바시리":0.10,"강철 검":0.06,"일반 검":0};
+      const STORY_SWORD_ORDER=["그리폰","이클립스","명공의 검","정밀 단조검","유바시리","강철 검","일반 검"];
+      const STORY_SWORD_BONUS={"그리폰":0.35,"이클립스":0.35,"명공의 검":0.30,"정밀 단조검":0.18,"유바시리":0.10,"강철 검":0.06,"일반 검":0};
       {
         const _si65 = shopItems;
         shopItems = function () {
@@ -39995,6 +40002,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
 
       // ── 캐릭터 능력 읽기 (p를 바꾸지 않는다) ──
       const TAC_SWORDS = [
+        "그리폰",
         "이클립스",
         "무라쿠모기리",
         "화도 일문자",
@@ -50947,8 +50955,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="gasparde-battle.js?v=1" defer></script>
     <script src="rocks-challenges.js?v=1" defer></script>
     <script src="rocks-story.js?v=crewFamilyArt1" defer></script>
-    <script src="shanks-story.js?v=nativeText2" defer></script>
-    <script src="story-mode.js?v=shanksNative1" defer></script>
+    <script src="shanks-story.js?v=route3" defer></script>
+    <script src="story-mode.js?v=shanksRoute3" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=crewLife2" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
