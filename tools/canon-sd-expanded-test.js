@@ -13,8 +13,8 @@ class Canvas {
 const ctx=vm.createContext({document:{createElement:()=>new Canvas()}});
 vm.runInContext(fs.readFileSync(path.join(__dirname,"../canon-sd.js"),"utf8"),ctx);const A=ctx.CanonSD;
 
-const ids="bege hawkins cavendish caribou ulti page_one whos_who sasaki black_maria lafitte van_auger trebol diamante jozu whitebeard_young kaido_young bigmom_young garp_young roger_young shakky teach_child loki_child roger_garp nezumi hina momousagi onigumo doberman gasparde shuraiya anaguma rocks".split(" ");
-assert.equal(new Set(ids).size,32);
+const ids="bege hawkins cavendish caribou ulti page_one whos_who sasaki black_maria lafitte van_auger trebol diamante jozu whitebeard_young kaido_young bigmom_young garp_young roger_young shakky teach_child loki_child roger_garp nezumi hina momousagi onigumo doberman gasparde shuraiya anaguma rocks luffy_marine".split(" ");
+assert.equal(new Set(ids).size,33);
 const hashes=new Set();let frames=0,aliases=0;
 for(const id of ids){
  const d=A.list.find(x=>x.id===id);assert.ok(d,id);
@@ -41,4 +41,6 @@ assert.equal(A.npcId({name:"마샬 D. 티치",canonId:"teach",storyRelative:true
 assert.equal(A.npcId({name:"카이도",canonId:"kaido",age:35}),"kaido");
 assert.equal(A.npcId({name:"카이도",canonId:"kaido",storyCrew:true,age:60}),"kaido");
 assert.equal(A.npcId({name:"울티"}),null);
+assert.equal(A.npcId({name:"몽키 D. 루피",canonId:"luffy",age:19,shanksMarineLuffy:true}),"luffy_marine");
+assert.equal(A.npcId({name:"몽키 D. 루피",canonId:"luffy",age:19}),"luffy");
 console.log("PASS: "+ids.length+" sprite IDs, "+frames+" frames, "+hashes.size+" unique forms, "+aliases+" aliases");

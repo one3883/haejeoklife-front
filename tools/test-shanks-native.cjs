@@ -18,13 +18,14 @@ const newEraKeys=['postGraves','postNewEra','postTerritory','postTraining','post
 const expansionKeys=['fruitOffer','fruitPractice','formerEmperorIntro','formerEmperorBattle','warDecision','warKaido','warEarly','warAkainu','warAceAfter','warKaidoAfter']
 const fruits=[null,'골드골드 열매','눈눈 열매','고양이고양이 열매 모델 검치호']
 const round=winner=>({winner,playerMax:100,enemyMax:100,playerHp:winner==='enemy'?0:100,enemyHp:winner==='player'?0:100,time:winner==='draw'?0:10})
-const mockApi=(results=[],first=[round('draw'),round('draw'),round('draw')],kidWon=true,aceWon=true,kaidoWon=true,formerLoss=false)=>({
- place:(p,name)=>p.place={name,sea:'sea'},
+const mockApi=(results=[],first=[round('draw'),round('draw'),round('draw')],kidWon=true,aceWon=true,kaidoWon=true,formerLoss=false,convoyLoss=false)=>({
+ place:(p,name)=>{p.place={name,sea:'sea'};(p.testVisited||=[]).push(name)},
  join:(p,name,m)=>p.npcs.push({...m,name,id:m.canonId,alive:true,rel:65,storyCrew:true}),
  mentor:(p,key,m)=>{const n={...m,id:key,alive:true};p.npcs.push(n);return n},
  ship:(p,name)=>{p.ship=name==='없음'?null:name;p.vessel=p.ship?{name,hull:40,maxHull:40,cap:6,food:70}:null},
  rocksCareer(p){p.status='해적';p.job='해적';p.rankTitle='선장'},rocksFinish(){},fruit(p,f){assert.equal(p.fruit,null);p.fruit=f;p.fruitCount=1;p.fruitMastery=0;p.abilities.push(f)},
  battle(p,b){assert.equal(b.nonlethal,true);switch(b.foe){
+  case '후즈 후':assert.equal(p.fruit,null);return !convoyLoss||p.story.attempts>0
   case '유스타스 키드':return kidWon
   case '전 사황 바르가':assert.equal(p.flags.emperor,false);return !formerLoss||p.story.attempts>0
   case '카이도':return kaidoWon
@@ -33,9 +34,9 @@ const mockApi=(results=[],first=[round('draw'),round('draw'),round('draw')],kidW
  }},shanksDuel(p,c){return {version:1,rounds:c.kind==='first'?first.slice(-c.rounds):[round(results.shift()?'player':'enemy')]}},
  mentorDeath(p,n,cause){assert.equal(n.alive,true);n.alive=false;n.deathAge=n.age;n.deathCause=cause},achievement(){},emperor(p){assert.ok(p.flags.emperor)},storyNews(){},news(){}
 })
-function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0){
- let P={flags:{}},endTitle,duelResult,oldAge=-1,expectedFruit=fruits[j%4],aceWon=Math.floor(j/2)%2===0,direct=j%2===1,kaidoWon=j%4===0,formerLoss=j%3===1
- const A=mockApi([firstWin,finalWin,retryWin],[0,1,2].map(i=>round(['draw','player','enemy'][Math.floor(j/3**i)%3])),kidWon,aceWon,kaidoWon,formerLoss),x=globalThis.ShanksStory.createAdapter(A)
+function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0,gomu=false){
+ let P={flags:{}},endTitle,duelResult,oldAge=-1,expectedFruit=gomu?'고무고무 열매':fruits[j%4],aceWon=Math.floor(j/2)%2===0,direct=j%2===1,kaidoWon=j%4===0,formerLoss=j%3===1
+ const A=mockApi([firstWin,finalWin,retryWin],[0,1,2].map(i=>round(['draw','player','enemy'][Math.floor(j/3**i)%3])),kidWon,aceWon,kaidoWon,formerLoss,j%3===0),x=globalThis.ShanksStory.createAdapter(A)
  x.initialize(P)
  for(let t=0;t<130;t++){
   x.prepare(P)
@@ -51,7 +52,7 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0){
   if(P.age>=6&&P.age<15){assert.equal(P.status,'해적');assert.equal(P.rankTitle,'견습 선원');assert.equal(P.vessel.type,'갤리온')}
   if(cur.k===2){assert.ok(n.body.includes('\n\n지난 장면의 결과 — '));P.story.note='옛 결과\\n\\n잘못된 줄바꿈';assert.ok(!x.scene(P).body.includes('옛 결과'));P.story.note=JSON.parse(before).story.note}
   if(cur.k==='fight')assert.ok(P.abilities.includes('그리폰'))
-  if(cur.duel){assert.ok(n.shanksDuel);assert.equal(cur.battle,undefined);assert.equal(n.choices.length,1);assert.equal(n.shanksDuel.oneArm,cur.k==='if'||cur.k==='ifRematch');assert.equal(n.shanksDuel.rounds,cur.k==='d0'?3:1)}
+  if(cur.duel){assert.ok(n.shanksDuel);assert.equal(cur.battle,undefined);assert.equal(n.choices.length,1);assert.equal(n.shanksDuel.oneArm,!gomu&&(cur.k==='if'||cur.k==='ifRematch'));assert.equal(n.shanksDuel.rounds,cur.k==='d0'?3:1)}
   if(cur.k==='draw')duelResult=P.story.duelScore[0]-P.story.duelScore[1]
   if(cur.k==='l')assert.ok(n.choices[1].title.includes(firstWin?'승리한':'배운 점'))
   for(const [key,visits] of Object.entries(childhoodVisits))if(visits[cur.k]){
@@ -65,6 +66,9 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0){
   if(cur.k==='hat'){assert.ok(n.body.includes('모래 위에 함께 그렸던 항로')||n.body.includes('함께 만든 보물 지도'));assert.equal(P.fruit,null)}
   if(cur.k==='mentorVisit')assert.ok(n.body.includes('귀항 약속')||n.body.includes('함께 만든 항로표'))
   if(cur.k==='rReunion')assert.ok(n.body.includes('등대의 끈')||n.body.includes('당직 노트'))
+  if(cur.k==='convoyBattle'){assert.equal(n.sdFoe,'whos_who');assert.equal(P.fruit,null)}
+  if(cur.k==='gomuChoice'){assert.equal(n.fruitAvatar,'고무고무 열매');assert.ok(P.story.worldState.events.shanksGomuTaken);assert.equal(n.choices.length,2)}
+  if(gomu){assert.ok(!['l','lInterview','lMap','lTraining','lFair','lFruit','lRubber','arm','hat','oneArm','fruitOffer','postBarto','postJustice'].includes(cur.k),cur.k)}
   if(cur.k==='fruitOffer'){assert.equal(P.fruit,null);assert.equal(n.choices.length,4)}
   if(cur.k==='fruitPractice'){assert.equal(P.fruit,expectedFruit);assert.equal(n.fruitAvatar,expectedFruit);assert.ok(P.flags.shanksFruitIF)}
   if(cur.k==='formerEmperorBattle'){
@@ -75,9 +79,9 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0){
   if(cur.k==='warKaido'){assert.ok(!direct);assert.equal(n.sdFoe,'kaido')}
   if(cur.k==='warAkainu'){assert.ok(direct);assert.equal(n.sdFoe,'akainu')}
   if(cur.k==='warAceAfter')assert.ok(direct&&aceWon)
-  if(cur.k==='postGraves')assert.equal(cur.title, direct&&aceWon?'흰수염의 묘':'흰수염과 에이스의 묘')
-  if(cur.k==='postReturn')assert.equal(cur.body.includes('형을 잃었던'),!(direct&&aceWon))
-  if(cur.k==='postDressrosa')assert.equal(cur.body.includes('이글이글 열매는 다른 사람에게'),direct&&aceWon)
+  if(cur.k==='postGraves')assert.equal(cur.title,(gomu?'IF — ':'')+(direct&&aceWon?'흰수염의 묘':'흰수염과 에이스의 묘'))
+  if(cur.k==='postReturn'){if(gomu)assert.match(cur.title,/해군 대위/);else assert.equal(cur.body.includes('형을 잃었던'),!(direct&&aceWon))}
+  if(cur.k==='postDressrosa'){if(gomu)assert.match(cur.body,/계획은 실패/);else assert.equal(cur.body.includes('이글이글 열매는 다른 사람에게'),direct&&aceWon)}
   if(cur.k==='lateTrain'){assert.ok(P.flags.emperor);assert.ok(P.abilities.includes('카무사리'));assert.equal(P.vessel.type,'갤리온');assert.ok(P.vessel.crew>10);assert.equal(x.active(P).length,7);assert.equal(P.vessel.name,'레드 포스호')}
   if(cur.k==='mDeparture'||cur.k==='rDeparture'){
    const key=cur.k==='mDeparture'?'m':'r'
@@ -103,7 +107,7 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0){
    assert.equal(!!P.flags.bestSword,!skip&&(finalWin||retry&&retryWin))
    assert.ok(P.bounty>=4048900000)
    const e=P.story.worldState.events
-   assert.ok(e.shanksPostWarCompleted&&e.shanksLuffyReturned&&e.shanksOnePieceRace&&e.shanksGreenBullRetreated&&e.shanksEggheadNews)
+   assert.ok(e.shanksPostWarCompleted&&(gomu?e.shanksMarineLuffyPromoted:e.shanksLuffyReturned)&&e.shanksOnePieceRace&&e.shanksGreenBullRetreated&&e.shanksEggheadNews)
    assert.equal(e.shanksKidAftermath,kidWon?'victory':'defeat')
    assert.ok(e.shanksFormerEmperorWon)
    assert.equal(e.shanksWarRoute,direct?'direct':'kaido')
@@ -112,10 +116,22 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0){
    assert.equal(e.shanksKaidoWon,direct?undefined:kaidoWon)
    if(direct){assert.equal(P.flags.aceRescueOutcome,aceWon?'saved':'failed');assert.ok(e.shanksKaidoReturned);assert.equal(!!e.shanksAceTogether,aceWon)}
    assert.equal(P.fruit,expectedFruit);assert.equal(P.fruitCount,expectedFruit?1:0);if(expectedFruit)assert.ok(P.fruitMastery>=20&&P.abilities.includes('열매 검술'))
-   assert.ok(['canon','mercy'].includes(e.shanksBartoJudgment))
+   if(gomu)assert.equal(e.shanksBartoJudgment,undefined);else assert.ok(['canon','mercy'].includes(e.shanksBartoJudgment))
    assert.match(cur.body,/원피스 쟁탈전/)
    assert.equal(P.flags.emperor,true)
-   assert.ok(P.npcs.some(n=>n.shanksMentor==='l'&&n.job==='해적'&&!n.isCrewCompanion))
+   if(gomu){
+    assert.ok(e.shanksMarineLuffyJoined&&e.shanksMarineMeeting)
+    assert.equal(P.story.worldState.characters.luffy.career,'해군')
+    assert.equal(P.story.worldState.characters.luffy.fruit,null)
+    assert.equal(e.shanksGomuOwner,'shanks')
+    assert.equal(P.story.mentors.l,undefined)
+    const luffy=P.npcs.find(n=>n.shanksMarineLuffy)
+    assert.ok(luffy&&!luffy.isCrewCompanion&&!luffy.storyCrew&&luffy.job==='해군'&&luffy.fruit===null)
+    assert.ok(!P.testVisited.includes('후샤 마을'))
+   }else{
+    assert.equal(e.shanksGomuOwner,'luffy')
+    assert.ok(P.npcs.some(n=>n.shanksMentor==='l'&&n.job==='해적'&&!n.isCrewCompanion))
+   }
    for(const [key,launch,death,age] of [['m',34,37,26],['r',35,39,26]]){
     const person=P.npcs.find(n=>n.shanksMentor===key),d=P.story.mentors[key]
     assert.ok(person&&!person.isCrewCompanion&&!person.alive&&person.deathCause)
@@ -123,7 +139,7 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0){
     assert.equal(d.launchAge,launch);assert.equal(d.deathDue,death);assert.equal(d.deathYear,death);assert.ok(d.deathResolved)
    }
   }
-  let selected=cur.k==='three'?Number(skip):cur.k==='ifRetry'?Number(!retry):/^d\d$/.test(cur.k)?0:n.choices?j%n.choices.length:0
+  let selected=cur.k==='gomuChoice'?Number(gomu):cur.k==='three'?Number(skip):cur.k==='ifRetry'?Number(!retry):/^d\d$/.test(cur.k)?0:n.choices?j%n.choices.length:0
   if(n.choices?.[selected].req?.money>P.money)selected=0
   for(const [i,o] of (cur.options||[]).entries()){
    checkText(o[0],cur.id+' option '+i);if(o[1])checkText(o[1],cur.id+' outcome '+i)
@@ -137,10 +153,11 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0){
  assert.equal(P.storyHistory.draw,Number(duelResult===0))
  assert.equal(P.storyHistory.w,Number(duelResult>0)+Number(firstWin)+Number(!skip&&finalWin)+Number(!skip&&!finalWin&&retry&&retryWin))
  assert.equal(P.storyHistory.loss,Number(duelResult<0)+Number(!firstWin)+Number(!skip&&!finalWin)+Number(!skip&&!finalWin&&retry&&!retryWin))
- assert.equal(P.flags.shanksLostArm,true);assert.equal(P.flags.storyStrawHat,false)
+ assert.equal(P.flags.shanksLostArm,!gomu);assert.equal(P.flags.storyStrawHat,gomu)
  assert.equal(P.flags.storyFinale.title,endTitle)
- assert.equal(P.fruit,expectedFruit,'chosen Shanks fruit survives the ending');assert.equal(P.npcs.find(n=>n.shanksMentor==='l').fruit,'고무고무 열매')
+ assert.equal(P.fruit,expectedFruit,'chosen Shanks fruit survives the ending');if(!gomu)assert.equal(P.npcs.find(n=>n.shanksMentor==='l').fruit,'고무고무 열매');else assert.ok(!P.npcs.find(n=>n.shanksMentor==='l'))
  for(const [key,visits] of Object.entries(childhoodVisits)){
+  if(gomu&&key==='l')continue
   const data=P.storyHistory.mentors[key]
   assert.deepEqual(Object.keys(data.lessons).sort(),Object.keys(visits).sort())
   for(const [id,rec] of Object.entries(data.lessons))assert.equal(rec.age,visits[id][0])
@@ -151,7 +168,9 @@ let count=0
 for(let j=0;j<27;j++)for(const firstWin of [true,false])for(const finalWin of [true,false])for(const skip of [true,false])for(const retry of [true,false])for(const retryWin of [true,false]){
  run(j,firstWin,finalWin,skip,retry,retryWin);count++
 }
-assert.equal(coverage.size,78+newEraKeys.length+expansionKeys.length)
+for(let j=0;j<12;j++){run(j,j%2===0,j%3===0,j%4===0,true,j%2===1,j%2===0,true);count++}
+assert.equal(coverage.size,78+newEraKeys.length+expansionKeys.length+6)
+assert.equal(coverage.get('shanks_gomuChoice').size,2)
 for(const k of expansionKeys)assert.ok(coverage.has('shanks_'+k),k)
 for(const k of newEraKeys)assert.ok(coverage.has('shanks_'+k),k)
 for(const [id,choices] of coverage)assert.ok(choices.size>=1,id)
@@ -343,7 +362,7 @@ console.log('native storyDraw bridge: cancel, stale result, confirmed API consum
  // Remove the 21 new nodes from the new cursor for the old v5 closing nodes.
  for(const key of ['three','ifPrep','if','end']){
   const old=snapshots[key];assert.ok(old,key)
-  old.story.routeRevision=5;old.story.index-=newEraKeys.length+expansionKeys.length;old.story.ready=old.story.index
+  old.story.routeRevision=5;old.story.index-=newEraKeys.length+expansionKeys.length+6;old.story.ready=old.story.index
   delete old.story.worldState.events.shanksPostWarCompleted
   for(const event of Object.keys(old.story.worldState.events))if(event.startsWith('shanks'))delete old.story.worldState.events[event]
   assert.ok(adapter.valid(old));adapter.restore(old);adapter.prepare(old)
@@ -378,7 +397,7 @@ console.log('native storyDraw bridge: cancel, stale result, confirmed API consum
   if(['newCrew','emperor','war','postReturn','three','end'].includes(n.k))snap[n.k]=JSON.parse(JSON.stringify(p))
   const scene=a.scene(p);assert.ok((scene.autoRun||scene.choices[0].run)(),n.k)
  }
- for(const [key,offset,expected] of [['newCrew',2,'fruitOffer'],['emperor',4,'formerEmperorIntro'],['war',8,'warDecision'],['postReturn',10,'postReturn'],['three',10,'three'],['end',10,'end']]){
+ for(const [key,offset,expected] of [['newCrew',6,'fruitOffer'],['emperor',8,'formerEmperorIntro'],['war',13,'warDecision'],['postReturn',15,'postReturn'],['three',16,'three'],['end',16,'end']]){
   const old=snap[key];assert.ok(old,key)
   old.story.routeRevision=6;old.story.index-=offset;old.story.ready=old.story.index
   assert.ok(a.valid(old),key);a.restore(old);a.prepare(old)
@@ -386,4 +405,25 @@ console.log('native storyDraw bridge: cancel, stale result, confirmed API consum
   if(key==='three'||key==='end')assert.ok(!old.story.postWarLegacyDuel)
  }
  console.log('revision 6 migration: new checkpoints injected before unplayed scenes, old ending preserved')
+}
+
+// Revision 7: replay only the newly inserted convoy when Fuusha is still unplayed.
+{
+ const a=globalThis.ShanksStory.createAdapter(mockApi([true,true]))
+ const p={flags:{}},snap={}
+ a.initialize(p)
+ for(let t=0;t<140;t++){
+  a.prepare(p);const n=a.current(p);if(!n)break
+  if(['l','lInterview','emperor','war','postReturn','three','end'].includes(n.k))snap[n.k]=JSON.parse(JSON.stringify(p))
+  const scene=a.scene(p);assert.ok((scene.autoRun||scene.choices[0].run)(),n.k)
+ }
+ for(const [key,offset,expected] of [['l',4,'convoyIntro'],['lInterview',4,'lInterview'],['emperor',4,'emperor'],['war',5,'war'],['postReturn',5,'postReturn'],['three',6,'three'],['end',6,'end']]){
+  const old=snap[key];assert.ok(old,key)
+  old.story.routeRevision=7;old.story.index-=offset;old.story.ready=old.story.index
+  for(const k of ['shanksGomuTaken','shanksGomuOwner'])delete old.story.worldState.events[k]
+  // Before the first meeting, an old save has not taken the government cargo.
+  assert.ok(a.valid(old),key);a.restore(old);a.prepare(old)
+  assert.equal(a.current(old).k,expected,key)
+ }
+ console.log('revision 7 migration: convoy inserted before first meeting, late route progress preserved')
 }
