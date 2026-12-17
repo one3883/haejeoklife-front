@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict')
+globalThis.DevilFruits=require('../devil-fruits.js')
 require('../shanks-duel.js')
 require('../shanks-story.js')
 const T=globalThis.ShanksStory.text
@@ -38,6 +39,7 @@ const mockApi=(results=[],first=[round('draw'),round('draw'),round('draw')],kidW
 function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0,gomu=false){
  let P={flags:{}},endTitle,duelResult,oldAge=-1,expectedFruit=gomu?'고무고무 열매':fruits[j%4],aceWon=Math.floor(j/2)%2===0,direct=j%2===1,kaidoWon=j%4===0,formerLoss=j%3===1
  const A=mockApi([firstWin,finalWin,retryWin],[0,1,2].map(i=>round(['draw','player','enemy'][Math.floor(j/3**i)%3])),kidWon,aceWon,kaidoWon,formerLoss,j%3===0),x=globalThis.ShanksStory.createAdapter(A)
+ A.rollFruit=excluded=>{assert.deepEqual(excluded,['고무고무 열매']);return fruits[j%4]||'골드골드 열매'}
  x.initialize(P)
  for(let t=0;t<155;t++){
   x.prepare(P)
@@ -49,7 +51,7 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0,gomu=false){
   assert.equal(JSON.stringify(P),before,'scene rendering mutated save')
   assert.ok(P.age>=oldAge,'age moved backward');oldAge=P.age
   checkText(n.title,n.key);checkText(n.body,n.key);checkText(x.ifSummary(P),'history')
-  const expectedArt={3:'Shanks and Buggy',4:'Shanks and Buggy',5:'Child Shanks',6:'Child Shanks',7:'Shanks and Buggy',8:'Shanks and Buggy',9:'Shanks and Buggy',13:'Red Hair Pirates',14:'Shanks Mihawk First Meeting',15:'Shanks Mihawk First Meeting',16:'Shanks Mihawk First Meeting',17:'Shanks Mihawk First Meeting',redForce:'Red Hair Pirates',newCrew:'Red Hair Pirates',postOnePiece:'Red Hair Pirates'}[cur.k]
+  const expectedArt={1:'treasure Shanks',whitebeard:'Whitebeard vs Shanks',3:'Shanks and Buggy',4:'Shanks and Buggy',5:'Child Shanks',6:'Child Shanks',7:'Shanks and Buggy',8:'Shanks and Buggy',9:'Shanks and Buggy',13:'Red Hair Pirates',14:'Shanks Mihawk First Meeting',15:'Shanks Mihawk First Meeting',16:'Shanks Mihawk First Meeting',17:'Shanks Mihawk First Meeting',redForce:'Red Hair Pirates',newCrew:'Red Hair Pirates',postOnePiece:'Red Hair Pirates'}[cur.k]
   if(expectedArt)assert.equal(n.tags[0],expectedArt,cur.k)
   if(cur.k==='war')assert.equal(n.tags[0],gomu?'Summit War':'Shanks Summit War')
   if(cur.k==='postReturn')assert.equal(n.tags[0],gomu?'Marine Luffy':'luffy')
@@ -76,7 +78,10 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0,gomu=false){
   if(cur.k==='convoyBattle'){assert.equal(n.sdFoe,'whos_who');assert.equal(P.fruit,null)}
   if(cur.k==='gomuChoice'){assert.equal(n.fruitAvatar,'고무고무 열매');assert.ok(P.story.worldState.events.shanksGomuTaken);assert.equal(n.choices.length,2)}
   if(gomu){assert.ok(!['l','lInterview','lMap','lTraining','lFair','lFruit','lRubber','arm','hat','oneArm','fruitOffer','postBarto','postJustice'].includes(cur.k),cur.k)}
-  if(cur.k==='fruitOffer'){assert.equal(P.fruit,null);assert.equal(n.choices.length,4)}
+  if(cur.k==='fruitOffer'){
+   assert.equal(P.fruit,null);assert.equal(n.choices.length,2);assert.equal(n.fruitAvatar.name,fruits[j%4]||'골드골드 열매')
+   assert.match(n.fruitAvatar.label,/정체 미확인/);assert.ok(!n.choices[1].title.includes(n.fruitAvatar.name))
+  }
   if(cur.k==='fruitPractice'){assert.equal(P.fruit,expectedFruit);assert.equal(n.fruitAvatar,expectedFruit);assert.ok(P.flags.shanksFruitIF)}
   if(cur.k==='formerEmperorBattle'){
    assert.equal(P.flags.emperor,false);assert.ok(n.choices[0].title.includes(P.story.attempts>0?'다시':'싸운다'))
@@ -150,7 +155,7 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0,gomu=false){
     assert.equal(d.launchAge,launch);assert.equal(d.deathDue,death);assert.equal(d.deathYear,death);assert.ok(d.deathResolved)
    }
   }
-  let selected=cur.k==='gomuChoice'?Number(gomu):cur.k==='three'?Number(skip):cur.k==='renownGate'?0:cur.k==='ifRetry'?Number(!retry):/^d\d$/.test(cur.k)?0:n.choices?j%n.choices.length:0
+  let selected=cur.k==='fruitOffer'?Number(j%4!==0):cur.k==='gomuChoice'?Number(gomu):cur.k==='three'?Number(skip):cur.k==='renownGate'?0:cur.k==='ifRetry'?Number(!retry):/^d\d$/.test(cur.k)?0:n.choices?j%n.choices.length:0
   if(n.choices?.[selected].req?.money>P.money)selected=0
   for(const [i,o] of (cur.options||[]).entries()){
    checkText(o[0],cur.id+' option '+i);if(o[1])checkText(o[1],cur.id+' outcome '+i)
@@ -186,7 +191,8 @@ for(const k of expansionKeys)assert.ok(coverage.has('shanks_'+k),k)
 for(const k of newEraKeys)assert.ok(coverage.has('shanks_'+k),k)
 for(const [id,choices] of coverage)assert.ok(choices.size>=1,id)
 assert.equal(coverage.get('shanks_ifPrep').size,3)
-for(const key of ['lateTrain','postTraining','fruitOffer'])assert.equal(coverage.get('shanks_'+key).size,4,key)
+for(const key of ['lateTrain','postTraining'])assert.equal(coverage.get('shanks_'+key).size,4,key)
+assert.equal(coverage.get('shanks_fruitOffer').size,2)
 assert.equal(coverage.get('shanks_warDecision').size,2)
 for(const key of ['m','mTrial','r','rTrial','mentorVisit','rReunion','mentorVoyage','mDeparture','rDeparture','mFall','rFall',...visitKeys])assert.equal(coverage.get('shanks_'+key).size,2,key)
 assert.equal(T.cleanText('문장\\n\\n문장'),'문장\n\n문장')
@@ -509,4 +515,34 @@ console.log('native storyDraw bridge: cancel, stale result, confirmed API consum
  assert.match(bars[0].children[0].style.cssText,/width:50%/);assert.match(bars[1].children[0].style.cssText,/width:40%/)
  assert.ok(nodes.some(n=>n.textContent?.includes('칭호전 진출 조건 달성')))
  console.log('sword fame chart: common scale, accessible values and no-chart fallback passed')
+}
+
+// A pre-existing revision-9 save showing the former fruit choices draws once.
+{
+ const fruits=globalThis.DevilFruits,all=fruits.order.flatMap(g=>fruits.grades[g]).filter(f=>f!=='고무고무 열매')
+ const a=globalThis.ShanksStory.createAdapter(mockApi([true]))
+ let p={flags:{}};a.initialize(p)
+ for(let i=0;i<150;i++){
+  a.prepare(p);if(a.current(p).k==='fruitOffer')break
+  const n=a.scene(p);assert.ok((n.autoRun||n.choices[0].run)())
+ }
+ assert.equal(a.current(p).k,'fruitOffer')
+ delete p.story.fruitOfferFruit
+ const old=JSON.stringify(p)
+ // Every registered fruit except Gomu can be obtained and persisted.
+ for(const fruit of all){
+  let calls=0
+  const api=mockApi();api.rollFruit=excluded=>{assert.deepEqual(excluded,['고무고무 열매']);calls++;return fruit}
+  const adapter=globalThis.ShanksStory.createAdapter(api)
+  let q=JSON.parse(old)
+  adapter.restore(q);const sc=adapter.scene(q)
+  assert.equal(calls,1);assert.equal(sc.fruitAvatar.name,fruit);assert.equal(q.story.fruitOfferFruit,fruit)
+  q=JSON.parse(JSON.stringify(q));adapter.restore(q);const restored=adapter.scene(q)
+  assert.equal(calls,1);assert.equal(restored.fruitAvatar.name,fruit);assert.equal(restored.choices.length,2)
+  assert.ok(restored.choices[1].run());assert.ok(!restored.choices[1].run())
+  assert.equal(q.fruit,fruit);assert.equal(q.fruitCount,1);assert.ok(q.flags.shanksFruitIF)
+  assert.ok(q.story.note.includes(fruit));adapter.prepare(q)
+  assert.equal(adapter.current(q).k,'fruitPractice');assert.equal(adapter.scene(q).fruitAvatar,fruit)
+ }
+ console.log('random Shanks IF: '+all.length+' eligible fruits; one persistent roll, legacy event restore, and duplicate protection passed')
 }

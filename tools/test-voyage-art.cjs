@@ -105,9 +105,9 @@ assert(placeData.includes("tags: [d.key]"));
 console.log("PASS: Levely news, revolution, noble, king and local event art; Teach and Cross Guild scene art");
 
 // New scene illustrations must win over the generic image and exist on disk.
-for(const name of ["Child Shanks","Shanks and Buggy","Shanks Mihawk First Meeting","Red Hair Pirates","Shanks Summit War","Marine Luffy"]){
+for(const name of ["Child Shanks","Shanks and Buggy","Shanks Mihawk First Meeting","Red Hair Pirates","Shanks Summit War","Marine Luffy","treasure Shanks","Whitebeard vs Shanks"]){
  const file=encodeURIComponent(name)+".webp";
  expectArt({key:"story_shanks_test",tags:[name,"navy","battle"]},file);
  assert.equal(fs.existsSync(path.join(__dirname,"..",name+".png")),false,name);
 }
-console.log("PASS: six Shanks scene illustration paths and fallback priority");
+console.log("PASS: eight Shanks scene illustration paths and fallback priority");

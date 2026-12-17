@@ -158,8 +158,8 @@ const gomuIF=s=>s?.worldState?.events?.shanksGomuIF===true
 const skippedFuusha=new Set(['l','lInterview','lMap','lTraining','lFair','lFruit','lRubber','arm','hat','oneArm'])
 const skippedMarinePirateScenes=new Set(['postBarto','postJustice'])
 const formerEmperor='전 사황 바르가'
-const shanksFruits=['골드골드 열매','눈눈 열매','고양이고양이 열매 모델 검치호']
-const shanksFruitTypes=['초인계','자연계','동물계']
+const excludedShanksFruits=['고무고무 열매']
+const validShanksFruit=fruit=>typeof fruit==='string'&&!excludedShanksFruits.includes(fruit)&&!!globalThis.DevilFruits?.gradeOf?.[fruit]
 const postWarKeys=new Set(Object.values(postWarAfter).flat().map(row=>row[0]))
 const postWarStart=route.indexOf('postReturn')
 const lateRivalKeys=new Set(['three','ifPrep','if','ifRetry','ifRematch','end'])
@@ -294,6 +294,13 @@ function prepare(P){
  if(s.pendingBattleResult||s.ending)return
  if(route[s.index]==='three'&&s.postWarLegacyDuel&&s.worldState?.events?.shanksPostWarCompleted)s.index=route.indexOf('end')
  while(skipScene(P,s,route[s.index],ages[s.index]))s.index++
+ // Save one draw as soon as the event is reached, including an older save
+ // that was already displaying the event. Never reroll during scene rendering.
+ if(route[s.index]==='fruitOffer'&&!validShanksFruit(s.fruitOfferFruit)){
+  const fruit=(A.rollFruit||globalThis.DevilFruits.roll)(excludedShanksFruits)
+  if(!validShanksFruit(fruit))throw Error('Invalid random Shanks fruit')
+  s.fruitOfferFruit=fruit
+ }
  if(s.ready===s.index)return
  const k=route[s.index],age=ages[s.index];if(age===undefined)return
  const delta=age-P.age
@@ -314,6 +321,7 @@ function skipScene(P,s,k,age){
  if(marine&&(skippedFuusha.has(k)||skippedMarinePirateScenes.has(k)||k==='fruitOffer'))return true
  if(['gomuPractice','marineTraining','marineEncounter'].includes(k))return !marine
  if(deathSlot[k])return !mentorDeathDue(P,deathSlot[k],age)
+ if(k==='fruitOffer')return !!P.fruit||P.fruitCount>0
  if(k==='fruitPractice')return !P.fruit
  if(k==='warKaido')return e.shanksWarRoute!=='kaido'
  if(k==='warEarly'||k==='warAkainu'||k==='warKaidoAfter')return e.shanksWarRoute!=='direct'
@@ -507,10 +515,11 @@ function postMark(key,value=true,newsId=null,headline=null){
  return (P,s)=>{writePostEvents(s)[key]=value;if(newsId)A.news?.(P,newsId,headline);else if(headline)A.storyNews?.(headline)}
 }
 function shanksEat(P,s,fruit){
- if(P.fruit||P.fruitCount>0||!shanksFruits.includes(fruit))return
+ if(P.fruit||P.fruitCount>0||fruit!==s.fruitOfferFruit||!validShanksFruit(fruit))return
  A.fruit(P,fruit)
  P.flags.shanksFruitIF=true;writePostEvents(s).shanksFruit=fruit
  s.ifHistory.push('IF · '+fruit+' 섭취')
+ s.note='악마의 열매를 먹었다. 정체는 '+fruit+'였다. 이제 바다에서 헤엄칠 수 없지만 새로운 능력을 얻었다.'
 }
 // A replaced milestone is consumed in this IF world without applying the
 // original pirate-Luffy side effects or publishing its original headline.
@@ -610,9 +619,9 @@ const expandedExtra={
  gomuPractice:()=>['IF — 고무가 된 붉은 머리','고무고무 열매를 먹고 팔과 몸을 늘릴 수 있게 되었다. 레드 포스호 위에서 그리폰을 휘두르며 새로운 거리 감각을 익혔다. 후샤 마을 대신 다른 항구로 향하기로 했고, 로저에게서 받은 밀짚모자는 여전히 내 곁에 있었다.',[
   option('고무처럼 늘어나는 몸을 단련한다','몸의 반동을 조절하며 검으로 공격할 수 있는 거리를 넓혔다.',{fruitMastery:10,combat:4},null,'열매 숙련도 +10 · 전투력 +4'),
   option('고무와 그리폰의 조합을 연습한다','늘어나는 팔을 이용해 검격의 방향과 간격을 바꾸는 연습을 했다.',{fruitMastery:7,sword:6},null,'열매 숙련도 +7 · 검술 +6')],'beckman'],
- fruitOffer:(P,s)=>['IF — 바다에 남을 것인가, 힘을 얻을 것인가','신세계에서 침몰 직전의 상선을 도운 뒤 감사의 뜻으로 악마의 열매가 든 상자를 넘겨받았다. 도감을 펼쳐 보니 세 개의 열매가 서로 다른 능력을 지니고 있었다. 악마의 열매를 먹으면 큰 힘을 얻는 대신 바다에서 스스로 헤엄칠 수 없다. 이미 한 팔을 잃은 해적에게는 무거운 결정이었다.',[
+ fruitOffer:(P,s)=>['IF — 바다에 남을 것인가, 힘을 얻을 것인가','신세계에서 침몰 직전의 상선을 도운 뒤 감사의 뜻으로 악마의 열매가 든 상자를 넘겨받았다. 안에는 기묘한 소용돌이 무늬의 정체를 알 수 없는 열매 하나가 들어 있었다. 악마의 열매를 먹으면 큰 힘을 얻는 대신 바다에서 스스로 헤엄칠 수 없다. 이미 한 팔을 잃은 해적에게는 무거운 결정이었다.',[
   option('열매를 먹지 않고 검과 패기로 싸운다','상자를 동료들에게 맡겼다. 지금까지 닦아 온 힘으로 바다를 건너기로 했다.',{sword:3},null,'원작 루트 · 검술 +3'),
-  ...(!P.fruit&&!P.fruitCount?shanksFruits.map((fruit,i)=>option('IF · '+fruit+'를 먹는다','열매의 힘이 몸 안에서 깨어났다. 앞으로 이 능력과 그리폰을 함께 사용하기로 했다.',{},(P,s)=>shanksEat(P,s,fruit),shanksFruitTypes[i]+' · 악마의 열매 능력 획득 · 수영 불가')):[])],'beckman'],
+  ...(!P.fruit&&!P.fruitCount&&validShanksFruit(s.fruitOfferFruit)?[option('IF · 정체를 알 수 없는 악마의 열매를 먹는다','열매의 힘이 몸 안에서 깨어났다.',{},(P,s)=>shanksEat(P,s,s.fruitOfferFruit),'랜덤 악마의 열매 획득 · 고무고무 제외 · 수영 불가')]:[])],'beckman'],
  fruitPractice:(P,s)=>[gomuIF(s)?'새로운 능력, 그리폰과 고무':'새로운 능력, 한 손의 검','열매의 힘을 얻은 뒤 처음으로 그리폰을 들었다. 베크맨은 검술과 열매 능력의 움직임이 서로 방해되지 않도록 연습해야 한다고 조언했다. 또 바다에 떨어지면 동료들의 구조가 필요하므로 구명 장비도 점검했다.',[
   option('열매 능력을 집중적으로 단련한다','반복해서 능력을 펼치며 힘을 원하는 때에 발동할 수 있게 되었다.',{fruitMastery:12,combat:3},null,'열매 숙련도 +12 · 전투력 +3'),
   option('그리폰과 능력을 함께 사용한다',gomuIF(s)?'고무처럼 늘어나는 몸과 검의 간격을 조절해 자신만의 전투법을 익혔다.':'한 손의 검술에 능력을 섞는 자신만의 전투법을 익혔다.',{fruitMastery:8,sword:6},null,'열매 숙련도 +8 · 검술 +6')],'beckman'],
@@ -922,6 +931,7 @@ function scene(P){
  const index=s.index,attempts=s.attempts,run=i=>P.story===s&&s.index===index&&s.attempts===attempts&&advance(P,i)
  // Match the scene first; keep the existing world/character art as a fallback.
  const chapterArt={
+  1:'treasure Shanks',whitebeard:'Whitebeard vs Shanks',
   3:'Shanks and Buggy',4:'Shanks and Buggy',5:'Child Shanks',6:'Child Shanks',7:'Shanks and Buggy',8:'Shanks and Buggy',9:'Shanks and Buggy',
   13:'Red Hair Pirates',14:'Shanks Mihawk First Meeting',15:'Shanks Mihawk First Meeting',16:'Shanks Mihawk First Meeting',17:'Shanks Mihawk First Meeting',
   redForce:'Red Hair Pirates',newCrew:'Red Hair Pirates',postOnePiece:'Red Hair Pirates'
@@ -938,7 +948,7 @@ function scene(P){
  return {key:'story_'+n.id,essential:true,title:n.title,body:cleanText(n.body)+(previous?'\n\n지난 장면의 결과 — '+previous:''),
  tags:[sceneArt,marine&&['news','postReturn','postDressrosa','postFlagReport','postTotland','postEgghead'].includes(n.k)?'navy':art[n.k],n.duel||n.battle?'battle':null,'island_'+P.place.name].filter(Boolean),
  swordRace:s.swordRace&&([...renownStages,'ifPrep','if','ifRetry','ifRematch','end'].includes(n.k))?{player:s.swordRace.player,rival:s.swordRace.rival,max:raceCap,wins:s.swordRace.wins,losses:s.swordRace.losses,qualified:raceReady(s.swordRace),status:s.swordRace.status,latest:s.swordRace.history.at(-1)||null}:null,
- sdPlayerId:'shanks',sdId:n.sdId,fruitAvatar:n.k==='gomuChoice'?'고무고무 열매':['fruitPractice','gomuPractice'].includes(n.k)?P.fruit:null,sdFoe:n.duel?'mihawk':n.battle?(renownInfo[n.k]?.sd||({convoyBattle:'whos_who',warKaido:'kaido',warAkainu:'akainu',postKidBattle:'kid'})[n.k]||null):null,sdFoeName:n.duel?'미호크':n.battle?.foe||null,shanksDuel:n.duel,
+ sdPlayerId:'shanks',sdId:n.sdId,fruitAvatar:n.k==='gomuChoice'?'고무고무 열매':n.k==='fruitOffer'&&validShanksFruit(s.fruitOfferFruit)?{name:s.fruitOfferFruit,label:'발견한 열매 (정체 미확인)'}:['fruitPractice','gomuPractice'].includes(n.k)?P.fruit:null,sdFoe:n.duel?'mihawk':n.battle?(renownInfo[n.k]?.sd||({convoyBattle:'whos_who',warKaido:'kaido',warAkainu:'akainu',postKidBattle:'kid'})[n.k]||null):null,sdFoeName:n.duel?'미호크':n.battle?.foe||null,shanksDuel:n.duel,
  choices:n.options?.map(([title],i)=>({title,desc:n.battle?((A.odds?.(n.battle)||'전투')+(n.k==='formerEmperorBattle'?' · 승리 후 사황 등극 · 패배 시 재도전':n.k==='convoyBattle'?' · 승리 후 열매 획득 · 패배 시 재도전':' · 승패에 따라 분기')):n.duel?(n.duel.rounds>1?n.duel.rounds+'라운드 · ':'')+'실시간 결투 · 이동 / 공격 / 회피 / 필살기':n.options[i][4]||({m:['미루 준비 +2','미루 준비 +1'],r:['렌 준비 +2','렌 준비 +1'],l:['루피 친밀도 +10','루피 친밀도 +10'],hat:['루피 친밀도 +10','루피 친밀도 +10']}[n.k]?.[i])||(['train','deck','rest'].includes(n.k)?n.options[i][1]:''),req:n.options[i][2]?.money<0?{money:-n.options[i][2].money}:undefined,shanksTrait:choiceTrait(n,i),impact:[[n.duel?'실시간 결투':n.battle?'전략 전투':'스토리 진행',n.duel||n.battle?'risk':'big']],run:()=>run(i),_romancePriority:true}))||null,autoRun:n.options?undefined:()=>run(0)}
 }
 function restore(P){
