@@ -121,7 +121,9 @@
   const particlePattern=/([가-힣])(이\(가\)|은\(는\)|을\(를\)|과\(와\)|\(으\)로)/g;
   function plain(value){
     if(typeof value!=="string" || !value) return value;
-    let out=value;
+    // Older saved events and double-escaped story data may contain literal slash-n
+    // (or slash-r slash-n) instead of a line break. Normalize only display text.
+    let out=value.replace(/\\+r\\+n|\\+n|\\+r/g,"\n");
     for(const [,before,after] of edits) if(out.includes(before)) out=out.split(before).join(after);
     for(const [pattern,replacement] of spelling) out=out.replace(pattern,replacement);
     return out.replace(particlePattern,(_,last,marker)=>{
