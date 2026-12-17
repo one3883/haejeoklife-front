@@ -18,7 +18,7 @@ const newEraKeys=['postGraves','postNewEra','postTerritory','postTraining','post
 const expansionKeys=['fruitOffer','fruitPractice','formerEmperorIntro','formerEmperorBattle','warDecision','warKaido','warEarly','warAkainu','warAceAfter','warKaidoAfter']
 const fruits=[null,'골드골드 열매','눈눈 열매','고양이고양이 열매 모델 검치호']
 const round=winner=>({winner,playerMax:100,enemyMax:100,playerHp:winner==='enemy'?0:100,enemyHp:winner==='player'?0:100,time:winner==='draw'?0:10})
-const mockApi=(results=[],first=[round('draw'),round('draw'),round('draw')],kidWon=true,aceWon=true,kaidoWon=true,formerLoss=false,convoyLoss=false)=>({
+const mockApi=(results=[],first=[round('draw'),round('draw'),round('draw')],kidWon=true,aceWon=true,kaidoWon=true,formerLoss=false,convoyLoss=false,swordWins=true,rivalOutcome='player')=>({
  place:(p,name)=>{p.place={name,sea:'sea'};(p.testVisited||=[]).push(name)},
  join:(p,name,m)=>p.npcs.push({...m,name,id:m.canonId,alive:true,rel:65,storyCrew:true}),
  mentor:(p,key,m)=>{const n={...m,id:key,alive:true};p.npcs.push(n);return n},
@@ -30,15 +30,16 @@ const mockApi=(results=[],first=[round('draw'),round('draw'),round('draw')],kidW
   case '전 사황 바르가':assert.equal(p.flags.emperor,false);return !formerLoss||p.story.attempts>0
   case '카이도':return kaidoWon
   case '해군 대장 아카이누':return aceWon
+  case '캐번디시':case '비스타':case '시류':case '후지토라':case '실버즈 레일리':return typeof swordWins==='function'?swordWins(b.foe):swordWins
   default:throw Error('Unexpected shared battle '+b.foe)
- }},shanksDuel(p,c){return {version:1,rounds:c.kind==='first'?first.slice(-c.rounds):[round(results.shift()?'player':'enemy')]}},
+ }},shanksDuel(p,c){return {version:1,rounds:c.kind==='first'?first.slice(-c.rounds):[round(c.kind==='rival'&&p.story.swordRace?rivalOutcome:results.shift()?'player':'enemy')]}},
  mentorDeath(p,n,cause){assert.equal(n.alive,true);n.alive=false;n.deathAge=n.age;n.deathCause=cause},achievement(){},emperor(p){assert.ok(p.flags.emperor)},storyNews(){},news(){}
 })
 function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0,gomu=false){
  let P={flags:{}},endTitle,duelResult,oldAge=-1,expectedFruit=gomu?'고무고무 열매':fruits[j%4],aceWon=Math.floor(j/2)%2===0,direct=j%2===1,kaidoWon=j%4===0,formerLoss=j%3===1
  const A=mockApi([firstWin,finalWin,retryWin],[0,1,2].map(i=>round(['draw','player','enemy'][Math.floor(j/3**i)%3])),kidWon,aceWon,kaidoWon,formerLoss,j%3===0),x=globalThis.ShanksStory.createAdapter(A)
  x.initialize(P)
- for(let t=0;t<130;t++){
+ for(let t=0;t<155;t++){
   x.prepare(P)
   assert.ok(x.valid(P))
   if(x.finishStory(P))break
@@ -58,7 +59,7 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0,gomu=false){
   if(P.age>=6&&P.age<15){assert.equal(P.status,'해적');assert.equal(P.rankTitle,'견습 선원');assert.equal(P.vessel.type,'갤리온')}
   if(cur.k===2){assert.ok(n.body.includes('\n\n지난 장면의 결과 — '));P.story.note='옛 결과\\n\\n잘못된 줄바꿈';assert.ok(!x.scene(P).body.includes('옛 결과'));P.story.note=JSON.parse(before).story.note}
   if(cur.k==='fight')assert.ok(P.abilities.includes('그리폰'))
-  if(cur.duel){assert.ok(n.shanksDuel);assert.equal(cur.battle,undefined);assert.equal(n.choices.length,1);assert.equal(n.shanksDuel.oneArm,!gomu&&(cur.k==='if'||cur.k==='ifRematch'));assert.equal(n.shanksDuel.rounds,cur.k==='d0'?3:1)}
+  if(cur.duel){assert.ok(n.shanksDuel);assert.equal(cur.battle,undefined);assert.equal(n.choices.length,1);assert.equal(n.shanksDuel.oneArm,!gomu&&(cur.k==='if'||cur.k==='ifRematch'||cur.k==='renownMihawk'));assert.equal(n.shanksDuel.rounds,cur.k==='d0'?3:1)}
   if(cur.k==='draw')duelResult=P.story.duelScore[0]-P.story.duelScore[1]
   if(cur.k==='l')assert.ok(n.choices[1].title.includes(firstWin?'승리한':'배운 점'))
   for(const [key,visits] of Object.entries(childhoodVisits))if(visits[cur.k]){
@@ -107,6 +108,10 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0,gomu=false){
   }
   if(cur.k==='postKidBattle'){assert.equal(n.sdFoe,'kid');assert.ok(n.tags.includes('Kid vs Shanks'));assert.equal(n.choices.length,1)}
   if(cur.k==='postKidResult'){assert.equal(P.story.worldState.events.shanksKidWon,kidWon);assert.equal(!!P.story.worldState.events.shanksKidPoneglyphs,kidWon);assert.equal(cur.title.startsWith('IF'),!kidWon)}
+  if(cur.k.startsWith?.('renown')||(!skip&&['ifPrep','if','ifRetry','ifRematch','end'].includes(cur.k))){
+   assert.ok(n.swordRace);assert.equal(n.swordRace.player,P.story.swordRace.player);assert.equal(n.swordRace.rival,P.story.swordRace.rival)
+   assert.equal(!!P.flags.bestSword,cur.k==='end'&&P.story.swordRace.status==='champion')
+  }
   if(cur.k==='end'){
    endTitle=cur.title
    assert.equal(endTitle,skip?'새로운 시대를 향해':finalWin||retry&&retryWin?'세계 최강의 검사':'끝나지 않은 경쟁')
@@ -145,7 +150,7 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0,gomu=false){
     assert.equal(d.launchAge,launch);assert.equal(d.deathDue,death);assert.equal(d.deathYear,death);assert.ok(d.deathResolved)
    }
   }
-  let selected=cur.k==='gomuChoice'?Number(gomu):cur.k==='three'?Number(skip):cur.k==='ifRetry'?Number(!retry):/^d\d$/.test(cur.k)?0:n.choices?j%n.choices.length:0
+  let selected=cur.k==='gomuChoice'?Number(gomu):cur.k==='three'?Number(skip):cur.k==='renownGate'?0:cur.k==='ifRetry'?Number(!retry):/^d\d$/.test(cur.k)?0:n.choices?j%n.choices.length:0
   if(n.choices?.[selected].req?.money>P.money)selected=0
   for(const [i,o] of (cur.options||[]).entries()){
    checkText(o[0],cur.id+' option '+i);if(o[1])checkText(o[1],cur.id+' outcome '+i)
@@ -157,7 +162,7 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0,gomu=false){
  assert.equal(P.story,undefined);assert.equal(P.age,39)
  assert.equal(x.active(P).length,7)
  assert.equal(P.storyHistory.draw,Number(duelResult===0))
- assert.equal(P.storyHistory.w,Number(duelResult>0)+Number(firstWin)+Number(!skip&&finalWin)+Number(!skip&&!finalWin&&retry&&retryWin))
+ assert.equal(P.storyHistory.w,Number(duelResult>0)+Number(firstWin)+Number(!skip)+Number(!skip&&finalWin)+Number(!skip&&!finalWin&&retry&&retryWin))
  assert.equal(P.storyHistory.loss,Number(duelResult<0)+Number(!firstWin)+Number(!skip&&!finalWin)+Number(!skip&&!finalWin&&retry&&!retryWin))
  assert.equal(P.flags.shanksLostArm,!gomu);assert.equal(P.flags.storyStrawHat,gomu)
  assert.equal(P.flags.storyFinale.title,endTitle)
@@ -175,7 +180,7 @@ for(let j=0;j<27;j++)for(const firstWin of [true,false])for(const finalWin of [t
  run(j,firstWin,finalWin,skip,retry,retryWin);count++
 }
 for(let j=0;j<12;j++){run(j,j%2===0,j%3===0,j%4===0,true,j%2===1,j%2===0,true);count++}
-assert.equal(coverage.size,78+newEraKeys.length+expansionKeys.length+6)
+assert.equal(coverage.size,78+newEraKeys.length+expansionKeys.length+6+7)
 assert.equal(coverage.get('shanks_gomuChoice').size,2)
 for(const k of expansionKeys)assert.ok(coverage.has('shanks_'+k),k)
 for(const k of newEraKeys)assert.ok(coverage.has('shanks_'+k),k)
@@ -359,7 +364,7 @@ console.log('native storyDraw bridge: cancel, stale result, confirmed API consum
  // (the inserted postwar scenes were absent from that numeric route).
  let p={flags:{}},snapshots={}
  adapter.initialize(p)
- for(let t=0;t<130;t++){
+ for(let t=0;t<155;t++){
   adapter.prepare(p)
   const n=adapter.current(p);if(!n)break
   if(['three','ifPrep','if','end'].includes(n.k))snapshots[n.k]=JSON.parse(JSON.stringify(p))
@@ -368,7 +373,7 @@ console.log('native storyDraw bridge: cancel, stale result, confirmed API consum
  // Remove the 21 new nodes from the new cursor for the old v5 closing nodes.
  for(const key of ['three','ifPrep','if','end']){
   const old=snapshots[key];assert.ok(old,key)
-  old.story.routeRevision=5;old.story.index-=newEraKeys.length+expansionKeys.length+6;old.story.ready=old.story.index
+  old.story.routeRevision=5;old.story.index-=newEraKeys.length+expansionKeys.length+6+(key==='three'?0:8);delete old.story.swordRace;old.story.ready=old.story.index
   delete old.story.worldState.events.shanksPostWarCompleted
   for(const event of Object.keys(old.story.worldState.events))if(event.startsWith('shanks'))delete old.story.worldState.events[event]
   assert.ok(adapter.valid(old));adapter.restore(old);adapter.prepare(old)
@@ -403,9 +408,9 @@ console.log('native storyDraw bridge: cancel, stale result, confirmed API consum
   if(['newCrew','emperor','war','postReturn','three','end'].includes(n.k))snap[n.k]=JSON.parse(JSON.stringify(p))
   const scene=a.scene(p);assert.ok((scene.autoRun||scene.choices[0].run)(),n.k)
  }
- for(const [key,offset,expected] of [['newCrew',6,'fruitOffer'],['emperor',8,'formerEmperorIntro'],['war',13,'warDecision'],['postReturn',15,'postReturn'],['three',16,'three'],['end',16,'end']]){
+ for(const [key,offset,expected] of [['newCrew',6,'fruitOffer'],['emperor',8,'formerEmperorIntro'],['war',13,'warDecision'],['postReturn',15,'postReturn'],['three',16,'three'],['end',24,'end']]){
   const old=snap[key];assert.ok(old,key)
-  old.story.routeRevision=6;old.story.index-=offset;old.story.ready=old.story.index
+  old.story.routeRevision=6;old.story.index-=offset;old.story.ready=old.story.index;delete old.story.swordRace
   assert.ok(a.valid(old),key);a.restore(old);a.prepare(old)
   assert.equal(a.current(old).k,expected,key)
   if(key==='three'||key==='end')assert.ok(!old.story.postWarLegacyDuel)
@@ -423,13 +428,85 @@ console.log('native storyDraw bridge: cancel, stale result, confirmed API consum
   if(['l','lInterview','emperor','war','postReturn','three','end'].includes(n.k))snap[n.k]=JSON.parse(JSON.stringify(p))
   const scene=a.scene(p);assert.ok((scene.autoRun||scene.choices[0].run)(),n.k)
  }
- for(const [key,offset,expected] of [['l',4,'convoyIntro'],['lInterview',4,'lInterview'],['emperor',4,'emperor'],['war',5,'war'],['postReturn',5,'postReturn'],['three',6,'three'],['end',6,'end']]){
+ for(const [key,offset,expected] of [['l',4,'convoyIntro'],['lInterview',4,'lInterview'],['emperor',4,'emperor'],['war',5,'war'],['postReturn',5,'postReturn'],['three',6,'three'],['end',14,'end']]){
   const old=snap[key];assert.ok(old,key)
-  old.story.routeRevision=7;old.story.index-=offset;old.story.ready=old.story.index
+  old.story.routeRevision=7;old.story.index-=offset;old.story.ready=old.story.index;delete old.story.swordRace
   for(const k of ['shanksGomuTaken','shanksGomuOwner'])delete old.story.worldState.events[k]
   // Before the first meeting, an old save has not taken the government cargo.
   assert.ok(a.valid(old),key);a.restore(old);a.prepare(old)
   assert.equal(a.current(old).k,expected,key)
  }
  console.log('revision 7 migration: convoy inserted before first meeting, late route progress preserved')
+}
+
+// Fame race: public results move both bars, and the final title is conditional.
+{
+ const raceRun=(wins,rival,finalWin,gateExit=false,seedGomu=false)=>{
+  const api=mockApi([true,finalWin,true],undefined,true,true,true,false,false,name=>wins.includes(name),rival)
+  const a=globalThis.ShanksStory.createAdapter(api);let p={flags:{}},seen=[],snap={}
+  a.initialize(p)
+  for(let i=0;i<155;i++){
+   a.prepare(p);const cur=a.current(p);if(!cur)break
+   const k=cur.k;seen.push(k);snap[k]=JSON.parse(JSON.stringify(p))
+   // Saving/loading at every node must not award additional fame.
+   p=JSON.parse(JSON.stringify(p));a.restore(p);a.prepare(p)
+   const sc=a.scene(p),r=p.story.swordRace,before=r&&JSON.stringify(r)
+   if(r){assert.ok(r.player<=180&&r.rival<=180);assert.equal(JSON.stringify(p.story.swordRace),before)}
+   const pick=k==='gomuChoice'?Number(seedGomu):k==='renownGate'&&sc.choices.length===2?Number(gateExit):k==='ifRetry'&&sc.choices.length===2?1:0
+   const action=sc.autoRun||sc.choices[pick].run
+   assert.ok(action(),k);assert.ok(!action(),'duplicate '+k)
+  }
+  assert.ok(a.finishStory(p))
+  const race=p.storyHistory.swordRace
+  for(const side of ['player','rival']){
+   const start=snap.renownIntro.story.swordRace[side]
+   assert.equal(race[side],Math.min(180,start+race.history.reduce((sum,x)=>sum+x[side],0)))
+  }
+  return {p,race,seen,snap}
+ }
+ const defeated=raceRun([],'enemy',true)
+ assert.ok(defeated.seen.includes('renownLast'));assert.ok(!defeated.seen.includes('if'))
+ assert.equal(defeated.race.wins,0);assert.equal(defeated.race.losses,5);assert.equal(defeated.race.status,'ended');assert.equal(defeated.p.flags.bestSword,false)
+ const recovered=raceRun(['캐번디시','비스타','실버즈 레일리'],'enemy',true,false,true)
+ assert.ok(recovered.seen.includes('renownLast')&&recovered.seen.includes('if'));assert.equal(recovered.race.wins,3)
+ assert.ok(recovered.race.player>recovered.race.rival);assert.equal(recovered.race.status,'champion');assert.equal(recovered.p.flags.bestSword,true)
+ const won=raceRun(['캐번디시','비스타','시류','후지토라'],'draw',true)
+ assert.ok(!won.seen.includes('renownLast'));assert.equal(won.race.status,'champion')
+ assert.equal(won.race.history.find(v=>v.name==='미호크 중간 결투').outcome,'무승부')
+ const lost=raceRun(['캐번디시','비스타','시류','후지토라'],'player',false)
+ assert.equal(lost.race.status,'ended');assert.equal(lost.p.flags.bestSword,false)
+ const exited=raceRun(['캐번디시','비스타','시류','후지토라'],'player',true,true)
+ assert.ok(!exited.seen.includes('if'));assert.equal(exited.race.status,'ended');assert.equal(exited.p.flags.bestSword,false)
+ // v8 not-yet-played title preparation enters the richer race. An already
+ // started old title fight keeps its original cursor and no fabricated fame.
+ const a=globalThis.ShanksStory.createAdapter(mockApi([true]))
+ for(const [key,expected] of [['ifPrep','renownIntro'],['if','if'],['end','end']]){
+  const old=JSON.parse(JSON.stringify(won.snap[key]));old.story.routeRevision=8;old.story.index-=8;old.story.ready=old.story.index;delete old.story.swordRace
+  assert.ok(a.valid(old),key);a.restore(old);a.prepare(old)
+  assert.equal(a.current(old).k,expected);assert.equal(!!old.story.swordRace,key==='ifPrep')
+ }
+ // Edge: qualified challenger can lose the right to a retry if rival widens lead.
+ const edge=JSON.parse(JSON.stringify(won.snap.if));edge.story.swordRace={player:80,rival:104,wins:2,losses:2,history:[],status:'active'}
+ const edgeAdapter=globalThis.ShanksStory.createAdapter(mockApi([false]))
+ assert.ok(edgeAdapter.scene(edge).choices[0].run());edgeAdapter.prepare(edge)
+ const retry=edgeAdapter.scene(edge);assert.equal(edgeAdapter.current(edge).k,'ifRetry');assert.equal(retry.choices.length,1)
+ assert.ok(retry.choices[0].run());assert.equal(edgeAdapter.current(edge).k,'end');assert.equal(edge.flags.bestSword,false)
+ console.log('sword fame: qualification, failed/optional recovery, draw, IF, exit, final loss, v8 migration and retry-gate passed')
+}
+{
+ const source=fs.readFileSync(path.join(__dirname,'../story-mode.js'),'utf8')
+ const a=source.indexOf('function showSwordRace('),b=source.indexOf('/* 기존 setEvent',a)
+ assert.ok(a>=0&&b>a)
+ const elem=tag=>({tag,style:{},children:[],attrs:{},append(...n){this.children.push(...n)},prepend(n){this.children.unshift(n)},setAttribute(k,v){this.attrs[k]=v}})
+ const ctx=vm.createContext({document:{createElement:elem}})
+ vm.runInContext(source.slice(a,b),ctx)
+ const host=elem('div')
+ ctx.showSwordRace(host,null);assert.equal(host.children.length,0)
+ ctx.showSwordRace(host,{player:90,rival:72,max:180,wins:2,losses:1,qualified:true,status:'active',latest:{name:'비스타',outcome:'승리',player:17,rival:4}})
+ const all=(node)=>[node,...node.children.flatMap(all)],nodes=all(host)
+ const bars=nodes.filter(n=>n.attrs.role==='progressbar')
+ assert.equal(bars.length,2);assert.equal(bars[0].attrs['aria-valuenow'],'90');assert.equal(bars[1].attrs['aria-valuenow'],'72')
+ assert.match(bars[0].children[0].style.cssText,/width:50%/);assert.match(bars[1].children[0].style.cssText,/width:40%/)
+ assert.ok(nodes.some(n=>n.textContent?.includes('칭호전 진출 조건 달성')))
+ console.log('sword fame chart: common scale, accessible values and no-chart fallback passed')
 }
