@@ -2461,6 +2461,7 @@
     </div>
     <script src="event-text-polish.js?v=2"></script>
     <script src="devil-fruits.js?v=sharedRoll1"></script>
+    <script src="elder-legacy.js?v=1"></script>
     <script src="faction-enemies.js?v=1"></script>
     <script src="fruit-avatar.js?v=20261212toki"></script>
     <script src="fruit-utility.js?v=20261212toki"></script>
@@ -2472,7 +2473,7 @@
     <script src="navy-warship-missions.js?v=2warship"></script>
     <script src="faction-board-core.js?v=1"></script>
     <script src="faction-board.js?v=1"></script>
-    <script src="island-action-core.js?v=crewLife2"></script>
+    <script src="island-action-core.js?v=elderLegacy1"></script>
     <script src="island-development-grid.js?v=1"></script>
     <script src="island-actions.js?v=3governance"></script>
     <script src="wealth-investments.js?v=3goaltrials"></script>
@@ -6435,7 +6436,7 @@
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
         if(!window.CompanionDream.sceneAllowed(p,key)||key.startsWith("companion_dream_"))return true;
-        if(/^saga_arr_/.test(key))return true;
+        if(/^saga_(?:arr_|elder_)/.test(key))return true;
         if(s.specialPlace||/^special_|^pl_weatheria_/.test(key))return true;
         if(/^(?:goro_funding_|dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
@@ -15384,6 +15385,7 @@
           !p.flags.emperor
         ) {
           p.flags.emperor = true;
+          if(p.flags.elderLegacy?.titles?.emperor)p.flags.elderLegacy.titles.emperor.lost=false;
           window.Warlord?.sync();
           achieve("사황");
           addNews(`${foe}을(를) 꺾은 ${p.name}, 새로운 사황으로 불리다`);
@@ -22358,7 +22360,7 @@
                       loseHp: [25, 50],
                     })
                   )
-                    p.flags.bestSword = true;
+                    { p.flags.bestSword = true; if(p.flags.elderLegacy?.titles?.sword)p.flags.elderLegacy.titles.sword.lost=false; }
                   else p.flags.swordDuelNext = p.age + ri(5, 8);
                 },
               },
@@ -33838,6 +33840,8 @@
         );
       }
       function lifeTitleBadge() {
+        const legacyBadge=window.ElderLegacy?.badge(p);
+        if(legacyBadge)return legacyBadge;
         if (p.flags.pirateKingAchieved || p.flags.raftel) return "해적왕";
         if(p.flags.shanksStory&&p.flags.bestSword)return p.flags.emperor?"사황 · 세계 최강의 검사":"세계 최강의 검사";
         if (p.flags.emperor) return "사황";
@@ -35194,6 +35198,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           const friendly = window.ZoroRoute.rivalScene();
           if (friendly) return friendly;
         }
+        if (window.ElderLegacy?.eligible(p)) return null;
         if (
           !p.flags.bestSword ||
           p.job === "노예" ||
@@ -43394,14 +43399,6 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                       p.relationship = clamp(p.relationship + 2);
                     },
                   };
-                if (disciples().length)
-                  o["제자 가르치기"] = {
-                    desc: "제자 성장 · 유산↑",
-                    effect: () => {
-                      p.knowledge = clamp(p.knowledge + 1);
-                      p.happiness = clamp(p.happiness + 1);
-                    },
-                  };
                 o["회고록 쓰기"] = {
                   desc: "지난 삶을 기록 · 지식↑",
                   effect: () => {
@@ -43528,12 +43525,6 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               f.rel = Math.min(100, f.rel + 3);
               f.lastSeen = p.age;
             }
-          } else if (cat === "teach") {
-            disciples().forEach((d) => {
-              d.power = Math.min(100, d.power + ri(2, 4));
-              d.rel = Math.min(100, d.rel + 2);
-              d.lastSeen = p.age;
-            });
           }
           // 한때의 일로 붙은 호칭(예: 알바 동료)은 평생 따라다니지 않게 한다
           (p.npcs || []).forEach((n) => {
@@ -43577,6 +43568,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           )
             p.combat = clamp(p.combat - 1);
           if (p.age >= 75 && chance(0.3)) p.knowledge = clamp(p.knowledge - 1);
+          elderLegacyAdapter.tick(p);
           normalize();
         }
         {
@@ -44440,102 +44432,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           );
         };
         // 제자의 독립과 명성
-        D.saga_disciple_indep = (d) => {
-          const n = npcById(d.id);
-          if (!alive(n) || n.role !== "제자") return null;
-          return mk(
-            "disciple_indep_" + n.id,
-            `제자 ${n.name}의 독립`,
-            `${n.name}${ga(n.name)} 무릎을 꿇고 말했습니다. "스승님께 배운 것을 세상에서 시험해 보고 싶습니다." 처음 찾아왔을 때의 서툰 아이는 이제 어디에 내놓아도 부끄럽지 않은 ${n.discArt || "기술"}의 소유자가 되었습니다.`,
-            [
-              {
-                title: "아끼던 물건을 정표로 건넨다",
-                desc: "제자 관계↑ · 훗날 이름을 떨칠 가능성↑",
-                run: () => {
-                  n.rel = Math.min(100, n.rel + 10);
-                  n.power = Math.min(100, n.power + 6);
-                  n.indep = true;
-                  remember(n, "독립하던 날 스승에게 정표를 받음", "token", 3);
-                  schedule("saga_disciple_fame", ri(8, 15), { id: n.id });
-                  log(`제자 ${n.name}${eul(n.name)} 세상으로 보냄`);
-                },
-              },
-              {
-                title: "아직 멀었다며 붙잡는다",
-                desc: "곁에 남지만 서운함이 쌓인다.",
-                run: () => {
-                  n.rel -= 10;
-                  n.power = Math.min(100, n.power + 3);
-                  remember(n, "독립하려다 스승에게 붙잡힘", "held", 1);
-                  schedule("saga_disciple_indep", ri(3, 5), { id: n.id });
-                  log(`제자 ${n.name}의 독립을 미룸`);
-                },
-              },
-            ],
-            { npc: n, roles: ["제자"] },
-          );
-        };
-        D.saga_disciple_fame = (d) => {
-          const n = npcById(d.id);
-          if (!alive(n)) return null;
-          const good = n.rel >= 50 && n.power >= 40;
-          return mk(
-            "disciple_fame_" + n.id,
-            good
-              ? `[과거의 선택] 이름을 떨친 제자`
-              : `[과거의 선택] 엇나간 제자`,
-            good
-              ? `신문 한구석에 낯익은 이름이 실렸습니다. '${n.name}, ${n.discArt || "그 분야"}의 새 별'. 인터뷰 말미에 그는 이렇게 덧붙였습니다. "제게 모든 것을 가르쳐 준 스승, ${p.name}께 이 영광을 돌립니다."`
-              : `오래전 떠나보낸 제자 ${n.name}의 소식이 들려왔습니다. 배운 것을 엉뚱한 곳에 쓰며 사람들의 원성을 사고 있다고 합니다. 당신의 이름이 함께 오르내립니다.`,
-            good
-              ? null
-              : [
-                  {
-                    title: "직접 찾아가 꾸짖는다",
-                    desc: "제자를 바로잡으려 한다.",
-                    run: () => {
-                      if (chance(0.5 + p.relationship / 400)) {
-                        n.rel = 60;
-                        remember(
-                          n,
-                          "스승의 꾸짖음을 듣고 바로잡음",
-                          "corrected",
-                          3,
-                        );
-                        p.reputation += 3;
-                        log(`제자 ${n.name}${eul(n.name)} 바로잡음`);
-                      } else {
-                        setRole(n, "원수", "스승의 꾸짖음에 등을 돌림");
-                        n.rel = 10;
-                        log(`제자 ${n.name}${ga(n.name)} 등을 돌림`);
-                      }
-                    },
-                  },
-                  {
-                    title: "그 또한 제자의 인생이라며 침묵한다",
-                    desc: "",
-                    run: () => {
-                      p.reputation -= 2;
-                      p.happiness -= 3;
-                      remember(n, "스승은 끝내 침묵함", "silence", 1);
-                      log(`제자 ${n.name}의 일에 침묵함`);
-                    },
-                  },
-                ],
-            good
-              ? {
-                  essential: true,
-                  effect: () => {
-                    p.reputation += 6;
-                    p.happiness += 8;
-                    achieve("제자가 이름을 떨침");
-                    remember(n, "스승에게 영광을 돌림", "honor", 3);
-                  },
-                  summary: `제자 ${n.name}${ga(n.name)} 이름을 떨침`,
-                }
-              : {},
-          );
-        };
+        // Old saves may still have scheduled mentoring scenes; retire those callbacks.
+        D.saga_disciple_indep = () => null;
+        D.saga_disciple_fame = () => null;
         // 부모의 유품 — 다음 세대로 이어 살 때
         D.saga_inherit = (d) => {
           if (!d || !d.parent) return null;
@@ -48026,7 +47925,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (
             a >= 68 &&
             !done("will") &&
-            (kids().length || disciples().length || p.money > 1000000)
+            (kids().length || p.money > 1000000)
           )
             out.push(
               mk(
@@ -48053,19 +47952,6 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                       p.reputation += 8;
                       achieve(`${p.place.name}에 이름을 남김`);
                       log("재산을 마을을 위해 쓰기로 함");
-                    },
-                  },
-                  disciples().length && {
-                    title: `제자 ${disciples()[0].name}에게 맡긴다`,
-                    desc: "제자 관계↑",
-                    run: () => {
-                      s.will = "제자";
-                      s.heirId = s.heirId || disciples()[0].id;
-                      disciples()[0].rel = Math.min(
-                        100,
-                        disciples()[0].rel + 10,
-                      );
-                      log("유산을 제자에게 맡기기로 함");
                     },
                   },
                 ],
@@ -48158,218 +48044,6 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             );
         }
 
-        /* ───────────────────────── 제자·후계자 ───────────────────────── */
-        function discipleScenes(out) {
-          const a = p.age,
-            s = S();
-          if (!free() || a < 35) return;
-          const art =
-            p.combat >= 45
-              ? (p.abilities || []).some((x) => /검|도/.test(x))
-                ? "검술"
-                : "무예"
-              : p.knowledge >= 55
-                ? "학문"
-                : s.hobby && s.hobbyLv >= 6
-                  ? s.hobby
-                  : p.careerStartAge != null && a - p.careerStartAge >= 12
-                    ? `${p.job}의 일`
-                    : null;
-          if (
-            art &&
-            !disciples().length &&
-            (s.lastDiscipleAge ?? -99) + 10 <= a &&
-            a <= 78 &&
-            chance(0.25)
-          ) {
-            s.lastDiscipleAge = a;
-            out.push(
-              mk(
-                "disciple_" + a,
-                "제자로 받아 주십시오",
-                `한 젊은이가 문 앞에 무릎을 꿇었습니다. "${p.name} 님의 ${art}${eul(art)} 배우고 싶습니다. 무엇이든 하겠습니다." 눈빛이 젊은 날의 당신을 닮았습니다.`,
-                [
-                  {
-                    title: "제자로 받아들인다",
-                    desc: "제자를 키우면 이름이 다음 세대로 이어진다.",
-                    run: () => {
-                      const n = peer({
-                        role: "제자",
-                        stageAge: ri(13, 19),
-                        rel: ri(60, 75),
-                      });
-                      n.title = "제자";
-                      n.discArt = art;
-                      n.power = Math.max(n.power, ri(10, 20));
-                      n.aff = ["해적", "해군", "혁명군"].includes(p.status)
-                        ? p.status
-                        : n.aff;
-                      remember(
-                        n,
-                        `${art}${eul(art)} 배우겠다며 스승을 찾아옴`,
-                        "disciple",
-                        3,
-                      );
-                      schedule("saga_disciple_indep", ri(6, 9), { id: n.id });
-                      chron(
-                        `${n.name}${eul(n.name)} 제자로 받아들임 (${art})`,
-                        "유산",
-                        3,
-                      );
-                      log(`${n.name}${eul(n.name)} 제자로 받아들임`);
-                      followUp(
-                        mk(
-                          "disc_lesson1_" + n.id,
-                          "첫 수업",
-                          `다음 날 새벽, ${n.name}${ga(n.name)} 해가 뜨기도 전에 문 앞에 와 있었습니다. 무엇부터 가르칠지 정해야 합니다.`,
-                          [
-                            {
-                              title: "기초부터 혹독하게",
-                              desc: "제자 실력↑↑ · 관계 조금↓",
-                              run: () => {
-                                n.power = Math.min(100, n.power + 6);
-                                n.rel -= 2;
-                                remember(
-                                  n,
-                                  "첫날부터 기초를 혹독하게 배움",
-                                  "strict",
-                                  2,
-                                );
-                                log(`제자 ${n.name}에게 기초부터 가르침`);
-                              },
-                            },
-                            {
-                              title: "왜 배우고 싶은지부터 묻는다",
-                              desc: "제자 관계↑↑",
-                              run: () => {
-                                n.rel = Math.min(100, n.rel + 8);
-                                remember(
-                                  n,
-                                  "첫날 스승이 배우려는 이유를 물어 줌",
-                                  "why",
-                                  3,
-                                );
-                                log(`제자 ${n.name}의 이야기를 들음`);
-                              },
-                            },
-                          ],
-                          { npc: n, roles: ["제자"] },
-                        ),
-                      );
-                    },
-                  },
-                  {
-                    title: "가르칠 그릇이 못 된다며 돌려보낸다",
-                    desc: "",
-                    run: () => {
-                      log("제자를 받지 않음");
-                    },
-                  },
-                ],
-              ),
-            );
-          }
-          const dsc = pick(disciples().filter((n) => !n.indep));
-          if (
-            dsc &&
-            !done("disc_test_" + dsc.id) &&
-            realAge() -
-              ((dsc.mem.find((m) => m.tag === "disciple") || {}).a ||
-                realAge()) >=
-              realOf(2)
-          )
-            out.push(
-              mk(
-                "disc_test_" + dsc.id,
-                `제자 ${dsc.name}의 첫 시험`,
-                `${dsc.name}${ga(dsc.name)} 처음으로 스스로 해낸 결과물을 내밀었습니다. 서툴지만 고민한 흔적이 보입니다.`,
-                [
-                  {
-                    title: "엄하게 부족한 점을 짚는다",
-                    desc: "제자 실력↑↑ · 관계 조금↓",
-                    run: () => {
-                      dsc.power = Math.min(100, dsc.power + 8);
-                      dsc.rel -= 3;
-                      remember(dsc, "스승의 엄한 가르침", "strict", 2);
-                      log(`제자 ${dsc.name}${eul(dsc.name)} 엄하게 가르침`);
-                    },
-                  },
-                  {
-                    title: "잘한 점부터 칭찬한다",
-                    desc: "제자 관계↑↑",
-                    run: () => {
-                      dsc.power = Math.min(100, dsc.power + 4);
-                      dsc.rel = Math.min(100, dsc.rel + 8);
-                      remember(dsc, "처음 스승에게 칭찬받은 날", "praise", 3);
-                      log(`제자 ${dsc.name}${eul(dsc.name)} 칭찬함`);
-                    },
-                  },
-                ],
-                { npc: dsc, roles: ["제자"] },
-              ),
-            );
-        }
-        function heirScene(out) {
-          const s = S(),
-            a = p.age;
-          if (
-            a < 58 ||
-            s.heirId ||
-            done("heir") ||
-            (s.heirAsked ?? -99) + 5 > a
-          )
-            return;
-          const cands = [...kids().filter((n) => ea(n) >= 18), ...disciples()]
-            .sort((x, y) => y.rel - x.rel)
-            .slice(0, 3);
-          if (!cands.length) return;
-          out.push(
-            mk(
-              "heir",
-              "후계자를 정하다",
-              `평생 일군 것을 누구에게 맡길지 정할 때가 되었습니다.${p.job !== "은퇴자" ? ` ${jobTitle()}${ro(jobTitle())} 쌓은 것들,` : ""} 이름과 재산, 그리고 당신이 지켜 온 뜻까지.`,
-              [
-                ...cands.map((n) => ({
-                  title: `${roleLabel(n)} ${n.name}에게 맡긴다`,
-                  desc: `${npcDesc(n)} · 관계 ${relWord(n.rel)}`,
-                  run: () => {
-                    s.heirId = n.id;
-                    n.heir = true;
-                    n.rel = Math.min(100, n.rel + 10);
-                    remember(n, "후계자로 지목받음", "heir", 3);
-                    chron(
-                      `${roleLabel(n)} ${n.name}${eul(n.name)} 후계자로 지목함`,
-                      "유산",
-                      3,
-                    );
-                    cands
-                      .filter((x) => x !== n)
-                      .forEach((x) => {
-                        x.rel -= 4;
-                        remember(
-                          x,
-                          `${n.name}${ga(n.name)} 후계자로 지목됨`,
-                          "not_heir",
-                          1,
-                        );
-                      });
-                    log(`${n.name}${eul(n.name)} 후계자로 지목함`);
-                  },
-                })),
-                {
-                  title: "아직은 정하지 않는다",
-                  desc: "",
-                  run: () => {
-                    delete s.done.saga_heir;
-                    s.heirAsked = a;
-                    log("후계자 결정을 미룸");
-                  },
-                },
-              ],
-            ),
-          );
-        }
-
         /* ───────────────────────── 꿈 이후의 후일담 ───────────────────────── */
         function epilogueActive() {
           return !!(
@@ -48402,14 +48076,6 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                   },
                 },
                 {
-                  title: "다음 세대를 키운다",
-                  desc: "후계 이야기가 먼저 펼쳐진다.",
-                  run: () => {
-                    s.ep.dawn = "후계";
-                    log("꿈을 이룬 뒤 다음 세대를 키우기로 함");
-                  },
-                },
-                {
                   title: "가족 곁으로 돌아간다",
                   desc: "가족 이야기가 먼저 펼쳐진다.",
                   run: () => {
@@ -48429,14 +48095,13 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               { essential: true },
             );
           const order = {
-            재회: ["reunion", "rival", "heir", "family", "journey", "legacy"],
-            후계: ["heir", "legacy", "reunion", "family", "rival", "journey"],
-            가족: ["family", "reunion", "journey", "heir", "rival", "legacy"],
-            여행: ["journey", "reunion", "family", "rival", "heir", "legacy"],
+            재회: ["reunion", "rival", "family", "journey", "legacy"],
+            후계: ["legacy", "reunion", "family", "rival", "journey"],
+            가족: ["family", "reunion", "journey", "rival", "legacy"],
+            여행: ["journey", "reunion", "family", "rival", "legacy"],
           }[s.ep.dawn] || [
             "reunion",
             "family",
-            "heir",
             "journey",
             "rival",
             "legacy",
@@ -48545,63 +48210,6 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 },
               ],
               { essential: true },
-            );
-          },
-          heir: (title) => {
-            const s = S();
-            const h =
-              (s.heirId && npcById(s.heirId)) ||
-              disciples()[0] ||
-              kids()
-                .filter((n) => ea(n) >= 16)
-                .sort((a, b) => b.rel - a.rel)[0];
-            return mk(
-              "ep_heir",
-              "다음 세대에게",
-              h
-                ? `${roleLabel(h)} ${h.name}${ga(h.name)} 당신이 걸어온 길을 배우고 싶어 합니다. '${title}'까지 가는 동안 몸으로 익힌 것들을 이제는 말로, 손으로 건네줄 차례입니다.`
-                : `당신을 동경하는 젊은이들이 하나둘 찾아옵니다. '${title}'의 길을 어떻게 걸었는지 듣고 싶다고 합니다.`,
-              [
-                {
-                  title: "가진 것을 아낌없이 가르친다",
-                  desc: "후계자 성장 · 유산↑",
-                  run: () => {
-                    S().ep.heir = "완료";
-                    let n = h;
-                    if (!n) {
-                      n = peer({
-                        role: "제자",
-                        stageAge: ri(15, 20),
-                        rel: ri(65, 80),
-                      });
-                      n.title = "제자";
-                      n.discArt = String(title).split(" — ")[0];
-                      remember(
-                        n,
-                        `'${title}'의 이야기를 듣고 제자가 됨`,
-                        "disciple",
-                        3,
-                      );
-                    }
-                    n.power = Math.min(100, n.power + 15);
-                    n.rel = Math.min(100, n.rel + 12);
-                    s.heirId = s.heirId || n.id;
-                    n.heir = true;
-                    remember(n, "스승의 모든 것을 물려받음", "heir", 3);
-                    chron(`${n.name}에게 평생 익힌 것을 물려줌`, "유산", 3);
-                    log(`${n.name}에게 평생 익힌 것을 가르침`);
-                  },
-                },
-                {
-                  title: "스스로 길을 찾게 둔다",
-                  desc: "",
-                  run: () => {
-                    S().ep.heir = "자율";
-                    p.knowledge += 3;
-                    log("다음 세대가 스스로 길을 찾게 둠");
-                  },
-                },
-              ],
             );
           },
           family: () => {
@@ -49261,6 +48869,58 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
 
         /* ───────────────────────── 장면 조립 ───────────────────────── */
+        // Legacy projects keep their state in the ordinary life save and reuse
+        // the real NPC, combat, voyage, news and retirement systems.
+        const elderDestination = name => {
+          if(!voyagePlanEligible()||!p.vessel||p.worldMap?.voyage||p.place?.name===name)return null;
+          const d=travelPlaces().find(x=>x.name===name);
+          if(!d)return null;
+          const R=window.IslandRoutes;
+          if(R?.applies(p)){if(!R.allowed(p,travelPlaces(),d))return null;}
+          else if(d.sea!==p.sea)return null;
+          return CrewPolicy.longRouteLock(d,false)?null:d;
+        };
+        const elderLegacyAdapter = window.ElderLegacy.createAdapter({
+          current:()=>p,
+          log:line=>log(line),
+          chron:line=>chron(line,"유산",3),
+          achievement:line=>achieve(line),
+          news:line=>addNews(line),
+          followUp:sc=>followUp(sc),
+          makePupil:()=>{
+            const n=makeNpc({role:"제자",age:16,job:"해적 견습",aff:"해적",power:22,rel:65,race:"인간"});
+            Object.assign(n,{home:p.place.name,mapFollow:false,pathChosen:true,indep:false,isCrewCompanion:false});
+            return n;
+          },
+          battle:(foe,base,sword)=>battle({foe,base,swordDuel:!!sword,nonFatal:true,loseHp:[5,12],maxChance:.88,ignoreRaftelAutoWin:true,minChance:.15}),
+          canTravel:name=>!!elderDestination(name),
+          travel:name=>{const d=elderDestination(name);if(!d)return false;voyage(d);return true;},
+          transferCrew:(P,n,x)=>{
+            const ids=new Set(P.flags.crewCompanions||[]);
+            const members=(P.npcs||[]).filter(m=>m.isCrewCompanion===true||ids.has(m.id)||(m.role==="동료"&&m.isCrewCompanion!==false&&(!m.partyName||m.partyName===x.name)));
+            retireNow("선장직을 "+n.name+"에게 넘기고 은퇴함");
+            P.flags.ownCrew=false;
+            P.crew=null;P.vessel=null;P.ship=null;P.territory=null;
+            if(P.flags.emperor){
+              P.flags.emperor=false;
+              const claim=P.flags.elderLegacy.titles.emperor||={defenses:0};
+              claim.lost=true;
+            }
+            P.flags.yonkoUnder=false;delete P.flags.yonkoLord;P.flags.warlord=false;
+            removeMod("territory");removeMod("yonko");removeMod("warlord");
+            if(P.flags.islandActions){
+              delete P.flags.islandActions.governance;
+              delete P.flags.islandActions.territoryEvent;
+              delete P.flags.islandActions.pirateNation;
+            }
+            P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>!members.some(m=>m.id===id));
+            members.forEach(m=>{
+              m.isCrewCompanion=false;m.mapFollow=false;m.indep=true;m.home=x.port;m.partyName=x.name;m.adultCrewJoined=false;
+              delete m.companionManagement;if(m.role==="동료")m.role="친구";
+            });
+            Object.assign(n,{title:"선장",rank:"선장",job:"해적",aff:"해적",bounty:x.bounty});
+          },
+        });
         function sagaScenes() {
           const out = [];
           if (!p || p.job === "노예" || finished) return out;
@@ -49271,6 +48931,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (cen) out.push(cen);
           const ep = epilogueScene();
           if (ep) out.push(ep);
+          const legacy = elderLegacyAdapter.scene(p);
+          if (legacy) out.push(legacy);
           const pool = [];
           romanceScenes(pool);
           promiseScenes(pool);
@@ -49278,8 +48940,6 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           rivalScenes(pool);
           friendNeedScene(pool);
           habitScenes(pool);
-          discipleScenes(pool);
-          heirScene(pool);
           teenPool(pool);
           youngPool(pool);
           midPool(pool);
@@ -50917,7 +50577,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
 • <b>인연</b>: 인물들은 당신과의 <b>기억</b>을 쌓고, 친구는 연인·배우자가, 라이벌은 친구가 될 수 있습니다. 인물들도 해마다 결혼·출산·이사·이직·은퇴를 겪고, 자녀가 아이를 낳으면 손주가 생깁니다.<br>
 • <b>올해의 초점 = 습관</b>: 최근 몇 해 동안 공부·운동·취미·가족·교류에 쓴 시간이 시험, 직업 제안, 대회, 노년의 건강, 가족 관계를 바꿉니다.<br>
 • <b>돌아오는 인연</b>: 어린 날의 약속, 첫사랑, 은사, 도와준 친구, 평생의 라이벌, 제자는 수년~수십 년 뒤 다시 등장합니다.<br>
-• <b>생애 단계·노화·세대</b>: 청소년기(13)·청년기(20)·중년기(35)·노년기(60)에 맞는 사건이 나오고, 60세 이후 체력 상한이 서서히 낮아집니다. 제자를 키우고 후계자를 지목할 수 있습니다.<br>
+• <b>생애 단계·노화·세대</b>: 청소년기(13)·청년기(20)·중년기(35)·노년기(60)에 맞는 사건이 나오고, 60세 이후 체력 상한이 서서히 낮아집니다. 60세(인간 환산 나이) 이후 진행 중인 꿈이 없으면 제자의 항해, 칭호 방어, 사업 운영, 해적단 승계, 옛 섬 재방문 등 새로운 삶의 활동을 선택할 수 있습니다.<br>
 • <b>꿈 이후</b>: 꿈을 이루면 같은 사건을 반복하지 않고 재회·후계·가족·여행·유산의 후일담이 이어집니다.<br>
 • <b>세계 침수</b>: 가까운 인연(관계 65 이상)이 많거나 배가 있으면 높은 곳으로 피난해 살아남을 수 있습니다.</div>`;
                 box.insertBefore(d, close);
