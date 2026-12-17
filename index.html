@@ -23535,7 +23535,7 @@
         if (p.story) { storyPresent(false); return; }
         if(p.flags?.storyFinale?.completed)p.canonId=p.flags.storyFinale.shanks?"shanks":p.flags.storyFinale.rocks?"rocks":"luffy";
         if(p.flags?.storyFinale?.earlyAce&&p.flags.storyFinale.earlyAceOutcome==="victory")p.flags.storyFinale.terminal=true;
-        if (p.flags?.storyFinale?.terminal && typeof showStoryEnding==="function") { showStoryEnding(); return; }
+        if ((p.flags?.storyFinale?.terminal || (p.flags?.storyFinale?.shanks && p.flags.storyFinale.summaryPending)) && typeof showStoryEnding==="function") { showStoryEnding(); return; }
         if(d.yearResume){
           if(restoreYearQueue(d.yearResume)){showScene();return;}
           if(window.FutureTimeRoute?.active(p)&&restoreYearQueue(d.yearResume,true)){showScene();return;}
@@ -50634,8 +50634,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="rocks-challenges.js?v=1" defer></script>
     <script src="rocks-story.js?v=crewFamilyArt1" defer></script>
     <script src="shanks-duel.js?v=2" defer></script>
-    <script src="shanks-story.js?v=utaRoute1" defer></script>
-    <script src="story-mode.js?v=shanksSwordRace1" defer></script>
+    <script src="shanks-story.js?v=finalSaga1" defer></script>
+    <script src="story-mode.js?v=shanksFinale1" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=crewLife2" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
