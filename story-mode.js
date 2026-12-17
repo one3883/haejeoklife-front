@@ -2169,8 +2169,45 @@ function storyShowPending(record=false){
   return true;
 }
 // Successful retirement is not death; retain the completed save for viewing.
+// Shanks' finale is a saved, explicit result screen. A living ending can
+// enter free life only through its own button; the sacrifice is terminal.
+function showShanksFinale(finale){
+  if(!finale.shanksEnding)return false;
+  stopClock();if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
+  scenes=[];sceneIndex=0;awaiting=false;paused=true;
+  if(!finished)saveGame(false);
+  finished=true;
+  const dead=finale.shanksEnding==="sacrifice",owner=p;
+  const body=finale.endingBody||"빨간 머리 샹크스의 항해가 끝났습니다.";
+  setEvent("엔딩 — "+finale.title,body,null,"샹크스 스토리 완결",false);
+  showArtFor({tags:[finale.endingArt||"Shanks","Shanks"],sdPlayerId:"shanks"});
+  const host=$("scene"),el=(tag,txt,style)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(style)n.style.cssText=style;return n;};
+  const panel=el("section",null,"margin:16px 0 4px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);white-space:normal");
+  panel.setAttribute("aria-label","샹크스 최종 인생 기록");
+  panel.append(el("div","샹크스의 항해 기록","font-size:13px;font-weight:800;color:var(--muted);margin-bottom:8px"));
+  const grid=el("div",null,"display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px");
+  const t=finale.endingTitleFlags||{},titles=[t.king&&"해적왕",t.emperor&&"사황",t.sword&&"세계 최강의 검사"].filter(Boolean).join(" · ")||"해적";
+  const rival=finale.endingRival||{};
+  for(const [label,value] of [["마지막 나이",(finale.endingAge??p.age)+"세"],["최종 현상금",Number(finale.endingBounty??p.bounty??0).toLocaleString("ko-KR")+" 베리"],["최종 칭호",titles],["미호크 결투",(rival.w||0)+"승 "+(rival.loss||0)+"패 "+(rival.draw||0)+"무"],["루피",finale.endingLuffy||"해적"],["우타",finale.endingUta||"미확인"],["샹크스의 생사",dead?"사망 · 루피 생존":"생존"]]){
+    const tile=el("div",null,"padding:9px 10px;border:1px solid var(--line);border-radius:9px;min-width:0");
+    tile.append(el("div",label,"font-size:11px;color:var(--muted);margin-bottom:4px"),el("div",value,"font-size:14px;font-weight:800;overflow-wrap:anywhere"));grid.append(tile);
+  }
+  panel.append(grid);host?.append(panel);
+  $("continueBtn").disabled=true;$("hint").textContent=dead?"샹크스가 루피를 지키고 희생했습니다. 이 인생은 여기서 완결됩니다.":"샹크스 스토리 모드가 완결되었습니다.";
+  const add=(label,run)=>{const b=document.createElement("button");b.type="button";b.className="choice";b.textContent=label;b.onclick=run;$("choices").appendChild(b);};
+  if(!dead)add("빨간 머리 해적단과 자유 인생을 이어간다",()=>{
+    if(p!==owner||p.flags.storyFinale!==finale||!finale.summaryPending||finale.terminal)return;
+    finale.summaryPending=false;finished=false;paused=false;awaiting=false;scenes=[];sceneIndex=0;
+    $("continueBtn").disabled=false;saveGame(false);newYear();
+  });
+  add("타이틀로 돌아가기",()=>location.reload());
+  const fill=$("yearProgress");if(fill)fill.style.width="100%";
+  const bar=$("yearBar");if(bar)bar.setAttribute("aria-valuenow","100");
+  return true;
+}
 function showStoryEnding(){
   const finale=p.flags.storyFinale;
+  if(finale?.shanks&&finale.shanksEnding&&(finale.terminal||finale.summaryPending))return showShanksFinale(finale);
   if(!finale?.terminal)return false;
   stopClock();if(autoAdvanceTimer){clearInterval(autoAdvanceTimer);autoAdvanceTimer=null;}
   scenes=[];sceneIndex=0;awaiting=false;paused=true;

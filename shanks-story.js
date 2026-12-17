@@ -166,8 +166,18 @@ const utaAfter={
  postTotland:[['utaConcert',39],['utaTruth',39],['utaTot',39],['utaAftermath',39],['utaFuture',39]]
 }
 const utaKeys=new Set(Object.values(utaAfter).flat().map(x=>x[0]))
-const timeline=revision9Timeline.flatMap(row=>[row,...(utaAfter[row[0]]||[])])
-const route=timeline.map(x=>x[0]),ages=timeline.map(x=>x[1]),revision=10
+const revision10Timeline=revision9Timeline.flatMap(row=>[row,...(utaAfter[row[0]]||[])])
+const revision10Route=revision10Timeline.map(x=>x[0])
+const finaleTimeline=[
+ ['finalMemorial',40],['finalRayleigh',40],['finalBuggy',40],['finalReunion',40],
+ ['finalThreat',40],['finalEnemy',40],['finalEnemyResult',40],['finalSacrifice',40],
+ ['finalDuel',41],['finalDuelAfter',41],['finalMarineVoyage',41],['finalNavigation',41],['finalRaftel',41],
+ ['finalFarewell',41]
+]
+const finalKeys=new Set(finaleTimeline.map(x=>x[0]))
+const timeline=revision10Timeline.flatMap(row=>row[0]==='end'?[...finaleTimeline,['end',41]]:[row])
+const route=timeline.map(x=>x[0]),ages=timeline.map(x=>x[1]),revision=11
+const finalStart=route.indexOf('finalMemorial')
 const gomuIF=s=>s?.worldState?.events?.shanksGomuIF===true
 const skippedFuusha=new Set(['l','lInterview','lMap','lTraining','lFair','lFruit','lRubber','arm','hat','oneArm'])
 const skippedMarinePirateScenes=new Set(['postBarto','postJustice'])
@@ -180,6 +190,7 @@ const lateRivalKeys=new Set(['three','ifPrep','if','ifRetry','ifRematch','end'])
 const fateSpec={m:{name:'미루',years:3,cause:'폭풍 속에서 동료를 지키다 조난으로 사망'},r:{name:'렌',years:4,cause:'해적의 습격으로부터 동료를 지키다 전사'}}
 const deathSlot={mFall:'m',rFall:'r'}
 const places={0:'이르시아 왕국',1:'갓 밸리',2:'신세계 근해',4:'드럼섬',6:'워터 세븐',7:'신세계 근해',9:'샤본디 제도',12:'로그타운',13:'로그타운',yasopp:'시롭 마을',roux:'오렌지 마을',firstBounty:'쉘즈 타운',14:'로그타운',m:'워터 세븐',mCargo:'워터 세븐',mFlag:'워터 세븐',mRevisit:'워터 세븐',mPilot:'워터 세븐',mGift:'워터 세븐',r:'샤본디 제도',rBandage:'샤본디 제도',rMarket:'샤본디 제도',rRevisit:'샤본디 제도',rWatch:'샤본디 제도',rGift:'샤본디 제도',convoyIntro:'로그타운',convoyBattle:'로그타운',gomuChoice:'로그타운',gomuPractice:'로그타운',marineTraining:'신세계 근해',marineEncounter:'신세계 근해',redForce:'워터 세븐',fight:'신세계 근해',l:'후샤 마을',lInterview:'후샤 마을',lMap:'후샤 마을',lTraining:'후샤 마을',lFair:'후샤 마을',lFruit:'후샤 마을',lRubber:'후샤 마을',oneArm:'신세계 근해',mentorVisit:'워터 세븐',rReunion:'샤본디 제도',mDeparture:'워터 세븐',rDeparture:'샤본디 제도',protect:'신세계 근해',mentorVoyage:'샤본디 제도',news:'신세계 근해',whitebeard:'모비 딕호 근해',war:'마린포드',fruitOffer:'신세계 근해',fruitPractice:'신세계 근해',formerEmperorIntro:'신세계 근해',formerEmperorBattle:'신세계 근해',warDecision:'신세계 근해',warKaido:'신세계 근해',warEarly:'마린포드',warAkainu:'마린포드',warAceAfter:'마린포드',warKaidoAfter:'신세계 근해',youngNews:'신세계 근해',postGraves:'신세계 근해',postNewEra:'신세계 근해',postTerritory:'신세계 근해',postTraining:'신세계 근해',postReturn:'신세계 근해',postDressrosa:'신세계 근해',postFlagReport:'신세계 근해',postTotland:'신세계 근해',postReverie:'신세계 근해',postWano:'신세계 근해',postOnePiece:'신세계 근해',postGreenBull:'신세계 근해',postCrossGuild:'신세계 근해',postElbaf:'엘바프',postKidScout:'엘바프 항구',postKidBattle:'엘바프 항구',postKidResult:'엘바프 항구',postEgghead:'신세계 근해',postBarto:'신세계 근해',postJustice:'신세계 근해',postPursuit:'신세계 근해',three:'엘바프'}
+Object.assign(places,{finalMemorial:'샤본디 제도',finalRayleigh:'샤본디 제도',finalBuggy:'신세계 근해',finalReunion:'신세계 근해',finalThreat:'신세계 근해',finalEnemy:'신세계 근해',finalEnemyResult:'신세계 근해',finalSacrifice:'신세계 근해',finalDuel:'신세계 근해',finalDuelAfter:'신세계 근해',finalMarineVoyage:'신세계 근해',finalNavigation:'신세계 근해',finalRaftel:'라프텔'})
 Object.assign(places,{utaFound:'신세계 근해',utaFamily:'신세계 근해',utaSong:'신세계 근해',utaPromise:'신세계 근해',utaLuffy:'후샤 마을',utaElegia:'에레지아',utaDisaster:'에레지아',utaDecision:'에레지아',utaAboard:'신세계 근해',utaLetter:'신세계 근해',utaPractice:'신세계 근해',utaDream:'신세계 근해',utaConcert:'에레지아',utaTruth:'에레지아',utaTot:'에레지아',utaAftermath:'에레지아',utaFuture:'신세계 근해'})
 const roster={
  yasopp:['야솝','yasopp',26,78,'저격수'],roux:['럭키 루','roux',15,73,'요리사'],
@@ -193,7 +204,7 @@ const state=P=>P.story,active=P=>P.npcs.filter(x=>x.alive&&x.storyCrew&&!x.story
 function fixIdentity(P){Object.assign(P,{name:'샹크스',canonId:'shanks',race:'인간',gender:'남성'})}
  function initialize(P){P.flags||={};P.story={version:2,routeRevision:revision,duelScore:[0,0],mentors:{},sailors:0,mode:"shanks",index:0,attempts:0,w:0,loss:0,draw:0,notes:[],youth:[],ifHistory:[],worldState:{events:{},characters:{},companions:{}}};fixIdentity(P);P.flags.storyMode=true;P.flags.shanksStory=true;P.flags.rankingChallenge=false;P.flags.storySwordIF=false;P.flags.canonNewsPending={};P.flags.emperor=false;P.flags.bestSword=false;P.flags.conqCoat=false;P.flags.ryuo=false;P.flags.foresight=false;P.birthYear=1485;P.lifeBirthYear=1485;P.age=0;P.ageBand="아동기";P.family="출생의 비밀";P.parents="로저 해적단에서 성장";P.parentProfile={occupation:"미상",rank:"미상",wealth:"미상"};Object.assign(P,{status:"민간인",job:"아이",careerTrack:null,rankTitle:"",rankLevel:0,focus:"운동",health:90,happiness:65,knowledge:10,relationship:35,combat:1,money:0,bounty:0,bountyIssued:false,fruit:null,fruitCount:0,fruitMastery:0,npcs:[],haki:[],hakiLv:{"무장색":0,"견문색":0,"패왕색":0},abilities:[],canonSeen:{},crew:null,ship:null,vessel:null});P.kid||={skills:{},memories:[]};P.kid.skills||={};P.kid.skills.검술=0;P.kid.skills.무투술=0;A.place(P,places[0]);P.birthPlace=P.place;}
 function valid(P){
- const s=P.story,len=s?.routeRevision===revision?route.length:s?.routeRevision===9?revision9Route.length:s?.routeRevision===8?revision8Route.length:s?.routeRevision===7?revision7Route.length:s?.routeRevision===6?revision6Route.length:s?.routeRevision===5?revision5Route.length:s?.routeRevision===4?revision4Route.length:s?.routeRevision===3?previousRoute.length:oldRoute.length
+ const s=P.story,len=s?.routeRevision===revision?route.length:s?.routeRevision===10?revision10Route.length:s?.routeRevision===9?revision9Route.length:s?.routeRevision===8?revision8Route.length:s?.routeRevision===7?revision7Route.length:s?.routeRevision===6?revision6Route.length:s?.routeRevision===5?revision5Route.length:s?.routeRevision===4?revision4Route.length:s?.routeRevision===3?previousRoute.length:oldRoute.length
  return s?.mode==='shanks'&&s.version===2&&P.canonId==='shanks'&&Number.isInteger(s.index)&&s.index>=0&&(s.index<len||s.index===len&&!!s.ending)&&Array.isArray(s.notes)&&Array.isArray(s.youth)&&Array.isArray(s.ifHistory)
 }
 const add=(P,x)=>{if(!P.abilities.includes(x))P.abilities.push(x)}
@@ -258,8 +269,8 @@ function emperor(P){
 function repairOld(P){
  const s=P.story;if(s.routeRevision===revision)return
  P.flags.canonNewsPending||={};P.lifeBirthYear=1485
- if([3,4,5,6,7,8,9].includes(s.routeRevision)){
-  const oldRevision=s.routeRevision,oldIndex=s.index,key=(oldRevision===9?revision9Route:oldRevision===8?revision8Route:oldRevision===7?revision7Route:oldRevision===6?revision6Route:oldRevision===5?revision5Route:oldRevision===4?revision4Route:previousRoute)[oldIndex],wasReady=s.ready===oldIndex
+ if([3,4,5,6,7,8,9,10].includes(s.routeRevision)){
+  const oldRevision=s.routeRevision,oldIndex=s.index,key=(oldRevision===10?revision10Route:oldRevision===9?revision9Route:oldRevision===8?revision8Route:oldRevision===7?revision7Route:oldRevision===6?revision6Route:oldRevision===5?revision5Route:oldRevision===4?revision4Route:previousRoute)[oldIndex],wasReady=s.ready===oldIndex
   s.index=key===undefined?route.length:route.indexOf(key);s.routeRevision=revision
   // If the old save already chose the final rivalry route, finish its duel
   // before entering the new-era chapter. Never replay the title challenge.
@@ -271,6 +282,7 @@ function repairOld(P){
   else if(oldRevision<7&&key==='war'&&!P.flags.shanksWarEnded){s.index=route.indexOf('warDecision');delete s.ready}
   else if(oldRevision<7&&key==='newCrew'&&!P.fruit&&P.age<=29){s.index=route.indexOf('fruitOffer');delete s.ready}
   else if(oldRevision<6&&(key==='three'||key==='end'&&!s.ending)){s.index=postWarStart;delete s.ready;if(key==='end')s.postWarLegacyDuel=true}
+  else if(key==='end'&&!s.ending){s.index=finalStart;delete s.ready}
   else{
    if(oldRevision<6&&lateRivalKeys.has(key)&&key!=='end')s.postWarLegacyDuel=true
    if(wasReady)s.ready=s.index;else delete s.ready
@@ -310,7 +322,7 @@ function prepare(P){
  repairOld(P)
  if(s.pendingBattleResult||s.ending)return
  ensureUtaPast(P,s)
- if(route[s.index]==='three'&&s.postWarLegacyDuel&&s.worldState?.events?.shanksPostWarCompleted)s.index=route.indexOf('end')
+ if(route[s.index]==='three'&&s.postWarLegacyDuel&&s.worldState?.events?.shanksPostWarCompleted)s.index=finalStart
  while(skipScene(P,s,route[s.index],ages[s.index]))s.index++
  // Save one draw as soon as the event is reached, including an older save
  // that was already displaying the event. Never reroll during scene rendering.
@@ -320,7 +332,8 @@ function prepare(P){
   s.fruitOfferFruit=fruit
  }
  if(s.ready===s.index)return
- const k=route[s.index],age=ages[s.index];if(age===undefined)return
+ const k=route[s.index],planned=ages[s.index];if(planned===undefined)return
+ const age=k==='end'&&s.finale?.sacrificeCommitted?(s.finale.deathAge||P.age):finalKeys.has(k)||k==='end'?Math.max(P.age,planned):planned
  const delta=age-P.age
  for(const x of P.npcs)if(x.alive)x.age+=delta
  P.age=age;P.ageBand=age<13?'아동기':age<17?'청소년기':'성인기'
@@ -335,7 +348,16 @@ function prepare(P){
  s.ready=s.index
 }
 function skipScene(P,s,k,age){
- const e=postEvents(s),marine=gomuIF(s)
+ const e=postEvents(s),marine=gomuIF(s),f=s.finale||{}
+ if(finalKeys.has(k)&&f.sacrificeCommitted)return true
+ if(k==='finalEnemy'||k==='finalEnemyResult')return f.protection!=='fight'
+ if(k==='finalSacrifice')return f.protection!=='sacrifice'
+ if(k==='finalDuel')return !f.enemyWon||!['rival','marineDuel'].includes(f.intent)
+ if(k==='finalDuelAfter')return typeof f.luffyWon!=='boolean'
+ if(k==='finalMarineVoyage')return !marine||!f.enemyWon
+ if(k==='finalNavigation')return !(marine?f.marineVoyage:f.intent==='rival'&&f.luffyWon===true)
+ if(k==='finalRaftel')return !f.chartPrepared
+ if(k==='finalFarewell')return !!f.ending
  if(k==='utaLuffy')return marine
  if(['utaLetter','utaConcert','utaTruth','utaTot','utaAftermath'].includes(k))return e.shanksUtaRoute!=='elegia'
  if(['utaAboard','utaPractice','utaDream','utaFuture'].includes(k))return e.shanksUtaRoute!=='aboard'
@@ -503,6 +525,116 @@ function childhoodRecall(s,key,id,first,second,firstLesson){
  return lesson?'\n\n'+(lesson===firstLesson?first:second):''
 }
 
+// Original speculative final chapter. Persist the actual choices and outcomes,
+// not a separate ending roll, so loading cannot change the conclusion.
+const endingTitles={guide:'새로운 시대의 인도자',king:'붉은 머리의 해적왕',sword:'전설의 검사',uta:'아버지와 딸의 항해',justice:'정의와 자유',sacrifice:'새로운 시대에 바친 목숨'}
+const endingArt={guide:'straw hat',king:'Red Hair Pirates',sword:'Mihawk',uta:'Uta',justice:'Marine Luffy',sacrifice:'Shanks'}
+const finalData=s=>s.finale||{}
+const finalSet=(s,k,v)=>{(s.finale||={})[k]=v}
+const finalChoice=(title,outcome,effect,k,v,desc)=>option(title,outcome,effect,(P,s)=>finalSet(s,k,v),desc)
+function rememberFinalLuffy(P,s){
+ const marine=gomuIF(s),w=s.worldState.characters||=(Object.create(null))
+ const n=P.npcs.find(x=>marine?x.shanksMarineLuffy:x.shanksMentor==='l')
+ w.luffy={...(w.luffy||{}),alive:true,fruit:marine?null:'고무고무 열매',career:marine?'해군':'해적',location:P.place.name}
+ if(n){n.rel=clamp((n.rel||0)+5);n.lastSeen=P.age}
+}
+function chooseReunion(P,s,intent,hat){
+ finalSet(s,'intent',intent);rememberFinalLuffy(P,s)
+ if(!gomuIF(s)&&hat!==undefined){P.flags.storyStrawHat=hat;s.worldState.characters.luffy.strawHat=!hat;finalSet(s,'hatReturned',hat)}
+}
+function commitFinalEnding(P,s,key){
+ if(finalData(s).ending)return
+ if(key==='king'&&!finalData(s).chartPrepared)return
+ if(key==='sword'&&!P.flags.bestSword)return
+ if(key==='uta'&&(postEvents(s).shanksUtaRoute!=='aboard'||!postEvents(s).shanksUtaPerformer||!utaNpc(P)?.alive))return
+ if(key==='justice'&&!gomuIF(s))return
+ if(key==='sacrifice'&&finalData(s).protection!=='sacrifice')return
+ finalSet(s,'ending',key);writePostEvents(s).shanksFinalEnding=key
+ A.achievement?.('샹크스 엔딩 — '+endingTitles[key])
+ if(key==='king'){
+  P.flags.raftel=true;P.flags.pirateKingAchieved=true;bounty(P,5600000000)
+  A.king?.(P);A.achievement?.('붉은 머리의 해적왕')
+  s.ifHistory.push('IF · 샹크스가 라프텔에 도달하여 해적왕 등극')
+  s.worldState.characters.shanks={alive:true,career:'해적',title:'해적왕',location:'라프텔'}
+ }else if(key==='sacrifice'){
+  finalSet(s,'sacrificeCommitted',true);finalSet(s,'deathAge',P.age)
+  s.worldState.characters.shanks={alive:false,deathCause:'루피를 지키기 위한 마지막 전투',location:P.place.name}
+  s.worldState.characters.luffy={...(s.worldState.characters.luffy||{}),alive:true,rescuedByShanks:true,career:gomuIF(s)?'해군':'해적',fruit:gomuIF(s)?null:'고무고무 열매'}
+  writePostEvents(s).shanksSacrificedForLuffy=true
+  s.ifHistory.push('IF · 루피를 지키기 위해 샹크스가 희생됨')
+  A.storyNews?.('붉은 머리 샹크스, 새로운 시대를 지키고 바다에서 별이 되다')
+ }else{
+  s.worldState.characters.shanks={alive:true,career:'해적',title:P.flags.bestSword?'세계 최강의 검사':'사황',location:P.place.name}
+  if(key==='guide')A.storyNews?.('붉은 머리 샹크스, 다음 세대의 항해를 응원하다')
+ }
+}
+function finalText(P,s){
+ const f=finalData(s),e=postEvents(s),key=f.ending|| (gomuIF(s)?'justice':'guide')
+ const t={
+  guide:'루피는 마침내 어린 시절 자신이 내걸었던 꿈을 향해 스스로 나아갈 사람이 되었다. 더는 길을 정해 줄 필요가 없다. 두 해적단은 서로의 깃발을 바라보며 작별했다. 오래전 로저가 내게 던졌던 질문에 이제야 답할 수 있을 것 같다. 내가 원했던 바다는 내가 가진 바다가 아니라, 모두가 저마다의 꿈을 향해 떠날 수 있는 바다였다.',
+  king:'마지막 섬에 첫발을 디뎠다. 버기의 병간호를 위해 로저의 배에서 남았던 날 이후 오랫동안 꿈꿔 온 순간이다. 숨겨진 보물과 역사의 진실을 동료들과 마주했다. 이번에는 빨간 머리 해적단의 이름으로 세상에 새로운 해적왕이 태어났다. 루피도 자신의 시대를 살아가기 위해 다시 돛을 올렸다.',
+  sword:'미호크는 자신의 흑도를 거두고 승부의 결과를 인정했다. 술 한 병으로 시작된 두 사람의 경쟁은 수십 년을 지나 마침내 세계 최강의 검사라는 결실로 돌아왔다. 더 이상 서로의 자리를 증명할 필요는 없다. 둘은 오랜 친구로서 잔을 들었다.',
+  uta:'우타는 자신과 같은 꿈을 가진 아이들이 모인 항구에서 마지막 공연을 열었다. 한때 에레지아에서 모든 것을 잃었던 어린 딸은 이제 사람들에게 선택할 자유를 주는 음악가가 되었다. 공연이 끝나자 우타는 레드 포스호로 돌아왔다. 그녀가 다시 나를 아버지라 부르는 순간, 오래전 내린 선택이 옳았음을 느꼈다.',
+  justice:'해군의 제복을 입은 루피와 붉은 깃발을 단 샹크스. 서로 같은 길을 가지 않더라도 사람을 지키겠다는 뜻은 다르지 않았다. 둘은 각자의 정의를 지키며 다시 바다로 나아갔다. 어느 한쪽의 자유도 다른 사람의 삶을 빼앗지 않도록, 다음 시대는 그들의 손에 맡겨졌다.',
+  sacrifice:'검은수염의 추격을 막아 동료들이 루피를 안전한 배로 옮길 시간을 벌었다. 마지막 힘을 다한 샹크스는 레드 포스호로 돌아왔지만 끝내 회복하지 못했다. 곁에 남은 루피에게 말했다. “네가 갈 바다는 네가 정해. 내가 너를 믿었듯, 너도 네 동료를 믿어.”\n\n바다가 고요해졌을 때 그리폰과 붉은 깃발만이 마지막 인사를 대신했다. 루피는 눈물을 닦고 자신의 길을 계속 걸어갔다. 샹크스가 지켜 낸 것은 보물이 아니라 아직 끝나지 않은 한 사람의 인생이었다.'
+ }[key]
+ let tail=''
+ if(key!=='sacrifice'){
+  if(f.hatReturned)tail+='\n\n루피가 돌려준 밀짚모자를 다시 손에 쥐었다. 로저에게 받았던 모자가 마침내 돌아왔다.'
+  else if(!gomuIF(s))tail+='\n\n밀짚모자는 여전히 루피의 머리 위에 있었다. 그 약속은 더 이상 미완성의 약속이 아니었다.'
+  if(key!=='uta'&&e.shanksUtaRoute==='aboard'&&utaNpc(P)?.alive)tail+='\n우타는 선원들과 함께 새 시대의 노래를 불렀다.'
+  if(key!=='sword'&&P.flags.bestSword)tail+='\n미호크는 세계 최강의 검사로 인정받은 샹크스에게 마지막 축배를 건넸다.'
+  if(e.shanksAceSaved)tail+='\n정상전쟁에서 지켜 낸 에이스의 안부도 전해졌다.'
+ }else{
+  if(e.shanksUtaRoute==='aboard'&&utaNpc(P)?.alive)tail+='\n\n우타는 아버지에게 배웠던 노래를 끝까지 기억하겠다고 했다. 베크맨과 선원들이 그녀 곁을 지켰다.'
+  if(P.flags.bestSword)tail+='\n미호크는 그리폰 앞에 조용히 술잔을 내려놓았다.'
+ }
+ return {title:endingTitles[key],body:t+tail,art:endingArt[key],key}
+}
+const finalExtra={
+ finalMemorial:(P,s)=>['오래전 떠나보낸 아이들','미루와 렌을 기억하는 작은 표지 앞에 항해일지와 목검을 놓았다. '+mentorFateText(P,'m')+' '+mentorFateText(P,'r')+'\n\n자신의 삶을 선택하라고 격려했던 아이들에게 마지막 항해의 이야기를 들려주고 싶었다. 로저의 배에서 배운 약속이 이제 내 배의 약속이 되었다.',[
+  finalChoice('두 아이의 이름으로 마지막 항해를 준비한다','선원들과 잔을 올리고 그들이 남긴 꿈을 기억했다.',{happiness:4,bond:4},'memorial',true,'인연의 후일담 · 행복 +4')],'shanks'],
+ finalRayleigh:()=>['스승에게 건네는 작별 인사','샤본디에서 레일리를 만났다. 그는 어린 견습 선원이 이제 사황이 되어 마지막 항해를 준비하는 모습을 한참 바라보았다. 로저의 시대는 이미 끝났다. 이번에는 자신의 이름으로 세상에 답할 차례라고 말했다.',[
+  finalChoice('선장에게 배운 가르침을 끝까지 지키겠다고 말한다','레일리는 잔을 들어 앞으로의 항해를 축복했다.',{knowledge:4,health:6},'rayleigh','will','지식 +4 · 건강 +6'),
+  finalChoice('마지막 항해를 앞두고 한 번 더 조언을 구한다','레일리는 답을 직접 가르쳐 주는 대신, 동료의 판단을 믿으라고 했다.',{sword:3,obs:3},'rayleigh','advice','검술 +3 · 견문색 +3')],'rayleigh'],
+ finalBuggy:()=>['한때 함께했던 견습 선원','버기가 크로스 길드의 깃발을 내걸고 나타났다. 오래전 마지막 섬을 향한 항해가 시작될 때 아픈 버기 곁에 남았던 날이 떠올랐다. 이제 둘 모두 선장이 되었다.',[
+  finalChoice('이번에는 각자의 배로 함께 마지막 바다까지 가자고 제안한다','버기는 자신이 먼저 보물을 찾을 것이라 으스댔지만, 적에게 방해받지 않도록 서로 돕기로 했다.',{bond:4,knowledge:3},'buggyAlliance',true,'버기와 한시적 항해 협력'),
+  finalChoice('각자의 깃발 아래 승부하자고 약속한다','버기는 씩 웃으며 자신의 배로 돌아갔다.',{reputation:3},'buggyAlliance',false,'각자의 항해')],'buggy'],
+ finalReunion:(P,s)=>gomuIF(s)?['해군 루피와 붉은 머리','해군 루피가 자신의 함선을 이끌고 찾아왔다. 한쪽은 해군, 다른 쪽은 해적이지만 서로가 지키고자 하는 것이 무엇인지 알고 있었다. 마지막 바다에서 각자의 정의를 어떻게 대할지 결정하자.',[
+  option('루피의 정의를 존중하며 서로의 길을 응원한다','루피는 해군으로서 사람을 지키겠다고 약속했다.',{relationship:5},(P,s)=>chooseReunion(P,s,'marinePeace'),'정의와 자유 엔딩으로 이어짐'),
+  option('정의와 자유를 걸고 한번 제대로 겨루자고 제안한다','루피는 안전한 곳에서 정정당당히 승부를 내자고 답했다.',{health:10},(P,s)=>chooseReunion(P,s,'marineDuel'),'해군 루피와 최종 결투 가능')],'luffy_marine']:
+ ['마침내 돌아온 밀짚모자','오래전 후샤 마을에서 울던 아이는 이제 자신의 깃발 아래 동료들과 바다를 누비고 있었다. 루피는 내 앞에 서서 낡은 밀짚모자를 벗었다.\n\n“샹크스, 이제 약속한 때가 된 거지?”\n\n로저가 내게 맡겼던 모자를 바라보았다. 이번에는 누구의 꿈을 선택할 차례일까.',[
+  option('루피에게 밀짚모자를 돌려받는다','루피는 모자를 건네며 자신만의 항해를 계속할 것이라 말했다.',{happiness:8},(P,s)=>chooseReunion(P,s,'guide',true),'밀짚모자 회수 · 루피의 꿈을 존중'),
+  option('이제 그 모자는 너의 것이라고 말한다','루피는 모자를 다시 쓰고 환하게 웃었다.',{happiness:8,relationship:4},(P,s)=>chooseReunion(P,s,'guide',false),'밀짚모자 계승 · 루피의 꿈을 존중'),
+  option('원피스를 두고 마지막 승부를 약속한다 · IF','루피는 자기 동료들과 당당히 경쟁하겠다고 외쳤다.',{health:15},(P,s)=>chooseReunion(P,s,'rival',false),'루피와의 결투 승리 시 해적왕 루트')],'luffy'],
+ finalThreat:(P,s)=>['마지막 해전 — 검은수염의 그림자','재회를 끝내기도 전에 검은수염 해적단이 짙은 어둠과 함께 나타났다. 티치는 마지막 섬을 노리는 경쟁자들을 한꺼번에 제거하고 싶어 했다. 루피의 배는 동료들을 피신시키느라 위험에 놓였다.\n\n'+(gomuIF(s)?'해군 루피와 빨간 머리 해적단은 적이 아니라 같은 위기에 맞선 두 선장이었다.':'한때 흰수염에게 경고했던 바로 그 사내가 이번에는 루피의 앞길을 가로막고 있다.')+' 루피를 지킬 방법을 정해야 한다.',[
+  finalChoice('루피와 힘을 합쳐 검은수염에게 맞선다','두 배가 서로의 퇴로를 지키며 전투를 준비했다.',{health:15,bond:4},'protection','fight','실제 최종 전투 · 승패에 따른 분기'),
+  finalChoice('루피를 피신시키고 대신 검은수염을 막아선다 · 희생 엔딩','루피와 동료들을 안전한 곳으로 보내고 티치의 앞에 섰다.',{bond:5},'protection','sacrifice','샹크스가 사망하는 확정 엔딩 · 자유 인생 불가')],'teach'],
+ finalEnemy:()=>['검은수염과의 최후의 격돌','티치가 어둠의 힘을 펼쳤다. 상처를 남겼던 오래전의 기억이 떠올랐지만 지금 지켜야 할 사람들은 달라졌다. 루피와 동료들이 퇴로를 열고 있다. 이번에는 검을 놓지 않는다.',[
+  option('그리폰을 들고 검은수염과 싸운다','')],'teach'],
+ finalEnemyResult:(P,s)=>finalData(s).enemyWon?['어둠을 물리친 두 깃발','검은수염의 함대가 물러났다. 루피와 동료들은 빨간 머리 해적단과 합류해 살아남은 사람들을 구조했다. 이제 방해 없이 두 사람이 나눴던 약속을 마무리할 수 있다.',[
+  finalChoice('루피에게 마지막 결정을 맡긴다','서로의 생존을 확인하고 원래의 약속으로 돌아갔다.',{bond:4,happiness:5},'luffySafe',true,'루피 생존 · 마지막 약속 진행')],'luffy']:
+ ['바다에 남은 선택','검은수염의 압도적인 힘에 밀렸다. 레드 포스호가 루피의 배를 구할 수 있는 짧은 시간을 벌었다. 무리해서 다시 싸우는 대신 함께 후퇴하거나, 마지막까지 남아 추격을 막을 수 있다.',[
+  finalChoice('동료들과 루피를 데리고 안전한 곳으로 물러난다','베크맨의 지휘 아래 두 배는 추격을 벗어나 안전한 항로로 빠져나갔다.',{health:16,bond:3},'luffySafe',true,'루피 생존 · 원피스 경쟁 포기'),
+  finalChoice('루피가 살아갈 시간을 남기기 위해 혼자 남는다 · 희생 엔딩','루피를 동료들의 배에 태우고 마지막으로 검을 들었다.',{bond:4},'protection','sacrifice','샹크스가 사망하는 확정 엔딩 · 자유 인생 불가')],'teach'],
+ finalSacrifice:()=>['마지막으로 지켜 낸 약속','루피가 위험에서 벗어날 때까지 샹크스는 적의 앞을 막았다. 선원들이 돌아왔을 때 그는 이미 깊은 상처를 입고 있었다. 더 이상 자신의 꿈을 향해 나아갈 수 없음을 알고 루피의 손을 잡았다. 이제 마지막 인사를 할 시간이다.',[
+  option('루피에게 앞으로의 시대를 맡기고 눈을 감는다','루피와 동료들은 안전하게 살아남았다. 붉은 머리의 시대는 그가 남긴 약속으로 막을 내렸다.',{},(P,s)=>commitFinalEnding(P,s,'sacrifice'),'최종 희생 엔딩 확정')],'shanks'],
+ finalDuel:(P,s)=>gomuIF(s)?['정의와 자유의 마지막 승부','검은수염의 위기는 끝났다. 해군 루피는 자신의 정의를 검증해 보고 싶다고 했다. 능력자가 되지 않은 루피가 단련한 무투술과 패기에 맞서 정정당당히 승부하자.',[option('해군 루피와 마지막 결투를 한다','')],'luffy_marine']:
+ ['두 선장의 마지막 승부','검은수염의 방해가 사라졌다. 루피는 자신과 동료들의 꿈을 걸고 샹크스와 마지막 승부를 겨룬다. 이긴 쪽이 해적왕의 길을 먼저 걷기로 약속했다.',[option('루피와 원피스를 건 최종 결투를 한다','')],'luffy'],
+ finalDuelAfter:(P,s)=>['승부가 끝난 뒤',gomuIF(s)?(finalData(s).luffyWon?'샹크스가 승부에서 앞섰다. 루피는 다음에는 반드시 이기겠다며 자신의 정의를 계속 갈고닦기로 했다.':'해군 루피가 승리했다. 샹크스는 자신과 다른 길을 택한 젊은이의 실력을 인정했다.'):(finalData(s).luffyWon?'샹크스가 마지막 승부에서 승리했다. 루피는 약속을 지키겠다며 마지막 섬의 항로를 먼저 내주었다.':'루피가 마지막 승부에서 승리했다. 샹크스는 로저에게 이어받은 시대가 그에게도 이어졌음을 인정했다. 다가올 바다는 이제 루피의 것이다.'),[
+  finalChoice('서로의 승부를 인정하고 악수를 나눈다','두 사람은 승패와 관계없이 서로의 모험을 응원했다.',{happiness:6,relationship:4},'duelAcknowledged',true,'승부 확정')],gomuIF(s)?'luffy_marine':'luffy'],
+ finalMarineVoyage:()=>['자신의 길을 선택할 때','해군 루피는 함대로 돌아간다. 샹크스에게는 여전히 마지막 섬을 찾아갈 자유도, 동료들과 지금의 바다를 누빌 자유도 있다.',[
+  finalChoice('해군 루피의 정의와 각자의 자유를 존중한다','두 사람은 서로 다른 길에서 사람들을 지키기로 했다.',{happiness:5},'marineVoyage',false,'정의와 자유 또는 다른 달성한 결말'),
+  finalChoice('해적왕을 향해 마지막 섬까지 항해한다 · IF','해군 루피는 샹크스가 자신의 길을 결정할 수 있도록 항로를 막지 않았다.',{health:10},'marineVoyage',true,'라프텔 도달 루트')],'luffy_marine'],
+ finalNavigation:(P,s)=>['네 개의 단서가 가리키는 곳',(postEvents(s).shanksKidPoneglyphs?'키드에게서 확보했던 로드 포네그리프 사본을 포함해':'엘바프에서 놓쳤던 탁본을 동료들의 정보망으로 다시 확보하고')+' 네 개의 탁본을 모았다. 오랫동안 모은 해독 기록과 새로운 시대의 항해 지식을 대조하자 마지막 섬의 위치가 드러났다. '+(finalData(s).buggyAlliance?'버기도 자신의 배로 이 항해에 함께한다.':'빨간 머리 해적단은 자신들의 힘으로 항해에 나선다.'),[
+  finalChoice('로드 포네그리프의 좌표를 맞추고 출항한다','베크맨과 항해사가 새로운 항로를 마련했다.',{knowledge:8,bond:5},'chartPrepared',true,'로드 포네그리프 4개 · 라프텔 항로 확보')],'beckman'],
+ finalRaftel:(P,s)=>['마지막 섬 — 라프텔','마침내 로저가 다녀온 섬의 해안에 발을 디뎠다. '+(finalData(s).buggyAlliance?'버기와 다시 마주했다. 오래전 함께 가기로 했던 약속도 마침내 지켰다.':'그날 함께 가지 못했던 버기의 얼굴이 잠시 떠올랐다.')+' 선원들과 오래전에 남겨진 역사의 흔적을 발견했다. 이제 빨간 머리 해적단의 항해에 자신의 답을 내릴 차례다.',[
+  option('동료들과 함께 원피스를 발견한다','붉은 머리 샹크스가 새로운 해적왕으로 인정받았다.',{happiness:15,reputation:8,bond:5},(P,s)=>commitFinalEnding(P,s,'king'),'해적왕 달성 · 최종 현상금 56억 베리')],'shanks'],
+ finalFarewell:(P,s)=>['어떤 이름으로 바다에 남을 것인가','마지막 해전과 재회를 끝냈다. 지금까지 걸어온 길에서 무엇을 가장 소중히 지켜 왔는지 생각했다. '+(P.flags.bestSword?'세계 최강의 검사 칭호를 손에 넣었다. ':'')+(postEvents(s).shanksUtaRoute==='aboard'?'우타는 선원들과 함께 새로운 음악을 만들고 있다. ':'')+'마지막으로 자신의 시대를 어떤 기억으로 남길지 정한다.',[
+  option(gomuIF(s)?'해군 루피와 각자의 정의를 이어 간다':'루피가 열어 갈 새 시대를 응원한다','다음 세대의 선택을 존중하며 마지막 인사를 나누었다.',{},(P,s)=>commitFinalEnding(P,s,gomuIF(s)?'justice':'guide'),gomuIF(s)?'정의와 자유 엔딩':'새로운 시대의 인도자 엔딩'),
+  ...(P.flags.bestSword?[option('미호크와 마지막 축배를 나눈다','오랜 라이벌이 서로의 검술과 삶을 축하했다.',{happiness:5},(P,s)=>commitFinalEnding(P,s,'sword'),'전설의 검사 엔딩')]:[]),
+  ...(postEvents(s).shanksUtaRoute==='aboard'&&postEvents(s).shanksUtaPerformer&&utaNpc(P)?.alive?[option('우타와 마지막 공연을 연다','우타는 아버지를 위해 자신이 만든 노래를 불렀다.',{happiness:8},(P,s)=>commitFinalEnding(P,s,'uta'),'아버지와 딸의 항해 엔딩')]:[])],'shanks']
+}
 const extra={
  rogerLesson:()=>['로저가 보여 준 검격','선장이 검에 패기를 모으는 모습을 멀리서 지켜보았다. 레일리는 흉내부터 내기보다는 검을 쥐는 손과 발의 균형부터 익히라고 했다.',[
  option('기본 자세를 반복한다','레일리가 자세를 바로잡아 주었다.',{sword:6,combat:2},null,'검술 +6 · 전투력 +2'),
@@ -889,6 +1021,9 @@ function current(P){
   options=[['미호크와 결투한다','']]
  }else if(k==='arm'){
   title='후샤 마을 · 루피를 구하다';body='바다에 빠진 루피가 거센 파도에 휩쓸리고 있었다. 뒤이어 거대한 바다의 주인이 모습을 드러냈다. 망설이지 않고 바다에 뛰어들어 아이를 구했다.\n\n루피는 내 왼팔이 사라진 것을 보고 울음을 터뜨렸다. 오른팔로 녀석을 안아 주며 무사해서 다행이라고 말해 주었다.';sdId='luffy'
+ }else if(k==='end'&&finalData(s).ending){
+  const e=finalText(P,s);title=e.title;body=e.body;options=[option('엔딩 기록을 확인한다','')]
+  sdId=e.key==='uta'?'uta':e.key==='sword'?'mihawk':e.key==='justice'?'luffy_marine':'shanks'
  }else if(k==='end'){
   const savedFinal=s.ifHistory.slice().reverse().find(entry=>typeof entry==='string'&&entry.startsWith('IF · ')&&/ · (승리|패배|무승부)$/.test(entry))
   const won=s.lastDuelWon??(savedFinal?.endsWith('승리')||(!savedFinal&&s.w>=2))
@@ -903,6 +1038,10 @@ function current(P){
   else if(postEvents(s).shanksUtaConcertOutcome)body+='\n\n에레지아에서 다시 만난 우타에게 이번에는 진실을 전했다. 고든과 함께 우타의 회복을 기다리기로 했다.'
   if(postEvents(s).shanksPostWarCompleted)body+='\n\n'+(gomuIF(s)?'새로운 세계선의 원피스 쟁탈전은 아직 끝나지 않았다. ':'와노쿠니에서 시작한 원피스 쟁탈전은 아직 끝나지 않았다. ')+(postEvents(s).shanksKidPoneglyphs?'엘바프에서 확보한 단서와 함께':'놓친 단서를 다시 찾기 위해')+' 빨간 머리 해적단의 항해는 계속된다.'
   options=[['빨간 머리 해적단과 자유 인생을 이어간다','']]
+ }else if(finalExtra[k]){
+  ;[title,body,options,sdId]=finalExtra[k](P,s);episode='IF 최종장 · 새로운 시대'
+  if(k==='finalEnemy')battle={foe:'검은수염 해적단의 마샬 D. 티치',level:115,target:.58,maxChance:.82,nonlethal:true,powerAdjustment:8+(postEvents(s).shanksTeachIntel?6:0)+(finalData(s).buggyAlliance?3:0)}
+  if(k==='finalDuel')battle={foe:gomuIF(s)?'해군 루피':'몽키 D. 루피',level:gomuIF(s)?107:118,target:gomuIF(s)?.67:.56,maxChance:.83,nonlethal:true,powerAdjustment:8}
  }else if(utaExtra[k]){
   ;[title,body,options,sdId]=utaExtra[k](P,s)
   episode=postEvents(s).shanksUtaRoute==='aboard'?'IF · 딸과 함께하는 항해':'샹크스와 우타'
@@ -981,6 +1120,15 @@ function advance(P,i=0){
    e.shanksAceSaved=battleWon
    if(battleWon){P.flags.aceRescueOutcome='saved';P.flags.aceRescueAge=P.age;delete P.flags.aceDead;effects(P,{combat:4,bond:5,happiness:8});s.ifHistory.push('IF · 정상전쟁에서 에이스 구출 성공');s.note=gomuIF(s)?'아카이누의 추격을 막아 에이스를 구조했다. 루피는 해군에 남았다.':'아카이누의 추격을 막아 에이스와 루피를 구조했다.';A.achievement?.('에이스를 구하다')}
    else{P.flags.aceRescueOutcome='failed';P.health=Math.max(10,P.health);effects(P,{health:8,happiness:-8});s.ifHistory.push('IF · 정상전쟁에서 에이스 구출 실패');s.note=gomuIF(s)?'아카이누를 막지 못해 에이스를 잃었다. 해군 루피는 형의 죽음을 마주했다.':'아카이누를 막지 못해 에이스를 잃었다. 동료들과 루피만이라도 보호했다.'}
+  }else if(k==='finalEnemy'){
+   finalSet(s,'enemyWon',battleWon);s.worldState.characters.teach={alive:true,retreated:battleWon}
+   if(battleWon){effects(P,{combat:4,bond:6,reputation:5});s.note='검은수염 해적단을 물러나게 했다.';A.achievement?.('최종장 검은수염 격파')}
+   else{P.health=Math.max(10,P.health);effects(P,{health:8,bond:3});s.note='검은수염에게 밀렸지만 동료들이 퇴로를 확보했다.'}
+  }else if(k==='finalDuel'){
+   finalSet(s,'luffyWon',battleWon);rememberFinalLuffy(P,s)
+   s.worldState.characters.luffy.finalDuel=battleWon?'lost':'won'
+   if(battleWon){effects(P,{combat:4,reputation:5});s.note='루피와의 마지막 결투에서 승리했다.';A.achievement?.('루피와의 마지막 결투 승리')}
+   else{P.health=Math.max(10,P.health);effects(P,{health:10});s.note='루피가 마지막 결투에서 승리했다.'}
   }else if(k==='utaTot'){
    e.shanksUtaTotWon=battleWon
    if(battleWon){effects(P,{combat:3,bond:5,happiness:4});s.note='동료들과 두 세계의 공격을 맞춰 토트 무지카를 물리쳤다.';A.achievement?.('토트 무지카로부터 우타를 구하다')}
@@ -1046,11 +1194,11 @@ function advance(P,i=0){
  const raceExit=k==='renownGate'&&(!raceReady(race)||i===1)||k==='ifRetry'&&race&&!raceReady(race)
  const rivalryDone=k==='three'&&i===1||raceExit||k==='if'&&s.lastDuelWon||k==='ifRetry'&&i===1||k==='ifRematch'
  if(rivalryDone&&race&&race.status!=='champion'){race.status='ended';s.ifHistory.push('IF · 검사 명성 경쟁 종료 — 샹크스 '+race.player+' / 미호크 '+race.rival)}
- if(rivalryDone)s.index=s.postWarLegacyDuel&&!postEvents(s).shanksPostWarCompleted?postWarStart:route.indexOf('end')
+ if(rivalryDone)s.index=s.postWarLegacyDuel&&!postEvents(s).shanksPostWarCompleted?postWarStart:finalStart
  else s.index=/^d\d$/.test(k)?route.indexOf('draw'):s.index+1
- if(k==='postPursuit'&&s.postWarLegacyDuel)s.index=route.indexOf('end')
+ if(k==='postPursuit'&&s.postWarLegacyDuel)s.index=finalStart
  if(k!=='end')while(skipScene(P,s,route[s.index],ages[s.index]))s.index++
- if(k==='end'){s.ending='adventure';s.title=n.title}
+ if(k==='end'){s.ending=finalData(s).ending==='sacrifice'?'sacrifice':'adventure';s.title=n.title}
  return true
 }
 function summary(P){const s=P.story||P.storyHistory;return s?cleanText('미호크 결투 · '+s.w+'승 '+s.loss+'패 '+s.draw+'무'+(s.ifHistory.length?'\n'+s.ifHistory.join('\n'):'')+(s.swordRace?'\n검사 명성 · 샹크스 '+s.swordRace.player+' / 미호크 '+s.swordRace.rival:'')):''}
@@ -1074,7 +1222,8 @@ function scene(P){
  }
  const marine=gomuIF(s)
  const utaArt={utaFound:'child Uta',utaFamily:'child Uta',utaSong:'child Uta',utaPromise:'child Uta',utaLuffy:'child Uta',utaElegia:'Elegia',utaDisaster:'Tot Musica',utaDecision:'Elegia',utaAboard:'child Uta',utaLetter:'child Uta',utaPractice:'child Uta',utaDream:'Uta',utaConcert:'Film Red',utaTruth:'Uta',utaTot:'Tot Musica',utaAftermath:'Uta',utaFuture:'Uta'}
- const sceneArt=utaArt[n.k]|| (renownStages.includes(n.k)&&n.duel?'Mihawk':marine&&['postReturn','marineEncounter'].includes(n.k)?'Marine Luffy':!marine&&n.k==='war'?'Shanks Summit War':chapterArt[n.k])
+ const finaleArt={finalMemorial:'Red Hair Pirates',finalRayleigh:'Shanks',finalBuggy:'Shanks and Buggy',finalReunion:marine?'Marine Luffy':'straw hat',finalThreat:'Teach',finalEnemy:'Teach',finalEnemyResult:'Teach',finalSacrifice:'Shanks',finalDuel:marine?'Marine Luffy':'luffy',finalDuelAfter:marine?'Marine Luffy':'luffy',finalMarineVoyage:'Marine Luffy',finalNavigation:'Red Hair Pirates',finalRaftel:'Red Hair Pirates',finalFarewell:'Red Hair Pirates',end:finalData(s).ending&&endingArt[finalData(s).ending]}
+ const sceneArt=finaleArt[n.k]||utaArt[n.k]|| (renownStages.includes(n.k)&&n.duel?'Mihawk':marine&&['postReturn','marineEncounter'].includes(n.k)?'Marine Luffy':!marine&&n.k==='war'?'Shanks Summit War':chapterArt[n.k])
  const art={convoyIntro:'navy',convoyBattle:'navy',gomuChoice:'Shanks',marineTraining:'navy',marineEncounter:'navy',arm:'Shanks Arm',hat:'straw hat',l:'luffy',1:'god valley',6:'straw hat',war:'Summit War',warDecision:'Summit War',warKaido:'Kaido',warEarly:'Ace Summit War',warAkainu:'Ace Summit War',warAceAfter:'Ace',warKaidoAfter:'Kaido',postGraves:'Summit War',postNewEra:'Teach',postReturn:'luffy',postWano:'Kaido',postOnePiece:'Shanks',postGreenBull:'Shanks',postCrossGuild:'Cross Guild',postKidScout:'Kid',postKidBattle:'Kid vs Shanks',postKidResult:'Kid vs Shanks',postPursuit:'Shanks'}
  // Regenerate old saved childhood outcomes from the recorded choice; don't
  // carry an obsolete sentence into a newly rewritten scene after resuming.
@@ -1085,7 +1234,7 @@ function scene(P){
  return {key:'story_'+n.id,essential:true,title:n.title,body:cleanText(n.body)+(previous?'\n\n지난 장면의 결과 — '+previous:''),
  tags:[sceneArt,n.k==='utaDecision'||n.k==='utaElegia'?'child Uta':n.k==='utaConcert'?'Uta':null,marine&&['news','postReturn','postDressrosa','postFlagReport','postTotland','postEgghead'].includes(n.k)?'navy':art[n.k],n.duel||n.battle?'battle':null,'island_'+P.place.name].filter(Boolean),
  swordRace:s.swordRace&&([...renownStages,'ifPrep','if','ifRetry','ifRematch','end'].includes(n.k))?{player:s.swordRace.player,rival:s.swordRace.rival,max:raceCap,wins:s.swordRace.wins,losses:s.swordRace.losses,qualified:raceReady(s.swordRace),status:s.swordRace.status,latest:s.swordRace.history.at(-1)||null}:null,
- sdPlayerId:'shanks',sdId:n.sdId,fruitAvatar:n.k==='gomuChoice'?'고무고무 열매':n.k==='fruitOffer'&&validShanksFruit(s.fruitOfferFruit)?{name:s.fruitOfferFruit,label:'발견한 열매 (정체 미확인)'}:['fruitPractice','gomuPractice'].includes(n.k)?P.fruit:null,sdFoe:n.duel?'mihawk':n.battle?(renownInfo[n.k]?.sd||({convoyBattle:'whos_who',warKaido:'kaido',warAkainu:'akainu',utaTot:'tot_musica',postKidBattle:'kid'})[n.k]||null):null,sdFoeName:n.duel?'미호크':n.battle?.foe||null,shanksDuel:n.duel,
+ sdPlayerId:'shanks',sdId:n.sdId,fruitAvatar:n.k==='gomuChoice'?'고무고무 열매':n.k==='fruitOffer'&&validShanksFruit(s.fruitOfferFruit)?{name:s.fruitOfferFruit,label:'발견한 열매 (정체 미확인)'}:['fruitPractice','gomuPractice'].includes(n.k)?P.fruit:null,sdFoe:n.duel?'mihawk':n.battle?(renownInfo[n.k]?.sd||({convoyBattle:'whos_who',warKaido:'kaido',warAkainu:'akainu',finalEnemy:'teach',finalDuel:marine?'luffy_marine':'luffy',utaTot:'tot_musica',postKidBattle:'kid'})[n.k]||null):null,sdFoeName:n.duel?'미호크':n.battle?.foe||null,shanksDuel:n.duel,
  choices:n.options?.map(([title],i)=>({title,desc:n.battle?((A.odds?.(n.battle)||'전투')+(n.k==='formerEmperorBattle'?' · 승리 후 사황 등극 · 패배 시 재도전':n.k==='convoyBattle'?' · 승리 후 열매 획득 · 패배 시 재도전':' · 승패에 따라 분기')):n.duel?(n.duel.rounds>1?n.duel.rounds+'라운드 · ':'')+'실시간 결투 · 이동 / 공격 / 회피 / 필살기':n.options[i][4]||({m:['미루 준비 +2','미루 준비 +1'],r:['렌 준비 +2','렌 준비 +1'],l:['루피 친밀도 +10','루피 친밀도 +10'],hat:['루피 친밀도 +10','루피 친밀도 +10']}[n.k]?.[i])||(['train','deck','rest'].includes(n.k)?n.options[i][1]:''),req:n.options[i][2]?.money<0?{money:-n.options[i][2].money}:undefined,shanksTrait:choiceTrait(n,i),impact:[[n.duel?'실시간 결투':n.battle?'전략 전투':'스토리 진행',n.duel||n.battle?'risk':'big']],run:()=>run(i),_romancePriority:true}))||null,autoRun:n.options?undefined:()=>run(0)}
 }
 function restore(P){
@@ -1095,7 +1244,7 @@ function restore(P){
  fixIdentity(P);if(s.routeRevision===revision)return
  const prior=s.routeRevision;s.routeRevision=revision;P.lifeBirthYear=1485
  P.flags.shanksStory=true;fixIdentity(P);s.mentors||={}
- if([3,4,5,6,7,8,9].includes(prior)){syncFates(P,s);return}
+ if([3,4,5,6,7,8,9,10].includes(prior)){syncFates(P,s);return}
  // In the older route both characters sailed in the narrative but had no NPC record.
  for(const [key,slot,meetingAge] of [['m',1,22],['r',2,23]]){
   if(s.notes?.[slot]!==undefined&&!s.mentors[key]){
@@ -1115,8 +1264,15 @@ function restore(P){
 function finishStory(P){
  const s=P.story;if(!s?.ending||s.pendingBattleResult||P.health<=0)return false
  P.storyHistory=s;P.flags.storyMode=false;P.flags.endingTitle=s.title
- P.flags.storyFinale={version:2,completed:true,terminal:false,shanks:true,ending:s.ending,title:s.title,settlement:P.place.name}
- delete P.story;A.rocksFinish(P,'free');return true
+ const f=s.finale,terminal=f?.ending==='sacrifice',result=f?.ending?finalText(P,s):null
+ P.flags.storyFinale={version:2,completed:true,terminal,shanks:true,ending:s.ending,title:s.title,settlement:P.place.name,
+  ...(result?{shanksEnding:result.key,endingBody:result.body,endingArt:result.art,summaryPending:!terminal,endingAge:P.age,endingBounty:P.bounty,
+   endingTitleFlags:{king:!!P.flags.pirateKingAchieved,emperor:!!P.flags.emperor,sword:!!P.flags.bestSword},
+   endingUta:postEvents(s).shanksUtaRoute==='aboard'?'동행':postEvents(s).shanksUtaFound?'에레지아':'미확인',
+   endingLuffy:gomuIF(s)?'해군':'해적',endingRival:{w:s.w,loss:s.loss,draw:s.draw}}:{})}
+ delete P.story
+ if(terminal){P.health=0;P.flags.shanksSacrificed=true;P.flags.deathCause={type:'스토리 엔딩 — 희생',detail:'루피의 앞길을 지키기 위해 마지막 전투에서 희생됨',unavoidable:true,noRevive:true};delete P.flags.pendingDeath}
+ A.rocksFinish(P,terminal?'sacrifice':'free');return true
 }
 return {initialize,valid,restore,current,prepare,scene,advance,active,fixIdentity,finishStory,postStoryMentorScenes,ifSummary:summary,
  progress:P=>({episode:current(P)?.episode,region:P.place.sea,percent:Math.round(P.story.index*100/route.length),crew:active(P).length,changes:P.story.ifHistory.some(x=>x.startsWith('IF · '))?1:0}),
