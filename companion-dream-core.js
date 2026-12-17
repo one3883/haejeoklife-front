@@ -9,11 +9,9 @@ const baseEligible=P=>!!P&&!P.story&&!P.flags?.storyMode&&!P.flags?.tokiFuture&&
 const baseLiving=P=>baseEligible(P)&&P.alive!==false&&P.health>0&&P.age>=16&&!P.flags?.pendingDeath&&!P.flags?.impelDown&&!/노예|수감/.test(P.job||"")&&!["천룡인","천룡인 소유 노예","사이퍼 폴","해군","혁명군"].includes(P.status);
 // Guide text describes existing gates only; selecting the dream does not change eligibility.
 const commonWarnings=[
- "독립 선장·사황·칠무해·사황 산하가 되지 마세요. 해당 신분에서는 합류할 수 없습니다.",
- "해군·혁명군·사이퍼 폴·천룡인 신분이나 노예·수감 상태에서는 합류 및 진행이 불가능합니다.",
- "인간 기준 16세부터 합류할 수 있습니다. 항해 중이거나 섬에 정착했다면 항해를 끝내고 정착을 해제하세요.",
- "시간시간 열매로 미래에 가지 마세요. 원래 시대에서만 진행할 수 있습니다.",
- "합류 후 탈퇴하거나 은퇴하면 재가입 전까지 꿈의 진행이 중단됩니다. 선장의 항로와 전용 임무를 따르세요."
+ "합류 불가: 독립 선장·사황·칠무해·사황 산하·해군·혁명군·사이퍼 폴·천룡인.",
+ "합류 조건: 인간 기준 16세 이상, 자유 신분(노예·수감 아님), 항해 종료, 정착 해제.",
+ "미래 이동 금지. 탈퇴·은퇴 시 재가입 전까지 진행 중단."
 ];
 const independent=P=>!!(P.flags?.ownCrew||P.flags?.emperor||P.flags?.warlord||P.flags?.yonkoUnder||P.rankTitle==="선장");
 const settled=P=>P.place?.name!=="리버스 마운틴"&&!!P.worldMap?.settlementLocked;
@@ -60,7 +58,7 @@ function define(profileId,build,{legacy=false}={}){
   if(!joined){
    const blocked=missing.length>0;
    missing.push(C.crew+" 직접 가입");
-   return {...info,missing,next:blocked?"위 합류 제한이 없는 상태에서만 전용 합류 사건이 나타납니다.":C.joinHint?.(P)||port(P)+"에서 "+C.crew+"의 동료가 되세요. 전용 합류 사건에서 항해할 수 있습니다."};
+   return {...info,missing,next:blocked?"합류 조건을 먼저 충족하세요.":C.joinHint?.(P)||port(P)+"에서 "+C.crew+"의 동료가 되세요. 전용 합류 사건에서 항해할 수 있습니다."};
   }
   if(C.gates[step]&&!news(P,C.gates[step]))missing.push((C.newsNames?.[C.gates[step]]||C.gates[step])+" 세계의 소식");
   missing.push(...(C.stepMissing?.(P,s,step)||[]));
@@ -171,7 +169,7 @@ function createRegistry(routes){
   const missing=commonMissing(P,true),routeGuides=routes.map(r=>r.routeGuide(P,true));
   const available=!missing.length&&routeGuides.some(r=>!r.missing.length);
   return {missing:[...missing,"함께할 해적단 선택"],
-   next:available?"전용 합류 사건에서 선장의 꿈을 선택하세요. 개인 선장이 될 필요는 없습니다.":"아래 해적단별 제한과 위 공통 조건을 확인하세요. 조건을 충족해야 합류 선택지가 나타납니다.",
+   next:available?"전용 사건에서 해적단을 선택하세요.":"공통 조건과 해적단별 제한을 확인하세요.",
    warnings:commonWarnings,routeGuides};
  }
  function createAdapter(A){
@@ -181,7 +179,7 @@ function createRegistry(routes){
    const p=P(),list=available(p);
    if(!list.length)return null;
    const valid=()=>!rawState(P())&&available(P()).length>0;
-   return {key:"companion_dream_select",essential:true,title:"다른 누군가의 꿈 — 함께할 선장",body:"어떤 해적단의 꿈을 함께 이루고 싶습니까?\n\n독립 선장이 되거나 다른 조직의 특수 신분을 얻으면 합류할 수 없습니다. 미래로 이동하지 말고, 선장과 같은 열매 능력은 얻지 마세요. 선택한 해적단의 전용 임무를 진행해야 합니다.",callbackValid:valid,choices:list.map(r=>({title:r.crew,desc:r.ending+(r.selectionHint?" · "+r.selectionHint:""),run:()=>{const q=P();if(!valid()||!available(q).includes(r))return;q.flags.companionDream={routeId:r.id,step:0,trust:0,stones:[]};}}))};
+   return {key:"companion_dream_select",essential:true,title:"다른 누군가의 꿈 — 함께할 선장",body:"함께할 선장을 고르세요. 독립 선장·미래 이동 금지. 전용 임무를 진행하세요.",callbackValid:valid,choices:list.map(r=>({title:r.crew,desc:r.selectionHint||r.ending,run:()=>{const q=P();if(!valid()||!available(q).includes(r))return;q.flags.companionDream={routeId:r.id,step:0,trust:0,stones:[]};}}))};
   }
   const scene=()=>adapter()?.scene()||(!current(P())?selection():null);
   return {scene,daily:()=>adapter()?.daily()||null,training:()=>adapter()?.training()||null,syncWorld:opts=>adapter()?.syncWorld(opts)||false,restore:key=>key==="companion_dream_select"?selection():adapter()?.restore(key)||null};
