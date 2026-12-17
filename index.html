@@ -2007,7 +2007,7 @@
             <a href="index.html" style="color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 14px;text-decoration:none">자유 인생 모드</a>
             <a id="storyModeLink" href="index.html?mode=story" style="background:var(--sea);color:#0c1721;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">루피 스토리 모드 · 해적왕</a>
             <a id="rocksModeLink" href="index.html?mode=rocks" style="background:#692e41;color:#fff;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">록스 D. 지벡 · 세계의 왕</a>
-            <a href="shanks.html" style="background:#902e28;color:white;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">샹크스 · 내일의 선장들</a>
+            <a href="index.html?mode=shanks" style="background:#902e28;color:white;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">샹크스 · 내일의 선장들</a>
           </div>
           <div class="small muted" style="margin-top:6px">스토리 모드는 별도로 저장되며 자유 인생과 랭킹에 영향을 주지 않습니다.</div>
         </nav>
@@ -2483,7 +2483,8 @@
     <script src="companion-dream.js?v=kidDream1"></script>
     <script>
       const ROCKS_PAGE = new URLSearchParams(location.search).get("mode") === "rocks";
-      const STORY_PAGE = ROCKS_PAGE || new URLSearchParams(location.search).get("mode") === "story";
+      const SHANKS_PAGE = new URLSearchParams(location.search).get("mode")==="shanks";
+      const STORY_PAGE = SHANKS_PAGE || ROCKS_PAGE || new URLSearchParams(location.search).get("mode") === "story";
       const places = [
         {
           sea: "이스트 블루",
@@ -4385,7 +4386,7 @@
       }
       function continueLife() {
         if (finished || awaiting || shopTimePaused() || window.FactionBoard?.isOpen()) return;
-        if (p?.story) { if (p.story.mode==="rocks" || p.story.index < LuffyStory.story.length || scenes.length) storyFinish(); return; }
+        if (p?.story) { if (p.story.mode==="rocks" || p.story.mode==="shanks" || p.story.index < LuffyStory.story.length || scenes.length) storyFinish(); return; }
         if (p.flags.pendingDeath || forcedDeathCause()) {
           die();
           return;
@@ -6381,7 +6382,7 @@
         const ending=rocks&&p.flags.storyFinale.ending==="free"?"adventure":p.flags.storyFinale.ending;
         const opt=(title,desc,run)=>({title,desc,run});
         const add=(key,title,body,choices)=>scenes.push({key:"poststory_"+key,essential:true,title,body,choices});
-        if(!rocks&&storyHancockAvailable()){
+        if(!rocks&&!p.flags.storyFinale.shanks&&storyHancockAvailable()){
           const n=(p.npcs||[]).find(n=>n.dialogueProfile==="hancock"||n.canonId==="hancock"||n.name==="보아 핸콕");
           if(!p.flags.storyHancockRomance){
             add("hancock_invitation","보아 핸콕의 편지","아마존 릴리에서 핸콕의 편지가 도착했다. 긴 모험을 마친 당신과 다시 만나고 싶다고 한다.",[
@@ -6395,7 +6396,7 @@
           }
         }
         if(ending==="adventure"){
-          add("voyage","새로운 바다의 항로",rocks?"록스의 깃발 아래 살아남은 동료들과 새로운 바다로 나아갑니다.":p.flags.storyFinale.earlyAce?(p.crew||"해적단")+"의 동료들과 함께 새로운 항해를 이어갑니다.":"해적왕이 된 뒤에도 동료들과 함께 미지의 바다를 찾아 나섭니다.",[
+          add("voyage","새로운 바다의 항로",p.flags.storyFinale.shanks?"빨간 머리 해적단의 동료들과 다음 항로를 정합니다.":rocks?"록스의 깃발 아래 살아남은 동료들과 새로운 바다로 나아갑니다.":p.flags.storyFinale.earlyAce?(p.crew||"해적단")+"의 동료들과 함께 새로운 항해를 이어갑니다.":"해적왕이 된 뒤에도 동료들과 함께 미지의 바다를 찾아 나섭니다.",[
             opt("다음 섬으로 항해한다","항로 탐색 · 지식 +2",()=>{const dest=rand(places.filter(x=>x.sea===p.sea&&!/마리조아|임펠다운|라프텔|플레반스/.test(x.name)&&x.name!==p.place.name));if(dest)arrive(dest);p.knowledge+=2;}),
             opt("동료들과 연회를 연다","행복 +5 · 관계 +3",()=>{p.happiness+=5;p.relationship+=3;for(const n of p.npcs||[])if(n.alive&&n.isCrewCompanion)n.rel=Math.min(100,n.rel+3);})]);
         }else{
@@ -9466,7 +9467,7 @@
         return (p.lifeBirthYear ?? p.birthYear ?? 1500) + turnAge;
       }
       function canonYear(turnAge = p.age) {
-        if(p.flags?.rocksStory&&p.story)return p.birthYear+turnAge;
+        if((p.flags?.rocksStory||p.flags?.shanksStory)&&p.story)return p.birthYear+turnAge;
         ensureCanonTimeline();
         let year = p.birthYear ?? 1500;
         for (const ev of CANON_EVENTS) {
@@ -9476,6 +9477,7 @@
         return year;
       }
       function canonEraLabel() {
+        if(p.flags?.shanksStory&&p.story)return p.age<15?"로저의 시대":"대해적시대";
         if(p.flags?.rocksStory)return p.story?.worldState?.events?.survived||p.flags?.storyFinale?.completed?"록스 생존 IF — 새로운 시대":"록스의 시대";
         if(p.flags?.storyFinale?.earlyAce)return p.flags.storyFinale.postWarComplete?"IF — 해적왕 등극 이후":p.flags.storyFinale.earlyAceOutcome==="victory"?"IF — 정상전쟁 미발생":"IF — 정상전쟁 이후";
         if(p.story?.earlyAceStep!==undefined)return p.story.postWarOutcome?"IF — 정상전쟁 이후":p.story.worldState?.events?.marinefordOccurred?"IF — 정상전쟁":p.story.worldState?.events?.aceCaptured?"IF — 에이스 체포":"IF — 에이스와의 항해";
@@ -22680,8 +22682,8 @@
       }
 
       // ── 전설과 후대 ──
-      const SAVE_KEY = ROCKS_PAGE ? "opl_rocks_story_v1" : STORY_PAGE ? "opl_story_native_v2" : "opl_save_v1",
-        LEGEND_KEY = ROCKS_PAGE ? "opl_rocks_legends_v1" : STORY_PAGE ? "opl_story_legends_v2" : "opl_legends_v1";
+      const SAVE_KEY = SHANKS_PAGE ? "opl_shanks_native_v1" : ROCKS_PAGE ? "opl_rocks_story_v1" : STORY_PAGE ? "opl_story_native_v2" : "opl_save_v1",
+        LEGEND_KEY = SHANKS_PAGE ? "opl_shanks_legends_v1" : ROCKS_PAGE ? "opl_rocks_legends_v1" : STORY_PAGE ? "opl_story_legends_v2" : "opl_legends_v1";
       let LEGENDS = [],
         pendingLegacy = null,
         LEGACY_CHOICES = {};
@@ -23490,7 +23492,7 @@
           initSaveUI();
           return;
         }
-        if (STORY_PAGE && (typeof NativeLuffyStory === "undefined" || !(NativeLuffyStory.valid(d.p) || (!d.p.story && d.p.flags?.storyFinale?.completed === true && d.p.storyHistory?.version === 2 && d.p.storyHistory.ending && !!d.p.flags.storyFinale.rocks===ROCKS_PAGE)))) { $("saveInfo").textContent = "스토리 저장 형식을 확인할 수 없습니다. 새 모험으로 시작해 주세요."; return; }
+        if (STORY_PAGE && (typeof NativeLuffyStory === "undefined" || !(NativeLuffyStory.valid(d.p) || (!d.p.story && d.p.flags?.storyFinale?.completed === true && d.p.storyHistory?.version === 2 && d.p.storyHistory.ending && !!d.p.flags.storyFinale.shanks===SHANKS_PAGE && !!d.p.flags.storyFinale.rocks===ROCKS_PAGE)))) { $("saveInfo").textContent = "스토리 저장 형식을 확인할 수 없습니다. 새 모험으로 시작해 주세요."; return; }
         if (!STORY_PAGE && (d.p.story || d.p.flags?.storyFinale?.completed)) return;
         lifeYearReplay=null;
         lifeResumeUnresolved=null;
@@ -23526,7 +23528,7 @@
         if(!p.story&&typeof NativeLuffyStory!=="undefined"&&NativeLuffyStory.resumePostWar(p)){document.body.classList.add("story-forced");render();saveGame(false);}
         if(p.flags?.revivalPending||p.flags?.deathCause?.type==="에레지아 멸망"){die();return;}
         if (p.story) { storyPresent(false); return; }
-        if(p.flags?.storyFinale?.completed)p.canonId=p.flags.storyFinale.rocks?"rocks":"luffy";
+        if(p.flags?.storyFinale?.completed)p.canonId=p.flags.storyFinale.shanks?"shanks":p.flags.storyFinale.rocks?"rocks":"luffy";
         if(p.flags?.storyFinale?.earlyAce&&p.flags.storyFinale.earlyAceOutcome==="victory")p.flags.storyFinale.terminal=true;
         if (p.flags?.storyFinale?.terminal && typeof showStoryEnding==="function") { showStoryEnding(); return; }
         if(d.yearResume){
@@ -34304,7 +34306,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           portraits.append(tile);
         }
         try {
-          addPortrait(p.name, window.PlayerWeaponSD?.awakeningCloud(p) ? window.PlayerWeaponSD.preview(p) : p.flags?.rocksStory ? window.CanonSD?.copy("rocks",p.age<13?"child":p.story?.worldState?.events?.demon&&!p.story?.worldState?.events?.survived?"demon":"") : p.story || p.flags?.storyMode || p.flags?.storyFinale?.completed ? window.CanonSD?.copy("luffy",(p.story?.prologueStep!==undefined||p.story?.earlyAceStep!==undefined&&p.age<17)?(p.age<13?"child":"teen")+(p.flags.storyStrawHat?"":"-nohat"):"") : window.PlayerWeaponSD?.preview(p));
+          addPortrait(p.name, window.PlayerWeaponSD?.awakeningCloud(p) ? window.PlayerWeaponSD.preview(p) : p.flags?.shanksStory ? window.CanonSD?.copy("shanks") : p.flags?.rocksStory ? window.CanonSD?.copy("rocks",p.age<13?"child":p.story?.worldState?.events?.demon&&!p.story?.worldState?.events?.survived?"demon":"") : p.story || p.flags?.storyMode || p.flags?.storyFinale?.completed ? window.CanonSD?.copy("luffy",(p.story?.prologueStep!==undefined||p.story?.earlyAceStep!==undefined&&p.age<17)?(p.age<13?"child":"teen")+(p.flags.storyStrawHat?"":"-nohat"):"") : window.PlayerWeaponSD?.preview(p));
           for (const n of p.npcs || []) {
             const id = n?.alive && window.CanonSD?.npcId(n);
             if (id && (n.storyCrew || ["동료","배우자","연인","친구","스승","제자","라이벌"].includes(n.role))) {
@@ -34801,15 +34803,15 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       loadLegends();
       if (STORY_PAGE) {
         $("yearBar").setAttribute("aria-label","스토리 진행률");
-        $("setupTitle").textContent=ROCKS_PAGE?"록스 D. 지벡 — 세계의 왕":"루피 스토리 모드 — 최종장과 자유 인생";
+        $("setupTitle").textContent=SHANKS_PAGE?"샹크스 — 내일의 선장들":ROCKS_PAGE?"록스 D. 지벡 — 세계의 왕":"루피 스토리 모드 — 최종장과 자유 인생";
         const setup=$("setup");
         setup.querySelector(".setupgrid").hidden=true;
         setup.querySelector(".setupgrid").style.display="none";
-        const intro=setup.querySelector("p.muted"); if(intro)intro.textContent=ROCKS_PAGE?"록스 본인이 되어 데비 일족의 유년기부터 갓 밸리까지 살아갑니다. 원작의 운명을 바꾸면 새로운 IF 시대가 열립니다.":"7세 유년기부터 시작하거나 17세 출항부터 시작할 수 있습니다. 원작의 항로를 따라 모험을 진행합니다.";
-        $("birthStartBtn").textContent=ROCKS_PAGE?"록스로 모험 시작":"루피로 모험 시작";
+        const intro=setup.querySelector("p.muted"); if(intro)intro.textContent=SHANKS_PAGE?"0세부터 로저 해적단에서 성장해 빨간 머리 해적단을 이끕니다. 미호크와 겨루며 다음 세대의 선장들을 만납니다.":ROCKS_PAGE?"록스 본인이 되어 데비 일족의 유년기부터 갓 밸리까지 살아갑니다. 원작의 운명을 바꾸면 새로운 IF 시대가 열립니다.":"7세 유년기부터 시작하거나 17세 출항부터 시작할 수 있습니다. 원작의 항로를 따라 모험을 진행합니다.";
+        $("birthStartBtn").textContent=SHANKS_PAGE?"샹크스로 모험 시작":ROCKS_PAGE?"록스로 모험 시작":"루피로 모험 시작";
         $("rankingChallengeBtn").style.display="none";
         $("ranking-home").style.display="none";
-        const note=setup.querySelector(".notice");if(note)note.textContent=ROCKS_PAGE?"루피 및 자유 인생과 저장이 분리됩니다. 록스의 미공개 유년기와 생존 IF는 게임 창작입니다.":"자유 인생의 저장과 별도로 진행됩니다. 이스트 블루부터 엘바프, 창작 IF 최종장과 자유 인생까지 진행합니다.";
+        const note=setup.querySelector(".notice");if(note)note.textContent=SHANKS_PAGE?"통합판은 별도로 저장됩니다. 유년기 세부 사건과 IF는 게임 창작입니다.":ROCKS_PAGE?"루피 및 자유 인생과 저장이 분리됩니다. 록스의 미공개 유년기와 생존 IF는 게임 창작입니다.":"자유 인생의 저장과 별도로 진행됩니다. 이스트 블루부터 엘바프, 창작 IF 최종장과 자유 인생까지 진행합니다.";
         const random=setup.querySelector("button[onclick*=birthplace]");if(random)random.style.display="none";
         document.body.classList.add("story-forced");const style=document.createElement("style");style.textContent='.story-forced #focusPanel,.story-forced #focusMiniPc,.story-forced .focusMini,.story-forced button[onclick="endYearEarly()"],#ranking-death {display:none!important}';document.head.appendChild(style);
         const nav=document.createElement("a");nav.href="index.html";nav.className="btn secondary";nav.textContent="자유 인생으로 돌아가기";$("game").querySelector(".actions")?.appendChild(nav);
@@ -50945,7 +50947,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="gasparde-battle.js?v=1" defer></script>
     <script src="rocks-challenges.js?v=1" defer></script>
     <script src="rocks-story.js?v=crewFamilyArt1" defer></script>
-    <script src="story-mode.js?v=levelyArt1" defer></script>
+    <script src="shanks-story.js?v=native1" defer></script>
+    <script src="story-mode.js?v=shanksNative1" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=crewLife2" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
