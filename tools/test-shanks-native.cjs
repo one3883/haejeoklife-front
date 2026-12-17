@@ -48,6 +48,12 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0,gomu=false){
   assert.equal(JSON.stringify(P),before,'scene rendering mutated save')
   assert.ok(P.age>=oldAge,'age moved backward');oldAge=P.age
   checkText(n.title,n.key);checkText(n.body,n.key);checkText(x.ifSummary(P),'history')
+  const expectedArt={3:'Shanks and Buggy',4:'Shanks and Buggy',5:'Child Shanks',6:'Child Shanks',7:'Shanks and Buggy',8:'Shanks and Buggy',9:'Shanks and Buggy',13:'Red Hair Pirates',14:'Shanks Mihawk First Meeting',15:'Shanks Mihawk First Meeting',16:'Shanks Mihawk First Meeting',17:'Shanks Mihawk First Meeting',redForce:'Red Hair Pirates',newCrew:'Red Hair Pirates',postOnePiece:'Red Hair Pirates'}[cur.k]
+  if(expectedArt)assert.equal(n.tags[0],expectedArt,cur.k)
+  if(cur.k==='war')assert.equal(n.tags[0],gomu?'Summit War':'Shanks Summit War')
+  if(cur.k==='postReturn')assert.equal(n.tags[0],gomu?'Marine Luffy':'luffy')
+  if(cur.k==='marineEncounter')assert.equal(n.tags[0],'Marine Luffy')
+  if(!gomu)assert.ok(!n.tags.includes('Marine Luffy'))
   if(P.age<9){assert.deepEqual(P.haki,[]);assert.equal(P.hakiLv.패왕색,0)}
   if(P.age>=6&&P.age<15){assert.equal(P.status,'해적');assert.equal(P.rankTitle,'견습 선원');assert.equal(P.vessel.type,'갤리온')}
   if(cur.k===2){assert.ok(n.body.includes('\n\n지난 장면의 결과 — '));P.story.note='옛 결과\\n\\n잘못된 줄바꿈';assert.ok(!x.scene(P).body.includes('옛 결과'));P.story.note=JSON.parse(before).story.note}

@@ -103,3 +103,11 @@ const placeData=fs.readFileSync(path.join(__dirname,"..","place-events.js"),"utf
 assert.match(placeData,/key: "pe_p66_b",[\s\S]{0,100}title: "세계회의 철의 손님들"/);
 assert(placeData.includes("tags: [d.key]"));
 console.log("PASS: Levely news, revolution, noble, king and local event art; Teach and Cross Guild scene art");
+
+// New scene illustrations must win over the generic image and exist on disk.
+for(const name of ["Child Shanks","Shanks and Buggy","Shanks Mihawk First Meeting","Red Hair Pirates","Shanks Summit War","Marine Luffy"]){
+ const file=encodeURIComponent(name)+".webp";
+ expectArt({key:"story_shanks_test",tags:[name,"navy","battle"]},file);
+ assert.equal(fs.existsSync(path.join(__dirname,"..",name+".png")),false,name);
+}
+console.log("PASS: six Shanks scene illustration paths and fallback priority");
