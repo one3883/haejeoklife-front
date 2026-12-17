@@ -96,11 +96,22 @@ const insertedAfter={
  mentorVoyage:[['mDeparture',34],['rDeparture',35]],lateTrain:[['mLetter',36]],
  news:[['rLetter',37]],war:[['mFall',37]],youngNews:[['rFall',39]]
 }
-const timeline=previousTimeline.flatMap(row=>[row,...(insertedAfter[row[0]]||[])])
-const route=timeline.map(x=>x[0]),ages=timeline.map(x=>x[1]),revision=4
+const revision4Timeline=previousTimeline.flatMap(row=>[row,...(insertedAfter[row[0]]||[])])
+const revision4Route=revision4Timeline.map(x=>x[0])
+// Add childhood encounters to the actual route, not the free-life event pool.
+// All three meet the player as children; the intervening visits remain in chronological order.
+const childhoodAfter={
+ mTrial:[['mCargo',22],['mFlag',22]],
+ rTrial:[['rBandage',23],['rMarket',23]],
+ rest:[['mRevisit',24],['rRevisit',24]],
+ fight:[['mPilot',26],['mGift',26],['rWatch',26],['rGift',26]],
+ l:[['lInterview',27],['lMap',27],['lTraining',27],['lFair',27],['lFruit',27],['lRubber',27]]
+}
+const timeline=revision4Timeline.flatMap(row=>[row,...(childhoodAfter[row[0]]||[])])
+const route=timeline.map(x=>x[0]),ages=timeline.map(x=>x[1]),revision=5
 const fateSpec={m:{name:'미루',years:3,cause:'폭풍 속에서 동료를 지키다 조난으로 사망'},r:{name:'렌',years:4,cause:'해적의 습격으로부터 동료를 지키다 전사'}}
 const deathSlot={mFall:'m',rFall:'r'}
-const places={0:'이르시아 왕국',1:'갓 밸리',2:'신세계 근해',4:'드럼섬',6:'워터 세븐',7:'신세계 근해',9:'샤본디 제도',12:'로그타운',13:'후샤 마을',yasopp:'시롭 마을',roux:'후샤 마을',firstBounty:'후샤 마을',14:'로그타운',m:'워터 세븐',r:'샤본디 제도',redForce:'워터 세븐',fight:'신세계 근해',l:'후샤 마을',oneArm:'신세계 근해',mentorVisit:'워터 세븐',rReunion:'샤본디 제도',mDeparture:'워터 세븐',rDeparture:'샤본디 제도',protect:'신세계 근해',mentorVoyage:'샤본디 제도',news:'신세계 근해',whitebeard:'모비 딕호 근해',war:'마린포드',youngNews:'신세계 근해',three:'엘바프'}
+const places={0:'이르시아 왕국',1:'갓 밸리',2:'신세계 근해',4:'드럼섬',6:'워터 세븐',7:'신세계 근해',9:'샤본디 제도',12:'로그타운',13:'후샤 마을',yasopp:'시롭 마을',roux:'후샤 마을',firstBounty:'후샤 마을',14:'로그타운',m:'워터 세븐',mCargo:'워터 세븐',mFlag:'워터 세븐',mRevisit:'워터 세븐',mPilot:'워터 세븐',mGift:'워터 세븐',r:'샤본디 제도',rBandage:'샤본디 제도',rMarket:'샤본디 제도',rRevisit:'샤본디 제도',rWatch:'샤본디 제도',rGift:'샤본디 제도',redForce:'워터 세븐',fight:'신세계 근해',l:'후샤 마을',lInterview:'후샤 마을',lMap:'후샤 마을',lTraining:'후샤 마을',lFair:'후샤 마을',lFruit:'후샤 마을',lRubber:'후샤 마을',oneArm:'신세계 근해',mentorVisit:'워터 세븐',rReunion:'샤본디 제도',mDeparture:'워터 세븐',rDeparture:'샤본디 제도',protect:'신세계 근해',mentorVoyage:'샤본디 제도',news:'신세계 근해',whitebeard:'모비 딕호 근해',war:'마린포드',youngNews:'신세계 근해',three:'엘바프'}
 const firstDuel=[
  ['미호크와 검이 맞붙었다. 서로의 힘을 가늠하며 한 발씩 물러났다.','미호크의 내려베기를 흘려 어깨의 외투를 갈랐다. 첫 공방을 앞서 나갔다.','미호크가 한발 먼저 파고들었다. 몸을 비틀어 피했지만 균형을 잃었다.'],
  ['두 사람 모두 움직임을 속인 탓에 검끝만 맞부딪쳤다.','속임수를 간파하고 먼저 검을 내질렀다. 미호크가 뒤로 물러났다.','미호크의 유인에 걸렸다. 급히 검을 거두었지만 반격 기회를 놓쳤다.'],
@@ -118,7 +129,7 @@ const state=P=>P.story,active=P=>P.npcs.filter(x=>x.alive&&x.storyCrew&&!x.story
 function fixIdentity(P){Object.assign(P,{name:'샹크스',canonId:'shanks',race:'인간',gender:'남성'})}
  function initialize(P){P.flags||={};P.story={version:2,routeRevision:revision,duelScore:[0,0],mentors:{},sailors:0,mode:"shanks",index:0,attempts:0,w:0,loss:0,draw:0,notes:[],youth:[],ifHistory:[],worldState:{events:{},characters:{},companions:{}}};fixIdentity(P);P.flags.storyMode=true;P.flags.shanksStory=true;P.flags.rankingChallenge=false;P.flags.storySwordIF=false;P.flags.canonNewsPending={};P.flags.emperor=false;P.flags.bestSword=false;P.flags.conqCoat=false;P.flags.ryuo=false;P.flags.foresight=false;P.birthYear=1485;P.lifeBirthYear=1485;P.age=0;P.ageBand="아동기";P.family="출생의 비밀";P.parents="로저 해적단에서 성장";P.parentProfile={occupation:"미상",rank:"미상",wealth:"미상"};Object.assign(P,{status:"민간인",job:"아이",careerTrack:null,rankTitle:"",rankLevel:0,focus:"운동",health:90,happiness:65,knowledge:10,relationship:35,combat:1,money:0,bounty:0,bountyIssued:false,fruit:null,fruitCount:0,fruitMastery:0,npcs:[],haki:[],hakiLv:{"무장색":0,"견문색":0,"패왕색":0},abilities:[],canonSeen:{},crew:null,ship:null,vessel:null});P.kid||={skills:{},memories:[]};P.kid.skills||={};P.kid.skills.검술=0;P.kid.skills.무투술=0;A.place(P,places[0]);P.birthPlace=P.place;}
 function valid(P){
- const s=P.story,len=s?.routeRevision===revision?route.length:s?.routeRevision===3?previousRoute.length:oldRoute.length
+ const s=P.story,len=s?.routeRevision===revision?route.length:s?.routeRevision===4?revision4Route.length:s?.routeRevision===3?previousRoute.length:oldRoute.length
  return s?.mode==='shanks'&&s.version===2&&P.canonId==='shanks'&&Number.isInteger(s.index)&&s.index>=0&&(s.index<len||s.index===len&&!!s.ending)&&Array.isArray(s.notes)&&Array.isArray(s.youth)&&Array.isArray(s.ifHistory)
 }
 const add=(P,x)=>{if(!P.abilities.includes(x))P.abilities.push(x)}
@@ -183,8 +194,8 @@ function emperor(P){
 function repairOld(P){
  const s=P.story;if(s.routeRevision===revision)return
  P.flags.canonNewsPending||={};P.lifeBirthYear=1485
- if(s.routeRevision===3){
-  const oldIndex=s.index,key=previousRoute[oldIndex],wasReady=s.ready===oldIndex
+ if(s.routeRevision===3||s.routeRevision===4){
+  const oldIndex=s.index,key=(s.routeRevision===4?revision4Route:previousRoute)[oldIndex],wasReady=s.ready===oldIndex
   s.index=key===undefined?route.length:route.indexOf(key);s.routeRevision=revision
   if(wasReady)s.ready=s.index;else delete s.ready
   s.mentors||={};syncFates(P,s);return
@@ -266,6 +277,22 @@ function postStoryMentorScenes(P){
  })
 }
 const option=(title,outcome,effect,apply,desc)=>[title,outcome,effect,apply,desc]
+function childOption(key,id,title,outcome,effect,lesson,amount=1,after=null){
+ const name=key==='m'?'미루':key==='r'?'렌':'루피'
+ return option(title,outcome,effect,(P,s)=>{
+  const d=s.mentors[key]
+  if(d?.lessons?.[id])return
+  const n=mentor(P,key,amount,lesson)
+  const data=s.mentors[key];(data.lessons||={})[id]={lesson,age:P.age}
+  A.companionGrowthNotice?.(n,'어린 시절 함께 배운 것: '+lesson)
+  if(after)after(n,data)
+ },name+(key==='l'?' 성장 +':' 준비 +')+amount+' · 친밀도 +'+amount*5)
+}
+function childhoodRecall(s,key,id,first,second,firstLesson){
+ const lesson=s.mentors?.[key]?.lessons?.[id]?.lesson
+ return lesson?'\n\n'+(lesson===firstLesson?first:second):''
+}
+
 const extra={
  rogerLesson:()=>['로저가 보여 준 검격','선장이 검에 패기를 모으는 모습을 멀리서 지켜보았다. 레일리는 흉내부터 내기보다는 검을 쥐는 손과 발의 균형부터 익히라고 했다.',[
  option('기본 자세를 반복한다','레일리가 자세를 바로잡아 주었다.',{sword:6,combat:2},null,'검술 +6 · 전투력 +2'),
@@ -295,10 +322,58 @@ const extra={
  rTrial:()=>['렌과 목검을 맞대다','어선이 돌아온 다음 날 렌이 목검 두 자루를 가져왔다. 조금 전까지도 등대 계단을 닦던 아이였다. 렌은 힘껏 검을 휘둘렀지만 발을 옮길 때마다 균형이 무너졌다.\n\n어린 시절 레일리에게 배웠던 기본 자세가 떠올랐다.',[
  option('검을 쥐는 법과 발의 위치부터 가르친다','렌은 몇 번이고 자세를 바로잡으며 검을 내려놓는 순간까지 연습했다.',{sword:2},P=>mentor(P,'r',2,'검술'),'렌 준비 +2 · 친밀도 +10'),
  option('상대의 공격을 피하고 동료를 지키는 법을 가르친다','렌은 무리하게 공격하기보다 주변을 살피고 피하는 법을 배웠다.',{relationship:3},P=>mentor(P,'r',2,'구조'),'렌 준비 +2 · 친밀도 +10')]],
- mentorVisit:(P,s)=>['미루가 모은 동료들','오랜만에 워터 세븐을 찾았다. 부두에서 미루가 뛰어왔다. 이제 그는 조선소에서 일하고 남은 돈으로 항해에 필요한 장비를 마련하고 있었다. 어린 시절 뗏목을 함께 만들었던 친구들도 모여 있었다.\n\n미루는 십여 명의 해적을 거느리는 것보다 서로 믿을 수 있는 작은 해적단을 만들고 싶다고 했다. 그동안 적어 둔 항해 계획을 보여 주었다.',[
+ mCargo:()=>['미루의 첫 선장 일','운하를 돌고 돌아온 미루가 조선소에서 빌린 연장을 돌려주지 않았다는 사실을 깨달았다. 친구 하나는 미루가 선장이니 대신 가져다주면 된다고 했고, 또 한 명은 자신이 열심히 했는데 왜 같이 혼나야 하느냐고 투덜거렸다. 미루는 두 사람을 바라보다 내 쪽을 돌아보았다.',[
+ childOption('m','mCargo','빌린 물건을 직접 돌려주고 사과하도록 한다','미루는 친구들과 연장을 정리해 주인에게 돌려주었다. 맡은 일을 끝내는 것까지가 항해라는 사실을 배웠다.',{relationship:2},'선장의 책임',2),
+ childOption('m','mCargo','다음 항해를 위한 물품 목록을 함께 만든다','미루는 빌린 물건과 각자 맡은 일을 종이에 적었다. 친구들도 더 이상 누가 무엇을 맡았는지 다투지 않았다.',{knowledge:2},'보급 관리')]],
+ mFlag:()=>['미루 해적단의 깃발','미루가 헌 천을 펼쳐 놓고 친구들과 자신들의 깃발을 그리고 있었다. 한 친구는 무엇이든 빼앗는 무서운 해적을 그리고 싶어 했고, 미루는 아직 이름도 정하지 못했다고 했다. 천 한쪽에는 자신들이 만든 작은 배 그림이 있었다.',[
+ childOption('m','mFlag','동료들이 함께 정한 깃발이면 좋겠다고 말한다','미루는 친구들이 그린 그림을 하나씩 모아 깃발에 넣었다. 모두가 자신의 깃발이라 여기게 되었다.',{happiness:3},'동료의 깃발'),
+ childOption('m','mFlag','어떤 해적이 되고 싶은지 먼저 정해 보라고 한다','미루는 도둑질보다 모험을 하고 싶다고 이야기했다. 친구들과 배의 이름도 함께 정했다.',{relationship:3},'나만의 해적단',2)]],
+ mRevisit:(P,s)=>['열세 살이 된 미루','두 해 만에 워터 세븐에 들렀다. 미루는 이제 조선소 일을 조금씩 돕고 있었고, 손에 굳은살도 생겼다. 처음 만든 뗏목은 창고 한구석에 있었지만 친구들이 그린 깃발은 창문에 걸려 있었다. 미루는 아직 바다에 나갈 배는 없지만 직접 돈을 모으고 있다며 기록장을 내밀었다.',[
+ childOption('m','mRevisit','어떤 장비가 필요한지 비용을 함께 계산한다','미루는 배를 사는 비용뿐 아니라 보급품과 수리비도 필요하다는 것을 알게 되었다.',{knowledge:3},'항해 예산',2),
+ childOption('m','mRevisit','조선소 일을 배울 때 다치지 않도록 조언한다','미루와 친구들은 서로의 일을 확인하며 안전하게 일하는 방법을 익혔다.',{relationship:3},'선박 수리')]],
+ mPilot:()=>['미루와 함께 떠난 짧은 항해','열다섯 살이 된 미루가 조선소에서 빌린 작은 배를 몰아 보겠다고 찾아왔다. 항구 안에서만 항해할 수 있도록 허락받았다고 한다. 친구들이 조타와 돛을 맡았고, 베크맨도 옆에서 지켜보기로 했다. 항구 입구에서 예상보다 거센 물살이 배를 옆으로 밀어냈다.',[
+ childOption('m','mPilot','미루가 스스로 침착하게 방향을 잡도록 지켜본다','미루는 친구들에게 천천히 지시하고 배를 돌려 잔잔한 물로 돌아왔다. 처음으로 위험한 순간에 선장 역할을 해냈다.',{relationship:3},'침착한 지휘',2),
+ childOption('m','mPilot','안전한 항구로 돌아오는 길부터 알려 준다','미루는 무리해서 전진하지 않고 쉴 곳을 찾았다. 친구들과 함께 다음 항해를 위한 항로를 다시 정했다.',{knowledge:3},'안전한 귀항')]],
+ mGift:()=>['미루의 항해일지 첫 장','워터 세븐을 떠나기 전 미루에게 작은 빈 항해일지를 건넸다. 몇 년 더 준비한 뒤에는 자신의 배로 여행을 떠나겠다고 한다. 아직 첫 장은 비어 있었다. 미루는 무엇부터 적으면 좋을지 물었다.',[
+ childOption('m','mGift','동료와 함께 돌아오겠다는 약속을 적어 준다','미루는 첫 장에 약속을 옮겨 적고 이름을 새겼다. 언젠가 그 약속이 지켜진 이야기를 들려주겠다고 했다.',{happiness:4},'귀항 약속',2),
+ childOption('m','mGift','지금까지 함께 다녔던 항로표를 그려 준다','미루는 항로표를 일지에 끼우고 다음 장부터 자기 모험을 기록하겠다고 말했다.',{knowledge:3},'첫 항로표')]],
+ rBandage:()=>['렌과 낡은 붕대','대련을 마치고 렌과 부두를 걷는데, 짐을 나르던 어부가 손을 다쳐 앉아 있었다. 렌은 목검을 내려놓고 뛰어갔지만 어떻게 도와야 할지 몰랐다. 로저 해적단에서 선원들이 다쳤을 때 서로 돕던 일이 떠올랐다.',[
+ childOption('r','rBandage','깨끗한 천을 찾아 어른에게 도움을 요청하게 한다','렌은 어부에게 휴식할 곳을 마련하고 어른에게 도움을 청했다. 검술 외에도 배워야 할 일이 있다는 것을 알게 되었다.',{relationship:3},'동료 돌보기',2),
+ childOption('r','rBandage','어부가 쓰던 짐을 대신 나르도록 한다','렌은 남은 짐을 옮겨 주고 어부가 무사히 집에 갈 수 있도록 도왔다.',{happiness:3},'작은 도움')]],
+ rMarket:()=>['렌이 검을 뽑지 않은 날','시장에서 또래 아이가 렌의 목검을 빼앗아 장난을 쳤다. 렌은 화가 나서 주먹을 쥐었다. 그러나 곁에 있던 다른 아이가 겁을 먹고 울기 시작했다. 렌은 내게 정말 싸우는 것이 잘못된 일인지 물었다.',[
+ childOption('r','rMarket','먼저 목검을 돌려 달라고 말해 보라고 한다','렌은 화를 가라앉히고 자신의 물건을 돌려 달라고 요구했다. 다툼이 커지지 않은 채 목검을 되찾았다.',{relationship:3},'힘을 쓰기 전의 말',2),
+ childOption('r','rMarket','울고 있는 아이를 먼저 달래도록 한다','렌은 어린아이를 안심시키고 시장 사람들과 함께 문제를 해결했다.',{happiness:3},'주변을 살피기')]],
+ rRevisit:()=>['열한 살이 된 렌','다시 샤본디에 들렀을 때 렌은 아버지가 등대의 일을 할 때마다 기록을 남기고 있었다. 틈틈이 목검도 연습하고 있었지만 이제는 힘껏 휘두르기만 하지 않았다. 렌은 지난 대련 이후 얼마나 나아졌는지 확인해 달라고 했다.',[
+ childOption('r','rRevisit','기본 자세를 확인하며 가볍게 대련한다','렌은 공격을 맞히는 것보다 균형을 잃지 않는 데 집중했다. 이전보다 안정적인 움직임을 보였다.',{sword:2},'안정적인 검술',2),
+ childOption('r','rRevisit','렌이 쓰는 등대 기록을 함께 살펴본다','풍향과 안개가 심해지는 시간을 적은 기록을 보며 항해에 도움이 되는 지식을 함께 쌓았다.',{knowledge:3},'바다 관측')]],
+ rWatch:()=>['렌의 야간 당직','열세 살이 된 렌은 아버지를 도와 야간 당직도 맡고 있었다. 그날 밤 먼바다에서 방향을 잃은 배의 불빛이 보였다. 렌은 전처럼 혼자 뛰어나가려다가 멈춰 섰다. 먼저 주변 어른과 동료에게 역할을 나누어야 한다는 사실을 기억한 것이다.',[
+ childOption('r','rWatch','렌에게 신호를 보내는 일을 맡기고 함께 지켜본다','렌은 약속된 신호를 반복해 배가 안전한 방향으로 움직이도록 도왔다. 아버지는 렌의 침착한 행동을 칭찬했다.',{knowledge:3},'당직과 신호',2),
+ childOption('r','rWatch','렌과 구조를 돕는 동료들을 부두에서 기다린다','렌은 무사히 들어온 선원들을 맞아 따뜻한 음식을 나누었다. 돌아오는 사람을 맞는 일도 소중하다고 느꼈다.',{relationship:3},'구조 협력')]],
+ rGift:()=>['등대 아래서 나눈 약속','샤본디를 떠날 준비를 하자 렌이 낡은 목검을 들고 찾아왔다. 언젠가는 등대를 떠나 자기 배를 타고 싶지만 아버지 혼자 남는 것이 걱정된다고 한다. 렌은 해적이 되더라도 언제든 이곳으로 돌아오겠다고 말했다.',[
+ childOption('r','rGift','목검 손잡이에 등대에서 쓰던 끈을 묶어 준다','렌은 오래된 목검을 보관하며 자신이 돌아올 곳을 잊지 않겠다고 다짐했다.',{happiness:4},'등대의 끈',2),
+ childOption('r','rGift','아버지와 쓰던 당직 노트에 약속을 남기게 한다','렌은 노트 마지막 장에 자신의 첫 출항 후 다시 돌아오겠다는 약속을 적었다.',{relationship:3},'당직 노트')]],
+ lInterview:()=>['루피의 해적단 면접','후샤 마을의 술집에 들어서자 루피가 의자를 끌어다가 앞에 앉았다. 빨간 머리 해적단에 입단하기 위한 면접을 보겠다며, 자신은 고기를 많이 먹고 누구보다 오래 뛰어다닐 수 있다고 자랑했다. 베크맨은 웃음을 참으며 해적단에 그런 직책이 있는지 물었다.',[
+ childOption('l','lInterview','해적이 되고 싶은 진짜 이유를 물어본다','루피는 모르는 섬을 찾아가고 마음 맞는 친구들을 만나고 싶다고 대답했다.',{happiness:3},'자유로운 항해',2),
+ childOption('l','lInterview','어른이 되어 스스로 동료를 모아 보라고 한다','루피는 아직 승선할 수 없다는 말에 투덜거렸지만 자기 해적단을 만들겠다고 선언했다.',{relationship:3},'나의 동료')],'luffy'],
+ lMap:()=>['루피의 엉터리 보물 지도','루피는 모래밭에 막대기로 바다를 그리더니 자신이 찾아갈 섬들을 표시했다. 지도에는 고기가 자라는 섬과 거대한 괴물이 사는 섬도 있었다. 아무리 봐도 실제 지도와는 거리가 멀었지만, 자신만의 모험을 꿈꾸는 표정만큼은 진지했다.',[
+ childOption('l','lMap','먼저 동료들을 찾을 항로를 함께 그려 준다','루피는 맨 처음 함께 배를 탈 동료를 찾고 싶다며 출발점을 다시 표시했다.',{relationship:3},'동료를 찾는 항로',2),
+ childOption('l','lMap','모르는 섬을 발견할 때마다 지도에 기록하자고 한다','루피는 바다의 빈 곳이 모험할 곳이라며 크게 웃었다. 지도를 술집 벽에 붙여 두기로 했다.',{happiness:3},'나만의 보물 지도')],'luffy'],
+ lTraining:()=>['루피와 해적의 체력 단련','루피가 갑판에 올라 훈련하는 선원들을 따라 하고 싶다고 졸랐다. 몸집만 한 밧줄을 들고 이기겠다며 힘을 쓰다가 금세 바닥에 주저앉았다. 럭키 루는 힘을 키우려면 밥도 잘 먹고 잘 쉬어야 한다며 웃었다.',[
+ childOption('l','lTraining','무리하지 않고 자세를 지키는 훈련을 함께 한다','루피는 쓰러져도 다시 일어나 작은 밧줄부터 들었다. 조금씩 끝까지 해내는 법을 익혔다.',{combat:2},'끝까지 해내기',2),
+ childOption('l','lTraining','선원들과 달리기 시합을 하게 한다','루피는 꼴찌로 들어왔지만 모두와 함께 한 바퀴 더 뛰겠다고 했다.',{happiness:3},'함께 훈련하기')],'luffy'],
+ lFair:()=>['루피와 마을의 작은 장터','후샤 마을의 장터에서 루피가 동네 아이들과 작은 놀이 대회를 열었다. 우승 상품은 빵 한 덩어리였다. 마지막 순서가 되자 어린아이가 자기 차례를 놓쳐 울고 있었는데, 루피는 아직 이겨야 한다며 고민하는 듯했다.',[
+ childOption('l','lFair','늦은 아이도 한 번 참여하게 하자고 권한다','루피는 그 아이에게 자기 차례를 양보한 뒤, 상품은 모두 나누어 먹자고 했다.',{relationship:3},'함께 즐기는 모험',2),
+ childOption('l','lFair','아이들이 정한 규칙을 먼저 물어본다','루피는 아이들과 다시 이야기해 모두가 참여할 수 있는 규칙을 정했다.',{knowledge:2},'선장의 약속')],'luffy'],
+ lFruit:()=>['루피에게 생긴 수상한 능력','선원들이 잠시 술집을 비운 사이, 루피가 상자 안에 있던 기묘한 열매를 먹었다. 너무 맛이 없다며 투덜거리던 아이의 손이 갑자기 길게 늘어났다. 가져온 악마의 열매를 먹어 버렸다는 사실을 깨달았다.\\n\\n이제 루피는 바다에 빠지면 스스로 헤엄쳐 나올 수 없게 되었다.',[
+ childOption('l','lFruit','악마의 열매가 무엇인지 설명하고 물에 들어가지 말라고 한다','루피는 능력이 신기하다면서도 해변에서는 조심하겠다고 대답했다.',{knowledge:2},'열매의 대가',2,(n,d)=>{n.fruit='고무고무 열매';n.fruitCount=1;d.fruitAccident=true}),
+ childOption('l','lFruit','선원들과 루피가 다치지 않도록 살피기로 한다','루피에게 이제 바다에서는 특히 동료의 도움이 필요하다고 알려 주었다.',{relationship:3},'동료의 필요',2,(n,d)=>{n.fruit='고무고무 열매';n.fruitCount=1;d.fruitAccident=true})],'luffy'],
+ lRubber:()=>['처음으로 늘어난 주먹','루피는 새로 생긴 고무 같은 몸이 재미있는지 술통을 향해 주먹을 뻗다가 엉뚱한 방향으로 넘어졌다. 몇 번을 시도해도 주먹이 뜻대로 움직이지 않자 얼굴을 찌푸렸다. 그러다가 다시 일어서며 이번에는 다를 것이라고 말했다.',[
+ childOption('l','lRubber','사람이 없는 곳에서 천천히 조절하는 법을 연습시킨다','루피는 작은 표적부터 맞히며 자기 몸의 움직임을 익혔다. 아직 서툴렀지만 포기하지 않았다.',{relationship:3},'고무 능력 연습',2),
+ childOption('l','lRubber','선원들과 함께 성공한 시도를 축하해 준다','루피는 처음 표적을 맞히자 모두에게 자랑했다. 다음에는 스스로 더 강해지겠다고 했다.',{happiness:3},'다시 도전하기')],'luffy'],
+ mentorVisit:(P,s)=>['미루가 모은 동료들','오랜만에 워터 세븐을 찾았다. 부두에서 미루가 뛰어왔다. 이제 그는 조선소에서 일하고 남은 돈으로 항해에 필요한 장비를 마련하고 있었다. 어린 시절 뗏목을 함께 만들었던 친구들도 모여 있었다.\n\n미루는 십여 명의 해적을 거느리는 것보다 서로 믿을 수 있는 작은 해적단을 만들고 싶다고 했다. 그동안 적어 둔 항해 계획을 보여 주었다.'+childhoodRecall(s,'m','mGift','미루는 첫 장에 함께 정했던 귀항 약속을 적어 둔 일지를 꺼냈다.','미루는 어린 시절 우리가 함께 만든 항로표를 펼쳤다.','귀항 약속'),[
  option('항로를 함께 확인하고 보급 계획을 세운다','미루는 항구마다 필요한 식량과 물을 기록하고, 위험할 때 돌아올 곳을 정했다.',{knowledge:3},P=>mentor(P,'m',3,'항해'),'미루 준비 +3 · 친밀도 +15'),
  option('미루가 동료들에게 계획을 설명하게 한다','동료들과 의논한 끝에 미루는 의견이 갈릴 때 결정을 내리는 방법을 익혔다.',{relationship:4},P=>mentor(P,'m',3,'동료'),'미루 준비 +3 · 친밀도 +15')]],
- rReunion:()=>['어른이 되어 가는 렌','샤본디 제도에 들르자 렌이 등대 앞에서 기다리고 있었다. 목검 대신 실제 검을 들고 있었지만, 아버지의 등대 일은 여전히 거들고 있었다.\n\n“몇 명이 저랑 같이 배를 타겠다고 했어요. 그런데 다들 제가 강하다는 말만 믿고 따라오는 게 아닐까 걱정돼요.”\n\n렌은 검술만큼이나 동료에게 책임을 지는 일에 대해 고민하고 있었다.',[
+ rReunion:(P,s)=>['어른이 되어 가는 렌','샤본디 제도에 들르자 렌이 등대 앞에서 기다리고 있었다. 목검 대신 실제 검을 들고 있었지만, 아버지의 등대 일은 여전히 거들고 있었다.\n\n“몇 명이 저랑 같이 배를 타겠다고 했어요. 그런데 다들 제가 강하다는 말만 믿고 따라오는 게 아닐까 걱정돼요.”\n\n렌은 검술만큼이나 동료에게 책임을 지는 일에 대해 고민하고 있었다.'+childhoodRecall(s,'r','rGift','렌은 목검 손잡이에 다시 묶은 등대의 끈을 보여 주었다.','렌은 어린 시절 함께 정리했던 당직 노트를 꺼냈다.','등대의 끈'),[
  option('함께 대련하며 힘을 조절하는 법을 가르친다','렌은 무리한 일격을 피하고 동료의 위치를 살피는 훈련을 했다.',{sword:3},P=>mentor(P,'r',3,'검술'),'렌 준비 +3 · 친밀도 +15'),
  option('등대에서 구조 훈련을 함께 한다','렌은 동료들에게 위험한 상황에서 서로를 구조하는 역할을 맡겼다.',{relationship:4},P=>mentor(P,'r',3,'구조'),'렌 준비 +3 · 친밀도 +15')]],
  protect:()=>['붉은 기를 올린 항구','신세계의 작은 항구가 해적들의 약탈로 어려움을 겪고 있다. 주민들은 우리가 떠난 뒤 다시 공격받을까 두려워하고 있었다.',[
@@ -384,6 +459,7 @@ function current(P){
  }else{
   ;[title,body,options,sdId]=later(s,({m:1,r:2,l:4,hat:5,news:6,three:7})[k])
  }
+ if(k==='hat')body+=childhoodRecall(s,'l','lMap','루피는 모래 위에 함께 그렸던 항로를 떠올리며 자신의 동료를 찾겠다고 했다.','루피는 함께 만든 보물 지도를 기억한다며 다음에는 더 멀리 가겠다고 말했다.','동료를 찾는 항로')
  if(k==='three'){
   title='남은 약속과 오랜 라이벌'
   body=mentorFateText(P,'m')+'\n'+mentorFateText(P,'r')+'\n'+mentorFateText(P,'l')+'\n\n미호크가 다시 찾아왔다. 떠나간 아이들과 아직 바다를 달리는 아이들을 생각하며, 이제 그와의 경쟁에 어떤 결말을 내릴지 정해야 한다.'
@@ -469,7 +545,7 @@ function restore(P){
  fixIdentity(P);if(s.routeRevision===revision)return
  const prior=s.routeRevision;s.routeRevision=revision;P.lifeBirthYear=1485
  P.flags.shanksStory=true;fixIdentity(P);s.mentors||={}
- if(prior===3){syncFates(P,s);return}
+ if(prior===3||prior===4){syncFates(P,s);return}
  // In the older route both characters sailed in the narrative but had no NPC record.
  for(const [key,slot,meetingAge] of [['m',1,22],['r',2,23]]){
   if(s.notes?.[slot]!==undefined&&!s.mentors[key]){
