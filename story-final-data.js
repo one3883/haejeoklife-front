@@ -33,13 +33,13 @@ n("eb_gunko",35,"군코에게 드리운 그림자","군코의 몸을 통해 이�
 n("eb_reversi",35,"도미 리버시","도리와 브로기가 악마의 모습으로 변한다. 친구를 쓰러뜨리는 대신 조종에서 벗어나게 할 방법을 찾는다.",{battle:b("악마화된 도리와 브로기",115,"거인들의 공격을 저지하고 동료들의 구조를 도왔다.",.55),effect:{bond:3}}),
 n("eb_harald",35,"하랄드와 록스의 시대","로키와 거인들의 이야기에서 하랄드와 록스, 세계정부에 얽힌 과거가 이어진다. 하랄드가 나라를 위해 선택했던 길은 결국 끔찍한 대가를 요구했다.",{effect:{knowledge:6}}),
 n("eb_truth",35,"왕자의 진실","로키가 아버지의 최후에 얽힌 진실을 밝힌다. 증오만으로 설명할 수 없었던 사건 앞에서 일당은 로키의 말을 다시 생각한다.",{tags:["loki"],effect:{bond:4}}),
-n("eb_nidhogg",35,"니드호그의 등장","로키의 구속이 풀리고 거대한 용의 힘이 전장에 나타난다. 라그니르와 용의 힘이 악몽 괴물들을 막아선다.",{tags:["loki"],effect:{happiness:2}}),
+n("eb_nidhogg",35,"니드호그의 등장","로키의 구속이 풀리고 거대한 용의 힘이 전장에 나타난다. 라그니르와 용의 힘이 악몽 괴물들을 막아선다.",{tags:["Loki Nidhogg"],effect:{happiness:2}}),
 n("eb_imu_first",35,"이무의 그림자","거대한 힘이 일당의 앞을 가로막는다. 기어 5로 맞서지만 상대의 정체와 능력을 모두 이해한 것은 아니다. 동료들이 피할 시간을 벌어야 한다.",{tags:["imu"],battle:b("이무",134,"이무의 공격을 버텨 동료들의 퇴로를 확보했다.",.28)}),
-n("eb_coop",35,"로키와 함께","로키와 나란히 서서 군코를 통해 드러난 이무의 힘에 맞선다. 얼음과 고무 주먹을 조합해 동료들에게 숨 돌릴 시간을 벌어 준다.",{tags:["imu","loki"],battle:b("이무",113,"로키와의 협공으로 공격을 막고 일행을 보호했다.",.58),world:{events:{lokiCooperation:true}}}),
+n("eb_coop",35,"로키와 함께","로키와 나란히 서서 군코를 통해 드러난 이무의 힘에 맞선다. 얼음과 고무 주먹을 조합해 동료들에게 숨 돌릴 시간을 벌어 준다.",{tags:["imu","Loki Nidhogg"],battle:b("이무",113,"로키와의 협공으로 공격을 막고 일행을 보호했다.",.58),world:{events:{lokiCooperation:true}}}),
 n("eb_imu_descends",35,"끝나지 않은 위기","전장의 위협은 끝나지 않았다. 이무가 직접 모습을 드러내며 엘바프의 싸움은 더욱 거세진다. 로키와 거인들이 나라를 지키려 한다.",{tags:["imu"],effect:{health:-5}}),
 n("eb_if_training",35,"IF 연결 장면 — 가반의 가르침","아직 연재 중인 전투의 이후는 게임의 창작이다. 가반이 알려 준 패왕색과 재생하는 적에 대응할 방법을 연습한다.",{tags:["gaban"],choices:[c("패휘감을 집중해서 다듬는다",{king:8,arm:4,martial:3,health:-5}),c("공격의 순간과 호흡을 맞춘다",{martial:6,obs:5,health:-3})]}),
 n("eb_if_gear",35,"IF 연결 장면 — 자유의 힘을 되찾다","기어 5의 반동과 제어하기 어려운 힘에 휘청인다. 쵸파의 지시와 동료들의 목소리에 정신을 집중한다. 거인들은 아이들을 안전한 곳으로 옮긴다.",{tags:["luffy"],sdPlayerId:"luffy_gear5",choices:[c("호흡을 가다듬고 힘을 조절한다",{fruitMastery:3,martial:3,health:12}),c("동료들과 힘을 나눈다",{king:4,bond:5,health:10})],world:{alliances:{elbaf:"friendly"},events:{elbafSafe:true}}}),
-n("eb_if_depart",35,"IF 연결 장면 — 거인의 작별","로키가 거인들의 앞날을 바라본다. 당신은 바다로 나갈지 그의 선택을 묻는다. 하이루딘과 거인들은 언제든 돕겠다고 약속한다.",{tags:["loki"],choices:[join("로키","loki","loki_join"),c("엘바프에서 다시 만나자고 약속한다",{bond:3})]})
+n("eb_if_depart",35,"IF 연결 장면 — 거인의 작별","로키가 거인들의 앞날을 바라본다. 당신은 바다로 나갈지 그의 선택을 묻는다. 하이루딘과 거인들은 언제든 돕겠다고 약속한다.",{tags:["Loki Free"],choices:[join("로키","loki","loki_join"),c("엘바프에서 다시 만나자고 약속한다",{bond:3})]})
 ];
 const finale=[
 n("ff_clue",36,"마지막 붉은 돌의 단서","로빈이 엘바프에서 가져온 사본의 여백을 살핀다. 불의 상처를 가진 남자와 검은 배에 관한 소문을 대조할 단서가 생긴다.",{tags:["robin"],effect:{knowledge:3}}),
@@ -84,7 +84,7 @@ n("fw_ace",39,"IF — 세 형제의 불꽃","생존한 에이스가 사보와 �
 n("fw_fleet",39,"밀짚모자 대선단 집결","드레스로자에서 맺은 인연들이 돛을 펼친다. 바르톨로메오와 각 선단의 선장들은 일당의 신호를 기다린다.",{tags:["bartolomeo"],world:{alliances:{grand_fleet:"friendly"}}}),
 n("fw_allies",39,"지켜 냈던 나라들의 대답","알라바스타와 드럼섬은 식량과 의료를, 어인섬과 드레스로자는 항로와 구조선을, 와노쿠니는 지원 물자를 보낸다. 모모노스케의 편지가 도착한다.",{choices:[c("의료와 피난을 먼저 지원한다",{health:12,bond:5}),c("항로와 보급을 정비한다",{knowledge:4,bond:3})],world:{alliances:{alabasta:"friendly",drum:"friendly",fishman:"friendly",dressrosa:"friendly",wano:"friendly"}}}),
 n("fw_giants",39,"엘바프의 거인들","하이루딘과 거인 해적단이 도착한다. 엘바프에서 맺은 약속대로 거인들은 피난선과 함대를 지킨다.",{world:{alliances:{elbaf:"friendly"}}}),
-n("fw_loki_support",39,"IF — 거인의 망치","동료로 합류했던 로키가 라그니르를 들어 연합군의 방어선을 지킨다. 하이루딘과 함께 거인족 피난선을 호위하고 돌아온다.",{requiresWorld:ev("loki_join"),tags:["loki"],effect:{health:5,bond:4},world:{events:{lokiWarSupport:true}}}),
+n("fw_loki_support",39,"IF — 거인의 망치","동료로 합류했던 로키가 라그니르를 들어 연합군의 방어선을 지킨다. 하이루딘과 함께 거인족 피난선을 호위하고 돌아온다.",{requiresWorld:ev("loki_join"),tags:["Loki Free"],effect:{health:5,bond:4},world:{events:{lokiWarSupport:true}}}),
 n("fw_bonney_support",39,"IF — 자유로운 미래","동료가 된 보니가 쿠마에게 배운 용기를 떠올린다. 전투에 무리하게 뛰어들기보다 쵸파와 함께 부상자를 구조하고 피난선의 아이들을 안심시킨다.",{requiresWorld:ev("bonney_join"),tags:["bonney"],effect:{health:5,bond:4},world:{events:{bonneyWarSupport:true}}}),
 n("fw_shanks",39,"IF — 다시 돌아온 빨간 돛","구출했던 샹크스가 함대를 이끌고 나타난다. 그는 민간인들의 퇴로를 지키겠다며 당신의 어깨를 두드린다.",{requiresWorld:ev("shanksSaved"),tags:["shanks"],effect:{bond:4}}),
 n("fw_navy",39,"갈라진 정의","해군 내부에서 민간인을 지키려는 목소리와 정부의 명령을 따르려는 목소리가 충돌한다. 코비가 피난선을 지키기 위해 앞으로 나선다.",{tags:["koby"],effect:{bond:3}}),
@@ -97,7 +97,7 @@ n("fw_imu",39,"세계의 왕 이무","세계의 자유를 빼앗으려는 이무
 n("fw_collapse",39,"새로운 시대","이무의 지배가 끝나고 세계정부의 기존 체제가 무너진다. 각 나라와 해군, 혁명군은 새로운 질서를 세우기 위해 논의를 시작한다.",{worldFreedom:true,world:{events:{governmentCollapsed:true},characters:{gorosei:{alive:false}}}}),
 n("fw_after",39,"전쟁이 끝난 바다","전쟁은 끝났지만 사람들의 삶은 계속된다. 구조선들이 섬으로 돌아가고 당신은 동료들과 살아남은 사람들을 돕는다.",{effect:{health:20,happiness:8}}),
 n("ep_memories",40,"모험의 기록","나미가 해도를 펼친다. 로빈은 여행의 기록을 정리하고 우솝은 과장된 이야기를 늘어놓는다. 모두가 여기까지 함께 왔음을 실감한다.",{choices:[c("추억을 이야기한다",{happiness:5,bond:4}),c("기록을 남긴다",{knowledge:4})]}),
-n("ep_loki",40,"IF — 거인의 새로운 꿈","동료가 된 로키가 갑판에서 자신의 다음 항로를 이야기한다. 거인족의 인연은 앞으로도 이어진다.",{requiresWorld:ev("loki_join"),tags:["loki"],effect:{bond:4}}),
+n("ep_loki",40,"IF — 거인의 새로운 꿈","동료가 된 로키가 갑판에서 자신의 다음 항로를 이야기한다. 거인족의 인연은 앞으로도 이어진다.",{requiresWorld:ev("loki_join"),tags:["Loki Free"],effect:{bond:4}}),
 n("ep_bonney",40,"IF — 보니의 식탁","보니가 상디의 음식을 한가득 받아 든다. 쿠마와 함께 보았던 풍경을 이야기하며 새 모험을 기대한다.",{requiresWorld:ev("bonney_join"),tags:["bonney"],effect:{happiness:4,bond:3}}),
 n("ep_dreams",40,"각자의 꿈","조로는 검을 정리하고 상디는 새로운 식재료를 찾는다. 브룩은 라분에게 돌아갈 노래를, 우솝은 다음 세대에게 들려줄 이야기를 생각한다.",{effect:{bond:4}}),
 n("ep_feast",40,"마지막이라는 이름 없는 연회","거대한 연회를 열고 누구도 이것을 마지막이라고 부르지 않는다. 새로운 시대의 바다는 여전히 넓다.",{choices:[c("동료들과 웃으며 먹는다",{health:15,happiness:6}),c("앞으로의 항해를 이야기한다",{bond:5})]}),

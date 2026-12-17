@@ -72,7 +72,7 @@ return Core.define("kid",({state,news,clip})=>{
     return make("IF — 엘바프, 붉은 머리와의 결전","엘바프 근해에서 키드가 샹크스의 산하 선단을 향해 공격을 준비합니다. 원작에서는 이 도전으로 일당이 괴멸했습니다. 당신은 키드의 무모한 선택을 바꿀 수 있습니다. 정면전은 전투력 70·신뢰 50, 철수는 지식 55·신뢰 45가 필요합니다.","kid",[
      ...(fight?[task("키드와 함께 샹크스에게 맞선다","승리 시 빅토리아 펑크호와 탁본 보존 · 패배 시 부상 후 재도전",q=>{if(win(q,"샹크스와 빨간 머리 해적단",-.27,15))state(q).elbafOutcome="victory";else reward(q,-5,2,0);})]:[]),
      ...(retreat?[task("킬러와 함께 키드를 설득해 철수한다","샹크스와의 정면전을 피하고 선원 및 탁본을 지킨다",q=>{if(advance(q,step,8))state(q).elbafOutcome="retreat";})]:[]),
-     practice]);
+     practice],["Kid vs Shanks","kid"]);
    }
    if(step===7)return make("IF — 조우로 향하는 새로운 길","엘바프에서 살아남은 키드 해적단은 남은 붉은 돌을 찾기 위해 조우로 향합니다. 밍크족에게 싸움 대신 도움을 제공해 신뢰를 얻어야 합니다.","killer",[
     task("밍크족의 마을을 지킨다","승리 시 세 번째 단서 확보",q=>win(q,"조우를 습격한 해적 연합",-.12,10,"zou")),
@@ -85,7 +85,7 @@ return Core.define("kid",({state,news,clip})=>{
    if(step===9){
     if(!readyFinal(p,s))return make("IF — 해적왕을 향한 마지막 준비","네 개의 탁본과 전투력 또는 지식 80, 선장의 신뢰 75가 필요합니다. 키드는 더 이상 동료를 잃지 않겠다고 다짐합니다.","kid",[practice,later]);
     return make("IF — 캡틴 키드, 해적왕이 되다","네 개의 단서로 마지막 항로를 알아냈습니다. 키드와 킬러가 당신에게 함께 라프텔로 가자고 말합니다. 원피스를 노리는 마지막 경쟁 세력이 앞을 가로막습니다.","kid",[
-     task("키드와 함께 최후의 항로를 돌파한다","최후의 전투 승리 · 라프텔 도착 · 키드의 해적왕 등극",q=>{if(!A.battle("라프텔을 노리는 해적 연합",-.32)){delay(q);return;}if(!A.arrive("라프텔")){delay(q);return;}if(advance(q,step,15)&&complete(q))A.news("IF — 유스타스 키드가 해적왕이 되었다. "+q.name+"은(는) 그의 동료로 라프텔에 도달했다.");}),practice]);
+     task("키드와 함께 최후의 항로를 돌파한다","최후의 전투 승리 · 라프텔 도착 · 키드의 해적왕 등극",q=>{if(!A.battle("라프텔을 노리는 해적 연합",-.32)){delay(q);return;}if(!A.arrive("라프텔")){delay(q);return;}if(advance(q,step,15)&&complete(q))A.news("IF — 유스타스 키드가 해적왕이 되었다. "+q.name+"은(는) 그의 동료로 라프텔에 도달했다.");}),practice],["Pirate King Kid","kid"]);
    }
    return null;
   },

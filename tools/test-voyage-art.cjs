@@ -37,8 +37,29 @@ assert.equal(priority.progressionPriority({key:"voyage",major:true}),2);
 assert.equal(priority.progressionCooldown({key:"voyage",major:true}),1);
 const voyageSource=slice("      function voyagePlanEligible()","      // opt.safer:");
 const math=Object.create(Math);let roll=0;math.random=()=>roll;
-const voy=new Function("p","window","CrewPolicy","nextIslands","travelPlaces","seaDanger","Math",voyageSource+";return voyageScene;")(p,{WorldMap:{isSettled:()=>false}},{routeChoices(){},heat:()=>0,longRouteLock:()=>null},()=>[],()=>[],()=>1,math);
+const voy=new Function("p","window","CrewPolicy","nextIslands","travelPlaces","seaDanger","Math",voyageSource+";return voyageScene;")(p,{WorldMap:{isSettled:()=>false},CompanionDream:require("../companion-dream.js")},{routeChoices(){},heat:()=>0,longRouteLock:()=>null},()=>[],()=>[],()=>1,math);
 p.flags.lastVoyagePlan=21;roll=0;assert.equal(voy(),null);
 p.flags.lastVoyagePlan=20;roll=.25;assert.equal(voy(),null);
 roll=.24;const normal=voy();assert(normal&&!normal.keep&&normal.minCooldown===5);
 console.log("voyage frequency and island art tests passed",catalog.length);
+
+// New scene art: exact paths, tag priority, fallback and WebP encoding.
+for(const [tags,file] of [
+ [["Kid"],"Kid.webp"],[["Eustass Kid"],"Kid.webp"],[["Kid vs Shanks","kid"],"Kid%20vs%20Shanks.webp"],
+ [["Pirate King Kid","kid"],"Pirate%20King%20Kid.webp"],[["loki"],"Loki.webp"],
+ [["Rocks Pirates","island_하치노스"],"Rocks%20Pirates.webp"],[["Rocks Family","island_갓 밸리"],"Rocks%20Family.webp"]
+]){
+ art.showArtFor({key:"story_test",title:"전용 장면",tags});
+ assert.equal(box.nodes[0]?.src,file,tags.join(","));
+ const data=fs.readFileSync(path.join(__dirname,"..",decodeURIComponent(file)));
+ assert.equal(data.toString("ascii",0,4),"RIFF");assert.equal(data.toString("ascii",8,12),"WEBP");
+}
+art.showArtFor({key:"companion_dream_6",title:"결전",tags:["Kid vs Shanks","kid"]});
+box.nodes[0].onerror();assert.equal(box.nodes[0]?.src,"Kid.webp");
+const {elbaf,finale}=require("../story-final-data.js");
+for(const id of ["eb_loki","eb_knights_arrive","eb_truth"])assert(elbaf.find(n=>n.id===id).tags.includes("loki"));
+for(const id of ["eb_nidhogg","eb_coop","eb_if_depart","fw_loki_support","ep_loki"]){
+ const node=[...elbaf,...finale].find(n=>n.id===id);
+ assert(node&&!node.tags.some(t=>t.toLowerCase()==="loki"),id);
+}
+console.log("PASS: six optimized event images, case-insensitive mapping, priority, fallback and Loki scene isolation");
