@@ -112,11 +112,6 @@ const route=timeline.map(x=>x[0]),ages=timeline.map(x=>x[1]),revision=5
 const fateSpec={m:{name:'미루',years:3,cause:'폭풍 속에서 동료를 지키다 조난으로 사망'},r:{name:'렌',years:4,cause:'해적의 습격으로부터 동료를 지키다 전사'}}
 const deathSlot={mFall:'m',rFall:'r'}
 const places={0:'이르시아 왕국',1:'갓 밸리',2:'신세계 근해',4:'드럼섬',6:'워터 세븐',7:'신세계 근해',9:'샤본디 제도',12:'로그타운',13:'후샤 마을',yasopp:'시롭 마을',roux:'후샤 마을',firstBounty:'후샤 마을',14:'로그타운',m:'워터 세븐',mCargo:'워터 세븐',mFlag:'워터 세븐',mRevisit:'워터 세븐',mPilot:'워터 세븐',mGift:'워터 세븐',r:'샤본디 제도',rBandage:'샤본디 제도',rMarket:'샤본디 제도',rRevisit:'샤본디 제도',rWatch:'샤본디 제도',rGift:'샤본디 제도',redForce:'워터 세븐',fight:'신세계 근해',l:'후샤 마을',lInterview:'후샤 마을',lMap:'후샤 마을',lTraining:'후샤 마을',lFair:'후샤 마을',lFruit:'후샤 마을',lRubber:'후샤 마을',oneArm:'신세계 근해',mentorVisit:'워터 세븐',rReunion:'샤본디 제도',mDeparture:'워터 세븐',rDeparture:'샤본디 제도',protect:'신세계 근해',mentorVoyage:'샤본디 제도',news:'신세계 근해',whitebeard:'모비 딕호 근해',war:'마린포드',youngNews:'신세계 근해',three:'엘바프'}
-const firstDuel=[
- ['미호크와 검이 맞붙었다. 서로의 힘을 가늠하며 한 발씩 물러났다.','미호크의 내려베기를 흘려 어깨의 외투를 갈랐다. 첫 공방을 앞서 나갔다.','미호크가 한발 먼저 파고들었다. 몸을 비틀어 피했지만 균형을 잃었다.'],
- ['두 사람 모두 움직임을 속인 탓에 검끝만 맞부딪쳤다.','속임수를 간파하고 먼저 검을 내질렀다. 미호크가 뒤로 물러났다.','미호크의 유인에 걸렸다. 급히 검을 거두었지만 반격 기회를 놓쳤다.'],
- ['마지막 참격이 맞부딪치며 두 사람 사이의 거리가 벌어졌다.','공격에 나설 것처럼 유인하자 미호크의 방어가 열렸다. 검끝이 그의 모자챙을 스쳤다.','미호크가 마지막 순간 검의 방향을 바꾸었다. 간신히 방어했지만 공방을 내주었다.']
-]
 const roster={
  yasopp:['야솝','yasopp',26,78,'저격수'],roux:['럭키 루','roux',15,73,'요리사'],
  hongo:['혼고','hongo',28,70,'선의'],limejuice:['라임주스','limejuice',27,76,'전투원'],buildingSnake:['빌딩 스네이크','building_snake',30,72,'항해사'],bonk:['본크 펀치','bonk_punch',30,75,'음악가']
@@ -414,7 +409,7 @@ const extra={
  youngNews:(P,s)=>['다시 돌아올 사람들에 대한 생각','동료들이 가져온 편지와 신문을 살폈다. '+mentorFateText(P,'m')+' '+mentorFateText(P,'r')+' 루피는 동료들과 다시 만나기 위해 준비하고 있다.\n\n어린 시절의 작은 약속이 누구에게나 같은 결말을 가져오는 것은 아니었다.',[
  option('바다에 나선 아이들이 무사하기를 바란다','동료들과 한동안 바다를 바라봤다.',{happiness:3},null,'행복 +3'),
  option('지금까지 받은 편지와 소식을 기록해 둔다','젊은 해적들이 남긴 이야기들을 항해일지에 모았다.',{knowledge:4},null,'지식 +4')]],
- ifRetry:()=>['한 번 더 겨룰 기회','이번 결투에서는 미호크에게 패배했다. 미호크는 잠시 휴식을 취한 뒤 다시 겨룰 기회를 주겠다고 말했다. 마지막으로 도전할까?', [option('휴식 후 다시 한 번 도전한다','부족했던 자세를 돌아보고 다시 검을 들었다.',{health:20,sword:3},null,'건강 +20 · 검술 +3 · 재도전 1회'),option('이번 패배를 인정한다','미호크와 악수를 나누고 각자의 항해를 이어가기로 했다.',{relationship:3},null,'재도전하지 않음')],'mihawk'],
+ ifRetry:()=>['한 번 더 겨룰 기회','이번 결투에서는 미호크를 꺾지 못했다. 미호크는 잠시 휴식을 취한 뒤 다시 겨룰 기회를 주겠다고 말했다. 마지막으로 도전할까?', [option('휴식 후 다시 한 번 도전한다','부족했던 자세를 돌아보고 다시 검을 들었다.',{health:20,sword:3},null,'건강 +20 · 검술 +3 · 재도전 1회'),option('이번 결투를 마무리한다','미호크와 악수를 나누고 각자의 항해를 이어가기로 했다.',{relationship:3},null,'재도전하지 않음')],'mihawk'],
  ifPrep:()=>['칭호를 건 승부 전날','미호크와 마지막 결투를 하기로 했다. 상대는 여전히 만만치 않다. 승부 전에 한 가지 준비를 선택할 수 있다.',[
  option('한 손 검술을 마지막으로 점검한다','발과 검을 맞추고 실전 감각을 되살렸다.',{sword:8,combat:3},null,'검술 +8 · 전투력 +3'),
  option('패기를 집중하는 연습을 한다','검에 패왕색을 집중하고 견문색의 감각을 다듬었다.',{arm:6,obs:6,king:6},null,'세 패기 +6'),
@@ -424,7 +419,7 @@ const extra={
 function current(P){
  const s=P.story;if(!s||s.ending)return null
  const k=route[s.index],id='shanks_'+k
- let title,body,options,sdId,battle,episode=P.crew||'샹크스의 항해'
+ let title,body,options,sdId,duel,episode=P.crew||'샹크스의 항해'
  if(typeof k==='number'){
   const row=youth(s.youth)[k];[,episode,title,sdId,body,...options]=row
  }else if(['train','deck','rest'].includes(k)){
@@ -433,23 +428,23 @@ function current(P){
   options=[['검술 수련','검술 +6 · 전투력 +3',{sword:6,combat:3}],['동료들과 시간 보내기','동료 관계 +6 · 행복 +5',{bond:6,happiness:5}],['휴식','건강 +15',{health:15}]]
   if(k!=='train')options.push(['패기 수련','무장색 · 견문색 · 패왕색 +5',{arm:5,obs:5,king:5}])
  }else if(/^d\d$/.test(k)){
-  const day=+k[1],enemy=[0,2,1][day]
-  title='첫 결투 '+(day+1)+'일째 · '+duelTitles[day]
-  body=duelBodies[day]+'\n\n공방 점수 · 샹크스 '+s.duelScore[0]+' : '+s.duelScore[1]+' 미호크'+['\n미호크가 먼저 크게 베어 온다.','\n미호크가 일부러 빈틈을 열어 두었다.','\n미호크가 반격을 준비하며 기다린다.'][day]
-  sdId='mihawk'
-  options=moves.map((m,j)=>{const result=(j-enemy+3)%3;return [m,firstDuel[day][result],result===1?{sword:4,combat:3}:result===2?{sword:2,health:-4}:{sword:2,combat:1}]})
+  const day=+k[1]
+  title=day?'첫 결투 · 남은 공방':'첫 결투 · 사흘간의 승부'
+  body=day?duelBodies[day]+'\n\n지금까지의 공방 점수 · 샹크스 '+s.duelScore[0]+' : '+s.duelScore[1]+' 미호크': '미호크와 사람이 없는 해안으로 나왔다. 서로의 검을 가볍게 맞댔지만 칼날 너머로 전해지는 힘이 만만치 않았다.\n\n사흘 동안 검술을 겨루기로 했다. 미호크가 흑도를 들어 올렸다.'
+  sdId='mihawk';duel={kind:'first',rounds:3-day}
+  options=[['미호크와 결투한다','']]
  }else if(k==='draw'){
   title='사흘간의 결투';sdId='mihawk'
   body='공방 결과 · 샹크스 '+s.duelScore[0]+' : '+s.duelScore[1]+' 미호크\n\n'+(s.duelScore[0]>s.duelScore[1]?'마지막까지 샹크스가 공방을 앞섰다. 미호크는 다음 결투에서 승부를 뒤집겠다고 했다.':s.duelScore[0]<s.duelScore[1]?'미호크가 공방에서 앞섰다. 이번 일을 계기로 부족한 검술을 더 단련하기로 했다.':'서로 우열을 가리지 못한 채 검을 거두었다.')+'\n\n정식 승부는 다음 기회로 미루고 서로를 라이벌로 인정했다.'
  }else if(k==='fight'||k==='if'||k==='ifRematch'){
   title=k==='fight'?'오랜 라이벌과의 재대결':k==='ifRematch'?'IF · 세계 최강의 검사 재도전':'IF · 세계 최강의 검사를 건 결투'
   body=k==='fight'?rematchText:finalDuelText+'\n\n이번에는 세계 최강의 검사 칭호를 걸고 겨룬다. 승리하면 정식으로 그 칭호를 이어받는다.'
-  battle={foe:'미호크',level:k==='fight'?75:95,target:k==='fight'?.53:.46,powerAdjustment:k==='fight'?(s.duelScore[0]-s.duelScore[1])*5:k==='ifRematch'?4:0,nonlethal:true}
+  sdId='mihawk';duel={kind:k==='fight'?'rival':k==='ifRematch'?'retry':'title',rounds:1}
   options=[['미호크와 결투한다','']]
  }else if(k==='arm'){
   title='후샤 마을 · 루피를 구하다';body='바다에 빠진 루피가 거센 파도에 휩쓸리고 있었다. 뒤이어 거대한 바다의 주인이 모습을 드러냈다. 망설이지 않고 바다에 뛰어들어 아이를 구했다.\n\n루피는 내 왼팔이 사라진 것을 보고 울음을 터뜨렸다. 오른팔로 녀석을 안아 주며 무사해서 다행이라고 말해 주었다.';sdId='luffy'
  }else if(k==='end'){
-  const savedFinal=s.ifHistory.slice().reverse().find(entry=>typeof entry==='string'&&entry.startsWith('IF · ')&&/ · (승리|패배)$/.test(entry))
+  const savedFinal=s.ifHistory.slice().reverse().find(entry=>typeof entry==='string'&&entry.startsWith('IF · ')&&/ · (승리|패배|무승부)$/.test(entry))
   const won=s.lastDuelWon??(savedFinal?.endsWith('승리')||(!savedFinal&&s.w>=2))
   ;[title,body]=endingText(s,s.notes[7]===1,won)
   if(s.notes[7]===0&&won&&P.flags.bestSword){title='세계 최강의 검사';body='오랜 수련 끝에 미호크를 넘어섰다. 미호크는 승부를 인정했고 세계 최강의 검사라는 칭호는 샹크스에게 돌아왔다.\n\n하지만 다음 세대의 모험을 향한 약속은 아직 끝나지 않았다.'}
@@ -465,19 +460,27 @@ function current(P){
   body=mentorFateText(P,'m')+'\n'+mentorFateText(P,'r')+'\n'+mentorFateText(P,'l')+'\n\n미호크가 다시 찾아왔다. 떠나간 아이들과 아직 바다를 달리는 아이들을 생각하며, 이제 그와의 경쟁에 어떤 결말을 내릴지 정해야 한다.'
   options[0]=['세계 최강의 검사 칭호에 도전한다 · IF','미호크는 이번만큼은 칭호를 걸고 승부하자고 말했다.']
  }
- return {id,k,title,episode,body,options,sdId,battle}
+ if(duel)Object.assign(duel,{oneArm:!!P.flags.shanksLostArm,kamusari:P.abilities?.includes('카무사리'),sword:P.kid?.skills?.검술||0,combat:P.combat,haki:((P.hakiLv?.무장색||0)+(P.hakiLv?.견문색||0)+(P.hakiLv?.패왕색||0))/3,health:P.health})
+ return {id,k,title,episode,body,options,sdId,duel}
 }
 function advance(P,i=0){
  const s=P.story,n=current(P)
  if(!n||s.pendingBattleResult||P.health<=0||n.options&&!n.options[i])return false
  if(n.options?.[i]?.[2]?.money<0&&P.money< -n.options[i][2].money)return false
  const k=n.k,o=n.options?.[i]
+ // A duel must be played and confirmed before the shared story cursor can move.
+ // Consume the one-use verdict before any persistent mutation.
+ let verdict
+ if(n.duel){
+  verdict=A.shanksDuel?.(P,n.duel)
+  if(!globalThis.ShanksDuel?.validResult(verdict,n.duel.rounds))return false
+ }
  s.note=o?.[1]||''
- if(n.battle){
-  const won=A.battle(P,n.battle)
-  s.lastDuelWon=!!won
-  if(won)s.w++;else{s.loss++;P.health=Math.max(10,P.health)}
-  s.note=n.title+(won?' · 승리':' · 패배')
+ if(n.duel&&n.duel.kind!=='first'){
+  const winner=verdict.rounds[0].winner,won=winner==='player'
+  s.lastDuelWon=won
+  if(won)s.w++;else if(winner==='draw')s.draw++;else{s.loss++;P.health=Math.max(10,P.health)}
+  s.note=n.title+' · '+(won?'승리':winner==='draw'?'무승부':'패배')
   if(k==='if'||k==='ifRematch'){s.ifHistory.push(s.note);if(won){P.flags.bestSword=true;A.achievement?.('세계 최강의 검사');A.storyNews?.('붉은 머리 샹크스, 세계 최강의 검사 칭호를 얻다')}}
   else {bounty(P,won?500000000:350000000);effects(P,won?{sword:5,reputation:5}:{sword:3})}
  }
@@ -488,8 +491,13 @@ function advance(P,i=0){
   if(k===6)P.flags.storyStrawHat=true
   if(k===13){A.rocksCareer(P);P.flags.ownCrew=true;P.flags.storySwordIF=true;P.crew='빨간 머리 해적단';s.sailors=1;vessel(P,'빨간 머리 해적단의 첫 배','캐러벨');join(P,'벤 베크맨','beckman',28,82,'부선장');add(P,'강철 검');effects(P,{combat:10,sword:10,money:500000});hakiFloor(P,{무장색:12,견문색:12,패왕색:12})}
  }else if(/^d\d$/.test(k)){
-  const result=(i-[0,2,1][+k[1]]+3)%3
-  if(result===1)s.duelScore[0]++;if(result===2)s.duelScore[1]++
+  for(const round of verdict.rounds){
+   const winner=round.winner
+   if(winner==='player')s.duelScore[0]++
+   if(winner==='enemy')s.duelScore[1]++
+   effects(P,winner==='player'?{sword:4,combat:3}:winner==='enemy'?{sword:2,health:-4}:{sword:2,combat:1})
+  }
+  s.note='사흘간의 공방 · 샹크스 '+s.duelScore[0]+' : '+s.duelScore[1]+' 미호크'
  }else if(k==='draw'){
   if(s.duelScore[0]>s.duelScore[1]){s.w++;effects(P,{sword:4,reputation:4})}
   else if(s.duelScore[1]>s.duelScore[0]){s.loss++;effects(P,{sword:4})}
@@ -510,14 +518,14 @@ function advance(P,i=0){
  if(o?.[3])o[3](P,s)
  if(s.note)A.log?.(s.note)
  unlock(P)
- s.index=k==='three'&&i===1||k==='if'&&s.lastDuelWon||k==='ifRetry'&&i===1?route.indexOf('end'):s.index+1
+ s.index=/^d\d$/.test(k)?route.indexOf('draw'):k==='three'&&i===1||k==='if'&&s.lastDuelWon||k==='ifRetry'&&i===1?route.indexOf('end'):s.index+1
  if(k==='end'){s.ending='adventure';s.title=n.title}
  return true
 }
 function summary(P){const s=P.story||P.storyHistory;return s?cleanText('미호크 결투 · '+s.w+'승 '+s.loss+'패 '+s.draw+'무'+(s.ifHistory.length?'\n'+s.ifHistory.join('\n'):'')):''}
 function choiceTrait(n,i){
  const e=n.options?.[i]?.[2]||{},title=n.options?.[i]?.[0]||''
- if(n.battle||/^d\d$/.test(n.k)||e.combat>0||e.sword>0)return '용기'
+ if(n.duel||/^d\d$/.test(n.k)||e.combat>0||e.sword>0)return '용기'
  if(e.relationship>0||e.bond>0||['m','r','l','hat','mentorVisit','mentorVoyage','youngNews'].includes(n.k))return '선량'
  if(e.health>0||e.knowledge>0||/휴식|살핀다|관찰/.test(title))return '신중'
  if(n.k==='three'&&i===0||n.k==='emperor')return '야심'
@@ -534,9 +542,9 @@ function scene(P){
  const oldOutcome=Number.isInteger(oldChoice)?youth(s.youth)[prior]?.[5+oldChoice]?.[1]:undefined
  const previous=cleanText(oldOutcome??s.note).trim()
  return {key:'story_'+n.id,essential:true,title:n.title,body:cleanText(n.body)+(previous?'\n\n지난 장면의 결과 — '+previous:''),
- tags:[art[n.k],n.battle?'battle':null,'island_'+P.place.name].filter(Boolean),
- sdPlayerId:'shanks',sdId:n.sdId,sdFoe:n.battle?'mihawk':null,sdFoeName:n.battle?.foe,
- choices:n.options?.map(([title],i)=>({title,desc:n.battle?A.odds?.(n.battle)||'':n.options[i][4]||({m:['미루 준비 +2','미루 준비 +1'],r:['렌 준비 +2','렌 준비 +1'],l:['루피 친밀도 +10','루피 친밀도 +10'],hat:['루피 친밀도 +10','루피 친밀도 +10']}[n.k]?.[i])||(['train','deck','rest'].includes(n.k)?n.options[i][1]:''),req:n.options[i][2]?.money<0?{money:-n.options[i][2].money}:undefined,shanksTrait:choiceTrait(n,i),impact:[[n.battle?'전략 전투':'스토리 진행',n.battle?'risk':'big']],run:()=>run(i),_romancePriority:true}))||null,autoRun:n.options?undefined:()=>run(0)}
+ tags:[art[n.k],n.duel?'battle':null,'island_'+P.place.name].filter(Boolean),
+ sdPlayerId:'shanks',sdId:n.sdId,sdFoe:n.duel?'mihawk':null,sdFoeName:n.duel?'미호크':null,shanksDuel:n.duel,
+ choices:n.options?.map(([title],i)=>({title,desc:n.duel?(n.duel.rounds>1?n.duel.rounds+'라운드 · ':'')+'실시간 결투 · 이동 / 공격 / 회피 / 필살기':n.options[i][4]||({m:['미루 준비 +2','미루 준비 +1'],r:['렌 준비 +2','렌 준비 +1'],l:['루피 친밀도 +10','루피 친밀도 +10'],hat:['루피 친밀도 +10','루피 친밀도 +10']}[n.k]?.[i])||(['train','deck','rest'].includes(n.k)?n.options[i][1]:''),req:n.options[i][2]?.money<0?{money:-n.options[i][2].money}:undefined,shanksTrait:choiceTrait(n,i),impact:[[n.duel?'실시간 결투':'스토리 진행',n.duel?'risk':'big']],run:()=>run(i),_romancePriority:true}))||null,autoRun:n.options?undefined:()=>run(0)}
 }
 function restore(P){
  if(P.story){repairOld(P);fixIdentity(P);return}

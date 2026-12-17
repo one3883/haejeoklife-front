@@ -1739,7 +1739,7 @@ function createAdapter(E,A){
   return {initialize,valid,scene,advance,active,current,eligible,options,ready,fixIdentity,needsArrival,chips,worldCharacter,ifSummary,progress,meets,battleGrowth,defeatInsight,fatalDefeat,limits,clampGrowth,finishStory,resumePostWar,prepare:ensureIF};
 
 }
-let filmGoldVerdict=null,filmRedVerdict=null,deadEndRaceVerdict=null,gaspardeBattleVerdict=null,rocksChallengeVerdict=null;
+let filmGoldVerdict=null,filmRedVerdict=null,deadEndRaceVerdict=null,gaspardeBattleVerdict=null,rocksChallengeVerdict=null,shanksDuelVerdict=null;
 const STORY_ONLY_PLACES = Object.fromEntries(["리버스 마운틴","위스키 피크","리틀 가든","에니에스 로비","임펠다운","마린포드","루스카이나","스릴러 바크","아마존 릴리","발라티에"].map(name=>[name,{name,country:name,sea:name==="발라티에"?"이스트 블루":"그랜드 라인 전반부",canon:"본편",storyOnly:true}]));
 for(const name of ["스핑크스","펑크 해저드","에그헤드","엘바프","엘바프 항구","라프텔","성지 마리조아","에레지아"])STORY_ONLY_PLACES[name]={name,country:name,sea:"신세계",canon:"본편",storyOnly:true};
 for(const [name,sea] of [["식시스","이스트 블루"],["바나로섬","그랜드 라인 전반부"],["모비 딕호 근해","신세계"],["신세계 근해","신세계"],["오니가시마","신세계"]])STORY_ONLY_PLACES[name]={name,country:name,sea,canon:"IF",storyOnly:true};
@@ -1819,6 +1819,7 @@ const NativeStoryAPI = {
   goldClash:P=>{const v=filmGoldVerdict;filmGoldVerdict=null;return v?.player===P&&v.step===P.story?.goldStep?v.won:null;},
   odds:b=>{const {base,minChance,maxChance=1,storyChanceBonus,storyPowerAdjustment=0,storyFruitFactor=1}=storyBattleRules(b,p,NativeLuffyStory.current(p)?.id);const chance=Math.max(winChance(base,{storyPowerAdjustment,storyFruitFactor}),Math.max(.05,Math.min(.9,minChance+diff().odds)));return "예상 승률 "+Math.round(emperorWinChance(Math.min(maxChance,storyChanceBonus?Math.min(1,.97+yubashiriBonus(),chance+storyChanceBonus):chance),b.foe,p)*100)+"%";},
   battle:(P,b)=>battle({foe:b.foe,...storyBattleRules(b,P,NativeLuffyStory.current(P)?.id),nonFatal:true,loseHp:[5,12]}),
+  shanksDuel:(P,config)=>{const v=shanksDuelVerdict;shanksDuelVerdict=null;return v?.player===P&&v.story===P.story&&v.step===P.story?.index&&globalThis.ShanksDuel?.validResult(v.result,config.rounds)?v.result:null;},
   rocksChallenge:(P,kind)=>{const v=rocksChallengeVerdict;rocksChallengeVerdict=null;return v?.player===P&&v.story===P.story&&v.step===P.story?.index&&globalThis.RocksChallenges?.validResult(v.result,kind)?v.result:null;},
   rocksCareer:P=>{setCareer("해적","해적");P.rankTitle="선장";P.rankLevel=Math.max(0,careerLadder().indexOf("선장"));},
   fruits:()=>StoryDevilFruits.order.flatMap(g=>StoryDevilFruits.grades[g]).filter(f=>!["고무고무 열매","부활부활 열매","시간시간 열매","어둠어둠 열매","흔들흔들 열매","물고기물고기 열매 모델 청룡","소울소울 열매"].includes(f)),
@@ -2037,6 +2038,26 @@ function storyDraw(x,record=true){
   const meta={...info,ship:p.ship||null,place:p.place?.name||null,ifSummary:NativeLuffyStory.ifSummary(p).trim()};
   setEvent(ageLabel()+" — "+x.title,x.body,x.choices||null,"스토리 모드",record,meta,x.fruitAvatar||null);
   showArtFor(x);
+  if(x.shanksDuel){
+    const btn=$("choices")?.querySelector("button");
+    if(btn){
+      const proceed=btn.onclick,config=x.shanksDuel;
+      btn.onclick=()=>{
+        if(!awaiting||btn.disabled||!p?.story)return;
+        if(!globalThis.ShanksDuel){alert("결투를 불러오지 못했습니다. 새로고침 후 다시 시도해주세요.");return;}
+        const player=p,story=p.story,step=story.index;
+        const active=()=>p===player&&p.story===story&&story.index===step&&btn.isConnected&&awaiting&&!finished;
+        const restore=()=>{if(btn.isConnected){btn.disabled=false;btn.focus();}};
+        btn.disabled=true;
+        const opened=globalThis.ShanksDuel.open({...config,active,onClose:restore,onFinish:result=>{
+          if(active()&&globalThis.ShanksDuel.validResult(result,config.rounds)){
+            shanksDuelVerdict={player,story,step,result};btn.disabled=false;proceed.call(btn);
+          }else restore();
+        }});
+        if(!opened)restore();
+      };
+    }
+  }
   if(x.rocksChallenges&&globalThis.RocksChallenges){
     const buttons=[...$("choices").querySelectorAll("button")];
     x.rocksChallenges.forEach((challenge,i)=>{const btn=buttons[i];if(!challenge||!btn)return;const proceed=btn.onclick;btn.onclick=()=>{
