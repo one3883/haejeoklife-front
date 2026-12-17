@@ -11186,6 +11186,7 @@
       // Same world-news boundary as the fatal event; old saves and the far future
       // already past this point see ruins, not a second catastrophe.
       function elegiaRuined(player=typeof p==="undefined"?null:p) {
+        if(player?.story?.mode==="shanks")return !!player.story.worldState?.events?.shanksElegiaDestroyed;
         return !!player && (player.canonSeen?.shanks_foosha!==undefined ||
           !!player.flags?.tokiFuture || !!player.flags?.storyFinale?.completed || !!player.story);
       }
@@ -50633,7 +50634,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="rocks-challenges.js?v=1" defer></script>
     <script src="rocks-story.js?v=crewFamilyArt1" defer></script>
     <script src="shanks-duel.js?v=2" defer></script>
-    <script src="shanks-story.js?v=randomFruitArt1" defer></script>
+    <script src="shanks-story.js?v=utaRoute1" defer></script>
     <script src="story-mode.js?v=shanksSwordRace1" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=crewLife2" defer></script>
