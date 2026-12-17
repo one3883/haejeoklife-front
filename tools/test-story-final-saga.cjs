@@ -6,19 +6,20 @@ const E=FullStory;
 const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
 function source(start,end){const a=html.indexOf(start),b=html.indexOf(end,a+start.length);assert(a>=0&&b>a,"missing "+start);return html.slice(a,b+end.length);}
 const fn=name=>source("      function "+name+"(","\n      }\n");
-const nativeSource=["const DevilFruits = "+JSON.stringify(require("../devil-fruits.js"))+"; const FRUIT_GRADES = DevilFruits.grades;",source("      const LOGIA = ","\n      ];"),source("      const DIFF = ","\n      };"),...["fruitGrade","fruitType","specialCap","specialPower","comboBonus","foePower","racePower","raceDamageFactor","traitBonus","yubashiriBonus","myPower","winChance","diff","K_","sk","skv","syncHaki","isEmperorFoe","battle"].map(fn)].join("\n");
-const engineFactory=new Function("p","random","NativeLuffyStory",`
+const nativeSource=["const DevilFruits = "+JSON.stringify(require("../devil-fruits.js"))+"; const FRUIT_GRADES = DevilFruits.grades;",source("      const LOGIA = ","\n      ];"),source("      const DIFF = ","\n      };"),source("      const ROKUSHIKI_MOVES = ",";"),...["fruitGrade","fruitType","specialCap","knownRokushiki","specialPower","comboBonus","foePower","racePower","raceDamageFactor","traitBonus","yubashiriBonus","myPower","winChance","diff","K_","sk","skv","syncHaki","isEmperorFoe","isEmperorBattleFoe","emperorWinChance","recordDistinguishedNavyWin","battle"].map(fn)].join("\n");
+const createEngine=new Function("CompanionDream","p","random","NativeLuffyStory",`
  const Math=Object.create(globalThis.Math);Math.random=random;
- const window={},LifeScore={battleWon(){}},KID_SKILLS=[];
+ const window={CompanionDream},LifeScore={battleWon(){}},KID_SKILLS=[];
  const clamp=n=>Math.max(0,Math.min(100,n)),ri=(a,b)=>a+Math.floor(random()*(b-a+1));
  const raceSea=()=>false,raceSulong=()=>false,isHighNoble=()=>false,seenCanon=id=>p.canonSeen?.[id]!==undefined;
- const wa=()=>"",log=()=>{},removeMod=()=>{},achieve=()=>{},addNews=()=>{},gainStanding=()=>{};
+ const wa=()=>"",log=()=>{},removeMod=()=>{},achieve=()=>{},addNews=()=>{},gainStanding=()=>{},imuTrustChange=()=>{};
  let scenes=[{}],sceneIndex=0;
  ${nativeSource}
- return {chance:b=>{const c=Math.max(winChance(b.base,{storyPowerAdjustment:b.storyPowerAdjustment||0,storyFruitFactor:b.storyFruitFactor??1}),Math.max(.05,Math.min(.9,b.minChance+diff().odds)));return b.storyChanceBonus?Math.min(1,.97+yubashiriBonus(),c+b.storyChanceBonus):c;},train:n=>sk("무투술",n),
+ return {chance:b=>{const c=Math.max(winChance(b.base,{storyPowerAdjustment:b.storyPowerAdjustment||0,storyFruitFactor:b.storyFruitFactor??1}),Math.max(.05,Math.min(.9,b.minChance+diff().odds)));return emperorWinChance(Math.min(b.maxChance??1,b.storyChanceBonus?Math.min(1,.97+yubashiriBonus(),c+b.storyChanceBonus):c),b.foe);},train:n=>sk("무투술",n),
  fight:(b,rules)=>{scenes=[{}];const won=battle({foe:b.foe,...rules,nonFatal:true,loseHp:[5,12]});return {won,body:scenes.at(-1).body,scene:scenes.at(-1)};}};
 `);
 
+const engineFactory=(...args)=>createEngine(require("../companion-dream.js"),...args);
 let seed=20261204;
 const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const clone=v=>JSON.parse(JSON.stringify(v)),ids=E.story.map(n=>n.id);
@@ -29,19 +30,19 @@ const metrics={},endingCounts={},routeCounts={};let completed=0,deaths=0,forced=
 function run(random,{collect=false,death=false,forceIF=null,ending=null,resume=false}={}){
  const P={flags:{},npcs:[],difficulty:"normal",kid:{skills:{무투술:0}},money:0};
  let ad,engine,current,lastBattle,steps=0,finished=0,finalSnapshot,oldSave,seen=new Set(),arrivalCount=0;
- const A={deathRoll:()=>death?random():1,pick:xs=>xs[Math.floor(random()*xs.length)],place:(p,name)=>p.place={name},career:p=>{p.status="해적";p.job="해적";},fruit:p=>{p.fruit="고무고무 열매";p.fruitCount=(p.fruitCount||0)+1;},
+ const A={deathRoll:()=>death?random():1,rescueRoll:random,pick:xs=>xs[Math.floor(random()*xs.length)],place:(p,name)=>p.place={name},career:p=>{p.status="해적";p.job="해적";},fruit:p=>{p.fruit="고무고무 열매";p.fruitCount=(p.fruitCount||0)+1;},
  ship:(p,name)=>{p.ship=name==="없음"?null:name;p.vessel=p.ship?{cap:10,crew:1}:null;},
- join:(p,name,m)=>p.npcs.push({name,canonId:({"조로":"zoro","비비":"vivi","징베":"jinbe","로키":"loki","보니":"bonney"})[name]||name,alive:true,storyCrew:true,isCrewCompanion:true,rel:65,...m}),
- away:(p,n)=>{n.isCrewCompanion=false;},returning:(p,n)=>{n.isCrewCompanion=true;},log:()=>{},odds:b=>"예상 승률 "+Math.round(engine.chance(storyBattleRules(b,P))*100)+"%",train:(p,n)=>engine.train(n),
+ join:(p,name,m)=>p.npcs.push({id:"npc-"+p.npcs.length,name,canonId:({"조로":"zoro","비비":"vivi","징베":"jinbe","로키":"loki","보니":"bonney"})[name]||name,alive:true,storyCrew:true,isCrewCompanion:true,rel:65,...m}),
+ away:(p,n)=>{n.isCrewCompanion=false;},returning:(p,n)=>{n.isCrewCompanion=true;},log:()=>{},odds:b=>"예상 승률 "+Math.round(engine.chance({...storyBattleRules(b,P,ad.current(P)?.id),foe:b.foe})*100)+"%",train:(p,n)=>engine.train(n),
  battle:(p,b)=>{
-  assert(!b.forcedLoss);const rules=storyBattleRules(b,p),chance=engine.chance(rules),result=engine.fight(b,rules);lastBattle=result;
+  assert(!b.forcedLoss);const rules=storyBattleRules(b,p,ad.current(p)?.id),chance=engine.chance({...rules,foe:b.foe}),result=engine.fight(b,rules);lastBattle=result;
   assert(result.body.includes("승리 확률 "+Math.round(chance*100)+"%"),result.body);
   if(collect&&current?.chapter>=35){totalAttempts++;if(!p.story.attempts&&current.battle===b){const r=metrics[current.id]||={foe:b.foe,n:0,sum:0,wins:0,forced:0};r.n++;r.sum+=chance;r.wins+=+result.won;}}
   if(p.flags.deathCause?.unavoidable){assert(!result.body.includes("목숨은 건졌습니다"));assert(result.body.includes("목숨을 잃었습니다"));assert(!b.nonlethal);}
   return result.won;
  },
  awaken:p=>{p.flags.awakened=true;p.abilities.push(p.fruit+" 각성");},arrival:(p,name)=>({key:"arrival",title:name+" 도착",choices:[{title:"이동",impact:[["스토리 진행","big"]],run:()=>p.place={name}}]}),
- finish:()=>finished++};
+ settlements:()=>[{name:"후샤 마을",sea:"이스트 블루"}],love:(p,n)=>{n.role="연인";p.saga={...p.saga,loverId:n.id};return true;},finish:()=>finished++};
  ad=createAdapter(E,A);engine=engineFactory(P,random,ad);ad.initialize(P);
  while(ad.current(P)&&steps++<850){
    if(resume&&P.story.index===E.legacy.story.length&&!oldSave){
@@ -51,9 +52,17 @@ function run(random,{collect=false,death=false,forceIF=null,ending=null,resume=f
    if(x.storyArrival){const before=P.story.index;x.choices[0].run();assert.equal(P.story.index,before);arrivalCount++;continue;}
    const before=P.story.index,attempts=P.story.attempts,was=ad.active(P).length;
    let choice=x.choices?Math.floor(random()*x.choices.length):0;
+   // Keep this regression on the original crew route and test the dedicated IFs separately.
+   const sceneId=current.id;
+   if(sceneId==="merry"||sceneId==="eb_land")choice=0;
+   if(sceneId==="if_sword_path"||(sceneId.startsWith("film_")&&sceneId.endsWith("_offer")))choice=1;
    if(forceIF!==null&&["gl_vivi_farewell","gl_ace_freed"].includes(current.id))choice=forceIF?1:0;
    if(forceIF!==null&&["if_ace_blackbeard_death","eb_if_depart","ff_bonney","ff_shanks_choice","fw_vivi"].includes(current.id))choice=forceIF?0:1;
-   if(current.id==="ep_ending"&&ending!==null)choice=ending;
+   if(current.id==="ep_ending"){
+     // The love and settlement endings now use submenus; follow them to confirmation.
+     if(P.story.endingMenu)choice=0;
+     else if(ending!==null)choice=ending;
+   }
    lastBattle=null;const cap=ad.limits(P);assert(x.choices?x.choices[choice].run():x.autoRun(),"choice failed "+current.id);
    if(current.battle&&attempts===2&&!current.battle.forcedLoss){assert(ad.current(P)?.id!==current.id,"forced win did not advance "+current.id);if(collect&&metrics[current.id])metrics[current.id].forced++;forced++;}
    if(lastBattle){
@@ -66,7 +75,7 @@ function run(random,{collect=false,death=false,forceIF=null,ending=null,resume=f
    if(current.id==="ff_king"){assert(P.flags.pirateKingAchieved);assert(!P.flags.imuDefeated);assert.equal(P.rankTitle,"해적왕");assert.equal(P.bounty,5600000000);assert.equal(P.dream.status,"달성");assert.equal(P.crew,"밀짚모자 해적단");}
    if(current.id==="ff_zoro")assert.equal(P.npcs.find(n=>n.name==="조로").title,"세계 최강의 검사");
    if(current.id==="eb_if_depart"||current.id==="ff_bonney"||current.id==="fw_vivi"){if(choice===0)assert.equal(ad.active(P).length,was+1);}
-   if(current.id==="ep_ending")finalSnapshot=clone(P);
+   if(current.id==="ep_ending"&&P.story.index===E.story.length)finalSnapshot=clone(P);
    seen.add(current.id);P.story=clone(P.story);assert(ad.valid(P),"invalid save after "+current.id);
  }
  assert.equal(P.story.index,E.story.length);assert(finalSnapshot);assert(P.flags.imuDefeated);assert(P.story.worldState.events.governmentCollapsed);
@@ -98,23 +107,31 @@ for(const id of ["fw_imu","ff_shanks"]){
  else{assert(P.health>0);assert(!P.flags.deathCause);assert(result.body.includes("목숨은 건졌습니다"));}
 }
 // Execute the production post-war annual generator and its early historical guards.
-const freeFactory=new Function("p",`
+const createFree=new Function("p","CompanionDream",`
  let scenes=[],sceneIndex=0,finished=false,yearElapsed=0,years=0;
+ const window={CompanionDream};
+ const shopTimePaused=()=>false,showPostStoryFirstVoyage=()=>false; // No open shop or pending first voyage in this annual generator test.
+ const npcById=id=>(p.npcs||[]).find(n=>id!=null&&n.id===id),storyHancockTravel=()=>{},companionTrainingScene=()=>null;
+ const battle=()=>false,log=()=>{},money=String,sk=()=>{},ri=(a,b)=>a,crewRecruitmentScene=()=>null,dreamWasCompleted=()=>false;
  const places=[{name:"후샤 마을",sea:"이스트 블루"},{name:"오렌지 마을",sea:"이스트 블루"},{name:"엘바프 항구",sea:"신세계"},{name:"마리조아",sea:"신세계"},{name:"조우",sea:"신세계"}];
  const rand=a=>a[0],arrive=x=>{p.place=x;p.sea=x.sea},familyScene=()=>({key:"fam_court_test",title:"인연",body:"새로운 인연",choices:[{title:"대화",run(){p.relationship++}}]}),annualChildBirthScene=()=>null,finalizeScenes=s=>s;
  const makeNpc=o=>{const n={...o,name:"제자",alive:true};p.npcs.push(n);return n;},npcStory=()=>{},sceneKey=x=>x.key;
  const forcedDeathCause=()=>null,die=()=>{throw Error("unexpected death")},annualDrift=()=>{years++;},deathRisk=()=>0,realAge=()=>p.age,showScene=()=>{};
+ ${fn("worldFreed")}
+ ${fn("storyHancockAvailable")}
+ ${fn("postStoryPirateActivities")}
  ${fn("buildPostStoryYear")}
  ${fn("newYear")}
  ${fn("nextCanonMilestone")}
  ${fn("canonFoeActive")}
  ${fn("fitScene")}
- const buildYearScenes=()=>buildPostStoryYear();
+ const buildResumableYear=()=>buildPostStoryYear();
  return {year:newYear,scenes:()=>scenes,years:()=>years,next:nextCanonMilestone,foe:canonFoeActive,fit:fitScene};
 `);
-for(const ending of ["adventure","home","mentor","disband"]){
- const P={age:25,health:90,place:{name:ending==="adventure"?"엘바프 항구":"후샤 마을"},sea:ending==="adventure"?"신세계":"이스트 블루",status:ending==="adventure"?"해적":"민간인",job:ending==="adventure"?"해적":"은퇴자",flags:{storyFinale:{completed:true,ending},imuDefeated:true},npcs:[],happiness:50,relationship:50,knowledge:40,money:0};
- const free=freeFactory(P);for(let i=0;i<5;i++){free.year();assert.equal(P.age,26+i);assert.equal(free.years(),i+1);const scenes=free.scenes();assert(scenes.length>=3);assert(scenes.every(x=>/^(poststory_|fam_)/.test(x.key)));for(const x of scenes)x.choices?.[0]?.run();}
+const freeFactory=p=>createFree(p,require("../companion-dream.js"));
+for(const ending of ["adventure","home","mentor","love"]){
+ const P={age:25,health:90,place:{name:ending==="adventure"?"엘바프 항구":"후샤 마을"},sea:ending==="adventure"?"신세계":"이스트 블루",status:ending==="adventure"?"해적":"민간인",job:ending==="adventure"?"해적":"은퇴자",flags:{storyFinale:{completed:true,ending,terminal:["home","mentor"].includes(ending)},imuDefeated:true},npcs:[],happiness:50,relationship:50,knowledge:40,combat:90,money:0};
+ const free=freeFactory(P);for(let i=0;i<5;i++){free.year();assert.equal(P.age,26+i);assert.equal(free.years(),i+1);const scenes=free.scenes();assert(scenes.length>=3);assert(scenes.every(x=>/^(poststory_|fam_)/.test(x.key)));for(const x of scenes)x.choices?.[x.key==="poststory_hancock_invitation"?1:0]?.run();}
  assert.equal(free.next(),null);assert.equal(free.foe({n:"이무"}),false);assert.equal(free.fit({key:"canon_egghead"}),null);assert.equal(free.fit({key:"gomu_saga"}),null);
  if(ending==="mentor")assert(P.npcs.some(n=>n.role==="제자"&&n.power>20));
 }

@@ -6,18 +6,19 @@ const E=FullStory.legacy; // Regression: original East Blue–Egghead route stay
 const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
 function source(start,end){const a=html.indexOf(start),b=html.indexOf(end,a+start.length);assert(a>=0&&b>a,"missing "+start);return html.slice(a,b+end.length);}
 const fn=name=>source("      function "+name+"(","\n      }\n");
-const nativeSource=["const DevilFruits = "+JSON.stringify(require("../devil-fruits.js"))+"; const FRUIT_GRADES = DevilFruits.grades;",source("      const LOGIA = ","\n      ];"),source("      const DIFF = ","\n      };"),...["fruitGrade","fruitType","specialCap","specialPower","comboBonus","foePower","racePower","raceDamageFactor","traitBonus","yubashiriBonus","myPower","winChance","diff","K_","sk","skv","syncHaki","isEmperorFoe","battle"].map(fn)].join("\n");
-const engineFactory=new Function("p","random","NativeLuffyStory",`
+const nativeSource=["const DevilFruits = "+JSON.stringify(require("../devil-fruits.js"))+"; const FRUIT_GRADES = DevilFruits.grades;",source("      const LOGIA = ","\n      ];"),source("      const DIFF = ","\n      };"),source("      const ROKUSHIKI_MOVES = ",";"),...["fruitGrade","fruitType","specialCap","knownRokushiki","specialPower","comboBonus","foePower","racePower","raceDamageFactor","traitBonus","yubashiriBonus","myPower","winChance","diff","K_","sk","skv","syncHaki","isEmperorFoe","isEmperorBattleFoe","emperorWinChance","recordDistinguishedNavyWin","battle"].map(fn)].join("\n");
+const createEngine=new Function("CompanionDream","p","random","NativeLuffyStory",`
  const Math=Object.create(globalThis.Math);Math.random=random;
- const window={},LifeScore={battleWon(){}},KID_SKILLS=[];
+ const window={CompanionDream},LifeScore={battleWon(){}},KID_SKILLS=[];
  const clamp=n=>Math.max(0,Math.min(100,n)),ri=(a,b)=>a+Math.floor(random()*(b-a+1));
  const raceSea=()=>false,raceSulong=()=>false,isHighNoble=()=>false,seenCanon=id=>p.canonSeen?.[id]!==undefined;
- const wa=()=>"",log=()=>{},removeMod=()=>{},achieve=()=>{},addNews=()=>{},gainStanding=()=>{};
+ const wa=()=>"",log=()=>{},removeMod=()=>{},achieve=()=>{},addNews=()=>{},gainStanding=()=>{},imuTrustChange=()=>{};
  let scenes=[{}],sceneIndex=0;
  ${nativeSource}
- return {chance:b=>{const c=Math.max(winChance(b.base),Math.max(.05,Math.min(.9,b.minChance+diff().odds)));return b.storyChanceBonus?Math.min(1,.97+yubashiriBonus(),c+b.storyChanceBonus):c;},train:n=>sk("무투술",n),
+ return {chance:b=>{const c=Math.max(winChance(b.base,{storyPowerAdjustment:b.storyPowerAdjustment||0,storyFruitFactor:b.storyFruitFactor??1}),Math.max(.05,Math.min(.9,b.minChance+diff().odds)));return emperorWinChance(Math.min(b.maxChance??1,b.storyChanceBonus?Math.min(1,.97+yubashiriBonus(),c+b.storyChanceBonus):c),b.foe);},train:n=>sk("무투술",n),
  fight:(b,rules)=>{scenes=[{}];const won=battle({foe:b.foe,...rules,nonFatal:true,loseHp:[5,12]});return {won,body:scenes.at(-1).body};}};
 `);
+const engineFactory=(...args)=>createEngine(require("../companion-dream.js"),...args);
 let seed=20261204;
 const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const clone=v=>JSON.parse(JSON.stringify(v));
@@ -29,8 +30,8 @@ function run(random,policy="random",collect=false){
  const seenFree=new Set(),mentorOffers=new Set(),mentorUsed=new Set(),regionSeen=new Set(),stages=[];
  let ad,engine,steps=0,forced=0,healthMin=100,current=null;
  const A={deathRoll:()=>1,pick:xs=>xs[Math.floor(random()*xs.length)],place:(p,name)=>p.place={name},career:p=>{p.status="해적";},fruit:p=>{p.fruit="고무고무 열매";p.fruitCount=(p.fruitCount||0)+1;},
- ship:(p,name)=>{p.ship=name==="없음"?null:name;p.vessel=p.ship?{cap:10,crew:1}:null;},join:(p,name,m)=>p.npcs.push({name,canonId:name,alive:true,storyCrew:true,rel:65,...m}),away:()=>{},returning:()=>{},log:()=>{},odds:b=>"예상 승률 "+Math.round(engine.chance(storyBattleRules(b,P))*100)+"%",train:(p,n)=>engine.train(n),
- battle:(p,b)=>{assert(!b.forcedLoss);const rules=storyBattleRules(b,p),chance=engine.chance(rules),result=engine.fight(b,rules);assert(result.body.includes("승리 확률 "+Math.round(chance*100)+"%"));if(collect&&current&&!p.story.attempts&&current.battle===b){const row=bosses[current.id]||={foe:b.foe,n:0,sum:0,won:0,fallback:0};row.n++;row.sum+=chance;row.won+=+result.won;}return result.won;},
+ ship:(p,name)=>{p.ship=name==="없음"?null:name;p.vessel=p.ship?{cap:10,crew:1}:null;},join:(p,name,m)=>p.npcs.push({name,canonId:name,alive:true,storyCrew:true,rel:65,...m}),away:()=>{},returning:()=>{},log:()=>{},odds:b=>"예상 승률 "+Math.round(engine.chance({...storyBattleRules(b,P,ad.current(P)?.id),foe:b.foe})*100)+"%",train:(p,n)=>engine.train(n),
+ battle:(p,b)=>{assert(!b.forcedLoss);const rules=storyBattleRules(b,p,ad.current(p)?.id),chance=engine.chance({...rules,foe:b.foe}),result=engine.fight(b,rules);assert(result.body.includes("승리 확률 "+Math.round(chance*100)+"%"));if(collect&&current&&!p.story.attempts&&current.battle===b){const row=bosses[current.id]||={foe:b.foe,n:0,sum:0,won:0,fallback:0};row.n++;row.sum+=chance;row.won+=+result.won;}return result.won;},
  awaken:p=>{p.flags.awakened=true;p.abilities.push(p.fruit+" 각성");},arrival:(p,name)=>({key:"arrival",title:name+" 도착",choices:[{title:"이동",impact:[["스토리 진행","big"]],run:()=>p.place={name}}]})};
  ad=createAdapter(E,A);engine=engineFactory(P,random,ad);ad.initialize(P);
  const regionIds=new Set(["gl_giants","gl_desert","gl_upperyard","gl_arena","nw_zou_raizo","nw_udon"]);
@@ -49,6 +50,10 @@ function run(random,policy="random",collect=false){
   if(regionIds.has(node.id)){assert(!regionSeen.has(node.id));regionSeen.add(node.id);}
   if(/^2년 수련/.test(x.title))stages.push(x.title);
   let choice=x.choices?Math.floor(random()*x.choices.length):0;
+   // Keep this regression on the original crew route and test the dedicated IFs separately.
+   const sceneId=node.id;
+   if(sceneId==="merry"||sceneId==="eb_land")choice=0;
+   if(sceneId==="if_sword_path"||(sceneId.startsWith("film_")&&sceneId.endsWith("_offer")))choice=1;
   if(x.choices&&policy==="mentors"){const i=x.choices.findIndex(c=>mentorNames.some(n=>c.title.startsWith(n+" — ")));if(i>=0)choice=i;}
   else if(x.choices&&policy!=="random"){
    const label={physical:"체력 단련",fruit:"악마의 열매 수련",martial:"동료와 대련",haki:"패기 수련",rest:"휴식 및 식사"}[policy];

@@ -19,6 +19,7 @@ for(const expected of [...fruits,null]){
   const x=ad.scene(P);check(!!x,"scene "+node.id);
   if(x.storyArrival){x.autoRun();continue;}
   let i=0;
+  if(node.id==="if_sword_path"||(node.id.startsWith("film_")&&node.id.endsWith("_offer")))i=1;
   if(node.id==="child_fruit")i=canonical?0:1;
   if(node.id==="child_rubber_10"&&!canonical){
    offer=node.fruitAvatar;check(offer===expected,"expected catalog fruit");
@@ -38,7 +39,7 @@ for(const expected of [...fruits,null]){
   P.story=JSON.parse(JSON.stringify(P.story));check(ad.valid(P),"valid save "+node.id);
   if(node.id==="child_fruit"){check(canonical?P.fruit==="고무고무 열매":!P.fruit,"fruit choice");if(!canonical)check(!ad.fatalDefeat(P,"테스트"),"no random early death");}
   if(node.id==="child_rubber_10"&&!canonical)check(P.fruit===offer&&P.fruitCount===1,"fruit granted once");
-  if(node.id==="nw_nika"){check(canonical?P.flags.awakened&&P.abilities.includes("기어 5"):P.story.worldState.events.nikaAwakened===false&&!P.abilities.some(a=>/^기어/.test(a)),"awakening branch");if(!canonical)check(expected==="눈눈 열매"?!P.flags.awakened:P.flags.awakened,"fruit type");}
+  if(node.id==="nw_nika"){check(canonical?P.flags.awakened&&P.abilities.includes("기어 5"):P.story.worldState.events.nikaAwakened===false&&!P.abilities.some(a=>/^기어/.test(a)),"awakening branch");if(!canonical)check(P.flags.awakened,"fruit type");}
   if(node.id==="eb_imu_descends"&&!canonical)check(before===battleCalls,"no retryable final battle");
  }
  if(!canonical){

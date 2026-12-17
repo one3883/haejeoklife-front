@@ -45,6 +45,7 @@ console.log("voyage frequency and island art tests passed",catalog.length);
 
 // New scene art: exact paths, tag priority, fallback and WebP encoding.
 for(const [tags,file] of [
+ [["The Dreams of Five People"],"assets/scene-five-dreams.webp"],[["luffy"],"assets/luffy.webp"],
  [["Kid"],"Kid.webp"],[["Eustass Kid"],"Kid.webp"],[["Kid vs Shanks","kid"],"Kid%20vs%20Shanks.webp"],
  [["Pirate King Kid","kid"],"Pirate%20King%20Kid.webp"],[["loki"],"Loki.webp"],
  [["Rocks Pirates","island_하치노스"],"Rocks%20Pirates.webp"],[["Rocks Family","island_갓 밸리"],"Rocks%20Family.webp"]
