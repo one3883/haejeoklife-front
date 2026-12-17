@@ -63,7 +63,7 @@ function nationEligible(P){
  return allowed(P)&&P.age>=18&&!F(P).retired&&owner(P)&&canDevelop(P)&&tier(island(P,P.territory))===4&&!pirateNation(P)&&n(P.money)>=NATION_COST;
 }
 function emperorEligible(P){
- return allowed(P)&&P.age>=18&&!F(P).retired&&owner(P)&&!!pirateNation(P)&&tier(island(P,P.territory))===4&&!F(P).emperor&&!F(P).pirateKingAchieved&&!F(P).raftel&&n(P.bounty)>=EMPEROR_BOUNTY;
+ return allowed(P)&&P.age>=18&&!F(P).retired&&owner(P)&&!!pirateNation(P)&&tier(island(P,P.territory))===4&&!F(P).emperor&&!F(P).elderLegacy?.titles?.emperor?.lost&&!F(P).pirateKingAchieved&&!F(P).raftel&&n(P.bounty)>=EMPEROR_BOUNTY;
 }
 function taxIncome(P){if(!manages(P)||!managementPolicy(P)||P.story||F(P).tokiFuture||F(P).storyFinale?.completed||F(P).impelDown||P.job==="노예"||F(P).retired)return 0;
  const i=island(P,managedPlace(P)),dev=managementPolicy(P)==="develop",count=Array.isArray(i.grid?.tiles)?i.grid.tiles.filter(Boolean).length:Object.keys(i.buildings||{}).length;
