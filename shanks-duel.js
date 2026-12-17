@@ -162,7 +162,7 @@ function resolveProjectiles(s,dt){
   q.t+=dt;q.x+=q.face*q.speed*dt;
   const target=q.owner===s.player?s.enemy:s.player;
   if(!q.hit&&Math.abs(q.x-target.x)<16&&Math.abs(q.y-target.y)<15){
-   if(damage(s,target,q.owner,q.damage,moves.wave))q.hit=true;
+   if(damage(s,target,{face:q.face},q.damage,moves.wave))q.hit=true;
   }
  }
  s.projectiles=s.projectiles.filter(q=>q.t<q.life&&!q.hit&&q.x>-12&&q.x<W+12);
@@ -379,11 +379,11 @@ function drawFighter(g,s,f){
   if(m.t<d.wind&&enemy){
    // Enemy telegraph: projected attack lane plus pulsing exclamation.
    g.globalAlpha=.26+Math.sin(s.elapsed*20)*.08;
-   rect(g,'#ff6554',0,-d.depth/2,d.reach||110,d.depth);g.globalAlpha=1;
+   const depth=m.id==='wave'?30:d.depth;rect(g,'#ff6554',0,-depth/2,d.reach||150,depth);g.globalAlpha=1;
    rect(g,'#ffd4a1',-1,-90,3,6);rect(g,'#ffd4a1',-1,-82,3,2);
   }
   if(m.t>=d.wind&&m.t<d.wind+d.active+.07&&m.id!=='wave'){
-   const r=d.reach||35,col=enemy?'#a3f4d1':m.id==='skill'?'#ff747c':'#fff0c1';
+   const r=d.reach||35,col=enemy?'#a3f4d1':m.id==='skill'&&s.c.kamusari?'#ff747c':'#fff0c1';
    poly(g,col,[[4,-48],[r-8,-51],[r+4,-41],[r+1,-27],[r-11,-13],[7,-9],[r-8,-26],[r-5,-40]]);
    poly(g,'#f9fff0',[[r-6,-50],[r+2,-41],[r,-34],[r-7,-20],[r-9,-26],[r-3,-40]]);
   }
@@ -399,10 +399,10 @@ function render(g,s){
  [...[s.player,s.enemy]].sort((a,b)=>a.y-b.y).forEach(f=>drawFighter(g,s,f));
  for(const q of s.projectiles){
   g.save();g.translate(Math.round(q.x),Math.round(q.y));g.scale(q.face,1);
-  const c=q.id==='skill'?'#ff586a':'#8ef3bf';
+  const c=q.id==='skill'?(s.c.kamusari?'#ff586a':'#ffd095'):'#8ef3bf';
   poly(g,c,[[-16,-38],[5,-43],[13,-25],[5,-8],[-16,-4],[1,-18],[2,-29]]);
   poly(g,'#ffffdd',[[3,-42],[11,-25],[3,-9],[6,-24]]);
-  if(q.id==='skill')for(let i=0;i<4;i++)line(g,'#f9af91',-12-i*4,-36+i*7,5,-26+i*3,1);
+  if(q.id==='skill'){for(let i=0;i<4;i++)line(g,'#f9af91',-12-i*4,-36+i*7,5,-26+i*3,1);if(s.c.kamusari){for(let i=0;i<3;i++){const j=Math.floor(s.elapsed*25+i)%4,y=-37+i*11;poly(g,'#251728',[[-23,y+2],[-7,y-5+j],[-11,y+1],[9,y-7],[0,y+5],[-4,y+3],[-17,y+8]]);line(g,'#ff8690',-23,y+2,-7,y-5+j,1);}}}
   g.restore();
  }
  for(const f of s.fx){
