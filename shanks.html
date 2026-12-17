@@ -1,0 +1,59 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>샹크스 · 내일의 선장들</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#091928;color:#f6edd9;font:17px/1.75 system-ui;word-break:keep-all}main{max-width:620px;margin:auto;padding:24px 18px}nav,header{display:flex;align-items:center;justify-content:space-between}a,small,header{color:#ecc780;font-size:14px}section{background:linear-gradient(#1d4458,#11283b);border-radius:18px;padding:20px;margin:16px 0}figure{display:flex;justify-content:space-around;margin:10px}canvas{height:112px;image-rendering:pixelated}h2{margin:8px 0;line-height:1.4}p{white-space:pre-line}button{display:block;width:100%;border:1px solid #b97969;background:#812f32;color:white;border-radius:10px;padding:14px;font:bold 16px system-ui;margin:9px 0;cursor:pointer}button:hover{background:#a34238}nav button{width:auto;font-size:13px;background:transparent;padding:8px}aside{color:#9dd9d5;font-size:15px}progress{accent-color:#e8b863;width:100%;height:6px}</style>
+<main><nav><a href="index.html">‹ 인생 모드 선택</a><button id="reset">처음부터</button></nav><header>샹크스 · 내일의 선장들<span id="score"></span></header><section id="page" aria-live="polite"></section><small id="save"></small></main>
+<script src="canon-sd.js?v=rocks1"></script><script>
+const key='opl_shanks_v1', $=id=>document.getElementById(id)
+let s={i:0,w:0,last:-1,notes:[]}
+try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
+$('reset').onclick=()=>{if(confirm('샹크스의 기록만 지울까?')){s={i:0,w:0,last:-1,notes:[]};draw()}}
+function next(note){s.i++;s.note=note;draw()}
+const moves=['먼저 파고든다','칼을 흘려 반격한다','헛손질로 반격을 유도한다']
+function duel(n){
+let d=s.duel??={a:0,b:0,r:0}
+let read=d.r===0&&s.last>=0,enemy=read?(s.last+1)%3:(n+d.r*2)%3
+show(['부서진 부두','무풍지대','마지막 승부 · IF'][n],['첫 대결','먼저 두 합을 따는 쪽이 이긴다','다시 뽑은 흑도'][n],
+['“네 녀석이 내 배를 두 동강 냈으니 돌아갈 때는 태워 줘야겠다.”\n미호크가 돛대를 가리켰다. “네가 이긴다면.”','“넌 이길 때마다 같은 버릇이 나오더군.” 미호크가 내 손목을 내려다봤다.','“한 팔로도 그때 그 수를 쓸 수 있나?”\n나는 빈 소매를 묶었다. “이번엔 구경꾼도 많으니 제대로 해 봐.”'][n]+'\n\n'+d.a+' 대 '+d.b+' · 2점 선승'+(read?'\n지난 승부의 마지막 수를 읽혔다.':'')+'\n'+['미호크가 앞발에 힘을 싣는다.','칼날을 비스듬히 세우고 기다린다.','어깨만 움직였다. 발은 그대로다.'][enemy],'mihawk')
+moves.forEach((m,j)=>btn(m,()=>{
+let k=(j-enemy+3)%3;d.r++;if(k===1)d.a++;if(k===2)d.b++
+s.note='미호크가 쓴 수 — '+moves[enemy]+' · '+['무승부','내 득점','미호크 득점'][k]
+if(Math.max(d.a,d.b)<2)return draw()
+let win=d.a===2;s.w+=+win;s.last=j;s.duel=null
+next(s.note+'\n'+(win?['“타라.” 녀석이 관짝처럼 생긴 배의 한쪽을 내줬다.','미호크가 처음으로 내게 다음 결투 날짜를 물었다.','“한 번 더.” 오늘은 녀석이 먼저 말했다.'][n]:['부러진 돛대를 노 삼아 밤새 저어 돌아왔다.','“아이들한테는 이 얘기도 해 주나?”','“다음엔 네 배에서 술을 마시지.”'][n]))}))
+}
+function show(place,title,body,id){
+$('page').innerHTML='<header></header><figure></figure><h2></h2><aside></aside><p></p>'
+let [h,f,t,a,p]=$('page').children
+h.textContent=place;t.textContent=title;a.textContent=s.note||'';p.textContent=body
+for(let name of ['shanks',id].filter(Boolean)){let c=window.CanonSD?.copy(name);if(c)f.append(c)}
+}
+function btn(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$('page').append(b)}
+function draw(){
+try{localStorage.setItem(key,JSON.stringify(s));$('save').textContent='게임 창작 단편 · 이 기기에 자동 저장됨'}catch{$('save').textContent='기기에 저장할 수 없음'}
+$('score').textContent='미호크전 '+s.w+'승 '+([0,3,8].filter(i=>i<s.i).length-s.w)+'패'
+let i=s.i
+if([0,3,8].includes(i)&&!(i===8&&s.notes[7]===1))return duel([0,3,8].indexOf(i))
+function choice(title,body,options,id){show('붉은 머리의 항해',title,body,id);options.forEach(([label,result],j)=>btn(label,()=>{s.notes[i]=j;next(result)}))}
+let m=s.notes
+switch(i){
+case 1:return choice('배 밑의 밀항자','배 밑에 작은 뗏목이 매달려 있었다. 항구에서 늘 혼자 놀던 미루였다.\n“난 선장이 될 거야. 근데 아무도 내 배에 안 타.”',[
+['“그럼 내가 첫 선원이다.”','미루의 첫 명령은 내게 노를 저으라는 거였다. 녀석은 앞에서 물을 퍼냈다.'],
+['“어디로 갈 건데?”','미루가 모래 위에 지도를 그렸다. 해가 질 때쯤 동네 아이가 셋이나 둘러앉았다.']])
+case 2:return choice('등대지기의 아들','렌은 내 결투를 나무칼로 따라 했다. “나도 해적이 되면 매의 눈이랑 싸울 수 있어?”\n그때 안개 속에서 낚싯배의 종이 울렸다.',[
+['함께 등대에 올라 뱃길을 비춘다','렌은 밤새 신호를 보냈다. “검 하나 안 뽑고 배 다섯 척을 움직였어!”'],
+['나무칼로 계류 밧줄 푸는 법을 보여 준다','렌은 작은 배를 끌고 나가 아버지와 함께 낚싯배를 예인했다.']])
+case 4:return choice('후샤 마을 · 선장의 자격','루피가 빈 술통 위에 올라가 외쳤다. “샹크스! 나도 선장이야. 명령해 봐!”\n“선장한테 누가 명령을 하냐?”\n녀석은 한참 고민하더니 술통에서 내려왔다.',[
+['루피에게 오늘 잔치를 맡긴다','고기는 금방 동났다. 루피는 뒤늦게 온 선원에게 자기 접시를 내밀었다.'],
+['미호크에게 진 이야기를 들려준다'.replace('진',s.w===2?'이긴':'진'),'루피는 승부보다 돌아오는 길에 둘이 무슨 얘기를 했는지 더 궁금해했다.']],'luffy')
+case 5:return choice('빈 소매와 밀짚모자','왼팔을 잃은 뒤, 마을을 떠나는 날이 왔다. 루피는 오늘따라 배에 태워 달라는 말을 하지 않았다. 나는 모자를 벗어 녀석의 머리에 눌러 줬다.',[
+['“다음엔 네 동료들을 소개해 줘.”','루피는 손가락을 하나씩 접으며 함께 떠날 사람들을 꼽았다.'],
+['“언젠가 네 배에 날 초대해라.”','“그때는 내가 선장이니까 내 말 들어야 돼!” 부두가 멀어져도 목소리가 들렸다.']],'luffy')
+case 6:return choice('찾아오지 않는 남자','몇 해 만에 미호크가 찾아왔다. 검 대신 루피의 수배서를 내밀었다.\n“이 꼬마 때문에 네 왼팔을 걸었나?”\n“그런데 넌 왜 그 꼬마 소식을 들고 여기까지 왔지?”',[
+['술잔을 건네고 함께 신문을 펼친다','다른 두 아이의 소식도 같은 면에 실려 있었다.'],
+['“내가 뭘 걸었는지 직접 보러 가자.”','미호크는 못 이기는 척 내 배에 올랐다.']],'mihawk')
+case 7:return choice('세 척의 해적선',(m[1]?'미루가 어릴 적 그린 항로를 개척했다. 첫 선원은 그날 모래밭에 앉았던 세 아이였다.':'미루의 배에는 신입이 하루 동안 선장을 맡는 전통이 생겼다. 내 이름이 첫 장에 적혀 있었다.')+'\n\n'+(m[2]?'렌의 해적단은 좌초한 배를 끌어내고 수고비로 잔치를 요구했다.':'렌은 등대 신호로 해군의 포위망에서 해적선 다섯 척을 빼냈다.')+'\n\n'+(m[5]?'루피가 보낸 초대장엔 배 그림과 큼지막한 내 자리만 있었다.':'루피의 동료들 수배서를 늘어놓으니 탁자가 비좁았다.')+'\n\n“셋 다 널 닮았군. 남의 계획을 망치는 데 소질이 있어.”',[
+['“그럼 네 계획도 좀 망쳐 볼까?” · 재결투 IF','미호크가 천천히 자리에서 일어났다.'],
+['검을 내려놓고 세 선장의 출항을 지켜본다','미호크는 술잔으로 내 잔을 툭 쳤다. “오늘 승부는 저 녀석들이 가져갔군.”']],'mihawk')
+default:show('항해의 끝',i===8?'끝내 두지 않은 마지막 수':s.w>=2?'매의 눈이 쫓는 남자':'다음 결투의 약속',(m[4]?'루피가 편지에 물었다. “그래서 이번엔 둘이 무슨 얘기 했어?”':'루피의 편지에는 잔치에 늦어도 내 몫은 남겨 두겠다고 쓰여 있었다.')+'\n\n답장을 쓰려는데 미호크가 펜을 가져갔다.\n“다음엔 나도 간다고 써라.”','mihawk');btn('인생 모드 선택으로',()=>location.href='index.html')
+}}
+ 
+draw()</script></html>
