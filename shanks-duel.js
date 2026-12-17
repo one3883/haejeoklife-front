@@ -4,11 +4,17 @@
 'use strict';
 const W=384,H=216,FIELD={left:25,right:359,top:112,bottom:193},DT=1/60;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),n=(v,d=0)=>Number.isFinite(v)?v:d;
+function joystickVector(dx,dy,r){
+ const length=Math.hypot(dx,dy),dead=4;
+ if(length<=dead||r<=dead)return {x:0,y:0};
+ const power=clamp((length-dead)/(r-dead),0,1);
+ return {x:dx/length*power,y:dy/length*power};
+}
 const configs={
  first:{time:25,hp:100,enemyHp:104,enemyDamage:0.93,react:.72,rounds:3},
  rival:{time:48,hp:115,enemyHp:152,enemyDamage:1.04,react:.53,rounds:1},
- title:{time:55,hp:120,enemyHp:186,enemyDamage:1.13,react:.39,rounds:1},
- retry:{time:55,hp:127,enemyHp:186,enemyDamage:1.13,react:.39,rounds:1}
+ title:{time:55,hp:120,enemyHp:225,enemyDamage:1.13,react:.39,rounds:1},
+ retry:{time:55,hp:127,enemyHp:225,enemyDamage:1.13,react:.39,rounds:1}
 };
 function normalize(options={}){
  const kind=Object.hasOwn(configs,options.kind)?options.kind:'first',base=configs[kind];
@@ -16,33 +22,36 @@ function normalize(options={}){
  return {...base,kind,rounds:kind==='first'?clamp(Math.trunc(n(options.rounds,3)),1,3):1,
  oneArm:!!options.oneArm,kamusari:!!options.kamusari,
  hp:Math.round(base.hp*(.83+health*.0017)),power:.85+sword*.0026+combat*.0015,
- skillPower:.95+haki*.003, speed:83+combat*.12, stage:kind==='first'?0:kind==='rival'?1:2};
+ skillPower:.95+haki*.003, speed:103+combat*.16, stage:kind==='first'?0:kind==='rival'?1:2};
 }
 const moves={
- slash1:{wind:.13,active:.13,end:.22,reach:35,depth:19,damage:13,push:8,stun:.2},
- slash2:{wind:.11,active:.15,end:.24,reach:39,depth:20,damage:15,push:10,stun:.22},
- slash3:{wind:.19,active:.16,end:.33,reach:46,depth:24,damage:21,push:18,stun:.31},
- skill:{wind:.34,active:.18,end:.36,reach:57,depth:26,damage:28,push:22,stun:.38},
- cut:{wind:.39,active:.15,end:.34,reach:47,depth:23,damage:16,push:12,stun:.22},
- heavy:{wind:.70,active:.20,end:.50,reach:66,depth:29,damage:27,push:25,stun:.34},
- wave:{wind:.83,active:.12,end:.45,reach:0,depth:0,damage:24,push:20,stun:.32},
+ slash1:{wind:.10,active:.14,end:.19,reach:35,depth:18,damage:12,push:7,stun:.17,lunge:11},
+ slash2:{wind:.11,active:.15,end:.19,reach:39,depth:20,damage:15,push:10,stun:.20,lunge:13},
+ slash3:{wind:.17,active:.19,end:.29,reach:46,depth:23,damage:21,push:21,stun:.31,lunge:17},
+ skill:{wind:.30,active:.18,end:.34,reach:57,depth:24,damage:28,push:25,stun:.40,lunge:25},
+ cut:{wind:.36,active:.15,end:.30,reach:47,depth:23,damage:16,push:12,stun:.22,lunge:7},
+ heavy:{wind:.62,active:.20,end:.48,reach:66,depth:29,damage:27,push:28,stun:.38,lunge:11},
+ wave:{wind:.77,active:.12,end:.39,reach:0,depth:0,damage:24,push:23,stun:.32},
  guard:{wind:.12,active:.34,end:.06,reach:0,depth:0,damage:0,push:0,stun:0},
- dash:{wind:0,active:.23,end:.10,reach:0,depth:0,damage:0,push:0,stun:0}
+ dash:{wind:0,active:.24,end:.07,reach:0,depth:0,damage:0,push:0,stun:0}
 };
 function fighter(id,x,y,hp){
- return {id,x,y,hp,maxHp:hp,face:id==='shanks'?1:-1,move:null,walking:false,stun:0,flash:0,invul:0,dashCD:0,skillCD:0,combo:0,comboTimer:0,buffer:0,dx:0,dy:0};
+ return {id,x,y,hp,maxHp:hp,face:id==='shanks'?1:-1,move:null,walking:false,running:false,gait:0,stun:0,flash:0,invul:0,dashCD:0,skillCD:0,combo:0,comboTimer:0,buffer:0,dashBuffer:0,skillBuffer:0,counter:0,pushX:0,fall:0,dx:0,dy:0};
 }
 function createMatch(options={}){
- const c=normalize(options),s={c,round:0,results:[],phase:'ready',phaseTime:.9,time:c.time,elapsed:0,player:null,enemy:null,projectiles:[],fx:[],shake:0,aiWait:.35,aiCount:0,aiLane:1,guardCD:0,enemyPressure:0,held:{x:0,y:0,attack:false},queue:{dash:false,skill:false,attack:false}};
+ const c=normalize(options),s={c,round:0,results:[],phase:'ready',phaseTime:.9,time:c.time,elapsed:0,player:null,enemy:null,projectiles:[],fx:[],shake:0,hitstop:0,slow:0,clashes:0,perfectDodges:0,aiWait:.35,aiCount:0,aiLane:1,guardCD:0,enemyPressure:0,held:{x:0,y:0,attack:false},queue:{dash:false,skill:false,attack:false}};
  startRound(s);
  return s;
 }
-function resetInput(s){s.held={x:0,y:0,attack:false};s.queue={dash:false,skill:false,attack:false};}
+function resetInput(s){
+ s.held={x:0,y:0,attack:false};s.queue={dash:false,skill:false,attack:false};
+ if(s.player)s.player.buffer=s.player.dashBuffer=s.player.skillBuffer=0;
+}
 function startRound(s){
  s.round++;s.time=s.c.time;s.phase='ready';s.phaseTime=.9;
  s.player=fighter('shanks',84,151,s.c.hp);
  s.enemy=fighter('mihawk',300,151,s.c.enemyHp+(s.c.kind==='first'?(s.round-1)*5:0));
- s.projectiles=[];s.fx=[];s.shake=0;s.aiWait=.35;s.aiCount=0;s.guardCD=0;s.enemyPressure=0;s.aiLane=s.round%2?1:-1;resetInput(s);
+ s.projectiles=[];s.fx=[];s.shake=0;s.hitstop=0;s.slow=0;s.aiWait=.35;s.aiCount=0;s.guardCD=0;s.enemyPressure=0;s.aiLane=s.round%2?1:-1;resetInput(s);
 }
 function input(s,values){
  if(s.phase!=='play')return;
@@ -52,117 +61,206 @@ function input(s,values){
  for(const k of ['dash','skill','attack'])if(values[k+'Press'])s.queue[k]=true;
 }
 function bound(f){f.x=clamp(f.x,FIELD.left,FIELD.right);f.y=clamp(f.y,FIELD.top,FIELD.bottom);}
-function walk(f,x,y,speed,dt){
- const len=Math.hypot(x,y);if(len>1){x/=len;y/=len;}
- f.x+=x*speed*dt;f.y+=y*speed*.73*dt;f.walking=len>.05;bound(f);
+// Full joystick displacement runs; small displacement walks. No inertia on release.
+function walk(f,x,y,speed,dt,animate=true){
+ const mag=Math.hypot(x,y);if(mag<.04)return;
+ const len=Math.max(1,mag),ox=f.x,oy=f.y;f.x+=x/len*speed*dt;f.y+=y/len*speed*.86*dt;bound(f);
+ if(animate){const moved=Math.hypot(f.x-ox,(f.y-oy)/.86);f.walking=moved>.01;f.running=mag>.62;f.gait+=moved*(f.running?.20:.25);}
 }
 function begin(f,id,dx=0,dy=0){
- f.move={id,t:0,hit:false,launched:false};f.walking=false;
- if(id==='dash'){const len=Math.hypot(dx,dy)||1;f.dx=dx/len;f.dy=dy/len;f.dashCD=1.12;f.invul=.24;f.combo=0;f.comboTimer=0;}
+ f.move={id,t:0,hit:false,launched:false,lunge:0,lane:0,perfect:false};f.walking=false;f.running=false;
+ if(id==='dash'){const len=Math.hypot(dx,dy)||1;f.dx=dx/len;f.dy=dy/len;f.dashCD=1.05;f.invul=.255;f.combo=0;f.comboTimer=0;}
  if(id==='skill'){f.skillCD=6.5;f.combo=0;f.comboTimer=0;}
 }
-function effect(s,type,x,y,face=1,value=0){s.fx.push({type,x,y,face,value,t:0,duration:type==='number'?.65:type==='dust'?.23:.33});}
+function aimAttack(s,f,other,id,h=null){
+ const dx=other.x-f.x,dy=other.y-f.y,ax=Math.abs(dx),ay=Math.abs(dy),d=moves[id];
+ // Aim assistance only on a nearby lane, or when the player is not steering.
+ if(f!==s.player||ax<=100&&ay<=34||!h||Math.abs(h.x)<.10){if(ax>2)f.face=Math.sign(dx);}
+ else if(Math.abs(h.x)>=.10)f.face=Math.sign(h.x);
+ begin(f,id);
+ const aligned=dx*f.face>=0&&ay<=30,near=aligned&&ax<=92;
+ // Bounded approach, never a teleport, and never a chase across the arena.
+ const assist=f===s.player&&near?clamp(ax-d.reach+8,0,id==='skill'?35:26):0;
+ f.move.lunge=Math.max(0,(d.lunge||0)+assist);
+ if(!aligned)f.move.lunge=d.lunge||0;
+ if(near&&f===s.player&&(!h||Math.abs(h.y)<.15||Math.sign(h.y)===Math.sign(dy)))f.move.lane=clamp(dy,-9,9);
+}
+function effect(s,type,x,y,face=1,value=0){s.fx.push({type,x,y,face,value,t:0,duration:type==='number'?.65:type==='dust'?.23:type==='perfect'?.75:type==='clash'?.4:type==='afterimage'?.16:.33});}
+function perfectDodge(s,target){
+ const m=target.move;
+ if(target!==s.player||m?.id!=='dash'||m.perfect||m.t>.155)return false;
+ m.perfect=true;target.counter=.92;s.perfectDodges++;s.slow=Math.max(s.slow,.28);
+ effect(s,'perfect',target.x,target.y-52,target.face);return true;
+}
 function damage(s,target,attacker,amount,def){
- if(target.invul>0||target.hp<=0)return false;
+ if(target.hp<=0)return false;
+ if(target.invul>0){perfectDodge(s,target);return false;}
  const isEnemy=target===s.enemy,mode=target.move?.id,breakGuard=def===moves.skill||def===moves.slash3||def===moves.wave;
- const hardGuard=isEnemy&&mode==='guard'&&target.move.t>=moves.guard.wind;
+ const hardGuard=isEnemy&&mode==='guard';
  if(hardGuard&&!breakGuard){
   target.hp=Math.max(1,target.hp-Math.max(1,Math.round(amount*.12)));
-  effect(s,'guard',target.x,target.y-29,target.face);s.enemyPressure=0;return true;
+  effect(s,'guard',target.x,target.y-29,target.face);s.enemyPressure=0;s.hitstop=Math.max(s.hitstop,.025);return true;
  }
- // Later duels: powerful telegraphed swings cannot be interrupted by every light hit.
- // Repeated light hits build pressure and trigger a visible guard/counter.
- const armor=isEnemy&&s.c.kind!=='first'&&['heavy','wave'].includes(mode)&&!breakGuard;
+ const armor=isEnemy&&['heavy','wave'].includes(mode)&&def!==moves.skill&&def!==moves.wave;
+ const guardRiposte=hardGuard&&def===moves.slash3&&s.c.kind!=='first';
  if(isEnemy)s.enemyPressure=clamp(s.enemyPressure+1,0,4);
- target.hp=Math.max(0,target.hp-Math.max(1,Math.round(amount*(armor?.74:1))));
- if(!armor){
-  target.stun=Math.max(target.stun,def.stun);target.move=null;target.buffer=0;target.combo=0;target.comboTimer=0;
-  target.x+=attacker.face*def.push;bound(target);
+ const points=Math.max(1,Math.round(amount*(armor?.74:1)));
+ target.hp=Math.max(0,target.hp-points);
+ if(!armor&&!guardRiposte){
+  target.stun=Math.max(target.stun,def.stun);target.move=null;target.buffer=0;target.combo=0;target.comboTimer=0;target.walking=false;target.running=false;
+  target.pushX=clamp(target.pushX+attacker.face*def.push,-34,34);
+  if(def.damage>=24)target.fall=Math.max(target.fall,.28);
  }
+ // A combo finisher cracks the guard but Mihawk can still wind up a
+ // telegraphed retaliation; a committed special completely interrupts him.
+ if(guardRiposte&&target.hp>0){s.enemyPressure=0;aimAttack(s,target,s.player,'heavy');s.aiWait=s.c.react;effect(s,'guard',target.x,target.y-28,target.face);}
  target.flash=.17;target.invul=.10;
- s.shake=Math.max(s.shake,def.damage>=24?.16:.075);
- effect(s,'hit',target.x,target.y-29,attacker.face);effect(s,'number',target.x,target.y-58,1,Math.round(amount*(armor?.74:1)));
+ s.hitstop=Math.max(s.hitstop,def.damage>=24?.072:def.damage>=21?.050:.030);
+ s.shake=Math.max(s.shake,def.damage>=24?.17:.08);
+ effect(s,'hit',target.x,target.y-29,attacker.face);effect(s,'number',target.x,target.y-58,1,points);
  return true;
 }
-function strike(s,f,other,def){
+function inReach(f,other,def){
  const dx=(other.x-f.x)*f.face,dy=Math.abs(other.y-f.y);
- if(dx>=-8&&dx<=def.reach&&dy<=def.depth){
-  const dmg=def.damage*(f===s.player?s.c.power*(f.move.id==='skill'?s.c.skillPower:1):s.c.enemyDamage);
-  return damage(s,other,f,dmg,def);
- }
- return false;
+ return dx>=-8&&dx<=def.reach&&dy<=def.depth;
 }
-function updateFighter(s,f,other,dt){
- for(const k of ['stun','flash','invul','dashCD','skillCD','comboTimer','buffer'])f[k]=Math.max(0,f[k]-dt);
+function strike(s,f,other,def){
+ if(!inReach(f,other,def))return false;
+ const counter=f===s.player&&f.counter>0;
+ const dmg=def.damage*(f===s.player?s.c.power*(f.move.id==='skill'?s.c.skillPower:1)*(counter?1.25:1):s.c.enemyDamage);
+ const hit=damage(s,other,f,dmg,def);
+ if(hit&&counter){f.counter=0;effect(s,'counter',other.x,other.y-48,f.face);}
+ return hit;
+}
+function finishMove(f){
+ const m=f.move;if(!m)return;
+ if(/^slash/.test(m.id)){f.combo=Number(m.id.at(-1))%3;f.comboTimer=.58;}
+ f.move=null;
+}
+function decay(f,dt){
+ for(const k of ['stun','flash','invul','dashCD','skillCD','comboTimer','buffer','dashBuffer','skillBuffer','counter','fall'])f[k]=Math.max(0,f[k]-dt);
  if(!f.comboTimer)f.combo=0;
- f.walking=false;if(!f.move)return;
- const m=f.move,d=moves[m.id];m.t+=dt;
+ if(Math.abs(f.pushX)>.1){
+  const delta=f.pushX*Math.min(1,dt*11);f.x+=delta;f.pushX-=delta;bound(f);
+ }else f.pushX=0;
+ f.walking=false;f.running=false;
+}
+function advanceFighter(s,f,other,dt){
+ const m=f.move;if(!m)return;
+ const d=moves[m.id],before=m.t;m.t+=dt;
  if(m.id==='dash'){
-  if(m.t<=d.active){walk(f,f.dx,f.dy,218,dt);if(Math.floor(m.t*30)!==Math.floor((m.t-dt)*30))effect(s,'dust',f.x-f.dx*9,f.y);}
- }else if(m.id!=='guard'&&m.t>=d.wind&&m.t<d.wind+d.active){
-  if(!m.launched&&(m.id==='wave'||m.id==='skill')){
-   m.launched=true;
-   s.projectiles.push({owner:f,x:f.x+f.face*28,y:f.y,face:f.face,t:0,life:m.id==='skill'?.42:.94,speed:m.id==='skill'?205:155,damage:m.id==='skill'?Math.round(23*s.c.power*s.c.skillPower):Math.round(24*s.c.enemyDamage),hit:false,id:m.id});
+  const dur=Math.max(0,Math.min(m.t,d.active)-before);
+  if(dur>0){
+   const x=f.x,y=f.y;walk(f,f.dx,f.dy,240,dur,false);
+   if(Math.floor(m.t*34)!==Math.floor(before*34)){
+    effect(s,'dust',x,y);effect(s,'afterimage',x,y,f.face,f===s.player?1:2);
+   }
   }
-  if(!m.hit&&m.id!=='wave'){
-   m.hit=true;const hit=strike(s,f,other,d);
-   // A skill hits only once even if both the sword and its travelling arc overlap.
-   if(m.id==='skill'&&hit){const proj=s.projectiles.at(-1);if(proj?.owner===f)proj.hit=true;}
-  }
- }
- if(f.move===m&&m.t>=d.wind+d.active+d.end){
-  if(/^slash/.test(m.id)){f.combo=Number(m.id.at(-1))%3;f.comboTimer=.55;}
-  f.move=null;
-  if(f===s.enemy&&m.id==='guard'&&f.hp>0){begin(f,'heavy');s.aiWait=s.c.react;return;}
+ }else if(m.id!=='guard'&&m.id!=='wave'&&before<d.wind+d.active){
+  const dur=Math.max(0,Math.min(m.t,d.wind+d.active)-before);
+  // Accelerate toward the strike; cap total lunge distance and stop at the target's body.
+  let amount=Math.min(m.lunge||0,dur*(m.id==='skill'?180:f===s.player?150:65));
+  const ahead=(other.x-f.x)*f.face;
+  if(ahead>=0&&Math.abs(other.y-f.y)<25)amount=Math.min(amount,Math.max(0,ahead-17));
+  f.x+=f.face*amount;m.lunge=Math.max(0,(m.lunge||0)-amount);
+  const lane=Math.sign(m.lane||0)*Math.min(Math.abs(m.lane||0),dur*55);f.y+=lane;m.lane=(m.lane||0)-lane;bound(f);
+  if(amount>1.5&&Math.floor(m.t*20)!==Math.floor(before*20))effect(s,'dust',f.x-f.face*9,f.y);
  }
 }
-function playerTurn(s,dt){
- const f=s.player,e=s.enemy,q=s.queue,h=s.held;
- if(q.attack)f.buffer=.25;
- if(!f.move&&f.stun<=0){
-  if(Math.abs(e.x-f.x)>3)f.face=e.x>f.x?1:-1;
-  if(q.dash&&f.dashCD<=0){begin(f,'dash',h.x||h.y?h.x:f.face,h.y);}
-  else if(q.skill&&f.skillCD<=0){begin(f,'skill');}
-  else if(h.attack||f.buffer>0){begin(f,'slash'+(f.combo+1));f.buffer=0;}
-  else walk(f,h.x,h.y,s.c.speed,dt);
+function activeMove(f){
+ const m=f.move;if(!m||f.hp<=0||m.id==='dash'||m.id==='guard')return null;
+ const d=moves[m.id];return m.t>=d.wind&&m.t<d.wind+d.active?m:null;
+}
+function clash(s,a,b){
+ const am=activeMove(a),bm=activeMove(b);
+ if(!am||!bm||am.hit||bm.hit||!/^slash/.test(am.id)||!['cut','heavy'].includes(bm.id))return false;
+ if(a.face===b.face||!inReach(a,b,moves[am.id])||!inReach(b,a,moves[bm.id])||a.invul>0||b.invul>0)return false;
+ const x=(a.x+b.x)/2,y=(a.y+b.y)/2;
+ for(const f of [a,b]){f.move=null;f.combo=0;f.comboTimer=0;f.stun=.17;f.invul=.10;f.pushX=-f.face*13;f.buffer=0;}
+ s.aiWait=.35;s.clashes++;s.hitstop=.08;s.shake=.16;effect(s,'clash',x,y-31);return true;
+}
+function resolveAttack(s,f,other){
+ const m=activeMove(f);if(!m||m.hit)return;
+ const d=moves[m.id];
+ if(!m.launched&&(m.id==='wave'||m.id==='skill')){
+  m.launched=true;
+  s.projectiles.push({owner:f,x:f.x+f.face*28,y:f.y,face:f.face,t:0,life:m.id==='skill'?.44:.94,speed:m.id==='skill'?230:155,damage:m.id==='skill'?Math.round(23*s.c.power*s.c.skillPower):Math.round(24*s.c.enemyDamage),hit:false,id:m.id});
  }
+ if(m.id==='wave')return;
+ if(inReach(f,other,d)){
+  // A swing has a single contact, including a dodged contact. It cannot multi-hit.
+  m.hit=true;const hit=strike(s,f,other,d);
+  if(m.id==='skill'&&hit){const proj=s.projectiles.find(q=>q.owner===f&&!q.hit&&q.id==='skill'&&q.t===0);if(proj)proj.hit=true;}
+ }
+}
+function queueActions(s){
+ const f=s.player,q=s.queue;
+ if(q.attack)f.buffer=.37;if(q.dash)f.dashBuffer=.22;if(q.skill)f.skillBuffer=.28;
  q.dash=q.skill=q.attack=false;
 }
+function playerTurn(s,dt){
+ const f=s.player,e=s.enemy,h=s.held;
+ if(f.stun>0)return;
+ const m=f.move,d=m&&moves[m.id],isSlash=m&&/^slash/.test(m.id);
+ // A ready dodge overrides any sword wind-up or recovery, but not hitstun.
+ if(f.dashBuffer>0&&f.dashCD<=0&&m?.id!=='dash'){
+  const moving=Math.hypot(h.x,h.y)>.09,dx=moving?h.x:-f.face,dy=moving?h.y:0;
+  if(moving&&Math.abs(dx)>.10)f.face=Math.sign(dx);
+  begin(f,'dash',dx,dy);f.dashBuffer=0;f.buffer=0;return;
+ }
+ const link=isSlash&&m.t>=d.wind+d.active+.045&&(m.id!=='slash3'||m.t>=d.wind+d.active+.20);
+ if(!m||link){
+  if(f.skillBuffer>0&&f.skillCD<=0){if(m)finishMove(f);aimAttack(s,f,e,'skill',h);f.skillBuffer=0;f.buffer=0;return;}
+  if(h.attack||f.buffer>0){if(m)finishMove(f);aimAttack(s,f,e,'slash'+(f.combo+1),h);f.buffer=0;return;}
+ }
+ if(!m){
+  if(Math.abs(h.x)>.08)f.face=Math.sign(h.x);else if(Math.abs(e.x-f.x)>3&&!f.walking)f.face=e.x>f.x?1:-1;
+  walk(f,h.x,h.y,s.c.speed,dt);
+ }else if(isSlash&&m.t>=d.wind+d.active+.065){
+  // Steer during the tail of recovery without changing the locked blade direction.
+  walk(f,h.x,h.y,s.c.speed*.66,dt,false);
+ }
+}
 function enemyTurn(s,dt){
- const f=s.enemy,p=s.player;
- s.guardCD=Math.max(0,s.guardCD-dt);
- if(f.move||f.stun>0)return;
+ const f=s.enemy,p=s.player;s.guardCD=Math.max(0,s.guardCD-dt);
+ if(f.move)return;
  const dx=p.x-f.x,dy=p.y-f.y,ax=Math.abs(dx),ay=Math.abs(dy);
  if(ax>3)f.face=dx>0?1:-1;
- s.aiWait-=dt;
- const close=ax<51&&ay<25,playerWind=p.move&&p.move.id!=='dash'&&p.move.t<moves[p.move.id].wind;
- // Guard is unlocked after consecutive hits, not by reading input.
- if(s.c.kind!=='first'&&close&&s.enemyPressure>=2&&s.guardCD<=0){
-  s.enemyPressure=0;s.guardCD=3.2;begin(f,'guard');return;
+ const close=ax<60&&ay<28,pressureLimit=s.c.kind==='first'?3:2;
+ // When repeated blows would otherwise cause an endless stun lock, Mihawk braces.
+ // A visible guard can be broken by a third slash or special; heavy wind-up has
+ // poise against normal attacks and gives the player an actual dodge opportunity.
+ if(close&&s.enemyPressure>=pressureLimit&&s.guardCD<=0&&f.stun<=.15){
+  f.stun=0;s.enemyPressure=0;s.guardCD=s.c.kind==='first'?2.5:1.9;begin(f,'guard');return;
  }
- // Telegraph first; no instantaneous AI hit or input-perfect counter.
+ if(close&&s.c.kind!=='first'&&s.enemyPressure>=3&&f.stun<=.15&&s.guardCD>0){
+  f.stun=0;s.enemyPressure=0;aimAttack(s,f,p,'heavy');s.aiWait=s.c.react;return;
+ }
+ if(f.stun>0)return;
+ s.aiWait-=dt;
+ const playerWind=p.move&&p.move.id!=='dash'&&p.move.t<moves[p.move.id].wind;
  if(s.aiWait<=0){
-  if(close){
+  if(ax<53&&ay<25){
    s.aiCount++;
    if(playerWind&&f.dashCD<=0&&s.c.kind!=='first'&&s.aiCount%4===0){
-    begin(f,'dash',-f.face*.35,s.aiLane);s.aiLane*=-1;s.aiWait=.8;return;
+    begin(f,'dash',-f.face*.35,s.aiLane);s.aiLane*=-1;s.aiWait=.75;return;
    }
-   begin(f,s.aiCount%3===0?'heavy':'cut');s.aiWait=s.c.react+(s.aiCount%2)*.17;return;
+   aimAttack(s,f,p,s.aiCount%3===0?'heavy':'cut');s.aiWait=s.c.react+(s.aiCount%2)*.13;return;
   }
   if(ax>65&&ay<18&&s.aiCount%3===2&&s.c.kind!=='first'){
-   s.aiCount++;begin(f,'wave');s.aiWait=.8;return;
+   s.aiCount++;aimAttack(s,f,p,'wave');s.aiWait=.8;return;
   }
  }
- // Move along the depth axis first if the player is out of the blade's lane.
  const vx=ax>37?Math.sign(dx):ax<22?-Math.sign(dx)*.58:0,vy=ay>9?Math.sign(dy):0;
- walk(f,vx,vy,s.c.kind==='first'?64+s.round*3:s.c.kind==='rival'?76:83,dt);
+ walk(f,vx,vy,s.c.kind==='first'?69+s.round*3:s.c.kind==='rival'?82:89,dt);
 }
 function resolveProjectiles(s,dt){
  for(const q of s.projectiles){
-  q.t+=dt;q.x+=q.face*q.speed*dt;
+  const oldX=q.x;q.t+=dt;q.x+=q.face*q.speed*dt;
   const target=q.owner===s.player?s.enemy:s.player;
-  if(!q.hit&&Math.abs(q.x-target.x)<16&&Math.abs(q.y-target.y)<15){
-   if(damage(s,target,{face:q.face},q.damage,moves.wave))q.hit=true;
+  // Sweep across the travelled segment, so low frame rates cannot tunnel through a target.
+  if(!q.hit&&target.x>=Math.min(oldX,q.x)-16&&target.x<=Math.max(oldX,q.x)+16&&Math.abs(q.y-target.y)<15){
+   if(damage(s,target,{face:q.face},q.damage,moves.wave)||target.move?.id==='dash'&&target.invul>0)q.hit=true;
   }
  }
  s.projectiles=s.projectiles.filter(q=>q.t<q.life&&!q.hit&&q.x>-12&&q.x<W+12);
@@ -174,6 +272,12 @@ function separate(a,b){
   a.x-=sign*push;b.x+=sign*push;bound(a);bound(b);
  }
 }
+function endExpired(s,f,other){
+ const m=f.move;if(!m)return;const d=moves[m.id];
+ if(m.t<d.wind+d.active+d.end)return;
+ finishMove(f);
+ if(f===s.enemy&&m.id==='guard'&&f.hp>0){aimAttack(s,f,other,'heavy');s.aiWait=s.c.react;}
+}
 function finishRound(s){
  const p=s.player,e=s.enemy,pr=p.hp/p.maxHp,er=e.hp/e.maxHp;
  const winner=Math.abs(pr-er)<.005?'draw':pr>er?'player':'enemy';
@@ -183,17 +287,23 @@ function finishRound(s){
 function step(s,dt=DT){
  dt=clamp(n(dt,DT),0,.05);
  if(s.phase==='finished')return s;
- s.elapsed+=dt;s.shake=Math.max(0,s.shake-dt);
- s.fx=s.fx.filter(f=>(f.t+=dt)<f.duration);
  if(s.phase==='ready'||s.phase==='between'){
-  s.phaseTime-=dt;if(s.phaseTime<=0){if(s.phase==='between')startRound(s);else s.phase='play';}return s;
+  s.elapsed+=dt;s.shake=Math.max(0,s.shake-dt);s.fx=s.fx.filter(f=>(f.t+=dt)<f.duration);s.phaseTime-=dt;if(s.phaseTime<=0){if(s.phase==='between')startRound(s);else s.phase='play';}return s;
  }
+ // Keep buffered inputs through hitstop, then execute them on the first live frame.
+ queueActions(s);
+ if(s.hitstop>0){s.hitstop=Math.max(0,s.hitstop-dt);return s;}
+ if(s.slow>0){s.slow=Math.max(0,s.slow-dt);dt*=.43;}
+ s.elapsed+=dt;s.shake=Math.max(0,s.shake-dt);s.fx=s.fx.filter(f=>(f.t+=dt)<f.duration);
  s.time=Math.max(0,s.time-dt);
- updateFighter(s,s.player,s.enemy,dt);updateFighter(s,s.enemy,s.player,dt);
- if(s.player.hp>0&&s.enemy.hp>0){
-  playerTurn(s,dt);enemyTurn(s,dt);separate(s.player,s.enemy);resolveProjectiles(s,dt);
+ const p=s.player,e=s.enemy;decay(p,dt);decay(e,dt);
+ endExpired(s,p,e);endExpired(s,e,p);
+ if(p.hp>0&&e.hp>0){
+  playerTurn(s,dt);enemyTurn(s,dt);advanceFighter(s,p,e,dt);advanceFighter(s,e,p,dt);separate(p,e);
+  if(!clash(s,p,e)){resolveAttack(s,p,e);resolveAttack(s,e,p);}
+  if(p.hp>0&&e.hp>0)resolveProjectiles(s,dt);
  }
- if(s.time<=0||s.player.hp<=0||s.enemy.hp<=0)finishRound(s);
+ if(s.time<=0||p.hp<=0||e.hp<=0)finishRound(s);
  return s;
 }
 function result(s){return s.phase==='finished'?{version:1,rounds:s.results.map(r=>({...r}))}:null;}
@@ -242,21 +352,67 @@ function blade(g,id,hx,hy,angle){
   shape('#553025',[[-9,-2],[2,-2],[2,2],[-9,2]]);
  }
 }
+// Eight distinct gait frames and four subframes per sword wind-up/swing/recovery.
+// The hand, blade angle, stepping leg, torso, rear arm and cloak follow the action.
+const gaitFrames=[
+ [0,0,0,2,0], [4,-1,0,3,2], [6,-2,0,2,3], [4,-1,1,0,2],
+ [0,0,2,0,0], [-4,-1,3,0,-2], [-6,-2,2,0,-3], [-4,-1,0,1,-2]
+];
+const swordPaths={
+ attack:[[5,-49,-1.95],[8,-22,1.1]],
+ attack2:[[5,-23,1.60],[18,-46,-1.28]],
+ attack3:[[2,-54,-2.15],[20,-22,1.06]],
+ attackSkill:[[1,-50,-2.4],[23,-33,-.18]]
+};
+function lerp(a,b,t){return a+(b-a)*t;}
+function blend(a,b,t){return a.map((v,i)=>lerp(v,b[i],t));}
+function motionPose(pose,frame,id){
+ const base=id==='mihawk'?[12,-28,.68]:[13,-28,.79],k=frame/3;
+ let stride=0,bob=0,backLift=0,frontLift=0,cloth=0,lean=0,rear=0,hand=base;
+ if(pose==='walk'||pose==='run'){
+  const a=gaitFrames[frame%8],run=pose==='run';[stride,bob,backLift,frontLift,cloth]=a;
+  if(run){stride=Math.round(stride*1.45);bob-=1;lean=4;cloth+=5;backLift++;frontLift++;}
+  rear=-stride*.7;hand=[base[0]+Math.round(stride*.32),base[1]+Math.round(stride*.22),base[2]+stride*.033];
+ }else if(pose==='idle'){bob=[0,0,-1,0][frame%4];cloth=[0,1,2,1][frame%4];}
+ else if(pose==='dash'){
+  stride=10-frame;lean=7;bob=-2;cloth=10+frame;backLift=2;frontLift=frame%2;rear=-5;hand=[16,-30,.12];
+ }else if(pose==='hit'){
+  lean=-4;bob=2;stride=4;cloth=-5;hand=[7,-25,1.2];rear=-4;
+ }else if(pose==='guard'){
+  lean=-2;bob=1;stride=3;hand=[11,-37,-1.50];rear=2;cloth=-2;
+ }else{
+  const [action,phase]=pose.split(':');const path=swordPaths[action]||swordPaths.attack;
+  if(phase==='wind'){hand=blend(base,path[0],k);lean=-Math.round(3*k);bob=Math.round(2*k);stride=Math.round(3*k);cloth=-Math.round(3*k);rear=-2;}
+  else if(phase==='recover'){hand=blend(path[1],base,k);lean=Math.round(4*(1-k));stride=Math.round(7*(1-k));cloth=Math.round(6*(1-k));rear=-2;}
+  else{
+   hand=blend(path[0],path[1],k);
+   lean=Math.round(3+3*k);bob=Math.round(-2+3*k);stride=Math.round(4+4*k);cloth=Math.round(5+4*k);backLift=1;rear=-4;
+  }
+ }
+ return {stride,bob,lean,cloth,backLift,frontLift,rear,hand:[Math.round(hand[0]),Math.round(hand[1]),hand[2]]};
+}
+function leg(g,id,hip,foot,lift,front){
+ const knee=Math.round(hip+(foot-hip)*.55),fy=-lift,ky=-13-Math.round(lift*.55),pants=id==='shanks'?(front?'#b69a72':'#766255'):(front?'#d6c5b4':'#af9b8d');
+ poly(g,ink,[[hip-5,-26],[hip+5,-26],[knee+4,ky],[foot+4,fy-6],[foot+7,fy-1],[foot+7,fy+1],[foot-5,fy+1],[foot-6,fy-6],[knee-4,ky]]);
+ poly(g,pants,[[hip-3,-24],[hip+3,-24],[knee+2,ky],[foot+2,fy-9],[foot-4,fy-9],[knee-2,ky]]);
+ if(id==='shanks'){
+  rect(g,front?'#644e43':'#493c37',hip-2,-21,2,3);rect(g,front?lit:skin,foot-3,fy-8,5,5);
+  rect(g,'#7e4d2c',foot-4,fy-3,9,2);rect(g,ink,foot-5,fy-1,12,2);
+ }else{
+  poly(g,front?'#443846':'#38333e',[[knee-3,ky-1],[knee+3,ky-1],[foot+3,fy-5],[foot+6,fy-3],[foot-4,fy-3]]);
+  rect(g,'#84716a',foot-2,fy-8,4,1);rect(g,ink,foot-5,fy-2,12,3);
+ }
+}
 function shanksSprite(g,pose,frame,oneArm){
- const walking=pose==='walk',swing=pose.startsWith('attack'),wind=pose==='wind',dash=pose==='dash',hit=pose==='hit';
- const stride=walking?(frame%2?5:-5):dash?7:swing?3:0,bob=walking&&frame%2?1:pose==='idle'&&frame%2?1:0,lean=dash?5:hit?-3:0;
+ const {stride,bob,lean,cloth,backLift,frontLift,rear,hand:bladeHand}=motionPose(pose,frame,'shanks');
  g.save();g.translate(lean,bob);
- // dark flowing cloak behind the open shirt
- poly(g,ink,[[-12,-42],[-20,-36],[-20-stride,-8],[-14-stride,-3],[-4,-11],[10,-7],[12,-37],[6,-44]]);
- poly(g,'#252535',[[-11,-40],[-18,-34],[-18-stride,-10],[-14-stride,-7],[-7,-13],[-5,-38]]);
- poly(g,'#494052',[[-16,-34],[-15-stride,-12],[-11-stride,-10],[-13,-34]]);
- poly(g,'#74333d',[[5,-41],[10,-37],[10,-10],[5,-14],[2,-36]]);
- // separated legs, cropped patterned trousers and sandals
- poly(g,ink,[[-10,-26],[10,-26],[11,-13],[4+stride,-6],[4+stride,-2],[-3+stride,-2],[-4,-14],[-5-stride,-7],[-5-stride,-2],[-13-stride,-2],[-13-stride,-7],[-10,-16]]);
- poly(g,'#766255',[[-9,-24],[-2,-24],[-4,-14],[-6-stride,-8],[-11-stride,-9],[-10,-17]]);
- poly(g,'#b69a72',[[1,-24],[8,-24],[9,-15],[3+stride,-8],[-1+stride,-9],[1,-15]]);
- rect(g,'#493c37',-8,-21,3,3);rect(g,'#644e43',4,-18,2,3);rect(g,skin,-11-stride,-8,5,5);rect(g,lit,-1+stride,-8,4,5);
- rect(g,ink,-13-stride,-3,10,3);rect(g,ink,-3+stride,-3,10,3);rect(g,'#7e4d2c',-12-stride,-3,7,1);rect(g,'#7e4d2c',-2+stride,-3,7,1);
+ // dark flowing cloak behind the open shirt, delayed hem swing
+ poly(g,ink,[[-12,-42],[-20,-36],[-20-cloth,-8],[-14-cloth,-3],[-4-cloth*.3,-11],[10,-7],[12,-37],[6,-44]]);
+ poly(g,'#252535',[[-11,-40],[-18,-34],[-18-cloth,-10],[-14-cloth,-7],[-7,-13],[-5,-38]]);
+ poly(g,'#494052',[[-16,-34],[-15-cloth,-12],[-11-cloth,-10],[-13,-34]]);
+ poly(g,'#74333d',[[5,-41],[10,-37],[10-cloth*.5,-10],[5,-14],[2,-36]]);
+ leg(g,'shanks',-5,-8-stride,backLift,false);
+ leg(g,'shanks',4,4+stride,frontLift,true);
  // torso with deep collar, white shirt, red sash
  poly(g,ink,[[-9,-44],[7,-43],[13,-37],[10,-25],[7,-23],[-10,-24],[-13,-35]]);
  poly(g,'#e0dfcf',[[-8,-42],[6,-42],[10,-36],[8,-28],[-8,-27],[-10,-35]]);
@@ -265,11 +421,9 @@ function shanksSprite(g,pose,frame,oneArm){
  poly(g,'#9da7ac',[[6,-39],[9,-36],[7,-30],[4,-29],[5,-34]]);
  rect(g,'#913843',-10,-28,20,5);rect(g,'#d05349',-8,-28,16,2);rect(g,ink,-1,-26,5,2);
  // left arm or folded empty cloak; right sword hand is animated.
- if(!oneArm){poly(g,ink,[[-12,-40],[-17,-34],[-17,-26],[-12,-23],[-8,-28],[-11,-34]]);poly(g,'#d6d4c5',[[-12,-38],[-15,-34],[-15,-29],[-11,-29],[-10,-34]]);rect(g,skin,-15,-29,4,6);}
+ if(!oneArm){poly(g,ink,[[-12,-40],[-17,-34],[-17+rear,-26],[-12+rear,-23],[-8+rear,-28],[-11,-34]]);poly(g,'#d6d4c5',[[-12,-38],[-15,-34],[-15+rear,-29],[-11+rear,-29],[-10,-34]]);rect(g,skin,-15+rear,-29,4,6);}
  else{poly(g,'#3b3949',[[-12,-40],[-15,-36],[-13,-33],[-9,-36]]);rect(g,'#77727b',-14,-36,2,2);}
- let hand=swing?(pose==='attack2'?[15,-25]:pose==='attack3'?[20,-39]:pose==='attackSkill'?[18,-37]:[18,-32]):wind?[5,-48]:dash?[14,-27]:[13,-28];
- if(hit)hand=[7,-25];
- blade(g,'shanks',...hand,swing?(pose==='attack2'?.42:pose==='attack3'?-.89:pose==='attackSkill'?-.50:-.32):wind?-1.95:dash?.25:.79);
+ const hand=bladeHand.slice(0,2);blade(g,'shanks',...hand,bladeHand[2]);
  poly(g,ink,[[7,-39],[13,-37],[hand[0]+3,hand[1]-2],[hand[0]+2,hand[1]+4],[hand[0]-4,hand[1]+3],[8,-31]]);
  poly(g,'#dcded6',[[8,-37],[12,-35],[hand[0]-1,hand[1]],[hand[0]-4,hand[1]+1],[9,-32]]);
  rect(g,skin,hand[0]-2,hand[1]-2,5,5);rect(g,lit,hand[0]-1,hand[1]-2,3,2);
@@ -284,21 +438,15 @@ function shanksSprite(g,pose,frame,oneArm){
  g.restore();
 }
 function mihawkSprite(g,pose,frame){
- const walking=pose==='walk',swing=pose.startsWith('attack'),wind=pose==='wind',dash=pose==='dash',hit=pose==='hit';
- const stride=walking?(frame%2?4:-4):dash?6:swing?4:0,bob=walking&&frame%2?1:pose==='idle'&&frame%2?1:0;
- g.save();g.translate(dash?4:hit?-3:0,bob);
+ const {stride,bob,lean,cloth,backLift,frontLift,rear,hand:bladeHand}=motionPose(pose,frame,'mihawk');
+ g.save();g.translate(lean,bob);
  // long wine-lined coat and gold-trimmed vest
- poly(g,ink,[[-10,-43],[-17,-38],[-20-stride,-11],[-16-stride,-4],[-5,-11],[4,-4],[15,-9],[14,-34],[8,-44]]);
- poly(g,'#30273a',[[-12,-40],[-15,-36],[-18-stride,-12],[-15-stride,-7],[-9,-13],[-5,-37]]);
- poly(g,'#753341',[[8,-40],[12,-35],[13,-11],[5,-7],[1,-27],[4,-38]]);
+ poly(g,ink,[[-10,-43],[-17,-38],[-20-cloth,-11],[-16-cloth,-4],[-5,-11],[4-cloth*.5,-4],[15,-9],[14,-34],[8,-44]]);
+ poly(g,'#30273a',[[-12,-40],[-15,-36],[-18-cloth,-12],[-15-cloth,-7],[-9,-13],[-5,-37]]);
+ poly(g,'#753341',[[8,-40],[12,-35],[13-cloth*.3,-11],[5-cloth*.3,-7],[1,-27],[4,-38]]);
  poly(g,'#ad4556',[[10,-36],[11,-14],[8,-10],[8,-28]]);
- // slim ivory trousers / long boots
- poly(g,ink,[[-10,-26],[10,-26],[11,-16],[5+stride,-9],[7+stride,-2],[-1+stride,-1],[-5,-13],[-6-stride,-9],[-7-stride,-1],[-15-stride,-1],[-13-stride,-11],[-11,-17]]);
- poly(g,'#d6c5b4',[[-8,-25],[-2,-25],[-4,-15],[-8-stride,-11],[-11-stride,-12],[-10,-17]]);
- poly(g,'#af9b8d',[[1,-24],[8,-24],[8,-17],[3+stride,-10],[-1+stride,-11],[1,-16]]);
- poly(g,'#38333e',[[-12-stride,-11],[-7-stride,-11],[-8-stride,-4],[-13-stride,-3],[-13-stride,-7]]);
- poly(g,'#443846',[[0+stride,-10],[5+stride,-11],[5+stride,-4],[2+stride,-3],[-1+stride,-6]]);
- rect(g,ink,-16-stride,-3,10,3);rect(g,ink,-1+stride,-3,10,3);rect(g,'#84716a',-13-stride,-8,4,1);rect(g,'#84716a',1+stride,-7,4,1);
+ leg(g,'mihawk',-5,-8-stride,backLift,false);
+ leg(g,'mihawk',4,4+stride,frontLift,true);
  poly(g,ink,[[-10,-44],[7,-43],[13,-37],[10,-25],[-10,-25],[-13,-36]]);
  poly(g,'#7c293a',[[-10,-42],[-5,-40],[-4,-30],[-9,-27],[-11,-35]]);
  poly(g,'#7f3046',[[6,-41],[11,-37],[8,-27],[4,-29],[4,-36]]);
@@ -307,10 +455,9 @@ function mihawkSprite(g,pose,frame){
  rect(g,'#c69b61',-6,-40,1,10);rect(g,'#c69b61',6,-40,1,11);rect(g,'#4a2932',-10,-28,20,4);
  rect(g,'#dbb568',0,-38,2,6);rect(g,'#dbb568',-2,-36,6,2);
  // rear sleeve and forward arm; large cruciform sword follows the blade pose
- poly(g,ink,[[-11,-40],[-17,-35],[-16,-27],[-12,-24],[-8,-29],[-10,-34]]);
- poly(g,'#933c50',[[-12,-38],[-15,-34],[-14,-28],[-11,-29],[-10,-34]]);rect(g,skin,-15,-29,4,5);
- let hand=swing?(pose==='attack3'?[19,-39]:pose==='attackSkill'?[22,-33]:[19,-33]):wind?[3,-50]:dash?[12,-26]:[12,-28];if(hit)hand=[8,-26];
- blade(g,'mihawk',...hand,swing?(pose==='attack3'?.35:pose==='attackSkill'?-.05:-.30):wind?-1.73:dash?.2:.68);
+ poly(g,ink,[[-11,-40],[-17,-35],[-16+rear,-27],[-12+rear,-24],[-8+rear,-29],[-10,-34]]);
+ poly(g,'#933c50',[[-12,-38],[-15,-34],[-14+rear,-28],[-11+rear,-29],[-10,-34]]);rect(g,skin,-15+rear,-29,4,5);
+ const hand=bladeHand.slice(0,2);blade(g,'mihawk',...hand,bladeHand[2]);
  poly(g,ink,[[8,-39],[13,-37],[hand[0]+3,hand[1]-2],[hand[0]+3,hand[1]+4],[hand[0]-4,hand[1]+3],[8,-31]]);
  poly(g,'#9b3b4e',[[9,-37],[12,-35],[hand[0]-1,hand[1]],[hand[0]-3,hand[1]+1],[9,-32]]);rect(g,skin,hand[0]-2,hand[1]-2,5,5);
  // dark beard and pale eyes under a broad feathered hat
@@ -329,15 +476,27 @@ function mihawkSprite(g,pose,frame){
 }
 const spriteCache=new Map();
 function sprite(g,id,pose,frame,oneArm){
- const key=[id,pose,frame%2,!!oneArm].join(':');
+ frame=Math.max(0,Math.floor(frame))%(pose==='walk'||pose==='run'?8:4);
+ const key=[id,pose,frame,id==='shanks'&&!!oneArm].join(':');
  if(typeof document==='undefined'){(id==='shanks'?shanksSprite:mihawkSprite)(g,pose,frame,oneArm);return;}
  let c=spriteCache.get(key);
- if(!c){c=document.createElement('canvas');c.width=160;c.height=112;const ctx=c.getContext('2d');ctx.translate(72,93);(id==='shanks'?shanksSprite:mihawkSprite)(ctx,pose,frame%2,oneArm);spriteCache.set(key,c);}
- g.drawImage(c,-72,-93);
+ if(!c){c=document.createElement('canvas');c.width=176;c.height=120;const ctx=c.getContext('2d');ctx.translate(76,96);(id==='shanks'?shanksSprite:mihawkSprite)(ctx,pose,frame,oneArm);spriteCache.set(key,c);}
+ g.drawImage(c,-76,-96);
 }
-function poseFor(f){
- if(f.stun>0)return 'hit';if(f.move){if(f.move.id==='dash')return 'dash';return f.move.id==='guard'?'wind':f.move.t<moves[f.move.id].wind?'wind':({slash2:'attack2',slash3:'attack3',skill:'attackSkill',heavy:'attack3',wave:'attackSkill'})[f.move.id]||'attack';}
- return f.walking?'walk':'idle';
+const actionPose={slash1:'attack',slash2:'attack2',slash3:'attack3',skill:'attackSkill',cut:'attack',heavy:'attack3',wave:'attackSkill'};
+function poseFor(f,t){
+ if(f.stun>0)return {pose:'hit',frame:Math.min(3,Math.floor((1-Math.min(1,f.stun/.4))*4))};
+ if(f.move){
+  const m=f.move,d=moves[m.id];
+  if(m.id==='dash')return {pose:'dash',frame:Math.min(3,Math.floor(m.t/(d.active+d.end)*4))};
+  if(m.id==='guard')return {pose:'guard',frame:0};
+  let phase,frac;
+  if(m.t<d.wind){phase='wind';frac=m.t/d.wind;}
+  else if(m.t<d.wind+d.active){phase='swing';frac=(m.t-d.wind)/d.active;}
+  else{phase='recover';frac=(m.t-d.wind-d.active)/d.end;}
+  return {pose:(actionPose[m.id]||'attack')+':'+phase,frame:Math.min(3,Math.max(0,Math.floor(frac*4)))};
+ }
+ return f.walking?{pose:f.running?'run':'walk',frame:Math.floor(f.gait)%8}:{pose:'idle',frame:Math.floor(t*5)%4};
 }
 function arena(g,stage,t){
  const sky=['#324b71','#28364e','#3b2d4b'][stage],horizon=['#e8ac83','#b1969a','#c87c75'][stage];
@@ -364,38 +523,47 @@ function arena(g,stage,t){
  }
  rect(g,'#1b202b40',0,203,W,13);
 }
+function slashArc(g,m,r,col){
+ const d=moves[m.id],frac=clamp((m.t-d.wind)/d.active,0,1);
+ const rising=m.id==='slash2',heavy=m.id==='slash3'||m.id==='heavy',skill=m.id==='skill';
+ const start=rising?1.15:heavy?-1.55:-1.07,end=rising?-1.22:heavy?1.40:.92,angle=lerp(start,end,frac);
+ const sweep=(rising?1:-1)*(.68+(skill?.25:0)),from=angle+sweep,to=angle;
+ const outer=[],inner=[];
+ for(let i=0;i<=8;i++){const a=lerp(from,to,i/8),rr=r+4;outer.push([7+Math.cos(a)*rr,-32+Math.sin(a)*rr*.69]);inner.unshift([7+Math.cos(a)*(rr-9),-32+Math.sin(a)*(rr-9)*.69]);}
+ poly(g,col,[...outer,...inner]);
+ const a=outer.at(-1),b=outer.at(-3);line(g,'#ffffde',a[0],a[1],b[0],b[1],2);
+}
 function drawFighter(g,s,f){
  g.save();g.translate(Math.round(f.x),Math.round(f.y));g.fillStyle='#14162266';g.beginPath();g.ellipse(0,-1,15,4,0,0,Math.PI*2);g.fill();
  g.scale(f.face,1);
- const pose=poseFor(f),frame=Math.floor(s.elapsed*(f.walking?10:2));
- if(f.move?.id==='dash'){g.globalAlpha=.25;g.save();g.translate(-13,0);sprite(g,f.id,pose,frame,s.c.oneArm);g.restore();g.globalAlpha=1;}
- if(f.flash>0&&Math.floor(f.flash*40)%2)g.globalAlpha=.58;
- sprite(g,f.id,pose,frame,s.c.oneArm);g.globalAlpha=1;
+ const {pose,frame}=poseFor(f,s.elapsed);
+ if(f.flash>0&&Math.floor(f.flash*40)%2)g.globalAlpha=.65;
+ g.save();
+ if(f.fall>0){const tilt=Math.sin(Math.min(1,f.fall/.28)*Math.PI)*.80;g.translate(0,-Math.round(tilt*6));g.rotate(-tilt);}
+ sprite(g,f.id,pose,frame,s.c.oneArm);g.restore();g.globalAlpha=1;
+ if(f.counter>0&&f===s.player){g.globalAlpha=.5;poly(g,'#8ee7f0',[[-12,-5],[-6,-2],[7,-2],[13,-5],[8,2],[-8,2]]);g.globalAlpha=1;}
  if(f.move?.id==='guard'){
   poly(g,'#a4d7e9',[[1,-53],[21,-50],[27,-38],[24,-18],[9,-13],[18,-31],[17,-45]]);
   rect(g,'#c6e4fc',-3,-90,6,2);
  }else if(f.move&&f.move.id!=='dash'){
   const m=f.move,d=moves[m.id],enemy=f===s.enemy;
   if(m.t<d.wind&&enemy){
-   // Enemy telegraph: projected attack lane plus pulsing exclamation.
    g.globalAlpha=.26+Math.sin(s.elapsed*20)*.08;
-   const depth=m.id==='wave'?30:d.depth;rect(g,'#ff6554',0,-depth/2,d.reach||150,depth);g.globalAlpha=1;
+   const depth=m.id==='wave'?30:d.depth;rect(g,'#ff6554',0,-depth/2,(d.reach||150)+Math.ceil(m.lunge||0),depth);g.globalAlpha=1;
    rect(g,'#ffd4a1',-1,-90,3,6);rect(g,'#ffd4a1',-1,-82,3,2);
   }
-  if(m.t>=d.wind&&m.t<d.wind+d.active+.07&&m.id!=='wave'){
-   const r=d.reach||35,col=enemy?'#a3f4d1':m.id==='skill'&&s.c.kamusari?'#ff747c':'#fff0c1';
-   poly(g,col,[[4,-48],[r-8,-51],[r+4,-41],[r+1,-27],[r-11,-13],[7,-9],[r-8,-26],[r-5,-40]]);
-   poly(g,'#f9fff0',[[r-6,-50],[r+2,-41],[r,-34],[r-7,-20],[r-9,-26],[r-3,-40]]);
+  if(m.t>=d.wind&&m.t<d.wind+d.active&&m.id!=='wave'){
+   const col=enemy?'#a3f4d1':m.id==='skill'&&s.c.kamusari?'#ff747c':'#fff0c1';slashArc(g,m,d.reach||35,col);
   }
  }
  g.restore();
- // overhead marker distinguishes the controlled fighter from the opponent.
  if(f===s.player)poly(g,'#92e2ff',[[f.x-4,f.y-77],[f.x+4,f.y-77],[f.x,f.y-72]]);
 }
 function render(g,s){
  g.clearRect(0,0,W,H);g.save();
  if(s.shake>0)g.translate(Math.round(Math.sin(s.elapsed*114)*s.shake*15),0);
  arena(g,s.c.stage,s.elapsed);
+ for(const f of s.fx)if(f.type==='afterimage'){g.save();g.translate(Math.round(f.x),Math.round(f.y));g.scale(f.face,1);g.globalAlpha=.26*(1-f.t/f.duration);sprite(g,f.value===1?'shanks':'mihawk','dash',1,s.c.oneArm);g.restore();}
  [...[s.player,s.enemy]].sort((a,b)=>a.y-b.y).forEach(f=>drawFighter(g,s,f));
  for(const q of s.projectiles){
   g.save();g.translate(Math.round(q.x),Math.round(q.y));g.scale(q.face,1);
@@ -406,8 +574,15 @@ function render(g,s){
   g.restore();
  }
  for(const f of s.fx){
+  if(f.type==='afterimage')continue;
   const k=f.t/f.duration;g.globalAlpha=1-k;
   if(f.type==='number'){g.font='bold 10px monospace';g.textAlign='center';g.fillStyle='#fff0b0';g.strokeStyle='#392421';g.lineWidth=2;const yy=f.y-k*16;g.strokeText('-'+f.value,f.x,yy);g.fillText('-'+f.value,f.x,yy);}
+  else if(f.type==='clash'||f.type==='perfect'||f.type==='counter'){
+   const col=f.type==='clash'?'#ffe29a':'#a9f5ff';
+   if(f.type==='clash')for(let i=0;i<12;i++){const a=i*Math.PI/6,r=4+k*22;line(g,col,f.x+Math.cos(a)*r,f.y+Math.sin(a)*r,f.x+Math.cos(a)*(r+8),f.y+Math.sin(a)*(r+8),2);}
+   g.font='bold 11px monospace';g.textAlign='center';g.fillStyle=col;g.strokeStyle='#17202b';g.lineWidth=2;
+   const label=f.type==='clash'?'CLASH!':f.type==='perfect'?'PERFECT DODGE':'COUNTER!';g.strokeText(label,f.x,f.y-8-k*9);g.fillText(label,f.x,f.y-8-k*9);
+  }
   else if(f.type==='guard'){for(let i=0;i<6;i++){const a=i*Math.PI/3,r=7+k*19;line(g,'#aee1ff',f.x+Math.cos(a)*r,f.y+Math.sin(a)*r,f.x+Math.cos(a)*(r+5),f.y+Math.sin(a)*(r+5),2);}}
   else if(f.type==='hit'){for(let i=0;i<9;i++){const a=i*Math.PI*2/9,r=4+k*23;line(g,i%2?'#fff8bb':'#f9a456',f.x+Math.cos(a)*r,f.y+Math.sin(a)*r,f.x+Math.cos(a)*(r+5),f.y+Math.sin(a)*(r+5),2);}}
   else rect(g,'#d6b99a',f.x-k*9,f.y-2,5,2);
@@ -439,8 +614,9 @@ function open(options={}){
  .sd-stage canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;image-rendering:crisp-edges;object-fit:contain}
  .sd-message{position:absolute;inset:0;display:grid;place-content:center;line-height:1.3;text-align:center;font-size:clamp(18px,5vw,34px);font-weight:900;text-shadow:0 2px 5px #080a11;pointer-events:none;padding:12px;background:#12162435}
  .sd-message[hidden],.sd-result[hidden],.sd-pause[hidden]{display:none}
- .sd-controls{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 10px;min-height:108px;touch-action:none;user-select:none;-webkit-user-select:none}
- .sd-stick{width:104px;height:104px;border:2px solid #647480;background:radial-gradient(circle,#3b4757,#252c37);border-radius:50%;position:relative;flex:none;touch-action:none;color:#abb6bf}
+ .sd-controls{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 10px;min-height:118px;touch-action:none;user-select:none;-webkit-user-select:none}
+ .sd-stick-zone{height:114px;min-width:104px;flex:1;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+ .sd-stick{width:104px;height:104px;border:2px solid #647480;background:radial-gradient(circle,#3b4757,#252c37);border-radius:50%;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;touch-action:none;color:#abb6bf}
  .sd-stick:before{content:'✥';position:absolute;inset:0;display:grid;place-items:center;font-size:58px;opacity:.45}
  .sd-knob{position:absolute;width:42px;height:42px;border:2px solid #b7c3ce;background:#536678;border-radius:50%;left:29px;top:29px;pointer-events:none;box-shadow:0 3px 5px #121621}
  .sd-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
@@ -456,27 +632,31 @@ function open(options={}){
  .sd-panel{width:min(100%,calc((100dvh - 103px)*1.78 + 170px));gap:4px;position:relative}
  .sd-stage{width:calc(100% - 166px);align-self:center}
  .sd-controls{position:absolute;bottom:0;left:0;right:0;min-height:0;padding:0;pointer-events:none}
- .sd-stick{width:78px;height:78px;pointer-events:auto}.sd-knob{width:34px;height:34px;left:20px;top:20px}
+ .sd-stick-zone{width:82px;min-width:82px;height:100px;flex:none;pointer-events:auto}.sd-stick{width:78px;height:78px;pointer-events:none}.sd-knob{width:34px;height:34px;left:20px;top:20px}
  .sd-actions{flex-direction:column;gap:4px;pointer-events:auto}.sd-act{width:46px;height:46px;font-size:9px}.sd-act b{font-size:17px}.sd-act span{font-size:8px}
  .sd-help{display:none}.sd-top button{padding:4px 10px}.sd-health{gap:5px}.sd-bar{height:10px}
  }
- @media(max-width:365px) and (orientation:portrait){.sd-controls{padding:2px;gap:5px}.sd-stick{width:90px;height:90px}.sd-knob{left:22px;top:22px}.sd-actions{gap:5px}.sd-act{width:58px;height:58px}}
+ @media(max-width:365px) and (orientation:portrait){.sd-controls{padding:2px;gap:5px}.sd-stick-zone{min-width:90px;height:100px}.sd-stick{width:90px;height:90px}.sd-knob{left:22px;top:22px}.sd-actions{gap:5px}.sd-act{width:58px;height:58px}}
  </style>
  <div class="sd-panel"><div class="sd-top"><span data-role="title">샹크스 · 미호크</span><button type="button" data-role="pause">일시정지</button></div>
  <div class="sd-health"><div><div class="sd-name"><span>샹크스</span><span data-role="hp1"></span></div><div class="sd-bar"><i data-role="bar1"></i></div></div><div class="sd-clock"><span data-role="time"></span><small data-role="round"></small></div><div><div class="sd-name"><span data-role="hp2"></span><span>미호크</span></div><div class="sd-bar sd-enemy"><i data-role="bar2"></i></div></div></div>
  <div class="sd-stage"><canvas width="384" height="216" aria-label="실시간 결투 경기장"></canvas><div class="sd-message" data-role="message"></div><div class="sd-pause" hidden><strong>일시정지</strong><button type="button" data-role="resume">계속 싸우기</button><button type="button" data-role="leave">결투 나가기</button></div><div class="sd-result" hidden><strong data-role="verdict"></strong><p data-role="detail"></p><button type="button" data-role="confirm">결과 반영하기</button></div></div>
- <div class="sd-controls"><div class="sd-stick" role="group" aria-label="이동 조이스틱"><div class="sd-knob"></div></div><div class="sd-actions"><button type="button" class="sd-act" data-act="dash" aria-label="회피"><b>»</b>회피<span></span></button><button type="button" class="sd-act skill" data-act="skill" aria-label="필살기"><b>✦</b><em style="font-style:normal" data-role="skillName"></em><span></span></button><button type="button" class="sd-act attack" data-act="attack" aria-label="공격"><b>⚔</b>공격<span>연속 공격</span></button></div></div>
- <p class="sd-help">이동: 조이스틱 / 방향키·WASD · 공격: Z · 회피: X · 필살기: C<br>붉은 공격 범위는 회피하고 푸른 방어 자세는 필살기 또는 연속 공격의 마지막 타격으로 돌파하세요. 시간 종료 시 남은 체력 비율로 판정합니다.</p></div>`;
+ <div class="sd-controls"><div class="sd-stick-zone" role="group" aria-label="왼쪽 영역에서 터치하여 이동"><div class="sd-stick"><div class="sd-knob"></div></div></div><div class="sd-actions"><button type="button" class="sd-act" data-act="dash" aria-label="회피"><b>»</b>회피<span></span></button><button type="button" class="sd-act skill" data-act="skill" aria-label="필살기"><b>✦</b><em style="font-style:normal" data-role="skillName"></em><span></span></button><button type="button" class="sd-act attack" data-act="attack" aria-label="공격"><b>⚔</b>공격<span>연속 공격</span></button></div></div>
+ <p class="sd-help">왼쪽 어디든 터치해 이동 · 방향키/WASD · 공격 Z · 회피 X · 필살기 C<br>공격 중에도 회피할 수 있습니다. 방향 입력 없이 회피하면 뒤로 빠집니다. 붉은 공격을 회피하고 푸른 방어는 강한 공격으로 돌파하세요.</p></div>`;
  const get=k=>host.querySelector('[data-role="'+k+'"]'),canvas=host.querySelector('canvas'),g=canvas.getContext('2d');
  if(!g)return false;
  g.imageSmoothingEnabled=false;
  get('title').textContent=({first:'사흘간의 첫 결투',rival:'라이벌 재대결',title:'세계 최강의 검사를 건 결투',retry:'세계 최강의 검사 재도전'})[match.c.kind];
  get('skillName').textContent=match.c.kamusari?'카무사리':'강력 참격';
- const stick=host.querySelector('.sd-stick'),knob=host.querySelector('.sd-knob'),buttons=Object.fromEntries([...host.querySelectorAll('[data-act]')].map(el=>[el.dataset.act,el]));
+ const stickZone=host.querySelector('.sd-stick-zone'),stick=host.querySelector('.sd-stick'),knob=host.querySelector('.sd-knob'),buttons=Object.fromEntries([...host.querySelectorAll('[data-act]')].map(el=>[el.dataset.act,el]));
  const resultBox=host.querySelector('.sd-result'),pauseBox=host.querySelector('.sd-pause'),keys=new Set(),heldPointers=new Set(),listeners=[];
- let frame=0,last=0,acc=0,paused=false,closed=false,stickId=null,joyX=0,joyY=0,shown=false;
+ let frame=0,last=0,acc=0,paused=false,closed=false,stickId=null,joyX=0,joyY=0,originX=0,originY=0,joyR=32,shown=false;
  const on=(el,event,fn,opt)=>{el.addEventListener(event,fn,opt);listeners.push(()=>el.removeEventListener(event,fn,opt));};
- function release(){keys.clear();heldPointers.clear();joyX=joyY=0;stickId=null;knob.style.transform='';resetInput(match);Object.values(buttons).forEach(b=>b.classList.remove('active'));}
+ function resetStick(){
+  const id=stickId;stickId=null;joyX=joyY=0;stick.style.left='';stick.style.top='';knob.style.transform='';
+  if(id!==null&&stickZone.hasPointerCapture?.(id))stickZone.releasePointerCapture(id);
+ }
+ function release(){keys.clear();heldPointers.clear();resetStick();resetInput(match);Object.values(buttons).forEach(b=>b.classList.remove('active'));}
  function cleanup(confirm){
   if(closed)return;closed=true;cancelAnimationFrame(frame);listeners.splice(0).forEach(fn=>fn());release();
   host.remove();body.style.overflow=oldOverflow;modal=null;
@@ -490,14 +670,24 @@ function open(options={}){
   const has=(...k)=>k.some(x=>keys.has(x));
   input(match,{x:joyX+(has('arrowright','d')?1:0)-(has('arrowleft','a')?1:0),y:joyY+(has('arrowdown','s')?1:0)-(has('arrowup','w')?1:0),attack:heldPointers.size>0||has('z','j',' ')});
  }
- function joystick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,L=Math.hypot(dx,dy),R=r.width*.32;
-  joyX=L<4?0:dx/Math.max(R,L);joyY=L<4?0:dy/Math.max(R,L);knob.style.transform='translate('+Math.round(joyX*R)+'px,'+Math.round(joyY*R)+'px)';movement();}
- on(stick,'pointerdown',e=>{if(stickId!==null||paused)return;e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(e.pointerId);joystick(e);});
- on(stick,'pointermove',e=>{if(stickId===e.pointerId)joystick(e);});
- const endStick=e=>{if(stickId===e.pointerId){stickId=null;joyX=joyY=0;knob.style.transform='';movement();}};
- for(const e of ['pointerup','pointercancel','lostpointercapture'])on(stick,e,endStick);
+ function joystick(e){
+  const v=joystickVector(e.clientX-originX,e.clientY-originY,joyR);joyX=v.x;joyY=v.y;
+  knob.style.transform='translate('+Math.round(joyX*joyR)+'px,'+Math.round(joyY*joyR)+'px)';movement();
+ }
+ on(stickZone,'pointerdown',e=>{
+  if(stickId!==null||paused||match.phase==='finished'||e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();
+  const r=stickZone.getBoundingClientRect(),size=stick.getBoundingClientRect().width;
+  stickId=e.pointerId;originX=e.clientX;originY=e.clientY;joyR=Math.max(22,size*.31);
+  // The thumb can start anywhere in the left control area; release always recentres.
+  stick.style.left=clamp(e.clientX-r.left,size/2,Math.max(size/2,r.width-size/2))+'px';
+  stick.style.top=clamp(e.clientY-r.top,size/2,Math.max(size/2,r.height-size/2))+'px';
+  stickZone.setPointerCapture(e.pointerId);joystick(e);
+ });
+ on(stickZone,'pointermove',e=>{if(stickId===e.pointerId)joystick(e);});
+ const endStick=e=>{if(stickId===e.pointerId){resetStick();movement();}};
+ for(const e of ['pointerup','pointercancel','lostpointercapture'])on(stickZone,e,endStick);
  for(const [act,b] of Object.entries(buttons)){
-  on(b,'pointerdown',e=>{if(paused)return;e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('active');if(act==='attack')heldPointers.add(e.pointerId);input(match,{[act+'Press']:true});movement();});
+  on(b,'pointerdown',e=>{if(paused||match.phase==='finished'||e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('active');if(act==='attack')heldPointers.add(e.pointerId);input(match,{[act+'Press']:true});movement();});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])on(b,event,e=>{heldPointers.delete(e.pointerId);b.classList.remove('active');movement();});
   on(b,'click',e=>{if(e.detail===0&&!paused)input(match,{[act+'Press']:true});});
  }
@@ -519,6 +709,7 @@ function open(options={}){
   const w=match.results.filter(r=>r.winner==='player').length,l=match.results.filter(r=>r.winner==='enemy').length;
   get('round').textContent=match.c.rounds>1?match.round+' / '+match.c.rounds+' · '+w+':'+l:'ROUND 1';
   for(const [act,cd] of [['dash',p.dashCD],['skill',p.skillCD]]){buttons[act].classList.toggle('cool',cd>0);buttons[act].querySelector('span').textContent=cd>0?cd.toFixed(1)+'초':'준비';}
+  buttons.attack.querySelector('span').textContent=p.counter>0?'반격 강화':'연속 공격';
   const msg=get('message');msg.hidden=match.phase==='play'||match.phase==='finished';
   if(match.phase==='ready')msg.textContent='ROUND '+match.round+' · 시작!';
   else if(match.phase==='between')msg.textContent=({player:'라운드 승리',enemy:'라운드 패배',draw:'라운드 무승부'})[match.results.at(-1)?.winner]+' — 다음 라운드';
@@ -536,6 +727,6 @@ function open(options={}){
  }
  body.style.overflow='hidden';body.append(host);modal={close:()=>cleanup(false)};get('pause').focus();render(g,match);hud();frame=requestAnimationFrame(loop);return true;
 }
-root.ShanksDuel={open,createMatch,step,input,resetInput,result,validResult,render,normalize,FIELD,moves,close:()=>modal?.close()};
+root.ShanksDuel={open,createMatch,step,input,resetInput,result,validResult,render,normalize,joystickVector,FIELD,moves,close:()=>modal?.close()};
 if(typeof module==='object'&&module.exports)module.exports=root.ShanksDuel;
 })(typeof globalThis!=='undefined'?globalThis:this);
