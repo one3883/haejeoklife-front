@@ -7,6 +7,12 @@ const checkText=(str,label)=>{
  assert.ok(!/\\[rn]/.test(str),label+' contains escaped newline')
 }
 const coverage=new Map()
+const childhoodVisits={
+ m:{mCargo:[22,11],mFlag:[22,11],mRevisit:[24,13],mPilot:[26,15],mGift:[26,15]},
+ r:{rBandage:[23,10],rMarket:[23,10],rRevisit:[24,11],rWatch:[26,13],rGift:[26,13]},
+ l:{lInterview:[27,7],lMap:[27,7],lTraining:[27,7],lFair:[27,7],lFruit:[27,7],lRubber:[27,7]}
+}
+const visitKeys=Object.values(childhoodVisits).flatMap(Object.keys)
 const mockApi=(results=[])=>({
  place:(p,name)=>p.place={name,sea:'sea'},
  join:(p,name,m)=>p.npcs.push({...m,name,id:m.canonId,alive:true,rel:65,storyCrew:true}),
@@ -19,7 +25,7 @@ function run(j,firstWin,finalWin,skip,retry,retryWin){
  let P={flags:{}},endTitle,duelResult,oldAge=-1
  const A=mockApi([firstWin,finalWin,retryWin]),x=globalThis.ShanksStory.createAdapter(A)
  x.initialize(P)
- for(let t=0;t<80;t++){
+ for(let t=0;t<100;t++){
   x.prepare(P)
   assert.ok(x.valid(P))
   if(x.finishStory(P))break
@@ -35,6 +41,17 @@ function run(j,firstWin,finalWin,skip,retry,retryWin){
   if(cur.k==='fight')assert.ok(P.abilities.includes('그리폰'))
   if(cur.k==='draw')duelResult=P.story.duelScore[0]-P.story.duelScore[1]
   if(cur.k==='l')assert.ok(n.choices[1].title.includes(firstWin?'승리한':'배운 점'))
+  for(const [key,visits] of Object.entries(childhoodVisits))if(visits[cur.k]){
+   const [playerAge,npcAge]=visits[cur.k],person=P.npcs.find(n=>n.shanksMentor===key)
+   assert.equal(P.age,playerAge);assert.equal(person.age,npcAge);assert.ok(person.alive)
+   assert.equal(P.place.name,key==='m'?'워터 세븐':key==='r'?'샤본디 제도':'후샤 마을')
+   assert.equal(P.story.mentors[key].launched,false)
+   assert.equal(n.choices.length,2)
+  }
+  if(cur.k==='lRubber'||cur.k==='arm')assert.equal(P.npcs.find(n=>n.shanksMentor==='l').fruit,'고무고무 열매')
+  if(cur.k==='hat'){assert.ok(n.body.includes('모래 위에 함께 그렸던 항로')||n.body.includes('함께 만든 보물 지도'));assert.equal(P.fruit,null)}
+  if(cur.k==='mentorVisit')assert.ok(n.body.includes('귀항 약속')||n.body.includes('함께 만든 항로표'))
+  if(cur.k==='rReunion')assert.ok(n.body.includes('등대의 끈')||n.body.includes('당직 노트'))
   if(cur.k==='lateTrain'){assert.ok(P.flags.emperor);assert.ok(P.abilities.includes('카무사리'));assert.equal(P.vessel.type,'갤리온');assert.ok(P.vessel.crew>10);assert.equal(x.active(P).length,7);assert.equal(P.vessel.name,'레드 포스호')}
   if(cur.k==='mDeparture'||cur.k==='rDeparture'){
    const key=cur.k==='mDeparture'?'m':'r'
@@ -78,16 +95,22 @@ function run(j,firstWin,finalWin,skip,retry,retryWin){
  assert.equal(P.storyHistory.loss,Number(duelResult<0)+Number(!firstWin)+Number(!skip&&!finalWin)+Number(!skip&&!finalWin&&retry&&!retryWin))
  assert.equal(P.flags.shanksLostArm,true);assert.equal(P.flags.storyStrawHat,false)
  assert.equal(P.flags.storyFinale.title,endTitle)
+ assert.equal(P.fruit,null,'only Luffy consumes the fruit')
+ for(const [key,visits] of Object.entries(childhoodVisits)){
+  const data=P.storyHistory.mentors[key]
+  assert.deepEqual(Object.keys(data.lessons).sort(),Object.keys(visits).sort())
+  for(const [id,rec] of Object.entries(data.lessons))assert.equal(rec.age,visits[id][0])
+ }
  return P
 }
 let count=0
 for(let j=0;j<27;j++)for(const firstWin of [true,false])for(const finalWin of [true,false])for(const skip of [true,false])for(const retry of [true,false])for(const retryWin of [true,false]){
  run(j,firstWin,finalWin,skip,retry,retryWin);count++
 }
-assert.equal(coverage.size,64)
+assert.equal(coverage.size,80)
 for(const [id,choices] of coverage)assert.ok(choices.size>=1,id)
 for(const key of ['d0','d1','d2','lateTrain','ifPrep'])assert.equal(coverage.get('shanks_'+key).size,3,key)
-for(const key of ['m','mTrial','r','rTrial','mentorVisit','rReunion','mentorVoyage','mDeparture','rDeparture','mFall','rFall'])assert.equal(coverage.get('shanks_'+key).size,2,key)
+for(const key of ['m','mTrial','r','rTrial','mentorVisit','rReunion','mentorVoyage','mDeparture','rDeparture','mFall','rFall',...visitKeys])assert.equal(coverage.get('shanks_'+key).size,2,key)
 assert.equal(T.cleanText('문장\\n\\n문장'),'문장\n\n문장')
 assert.equal(T.cleanText('문장\\\\n문장'),'문장\n문장')
 console.log(count+' complete route runs; '+coverage.size+' scenes exercised')
@@ -208,3 +231,15 @@ assert.equal(vm.runInContext('playerActor(P).canonId',actorCtx),'luffy')
 actorCtx.P={...actorCtx.P,canonId:'rocks',flags:{rocksStory:true},name:'록스'}
 assert.equal(vm.runInContext('playerActor(P).canonId',actorCtx),'rocks')
 console.log('shared avatar identity, cache key, and Luffy/Rocks regression passed')
+
+// Revision 4 active and completed saves retain mentor records and exact current scene.
+const old4={flags:{}};x.initialize(old4);old4.age=39;old4.story.routeRevision=4;old4.story.index=57;old4.story.ready=57
+old4.story.mentors={m:{score:10,launched:true,launchAge:34,deathDue:37,deathResolved:true},r:{score:10,launched:true,launchAge:35,deathDue:39}}
+old4.npcs=[{id:'m',shanksMentor:'m',alive:false,deathAge:26},{id:'r',shanksMentor:'r',alive:true,age:26,rel:90}]
+assert.ok(x.valid(old4));x.restore(old4);x.prepare(old4)
+assert.equal(x.current(old4).k,'rFall');assert.equal(old4.story.mentors.r.launchAge,35);assert.equal(old4.story.mentors.m.deathResolved,true)
+const completed4=JSON.parse(JSON.stringify(finalPlayer));completed4.storyHistory.routeRevision=4
+const fateBefore=JSON.stringify(completed4.storyHistory.mentors)
+x.restore(completed4);assert.equal(JSON.stringify(completed4.storyHistory.mentors),fateBefore)
+assert.equal(x.postStoryMentorScenes(completed4).length,0)
+console.log('revision 4 active/completed migration and child-lesson persistence passed')
