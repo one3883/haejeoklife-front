@@ -2476,9 +2476,9 @@
     <script src="island-actions.js?v=3governance"></script>
     <script src="wealth-investments.js?v=3goaltrials"></script>
     <script src="family-economy.js?v=1"></script>
-    <script src="companion-dream-core.js?v=crewGuide1"></script>
-    <script src="companion-dream-strawhat.js?v=crewGuide1"></script>
-    <script src="companion-dream-kid.js?v=crewGuide1"></script>
+    <script src="companion-dream-core.js?v=crewGuide2"></script>
+    <script src="companion-dream-strawhat.js?v=crewGuide2"></script>
+    <script src="companion-dream-kid.js?v=crewGuide2"></script>
     <script src="companion-dream.js?v=kidDream1"></script>
     <script>
       const ROCKS_PAGE = new URLSearchParams(location.search).get("mode") === "rocks";
@@ -21949,7 +21949,7 @@
       const goalMoney = () =>
         p.age >= 16 ? Math.max(1000, Math.round(annualSalary() * 0.02)) : 30;
       const DREAM_GOAL_PICK = {
-        someone_else:{trait:"의리",desc:"원작 해적단의 선장과 함께 꿈을 이룬다. 독립 선장·사황 등 특수 신분이나 미래 이동을 피하고, 선장의 열매 능력은 얻지 마세요. 선택 후 꿈 달성 안내에서 조건을 확인하세요.",run:()=>{p.happiness+=2;}},
+        someone_else:{trait:"의리",desc:"원작 해적단의 동료가 된다. 독립 선장·미래 이동 금지. 세부 조건은 꿈 달성 안내에서 확인.",run:()=>{p.happiness+=2;}},
         pirate_king: {
           trait: "용기",
           desc: "가슴이 뛰지만 허황되다는 소리를 듣는다",
@@ -23696,24 +23696,20 @@
         if(g.missing.length){const list=document.createElement("ul");list.style.cssText="margin:3px 0 6px;padding-left:18px";for(const m of g.missing){const li=document.createElement("li");li.textContent=m;list.appendChild(li);}box.appendChild(list);}
         const next=document.createElement("div");next.style.marginTop="4px";const label=document.createElement("b");label.textContent="다음 행동: ";next.append(label,document.createTextNode(g.next));box.appendChild(next);
         if(g.warnings?.length||g.routeGuides?.length){
-          const section=(heading,items,warning=false)=>{
-            if(!items?.length)return;
-            const header=document.createElement("b");header.style.cssText="display:block;margin-top:8px";header.textContent=heading;
-            if(warning)header.style.color="var(--red)";
-            box.appendChild(header);
-            const list=document.createElement("ul");list.style.cssText="margin:3px 0 6px;padding-left:18px";
-            for(const item of items){const li=document.createElement("li");li.textContent=item;list.appendChild(li);}
-            box.appendChild(list);
+          const line=(text,warning=false)=>{
+            const el=document.createElement("div");el.style.marginTop="3px";el.textContent=text;
+            if(warning)el.style.color="var(--red)";
+            box.appendChild(el);
           };
-          section("하면 안 되는 행동",g.warnings,true);
+          const heading=text=>{
+            const el=document.createElement("b");el.style.cssText="display:block;margin-top:6px";el.textContent=text;box.appendChild(el);
+          };
+          if(g.warnings?.length){heading("공통 조건·주의사항");for(const warning of g.warnings)line(warning);}
           for(const r of g.routeGuides||[]){
-            const header=document.createElement("b");header.style.cssText="display:block;margin-top:8px";header.textContent=r.crew+" 조건";box.appendChild(header);
-            if(r.missing){
-              const status=document.createElement("div");status.style.marginTop="3px";status.textContent=r.missing.length?"현재 제한: "+r.missing.join(" · "):"해적단별 제한 없음 (공통 합류 조건은 위에서 확인)";
-              if(r.missing.length)status.style.color="var(--red)";box.appendChild(status);
-            }
-            section("주의사항",r.warnings,true);
-            section("진행 및 달성 조건",r.requirements);
+            heading(r.crew);
+            if(r.missing?.length)line("현재 제한: "+r.missing.join(" · "),true);
+            for(const warning of r.warnings||[])line(warning,true);
+            for(const requirement of r.requirements||[])line(requirement);
           }
         }
         const progress=db.querySelector(".bar");if(progress)progress.after(box);else db.appendChild(box);
