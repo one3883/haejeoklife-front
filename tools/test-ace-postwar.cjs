@@ -15,7 +15,7 @@ function setup(outcome,payback,path,loss=false){
  p.status="해적";p.job="해적";p.crew="흰수염 해적단";p.haki=["무장색","견문색"];p.hakiLv={"무장색":10,"견문색":10};
  p.story.earlyAceStep=34;p.story.worldState.events.earlyAceVoyage="captured";p.story.worldState.characters.whitebeard={alive:true};
  p.npcs=[["ace","포트거스 D. 에이스",20],["marco","마르코",42],["deuce","마스크드 듀스",21],["whitebeard","흰수염",72]].map(([id,name,age])=>({id,canonId:id,name,age,alive:true,storyCrew:true,storyRelative:id==="ace",rel:80,power:80}));
- function step(){const node=ad.current(p),scene=ad.scene(p);visited.push(node.id);const i=node.id==="early_ace_pw_direction"?path:0;assert(scene.choices?scene.choices[i].run():scene.autoRun(),node.id);p.story=JSON.parse(JSON.stringify(p.story));assert(ad.valid(p),node.id);}
+ function step(){const node=ad.current(p),scene=ad.scene(p);visited.push(node.id);if(["early_ace_pw_payback","early_ace_pw_rematch"].includes(node.id))assert.equal(scene.tags[0],"blackbeard");const i=node.id==="early_ace_pw_direction"?path:0;assert(scene.choices?scene.choices[i].run():scene.autoRun(),node.id);p.story=JSON.parse(JSON.stringify(p.story));assert(ad.valid(p),node.id);}
  return {p,ad,step,visited,battles};
 }
 for(const outcome of ["rescued","lost"])for(const win of [true,false])for(const path of [0,1]){

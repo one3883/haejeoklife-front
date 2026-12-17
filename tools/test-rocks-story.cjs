@@ -47,7 +47,7 @@ for(let i=0;i<=oldIds.length;i++){const {P,ad}=fixture();delete P.story.routeRev
 {const {P,ad,jump}=fixture();jump("laugh_tale");P.story.worldState.events.survived=true;P.story.worldState.events.clues=2;P.story.worldState.events.rogerWon=true;P.knowledge=45;assert(ad.scene(P).choices[0].run());assert(P.flags.rocksWorld.laughTale);assert.equal(P.place.name,"라프텔");}
 {const {P,ad,jump}=fixture({won:true},.99);jump("rescue");assert(ad.scene(P).choices[0].run());assert(P.story.worldState.events.familyMissing);assert.equal(ad.current(P).id,"rocks_rescue_second");}
 // The crew and family art is only used on their matching scenes, never before Teach is born.
-for(const [id,tag] of [["quarrel","Rocks Pirates"],["valley_support","Rocks Pirates"],["teach","Rocks Family"],["teach_promise","Rocks Family"],["rescue","Rocks Family"]]){
+for(const [id,tag] of [["reverie","Levely"],["quarrel","Rocks Pirates"],["valley_support","Rocks Pirates"],["teach","Rocks Family"],["teach_promise","Rocks Family"],["rescue","Rocks Family"]]){
  const {P,ad,jump}=fixture();jump(id);assert.equal(ad.scene(P).tags[0],tag,id);
 }
 {const {P,ad,jump}=fixture();jump("eris");assert(!ad.scene(P).tags.includes("Rocks Family"));}

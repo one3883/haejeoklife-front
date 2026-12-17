@@ -7159,8 +7159,8 @@
         const _push = pool.push.bind(pool);
         pool.push = (...xs) =>
           _push(...xs.filter((x) => !BANNED_TITLES.has(x.title)));
-        const add = (id, title, body, effect = () => {}, summary = null) =>
-          pool.push({ id, title, body, choices: null, effect, summary });
+        const add = (id, title, body, effect = () => {}, summary = null, tags) =>
+          pool.push({ id, title, body, choices: null, effect, summary, ...(tags ? { tags } : {}) });
         // 자동 진행 사건은 세계 규모의 정세 변화이며, 한 인생에서 최근 본 사건은 반복하지 않는다.
         add(
           "world_gov_reform",
@@ -7244,6 +7244,7 @@
             p.knowledge += 2;
           },
           "세계회의를 앞두고 국제 정세가 긴장됨",
+          ["Levely"],
         );
         add(
           "sea_disaster",
@@ -10510,6 +10511,7 @@
         if (worldFreed()) return null;
         if (p.status !== "혁명군") return null;
         return {
+          tags: ["Levely", "Marijoa"],
           title: "성지 마리조아 습격 작전",
           body: "세계회의가 열리는 동안, 혁명군 군단장들이 성지 마리조아에 잠입해 노예로 붙잡힌 동료를 구출하려 합니다. 당신의 부대에도 지원 요청이 내려왔습니다.",
           choices: [
@@ -11256,7 +11258,7 @@
         const newsText=canonNewsText(ev);
         return {
           essential:true, key:"canon_"+ev.id, _canonMilestone:ev.id, _canonReserved:true,
-          tags:ev.id==="marineford"||ev.id==="ace_exec"?(!p.story&&((p.dream?.id==="romance"&&p.dream.status!=="포기"&&p.flags?.romanceInterest==="ace")||window.NpcDialogue?.relationship("ace"))?["Ace Summit War","Summit War"]:["Summit War"]):undefined,
+          tags:ev.id==="marineford"||ev.id==="ace_exec"?(!p.story&&((p.dream?.id==="romance"&&p.dream.status!=="포기"&&p.flags?.romanceInterest==="ace")||window.NpcDialogue?.relationship("ace"))?["Ace Summit War","Summit War"]:["Summit War"]):ev.id==="reverie"?["Levely"]:undefined,
           title:"세계의 소식 — "+newsText.title, body:newsText.body,
           choices:null, effect:()=>applyCanonMilestone(ev), summary:newsText.title,
         };
@@ -25769,6 +25771,7 @@
           pool.push({
             major: true,
             key: "cel_politics",
+            tags: ["Levely", "Marijoa"],
             cooldown: 4,
             title: "가문 간의 권력 다툼",
             body: "성지의 유력 가문들이 세계회의의 의석을 두고 다투고 있습니다. 어느 편에 서느냐에 따라 가문의 운명이 바뀝니다.",
@@ -25901,6 +25904,7 @@
           pool.push({
             major: true,
             key: "cel_reverie_watch",
+            tags: ["Levely", "Marijoa"],
             cooldown: 6,
             title: "세계회의 참관",
             body: "성지에서 4년에 한 번 열리는 세계회의. 가맹국의 왕들이 천룡인 앞에서 고개를 숙이고 자국의 사정을 호소합니다. 당신도 귀빈석에 앉아 회의를 내려다봅니다.",
@@ -33468,6 +33472,8 @@
         "island_하치노스": "하치노스",
         harald: "하랄드",
         marijoa: "성지 마리조아",
+        levely: "레벨리",
+        pe_p66_b: "세계회의 철의 손님들",
         "island_성지 마리조아": "성지 마리조아",
         "child uta": "어린 우타",
         "uta": "우타",
@@ -33493,6 +33499,7 @@
         "straw hat": "밀짚모자의 약속",
         bigmom: "빅맘",
         teach: "검은수염",
+        blackbeard: "검은수염",
         kaido: "카이도",
         navy: "해군",
         "island_델타 섬": "델타 섬",
@@ -33517,6 +33524,9 @@
         "island_하치노스": "Hachinosu.jpg",
         Harald: "Harald.jpg",
         Marijoa: "Marijoa.jpg",
+        Levely: "Levely.webp",
+        reverie: "Levely.webp",
+        pe_p66_b: "Levely.webp",
         "island_성지 마리조아": "Marijoa.jpg",
         celestial: "Marijoa.jpg",
         "island_태엽섬": "Clockwork%20Island.webp",
@@ -33595,6 +33605,7 @@
         "straw hat": "assets/scene-straw-hat.png",
         bigmom: "assets/scene-bigmom.webp",
         Teach: "assets/scene-teach.webp",
+        blackbeard: "assets/scene-teach.webp",
         Kaido: "assets/scene-kaido.webp",
         navy: "assets/scene-navy.webp",
         "island_델타 섬": "assets/scene-delta-island.webp",
@@ -35740,7 +35751,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             essential: true,
             major: true,
             key: "nation_reverie",
-            tags: ["reverie"],
+            tags: ["Levely", "Marijoa"],
             title: "세계회의 참가",
             body: `${nm}이(가) 세계정부 가맹국으로 인정받아, 4년에 한 번 성지 마리조아에서 열리는 세계회의(레버리)에 초대받았습니다. 각국의 왕들이 한자리에 모이는 자리입니다.`,
             choices: [
@@ -50928,12 +50939,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="visit-history.js?v=1"></script>
     <script src="world-map.js?v=crewLife2" defer></script>
     <script src="warlord.js?v=crewLife2" defer></script>
-    <script src="story-final-data.js?v=lokiArt1" defer></script>
+    <script src="story-final-data.js?v=existingArt1" defer></script>
     <script src="dead-end-race.js?v=1" defer></script>
     <script src="gasparde-battle.js?v=1" defer></script>
     <script src="rocks-challenges.js?v=1" defer></script>
     <script src="rocks-story.js?v=crewFamilyArt1" defer></script>
-    <script src="story-mode.js?v=rocks-expansion1" defer></script>
+    <script src="story-mode.js?v=levelyArt1" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=crewLife2" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
