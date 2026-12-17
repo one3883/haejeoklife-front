@@ -2031,6 +2031,30 @@ function playFilmRedFinal(button,proceed){
   hit.onclick=finish;cancel.onclick=abort;overlay.addEventListener("keydown",e=>{if(e.key==="Escape")abort();});
   document.body.append(overlay);button.disabled=true;hit.focus();raf=requestAnimationFrame(tick);
 }
+// Render the shared-scale race inside the current story event. setEvent clears
+// the previous chart, so it never leaks into a non-IF event or a reloaded scene.
+function showSwordRace(host,race){
+  if(!host||!race)return;
+  const el=(tag,text,style)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(style)n.style.cssText=style;return n;};
+  const panel=el("section",null,"margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);white-space:normal;display:grid;gap:10px");
+  panel.setAttribute("aria-label","세계 최강의 검사 명성 경쟁");
+  panel.append(el("strong","⚔ 세계 최강의 검사 · 명성 경쟁","font-size:14px"));
+  for(const [label,score,color] of [["샹크스",race.player,"#ca454c"],["미호크",race.rival,"#5477c4"]]){
+    const group=el("div",null,"display:grid;gap:4px");
+    const head=el("div",null,"display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700");
+    head.append(el("span",label),el("span",score+" / "+race.max,"font-variant-numeric:tabular-nums"));
+    const track=el("div",null,"position:relative;height:15px;overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:6px");
+    track.setAttribute("role","progressbar");track.setAttribute("aria-label",label+"의 검사 명성");track.setAttribute("aria-valuemin","0");track.setAttribute("aria-valuemax",String(race.max));track.setAttribute("aria-valuenow",String(score));
+    track.append(el("div",null,"height:100%;width:"+Math.max(0,Math.min(100,score/race.max*100))+"%;background:"+color+";border-radius:5px"));
+    group.append(head,track);panel.append(group);
+  }
+  const diff=race.player-race.rival;
+  const label=race.status==="champion"?"세계 최강의 검사 달성":race.status==="ended"?"경쟁 종료 · 미호크 칭호 유지":race.qualified?"칭호전 진출 조건 달성":"칭호전 조건: 명성 80+, 다른 검사 2승+, 결전 승리 시 추월";
+  panel.append(el("div",diff===0?"동률":(diff>0?"샹크스":"미호크")+" "+Math.abs(diff)+"점 앞섬","font-size:12px;font-weight:700"));
+  panel.append(el("div","검사 상대 전적 "+race.wins+"승 "+race.losses+"패 · "+label,"font-size:12px;line-height:1.5"));
+  if(race.latest){const v=race.latest;panel.append(el("div",v.name+" · "+v.outcome+" | 샹크스 +"+v.player+"점 / 미호크 +"+v.rival+"점","font-size:12px;color:var(--muted);line-height:1.5"));}
+  host.prepend(panel);
+}
 /* 기존 setEvent, showArtFor, 선택 결과, 전투, 인생 정보, 지도, 저장을 사용한다. */
 function storyDraw(x,record=true){
   const info=NativeLuffyStory.progress(p);
@@ -2038,6 +2062,7 @@ function storyDraw(x,record=true){
   const meta={...info,ship:p.ship||null,place:p.place?.name||null,ifSummary:NativeLuffyStory.ifSummary(p).trim()};
   setEvent(ageLabel()+" — "+x.title,x.body,x.choices||null,"스토리 모드",record,meta,x.fruitAvatar||null);
   showArtFor(x);
+  if(x.swordRace)showSwordRace($("scene"),x.swordRace);
   if(x.shanksDuel){
     const btn=$("choices")?.querySelector("button");
     if(btn){

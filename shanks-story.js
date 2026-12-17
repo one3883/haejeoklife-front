@@ -131,8 +131,29 @@ const convoyAfter={
  kamusari:[['marineTraining',35]],
  postReturn:[['marineEncounter',39]]
 }
-const timeline=revision7Timeline.flatMap(row=>[row,...(convoyAfter[row[0]]||[])])
-const route=timeline.map(x=>x[0]),ages=timeline.map(x=>x[1]),revision=8
+const revision8Timeline=revision7Timeline.flatMap(row=>[row,...(convoyAfter[row[0]]||[])])
+const revision8Route=revision8Timeline.map(x=>x[0])
+const renownStages=['renownIntro','renownCavendish','renownVista','renownMihawk','renownShiryu','renownFujitora','renownLast','renownGate']
+const renownInfo={
+ renownCavendish:{foe:'캐번디시',sd:'cavendish',gain:14,rival:3,level:82,odds:.9,title:'백마의 검과 듀랜달',body:'검술에 자부심이 대단한 캐번디시가 공개 승부를 청했다. 전투를 구경하려는 신세계의 검사들이 부두에 모였다. 화려한 검술에 휘말리지 않고 그리폰으로 승부를 내자.',report:'미호크는 신세계의 이름난 검사를 제압했다.'},
+ renownVista:{foe:'비스타',sd:'vista',gain:17,rival:4,level:93,odds:.84,title:'화검 비스타의 쌍검',body:'흰수염 해적단의 화검 비스타와 마주했다. 그가 내미는 두 자루의 검은 전쟁을 함께 겪었던 동료의 무게를 지니고 있었다. 서로의 검술만으로 우열을 가리기로 했다.',report:'미호크가 한 항구에서 열린 검술 승부에서 승리했다.'},
+ renownShiryu:{foe:'시류',sd:'shiryu',gain:19,rival:4,level:99,odds:.79,title:'비의 시류가 건 도전장',body:'검은수염 해적단의 시류가 내 명성을 시험하겠다며 나섰다. 기습과 살기를 견문색으로 감지하며 그의 검을 상대해야 한다. 승부를 본 해적들이 결과를 신세계에 퍼뜨릴 것이다.',report:'미호크는 또 다른 도전을 받아 흑도의 위력을 증명했다.'},
+ renownFujitora:{foe:'후지토라',sd:'fujitora',gain:22,rival:5,level:106,odds:.74,title:'중력도와 그리폰',body:'민간인이 없는 곳에서 후지토라와 대치했다. 그는 사람들을 다치게 하고 싶지 않다며 검의 승부로 끝낼 것을 제안했다. 해군 대장의 압도적인 검술을 넘어 명예를 증명하자.',report:'미호크의 검술이 새로운 항구에서도 화제가 되었다.'},
+ renownLast:{foe:'실버즈 레일리',sd:'rayleigh',gain:22,rival:3,level:102,odds:.8,title:'마지막 기회 — 스승의 검',body:'명성이 충분하지 않다는 소식을 들은 레일리가 찾아왔다. 견습 선원 시절부터 가르쳐 온 샹크스의 검술을 마지막으로 시험해 보겠다고 했다. 이 공개 대련이 칭호전에 진입할 마지막 기회다.',report:'미호크 역시 이름난 도전자를 물리쳤다.'}
+}
+const raceCap=180,requiredFame=80,finalGain=25
+const raceReady=r=>!!r&&r.player>=requiredFame&&r.wins>=2&&r.player+finalGain>r.rival
+const raceBump=(r,side,gain)=>{r[side]=Math.min(raceCap,r[side]+gain)}
+function startSwordRace(s){
+ if(s.swordRace)return
+ s.swordRace={player:42+Math.min(8,Math.max(0,s.w||0)*4),rival:68+Math.min(6,Math.max(0,s.loss||0)*3),wins:0,losses:0,history:[],status:'active'}
+}
+function raceRecord(r,name,outcome,player,rival){
+ raceBump(r,'player',player);raceBump(r,'rival',rival)
+ r.history.push({name,outcome,player,rival})
+}
+const timeline=revision8Timeline.flatMap(row=>row[0]==='three'?[row,...renownStages.map(k=>[k,39])]:[row])
+const route=timeline.map(x=>x[0]),ages=timeline.map(x=>x[1]),revision=9
 const gomuIF=s=>s?.worldState?.events?.shanksGomuIF===true
 const skippedFuusha=new Set(['l','lInterview','lMap','lTraining','lFair','lFruit','lRubber','arm','hat','oneArm'])
 const skippedMarinePirateScenes=new Set(['postBarto','postJustice'])
@@ -157,7 +178,7 @@ const state=P=>P.story,active=P=>P.npcs.filter(x=>x.alive&&x.storyCrew&&!x.story
 function fixIdentity(P){Object.assign(P,{name:'샹크스',canonId:'shanks',race:'인간',gender:'남성'})}
  function initialize(P){P.flags||={};P.story={version:2,routeRevision:revision,duelScore:[0,0],mentors:{},sailors:0,mode:"shanks",index:0,attempts:0,w:0,loss:0,draw:0,notes:[],youth:[],ifHistory:[],worldState:{events:{},characters:{},companions:{}}};fixIdentity(P);P.flags.storyMode=true;P.flags.shanksStory=true;P.flags.rankingChallenge=false;P.flags.storySwordIF=false;P.flags.canonNewsPending={};P.flags.emperor=false;P.flags.bestSword=false;P.flags.conqCoat=false;P.flags.ryuo=false;P.flags.foresight=false;P.birthYear=1485;P.lifeBirthYear=1485;P.age=0;P.ageBand="아동기";P.family="출생의 비밀";P.parents="로저 해적단에서 성장";P.parentProfile={occupation:"미상",rank:"미상",wealth:"미상"};Object.assign(P,{status:"민간인",job:"아이",careerTrack:null,rankTitle:"",rankLevel:0,focus:"운동",health:90,happiness:65,knowledge:10,relationship:35,combat:1,money:0,bounty:0,bountyIssued:false,fruit:null,fruitCount:0,fruitMastery:0,npcs:[],haki:[],hakiLv:{"무장색":0,"견문색":0,"패왕색":0},abilities:[],canonSeen:{},crew:null,ship:null,vessel:null});P.kid||={skills:{},memories:[]};P.kid.skills||={};P.kid.skills.검술=0;P.kid.skills.무투술=0;A.place(P,places[0]);P.birthPlace=P.place;}
 function valid(P){
- const s=P.story,len=s?.routeRevision===revision?route.length:s?.routeRevision===7?revision7Route.length:s?.routeRevision===6?revision6Route.length:s?.routeRevision===5?revision5Route.length:s?.routeRevision===4?revision4Route.length:s?.routeRevision===3?previousRoute.length:oldRoute.length
+ const s=P.story,len=s?.routeRevision===revision?route.length:s?.routeRevision===8?revision8Route.length:s?.routeRevision===7?revision7Route.length:s?.routeRevision===6?revision6Route.length:s?.routeRevision===5?revision5Route.length:s?.routeRevision===4?revision4Route.length:s?.routeRevision===3?previousRoute.length:oldRoute.length
  return s?.mode==='shanks'&&s.version===2&&P.canonId==='shanks'&&Number.isInteger(s.index)&&s.index>=0&&(s.index<len||s.index===len&&!!s.ending)&&Array.isArray(s.notes)&&Array.isArray(s.youth)&&Array.isArray(s.ifHistory)
 }
 const add=(P,x)=>{if(!P.abilities.includes(x))P.abilities.push(x)}
@@ -222,12 +243,13 @@ function emperor(P){
 function repairOld(P){
  const s=P.story;if(s.routeRevision===revision)return
  P.flags.canonNewsPending||={};P.lifeBirthYear=1485
- if([3,4,5,6,7].includes(s.routeRevision)){
-  const oldRevision=s.routeRevision,oldIndex=s.index,key=(oldRevision===7?revision7Route:oldRevision===6?revision6Route:oldRevision===5?revision5Route:oldRevision===4?revision4Route:previousRoute)[oldIndex],wasReady=s.ready===oldIndex
+ if([3,4,5,6,7,8].includes(s.routeRevision)){
+  const oldRevision=s.routeRevision,oldIndex=s.index,key=(oldRevision===8?revision8Route:oldRevision===7?revision7Route:oldRevision===6?revision6Route:oldRevision===5?revision5Route:oldRevision===4?revision4Route:previousRoute)[oldIndex],wasReady=s.ready===oldIndex
   s.index=key===undefined?route.length:route.indexOf(key);s.routeRevision=revision
   // If the old save already chose the final rivalry route, finish its duel
   // before entering the new-era chapter. Never replay the title challenge.
-  if(key==='l'&&s.notes?.[4]===undefined&&!s.mentors?.l&&!P.fruit){s.index=route.indexOf('convoyIntro');delete s.ready}
+  if(oldRevision===8&&key==='ifPrep'&&!P.flags.bestSword){startSwordRace(s);s.index=route.indexOf('renownIntro');delete s.ready}
+  else if(key==='l'&&s.notes?.[4]===undefined&&!s.mentors?.l&&!P.fruit){s.index=route.indexOf('convoyIntro');delete s.ready}
   else if(oldRevision<7&&key==='emperor'&&!P.flags.emperor){s.index=route.indexOf('formerEmperorIntro');delete s.ready}
   else if(oldRevision<7&&key==='war'&&!P.flags.shanksWarEnded){s.index=route.indexOf('warDecision');delete s.ready}
   else if(oldRevision<7&&key==='newCrew'&&!P.fruit&&P.age<=29){s.index=route.indexOf('fruitOffer');delete s.ready}
@@ -288,6 +310,7 @@ function prepare(P){
 }
 function skipScene(P,s,k,age){
  const e=postEvents(s),marine=gomuIF(s)
+ if(renownStages.includes(k)&&(!s.swordRace||k==='renownLast'&&raceReady(s.swordRace)))return true
  if(marine&&(skippedFuusha.has(k)||skippedMarinePirateScenes.has(k)||k==='fruitOffer'))return true
  if(['gomuPractice','marineTraining','marineEncounter'].includes(k))return !marine
  if(deathSlot[k])return !mentorDeathDue(P,deathSlot[k],age)
@@ -705,6 +728,25 @@ function current(P){
  }else if(k==='draw'){
   title='사흘간의 결투';sdId='mihawk'
   body='공방 결과 · 샹크스 '+s.duelScore[0]+' : '+s.duelScore[1]+' 미호크\n\n'+(s.duelScore[0]>s.duelScore[1]?'마지막까지 샹크스가 공방을 앞섰다. 미호크는 다음 결투에서 승부를 뒤집겠다고 했다.':s.duelScore[0]<s.duelScore[1]?'미호크가 공방에서 앞섰다. 이번 일을 계기로 부족한 검술을 더 단련하기로 했다.':'서로 우열을 가리지 못한 채 검을 거두었다.')+'\n\n정식 승부는 다음 기회로 미루고 서로를 라이벌로 인정했다.'
+ }else if(renownStages.includes(k)){
+  const race=s.swordRace,match=renownInfo[k]
+  episode='IF · 세계 최강의 검사 경쟁'
+  if(k==='renownIntro'){
+   title='두 검사의 명성 경쟁';sdId='mihawk'
+   body='미호크는 지금까지의 승부만으로 세계 최강의 검사 칭호를 정할 수 없다고 했다. 신세계에서 검으로 이름을 떨친 강자들과 겨루고, 서로의 승부가 세상에 알려지면 최종 결전을 치르기로 했다. 미호크 역시 별도의 도전을 계속 받는다. 명성 80 이상, 다른 검사 2명 이상 격파, 최종전 승리 시 미호크의 명성을 추월할 수 있어야 칭호전에 진입한다.'
+   options=[['검사들의 도전을 받아들인다','명성 경쟁을 시작했다.',{health:15}]]
+  }else if(match){
+   title=match.title;body=match.body+'\n\n승리 시 검사 명성 +'+match.gain+' · 미호크의 별도 활약 +'+match.rival
+   sdId=match.sd;battle={foe:match.foe,level:match.level,target:match.odds,maxChance:match.odds,nonlethal:true,powerAdjustment:8}
+   options=[['그리폰을 들고 '+match.foe+'와 승부한다','']]
+  }else if(k==='renownMihawk'){
+   title='중간 결투 — 매의 눈';body='서로의 새로운 명성이 해적들 사이에 퍼졌다. 미호크가 직접 찾아와 중간 결투를 청했다. 이번에는 칭호를 걸지는 않는다. 전투 결과가 두 검사의 명성에 반영된다.\n\n승리: 샹크스 +15 · 미호크 +1 / 무승부: 각각 +4 / 패배: 미호크 +10'
+   sdId='mihawk';duel={kind:'rival',rounds:1};options=[['미호크와 중간 결투를 한다','']]
+  }else{
+   title=raceReady(race)?'최종 결투의 자격':'칭호전에 닿지 못한 명성';sdId='mihawk'
+   body=raceReady(race)?'수많은 검사들이 두 사람의 승부를 기다리고 있다. 미호크와 최후의 결투에서 승리하면 명성 경쟁에서도 그를 넘어 세계 최강의 검사로 인정받는다.':'마지막까지 최선을 다했지만 칭호전에 필요한 명성을 확보하지 못했다. 미호크의 칭호는 유지된다. 앞으로의 항해에서 다시 검술을 단련할 수 있다.'
+   options=raceReady(race)?[['세계 최강의 검사 칭호전에 도전한다','마지막 결전을 준비한다.',{health:25}],['이제 경쟁을 마무리하고 항해를 이어간다','미호크가 칭호를 유지했다.']]:[['경쟁을 마치고 항해를 이어간다','미호크가 칭호를 유지했다.']]
+  }
  }else if(k==='fight'||k==='if'||k==='ifRematch'){
   title=k==='fight'?'오랜 라이벌과의 재대결':k==='ifRematch'?'IF · 세계 최강의 검사 재도전':'IF · 세계 최강의 검사를 건 결투'
   body=k==='fight'?rematchText:(gomuIF(s)?'두 팔이 온전한 채로 고무고무 열매를 먹고 지금까지 검술을 단련해 왔다. 미호크는 능력자가 된 나와 제대로 된 검의 승부를 겨뤄 보고 싶다고 했다. 흑도와 그리폰을 맞대기로 했다.':finalDuelText)+'\n\n이번에는 세계 최강의 검사 칭호를 걸고 겨룬다. 승리하면 정식으로 그 칭호를 이어받는다.'
@@ -718,6 +760,10 @@ function current(P){
   ;[title,body]=endingText(s,s.notes[7]===1,won)
   if(s.notes[7]===0&&won&&P.flags.bestSword){title='세계 최강의 검사';body='오랜 수련 끝에 미호크를 넘어섰다. 미호크는 승부를 인정했고 세계 최강의 검사라는 칭호는 샹크스에게 돌아왔다.\n\n하지만 다음 세대의 모험을 향한 약속은 아직 끝나지 않았다.'}
   if(gomuIF(s)&&!(s.notes[7]===0&&won&&P.flags.bestSword))body=(s.notes[7]===1?'미호크와의 경쟁을 잠시 미루고 해적단의 항해에 집중하기로 했다.':won?'미호크와의 승부에서 우위를 점했다.':'미호크와의 승부는 아직 끝나지 않았다.')+'\n\n고무고무 열매와 그리폰을 지닌 채 바다를 누비는 샹크스. 해군으로 자란 몽키 D. 루피와는 서로 다른 길을 걷지만, 자신만의 정의를 찾는 모습이 인상에 남았다.'
+  if(s.swordRace&&s.swordRace.status!=='champion'){
+   title='끝나지 않은 경쟁';body='검사들과 겨루며 명성을 쌓았지만, 미호크에게서 세계 최강의 검사 칭호를 가져오지는 못했다. 두 검사의 경쟁은 아직 끝나지 않았다.'
+  }
+  if(s.swordRace)body+='\n\n최종 검사 명성 · 샹크스 '+s.swordRace.player+' / 미호크 '+s.swordRace.rival
   if(postEvents(s).shanksPostWarCompleted)body+='\n\n'+(gomuIF(s)?'새로운 세계선의 원피스 쟁탈전은 아직 끝나지 않았다. ':'와노쿠니에서 시작한 원피스 쟁탈전은 아직 끝나지 않았다. ')+(postEvents(s).shanksKidPoneglyphs?'엘바프에서 확보한 단서와 함께':'놓친 단서를 다시 찾기 위해')+' 빨간 머리 해적단의 항해는 계속된다.'
   options=[['빨간 머리 해적단과 자유 인생을 이어간다','']]
  }else if(gomuIF(s)&&marineExtra[k]){
@@ -744,6 +790,11 @@ function current(P){
   body=mentorFateText(P,'m')+'\n'+mentorFateText(P,'r')+'\n'+(gomuIF(s)?'몽키 D. 루피는 해군 장교로 바다를 항해하고 있다.':mentorFateText(P,'l'))+'\n\n미호크가 다시 찾아왔다. 떠나간 아이들과 아직 바다를 달리는 아이들을 생각하며, 이제 그와의 경쟁에 어떤 결말을 내릴지 정해야 한다.'
   options[0]=['세계 최강의 검사 칭호에 도전한다 · IF','미호크는 이번만큼은 칭호를 걸고 승부하자고 말했다.']
  }
+ if(s.swordRace&&['ifPrep','if','ifRetry','ifRematch'].includes(k)){
+  episode='IF · 세계 최강의 검사 경쟁'
+  if(k==='if'||k==='ifRematch')body+='\n\n승리 시 검사 명성 +'+finalGain+' · 패배 시 미호크 명성 +8 (무승부 시 양쪽 +3)'
+  if(k==='ifRetry'&&!raceReady(s.swordRace)){title='미호크의 명성이 앞섰다';body='이번 결투 결과로 명성 차이가 벌어졌다. 더 이상 칭호전 자격을 충족하지 못했다.';options=[option('경쟁을 마치고 항해를 이어간다','미호크가 칭호를 유지했다.')]}
+ }
  if(duel)Object.assign(duel,{oneArm:!!P.flags.shanksLostArm,kamusari:P.abilities?.includes('카무사리'),sword:P.kid?.skills?.검술||0,combat:P.combat,haki:((P.hakiLv?.무장색||0)+(P.hakiLv?.견문색||0)+(P.hakiLv?.패왕색||0))/3,health:P.health})
  return {id,k,title,episode,body,options,sdId,duel,battle}
 }
@@ -765,7 +816,12 @@ function advance(P,i=0){
  s.note=o?.[1]||''
  if(n.battle){
   const e=writePostEvents(s)
-  if(k==='convoyBattle'){
+  if(renownInfo[k]&&s.swordRace){
+   const match=renownInfo[k],race=s.swordRace
+   if(battleWon){race.wins++;effects(P,{sword:3,combat:2,reputation:2});raceRecord(race,match.foe,'승리',match.gain,match.rival)}
+   else{race.losses++;P.health=Math.max(P.health,35);effects(P,{health:12,sword:1});raceRecord(race,match.foe,'패배',0,match.rival)}
+   s.note=match.foe+'와의 승부 '+(battleWon?'승리 · 명성 +'+match.gain:'패배 · 명성 변동 없음')+'\n'+match.report+' · 미호크 명성 +'+match.rival
+  }else if(k==='convoyBattle'){
    if(!battleWon){s.attempts=(s.attempts||0)+1;P.health=Math.max(P.health,65);effects(P,{combat:2,sword:2,health:10});s.note='후즈 후의 방어에 밀렸다. 레드 포스호를 정비해 수송선을 다시 추격하기로 했다.';A.log?.(s.note);unlock(P);return true}
    e.shanksGomuTaken=true;e.shanksGomuOwner='cargo';s.attempts=0;effects(P,{combat:3,knowledge:3});s.note='후즈 후를 제압하고 세계정부의 수송함에서 고무고무 열매를 빼앗았다.'
   }else if(k==='formerEmperorBattle'){
@@ -795,7 +851,15 @@ function advance(P,i=0){
   s.lastDuelWon=won
   if(won)s.w++;else if(winner==='draw')s.draw++;else{s.loss++;P.health=Math.max(10,P.health)}
   s.note=n.title+' · '+(won?'승리':winner==='draw'?'무승부':'패배')
-  if(k==='if'||k==='ifRematch'){s.ifHistory.push(s.note);if(won){P.flags.bestSword=true;A.achievement?.('세계 최강의 검사');A.storyNews?.('붉은 머리 샹크스, 세계 최강의 검사 칭호를 얻다')}}
+  if(k==='renownMihawk'&&s.swordRace){
+   raceRecord(s.swordRace,'미호크 중간 결투',won?'승리':winner==='draw'?'무승부':'패배',won?15:winner==='draw'?4:0,won?1:winner==='draw'?4:10)
+   s.note+=' · '+(won?'샹크스 명성 +15 / 미호크 +1':winner==='draw'?'각각 명성 +4':'미호크 명성 +10')
+  }else if(k==='if'||k==='ifRematch'){
+   const race=s.swordRace,qualified=!race||raceReady(race)
+   if(race){raceRecord(race,'미호크 칭호전',won?'승리':winner==='draw'?'무승부':'패배',won?finalGain:winner==='draw'?3:0,won?0:winner==='draw'?3:8);s.note+=' · '+(won?'샹크스 명성 +'+finalGain:winner==='draw'?'각각 명성 +3':'미호크 명성 +8')}
+   s.ifHistory.push(s.note)
+   if(won&&qualified&&(!race||race.player>race.rival)){if(race)race.status='champion';P.flags.bestSword=true;A.achievement?.('세계 최강의 검사');A.storyNews?.('붉은 머리 샹크스, 세계 최강의 검사 칭호를 얻다')}
+  }
   else {bounty(P,won?500000000:350000000);effects(P,won?{sword:5,reputation:5}:{sword:3})}
  }
  if(typeof k==='number'){
@@ -827,13 +891,16 @@ function advance(P,i=0){
  if(k==='news'&&!gomuIF(s)){if(s.mentors.l)mentorResult(P,'l');A.news?.(P,'luffy_departure','밀짚모자 루피가 바다로 나섰다')}
  const slot=({m:1,r:2,l:4,hat:5,news:6,three:7})[k]
  if(slot)s.notes[slot]=i
- if(k==='three'&&i===0)s.ifHistory.push('IF · 세계 최강의 검사 도전')
+ if(k==='three'&&i===0){s.ifHistory.push('IF · 세계 최강의 검사 도전');startSwordRace(s)}
  
  if(o?.[2])effects(P,o[2])
  if(o?.[3])o[3](P,s)
  if(s.note)A.log?.(s.note)
  unlock(P)
- const rivalryDone=k==='three'&&i===1||k==='if'&&s.lastDuelWon||k==='ifRetry'&&i===1||k==='ifRematch'
+ const race=s.swordRace
+ const raceExit=k==='renownGate'&&(!raceReady(race)||i===1)||k==='ifRetry'&&race&&!raceReady(race)
+ const rivalryDone=k==='three'&&i===1||raceExit||k==='if'&&s.lastDuelWon||k==='ifRetry'&&i===1||k==='ifRematch'
+ if(rivalryDone&&race&&race.status!=='champion'){race.status='ended';s.ifHistory.push('IF · 검사 명성 경쟁 종료 — 샹크스 '+race.player+' / 미호크 '+race.rival)}
  if(rivalryDone)s.index=s.postWarLegacyDuel&&!postEvents(s).shanksPostWarCompleted?postWarStart:route.indexOf('end')
  else s.index=/^d\d$/.test(k)?route.indexOf('draw'):s.index+1
  if(k==='postPursuit'&&s.postWarLegacyDuel)s.index=route.indexOf('end')
@@ -841,7 +908,7 @@ function advance(P,i=0){
  if(k==='end'){s.ending='adventure';s.title=n.title}
  return true
 }
-function summary(P){const s=P.story||P.storyHistory;return s?cleanText('미호크 결투 · '+s.w+'승 '+s.loss+'패 '+s.draw+'무'+(s.ifHistory.length?'\n'+s.ifHistory.join('\n'):'')):''}
+function summary(P){const s=P.story||P.storyHistory;return s?cleanText('미호크 결투 · '+s.w+'승 '+s.loss+'패 '+s.draw+'무'+(s.ifHistory.length?'\n'+s.ifHistory.join('\n'):'')+(s.swordRace?'\n검사 명성 · 샹크스 '+s.swordRace.player+' / 미호크 '+s.swordRace.rival:'')):''}
 function choiceTrait(n,i){
  const e=n.options?.[i]?.[2]||{},title=n.options?.[i]?.[0]||''
  if(n.duel||n.battle||/^d\d$/.test(n.k)||e.combat>0||e.sword>0)return '용기'
@@ -860,7 +927,7 @@ function scene(P){
   redForce:'Red Hair Pirates',newCrew:'Red Hair Pirates',postOnePiece:'Red Hair Pirates'
  }
  const marine=gomuIF(s)
- const sceneArt=marine&&['postReturn','marineEncounter'].includes(n.k)?'Marine Luffy':!marine&&n.k==='war'?'Shanks Summit War':chapterArt[n.k]
+ const sceneArt=renownStages.includes(n.k)&&n.duel?'Mihawk':marine&&['postReturn','marineEncounter'].includes(n.k)?'Marine Luffy':!marine&&n.k==='war'?'Shanks Summit War':chapterArt[n.k]
  const art={convoyIntro:'navy',convoyBattle:'navy',gomuChoice:'Shanks',marineTraining:'navy',marineEncounter:'navy',arm:'Shanks Arm',hat:'straw hat',l:'luffy',1:'god valley',6:'straw hat',war:'Summit War',warDecision:'Summit War',warKaido:'Kaido',warEarly:'Ace Summit War',warAkainu:'Ace Summit War',warAceAfter:'Ace',warKaidoAfter:'Kaido',postGraves:'Summit War',postNewEra:'Teach',postReturn:'luffy',postWano:'Kaido',postOnePiece:'Shanks',postGreenBull:'Shanks',postCrossGuild:'Cross Guild',postKidScout:'Kid',postKidBattle:'Kid vs Shanks',postKidResult:'Kid vs Shanks',postPursuit:'Shanks'}
  // Regenerate old saved childhood outcomes from the recorded choice; don't
  // carry an obsolete sentence into a newly rewritten scene after resuming.
@@ -870,7 +937,8 @@ function scene(P){
  const previous=cleanText(oldOutcome??s.note).trim()
  return {key:'story_'+n.id,essential:true,title:n.title,body:cleanText(n.body)+(previous?'\n\n지난 장면의 결과 — '+previous:''),
  tags:[sceneArt,marine&&['news','postReturn','postDressrosa','postFlagReport','postTotland','postEgghead'].includes(n.k)?'navy':art[n.k],n.duel||n.battle?'battle':null,'island_'+P.place.name].filter(Boolean),
- sdPlayerId:'shanks',sdId:n.sdId,fruitAvatar:n.k==='gomuChoice'?'고무고무 열매':['fruitPractice','gomuPractice'].includes(n.k)?P.fruit:null,sdFoe:n.duel?'mihawk':n.battle?(({convoyBattle:'whos_who',warKaido:'kaido',warAkainu:'akainu',postKidBattle:'kid'})[n.k]||null):null,sdFoeName:n.duel?'미호크':n.battle?.foe||null,shanksDuel:n.duel,
+ swordRace:s.swordRace&&([...renownStages,'ifPrep','if','ifRetry','ifRematch','end'].includes(n.k))?{player:s.swordRace.player,rival:s.swordRace.rival,max:raceCap,wins:s.swordRace.wins,losses:s.swordRace.losses,qualified:raceReady(s.swordRace),status:s.swordRace.status,latest:s.swordRace.history.at(-1)||null}:null,
+ sdPlayerId:'shanks',sdId:n.sdId,fruitAvatar:n.k==='gomuChoice'?'고무고무 열매':['fruitPractice','gomuPractice'].includes(n.k)?P.fruit:null,sdFoe:n.duel?'mihawk':n.battle?(renownInfo[n.k]?.sd||({convoyBattle:'whos_who',warKaido:'kaido',warAkainu:'akainu',postKidBattle:'kid'})[n.k]||null):null,sdFoeName:n.duel?'미호크':n.battle?.foe||null,shanksDuel:n.duel,
  choices:n.options?.map(([title],i)=>({title,desc:n.battle?((A.odds?.(n.battle)||'전투')+(n.k==='formerEmperorBattle'?' · 승리 후 사황 등극 · 패배 시 재도전':n.k==='convoyBattle'?' · 승리 후 열매 획득 · 패배 시 재도전':' · 승패에 따라 분기')):n.duel?(n.duel.rounds>1?n.duel.rounds+'라운드 · ':'')+'실시간 결투 · 이동 / 공격 / 회피 / 필살기':n.options[i][4]||({m:['미루 준비 +2','미루 준비 +1'],r:['렌 준비 +2','렌 준비 +1'],l:['루피 친밀도 +10','루피 친밀도 +10'],hat:['루피 친밀도 +10','루피 친밀도 +10']}[n.k]?.[i])||(['train','deck','rest'].includes(n.k)?n.options[i][1]:''),req:n.options[i][2]?.money<0?{money:-n.options[i][2].money}:undefined,shanksTrait:choiceTrait(n,i),impact:[[n.duel?'실시간 결투':n.battle?'전략 전투':'스토리 진행',n.duel||n.battle?'risk':'big']],run:()=>run(i),_romancePriority:true}))||null,autoRun:n.options?undefined:()=>run(0)}
 }
 function restore(P){
@@ -880,7 +948,7 @@ function restore(P){
  fixIdentity(P);if(s.routeRevision===revision)return
  const prior=s.routeRevision;s.routeRevision=revision;P.lifeBirthYear=1485
  P.flags.shanksStory=true;fixIdentity(P);s.mentors||={}
- if([3,4,5,6,7].includes(prior)){syncFates(P,s);return}
+ if([3,4,5,6,7,8].includes(prior)){syncFates(P,s);return}
  // In the older route both characters sailed in the narrative but had no NPC record.
  for(const [key,slot,meetingAge] of [['m',1,22],['r',2,23]]){
   if(s.notes?.[slot]!==undefined&&!s.mentors[key]){
