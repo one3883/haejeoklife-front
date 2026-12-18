@@ -55,6 +55,11 @@ function run(j,firstWin,finalWin,skip,retry,retryWin,kidWon=j%2===0,gomu=false){
   P=JSON.parse(before)
   const cur=x.current(P),n=x.scene(P)
   assert.equal(JSON.stringify(P),before,'scene rendering mutated save')
+  if(cur.k==='formerEmperorBattle'){assert.equal(n.sdId,'varga');assert.equal(n.sdFoe,'varga')}
+  if(['m','mCargo','mFlag','mRevisit','mPilot','mGift','mDeparture'].includes(cur.k))assert.equal(n.sdId,'miru')
+  if(['r','rBandage','rMarket','rRevisit','rWatch','rGift','rDeparture','rReunion'].includes(cur.k))assert.equal(n.sdId,'ren')
+  if(cur.duel?.kind==='first'){assert.equal(n.sdId,'mihawk_young');assert.equal(n.sdFoe,'mihawk_young')}
+
   assert.ok(P.age>=oldAge,'age moved backward');oldAge=P.age
   checkText(n.title,n.key);checkText(n.body,n.key);checkText(x.ifSummary(P),'history')
   const expectedArt={1:'treasure Shanks',whitebeard:'Whitebeard vs Shanks',3:'Shanks and Buggy',4:'Shanks and Buggy',5:'Child Shanks',6:'Child Shanks',7:'Shanks and Buggy',8:'Shanks and Buggy',9:'Shanks and Buggy',13:'Red Hair Pirates',14:'Shanks Mihawk First Meeting',15:'Shanks Mihawk First Meeting',16:'Shanks Mihawk First Meeting',17:'Shanks Mihawk First Meeting',redForce:'Red Hair Pirates',newCrew:'Red Hair Pirates',postOnePiece:'Red Hair Pirates'}[cur.k]

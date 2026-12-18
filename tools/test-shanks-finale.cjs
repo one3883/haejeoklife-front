@@ -109,6 +109,6 @@ function ui(p){
 }
 const live=ui(JSON.parse(JSON.stringify(example)));assert.equal(live.els.choices.children.length,2);const go=live.els.choices.children[0].onclick;go();go();assert.equal(live.years,1);assert.equal(live.ctx.p.flags.storyFinale.summaryPending,false);assert.equal(live.ctx.finished,false);
 const dead=ui(JSON.parse(JSON.stringify(deadExample)));assert.equal(dead.els.choices.children.length,1);assert.match(dead.els.choices.children[0].textContent,/타이틀/);dead.els.choices.children[0].onclick();assert.equal(dead.years,0);assert.equal(dead.reloads,1);
-const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');assert.ok(html.includes('p.flags.storyFinale.summaryPending'));assert.ok(html.includes('shanks-story.js?v=finalSaga1'));
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');assert.ok(html.includes('p.flags.storyFinale.summaryPending'));assert.ok(html.includes('shanks-story.js?v=shanksAges1'));
 for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(m[2].trim()&&!m[1].includes('ld+json'))new vm.Script(m[2]);
 console.log('PASS: living/terminal finale UI, one-use continuation, reload gate and inline scripts');

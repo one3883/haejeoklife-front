@@ -34339,7 +34339,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           for (const n of p.npcs || []) {
             const id = n?.alive && window.CanonSD?.npcId(n);
             if (id && (n.storyCrew || ["동료","배우자","연인","친구","스승","제자","라이벌"].includes(n.role))) {
-              addPortrait(n.name + (n.storyAway ? " (별행)" : ""), window.CanonSD.copy(id, window.CanonSD.variantFor(id, n.name)));
+              addPortrait(n.name + (n.storyAway ? " (별행)" : ""), window.CanonSD.copy(id, window.CanonSD.variantFor(id, n.name, n.age)));
             }
           }
         } catch (e) { console.warn("Profile SD", e); }
@@ -50596,8 +50596,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="seed-sequels.js?v=1" defer></script>
     <script src="ranking.js?v=score3" defer></script>
     <script src="collection.js?v=20261212filmRed" defer></script>
-    <script src="canon-sd.js?v=rocks1" defer></script>
-    <script src="pixel-avatar.js?v=shanksIdentity2" defer></script>
+    <script src="canon-sd.js?v=shanksCrew1" defer></script>
+    <script src="pixel-avatar.js?v=shanksAges1" defer></script>
     <script src="companion-battle.js?v=crewLife2" defer></script>
     <script src="battle-visuals.js?v=20261215spouse" defer></script>
     <script src="canon-intervention.js?v=crewLife2" defer></script>
@@ -50634,7 +50634,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="rocks-challenges.js?v=1" defer></script>
     <script src="rocks-story.js?v=crewFamilyArt1" defer></script>
     <script src="shanks-duel.js?v=2" defer></script>
-    <script src="shanks-story.js?v=finalSaga1" defer></script>
+    <script src="shanks-story.js?v=shanksAges1" defer></script>
     <script src="story-mode.js?v=shanksFinale1" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=crewLife2" defer></script>
