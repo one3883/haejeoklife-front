@@ -614,9 +614,9 @@ function open(options={}){
  .sd-stage canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;image-rendering:crisp-edges;object-fit:contain}
  .sd-message{position:absolute;inset:0;display:grid;place-content:center;line-height:1.3;text-align:center;font-size:clamp(18px,5vw,34px);font-weight:900;text-shadow:0 2px 5px #080a11;pointer-events:none;padding:12px;background:#12162435}
  .sd-message[hidden],.sd-result[hidden],.sd-pause[hidden]{display:none}
- .sd-controls{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 10px;min-height:118px;touch-action:none;user-select:none;-webkit-user-select:none}
+ .sd-controls{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 10px 4px 4px;min-height:118px;touch-action:none;user-select:none;-webkit-user-select:none}
  .sd-stick-zone{height:114px;min-width:104px;flex:1;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
- .sd-stick{width:104px;height:104px;border:2px solid #647480;background:radial-gradient(circle,#3b4757,#252c37);border-radius:50%;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;touch-action:none;color:#abb6bf}
+ .sd-stick{width:104px;height:104px;border:2px solid #647480;background:radial-gradient(circle,#3b4757,#252c37);border-radius:50%;position:absolute;left:max(52px,calc(50% - 20px));top:50%;transform:translate(-50%,-50%);pointer-events:none;touch-action:none;color:#abb6bf}
  .sd-stick:before{content:'✥';position:absolute;inset:0;display:grid;place-items:center;font-size:58px;opacity:.45}
  .sd-knob{position:absolute;width:42px;height:42px;border:2px solid #b7c3ce;background:#536678;border-radius:50%;left:29px;top:29px;pointer-events:none;box-shadow:0 3px 5px #121621}
  .sd-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
@@ -632,11 +632,11 @@ function open(options={}){
  .sd-panel{width:min(100%,calc((100dvh - 103px)*1.78 + 170px));gap:4px;position:relative}
  .sd-stage{width:calc(100% - 166px);align-self:center}
  .sd-controls{position:absolute;bottom:0;left:0;right:0;min-height:0;padding:0;pointer-events:none}
- .sd-stick-zone{width:82px;min-width:82px;height:100px;flex:none;pointer-events:auto}.sd-stick{width:78px;height:78px;pointer-events:none}.sd-knob{width:34px;height:34px;left:20px;top:20px}
+ .sd-stick-zone{width:82px;min-width:82px;height:100px;flex:none;pointer-events:auto}.sd-stick{width:78px;height:78px;left:50%;pointer-events:none}.sd-knob{width:34px;height:34px;left:20px;top:20px}
  .sd-actions{flex-direction:column;gap:4px;pointer-events:auto}.sd-act{width:46px;height:46px;font-size:9px}.sd-act b{font-size:17px}.sd-act span{font-size:8px}
  .sd-help{display:none}.sd-top button{padding:4px 10px}.sd-health{gap:5px}.sd-bar{height:10px}
  }
- @media(max-width:365px) and (orientation:portrait){.sd-controls{padding:2px;gap:5px}.sd-stick-zone{min-width:90px;height:100px}.sd-stick{width:90px;height:90px}.sd-knob{left:22px;top:22px}.sd-actions{gap:5px}.sd-act{width:58px;height:58px}}
+ @media(max-width:365px) and (orientation:portrait){.sd-controls{padding:2px;gap:5px}.sd-stick-zone{min-width:90px;height:100px}.sd-stick{width:90px;height:90px;left:max(45px,calc(50% - 20px))}.sd-knob{left:22px;top:22px}.sd-actions{gap:5px}.sd-act{width:58px;height:58px}}
  </style>
  <div class="sd-panel"><div class="sd-top"><span data-role="title">샹크스 · 미호크</span><button type="button" data-role="pause">일시정지</button></div>
  <div class="sd-health"><div><div class="sd-name"><span>샹크스</span><span data-role="hp1"></span></div><div class="sd-bar"><i data-role="bar1"></i></div></div><div class="sd-clock"><span data-role="time"></span><small data-role="round"></small></div><div><div class="sd-name"><span data-role="hp2"></span><span>미호크</span></div><div class="sd-bar sd-enemy"><i data-role="bar2"></i></div></div></div>
