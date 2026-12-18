@@ -13,7 +13,7 @@
   "use strict";
   const box = document.getElementById("sceneArt");
   if (!box || typeof showArtFor !== "function") return;
-  window.PIXEL_AVATAR_VERSION = "20261213-body-shape";
+  window.PIXEL_AVATAR_VERSION = "20261218-weapon-display";
 
   /* ---------------- 공용 도구 ---------------- */
   const hash = (s) => {
@@ -363,6 +363,7 @@
   /* ---------------- 사용 기술 → 손에 든 무기 (표시 전용) ---------------- */
   const WEAPON_ALIASES = Object.freeze({
     "화도 일문자":"화도 일문자", "화도일문자":"화도 일문자", "와도 이치몬지":"화도 일문자",
+    "그리폰":"그리폰", "이클립스":"이클립스",
     "엔마":"엔마", "키코쿠":"키코쿠", "시구레":"시구레", "유바시리":"유바시리",
     "라그니르 (철뢰)":"라그니르 (철뢰)", "라그니르(철뢰)":"라그니르 (철뢰)", "라그니르":"라그니르 (철뢰)", "철뢰":"라그니르 (철뢰)",
     "명도•슈스이":"슈스이", "명도 슈스이":"슈스이", "슈스이":"슈스이", "명도·슈스이":"슈스이",
@@ -370,19 +371,48 @@
     "일반 검":"일반 검","강철 검":"강철 검","정밀 단조검":"정밀 단조검","명공의 검":"명공의 검",
     "무라쿠모기리":"무라쿠모기리", "총운":"무라쿠모기리", "총운(무라쿠모기리)":"무라쿠모기리"
   });
-  const PREVIEW_WEAPONS = Object.freeze(["요루","엔마","명도•슈스이","화도 일문자","유바시리","키코쿠","라그니르 (철뢰)","시구레","무라쿠모기리"]);
+  const PREVIEW_WEAPONS = Object.freeze(["요루","엔마","명도•슈스이","화도 일문자","유바시리","키코쿠","라그니르 (철뢰)","시구레","무라쿠모기리","그리폰","이클립스","일반 검","강철 검","정밀 단조검","명공의 검"]);
   const FALLBACK_ORDER = ["화도 일문자","엔마","키코쿠","시구레","유바시리","라그니르 (철뢰)"];
   const weaponKey = name => typeof name === "string" && Object.prototype.hasOwnProperty.call(WEAPON_ALIASES,name.trim()) ? WEAPON_ALIASES[name.trim()] : null;
-  function resolveWeapon(P) {
+  // Stored with the other cosmetic choices; ownership is always derived from abilities.
+  const ownedWeapons = P => [...new Set((Array.isArray(P?.abilities)?P.abilities:[]).map(weaponKey).filter(Boolean))];
+  const canSetWeaponDisplay = P => !!P&&!storyLuffy(P);
+  function weaponDisplayOf(P) {
+    if(!canSetWeaponDisplay(P))return "auto";
+    const value=P.look?.weaponDisplay;
+    if(value==="none")return "none";
+    const key=weaponKey(value);
+    return key&&ownedWeapons(P).includes(key)?key:"auto";
+  }
+  function equipWeaponDisplay(P,value) {
+    if(!canSetWeaponDisplay(P))return false;
+    if(value!=="auto"&&value!=="none"){
+      value=weaponKey(value);
+      if(!value||!ownedWeapons(P).includes(value))return false;
+    }
+    const look=playerLook(P);
+    if(value==="auto")delete look.weaponDisplay;
+    else look.weaponDisplay=value;
+    return true;
+  }
+  function autoWeapon(P) {
     const abilities = Array.isArray(P?.abilities) ? P.abilities : [];
     // 본편 tacAbilities()와 동일하게 TAC_SWORDS의 첫 번째 등록 기술을 우선.
     const order = P?.story&&P.flags?.storySwordIF?["명공의 검","정밀 단조검","유바시리","강철 검","일반 검"]:typeof TAC_SWORDS !== "undefined" ? TAC_SWORDS : FALLBACK_ORDER;
     for (const name of order) if (abilities.includes(name)) {
-      const key = weaponKey(name); if (key) return key;
+      const key = weaponKey(name); if (key&&(!storyLuffy(P)||!["그리폰","이클립스"].includes(key))) return key;
     }
     // 주력 목록 밖의 등록 명검 및 구 저장 이름은 외형에만 반영.
-    for (const name of abilities) { const key = weaponKey(name); if (key) return key; }
+    for (const name of abilities) { const key = weaponKey(name); if (key&&(!storyLuffy(P)||!["그리폰","이클립스"].includes(key))) return key; }
     return null;
+  }
+
+  function resolveWeapon(P) {
+    if(!P)return null;
+    const selected=weaponDisplayOf(P);
+    if(selected==="none")return null;
+    if(selected!=="auto")return selected;
+    return autoWeapon(P);
   }
 
   // 손 원점의 정수 픽셀 도안. 몸과 같은 캔버스에 합성하여 모션과 분리되지 않는다.
@@ -467,6 +497,13 @@
         q(left,top+1,1,h-2,"#11161e");q(left+w-1,top+1,1,h-2,"#11161e");
         break;
       }
+      case "그리폰":
+        blade(18,3,"#b9c2c9","#f3f0e7",true);
+        grip("#4e3e36","#d5a851",gold);
+        q(-3,-4,6,2,"#b58a43");q(-3,-3,1,5,lightGold);q(-2,0,1,2,"#c89d50");q(1,-5,2,1,gold);break;
+      case "이클립스":
+        blade(21,4,"#3c3a48","#9893a0",true,(dx,dy,w,i)=>{if(w>=3&&i%3===0)q(dx+1,dy,1,1,"#976075");});
+        grip("#292635","#9c585d",gold);q(-3,-4,7,2,"#a58a64");q(-2,-5,5,1,"#d9c19b");break;
       case "무라쿠모기리":{
         const n=len(18);
         q(-1,-n,2,n+tail+1,"#604337");q(0,-n,1,n+tail+1,"#ad8150");q(-1,-n,3,2,gold);
@@ -903,7 +940,7 @@
         if(cache.has(k))return cache.get(k);
         const c=document.createElement("canvas");c.width=canonical.c.width;c.height=canonical.c.height;
         const g=c.getContext("2d");g.drawImage(canonical.c,0,0);
-        drawWeapon((x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h);},a.weapon,Math.min(c.width-5,25),29,"#edbc94");
+        drawWeapon((x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h);},a.weapon,Math.min(c.width-5,25),29,a.stage,"#edbc94");
         const sp={...canonical,c};if(cache.size>96)cache.clear();cache.set(k,sp);return sp;
       }
     }
@@ -1110,7 +1147,7 @@
     const c=document.createElement("canvas");c.width=sp.c.width;c.height=sp.c.height;c.getContext("2d").drawImage(sp.c,0,0);c.setAttribute("aria-label",n.name);return c;
   };
   // 검수 페이지도 본편과 동일한 플레이어·캐시·무기 판정을 이용한다.
-  window.PlayerWeaponSD = Object.freeze({ names: PREVIEW_WEAPONS, resolve: resolveWeapon, awakeningCloud,
+  window.PlayerWeaponSD = Object.freeze({ names: PREVIEW_WEAPONS, resolve: resolveWeapon, owned: ownedWeapons, display: weaponDisplayOf, equipDisplay: equipWeaponDisplay, awakeningCloud,
     preview(P, blink = false, breath = false) { const sp = sprite(playerActor(P),blink,breath), c = document.createElement("canvas"); c.width=GW; c.height=GH; c.getContext("2d").drawImage(sp.c,0,0); return c; }
   });
 
@@ -1265,10 +1302,28 @@
     for(const id of (Array.isArray(P.look?.lootCostumes)?P.look.lootCostumes:[])){if(!ownsLoot(P,id))continue;const o=make("option",LOOT_COSTUMES[id].name);o.value=id;lootSelect.append(o);}
     lootSelect.value=free?"":outfitSelection(P.look);lootSelect.disabled=!hooks.allowed();lootRow.append(lootSelect);root.append(lootRow);
     const lootHelp=make("p","전리품 복장 "+(lootSelect.options.length-2)+" / "+Object.keys(LOOT_COSTUMES).length+"종 · 직업과 관계없이 착용할 수 있습니다.");lootHelp.className="small muted";root.append(lootHelp);
+    const weaponRow=make("div");weaponRow.style.cssText="display:grid;gap:6px;margin:12px 0";
+    const weaponLabel=make("label","손에 들 무기"),weaponSelect=make("select");
+    weaponSelect.style.width="100%";weaponSelect.setAttribute("aria-label","손에 들 무기");
+    for(const [value,label] of [["auto","자동 선택"],["none","무기 숨기기 (맨손)"],...ownedWeapons(P).map(name=>[name,name])]){
+      const option=make("option",label);option.value=value;weaponSelect.append(option);
+    }
+    weaponSelect.value=weaponDisplayOf(P);weaponSelect.disabled=!hooks.allowed();
+    weaponLabel.append(weaponSelect);weaponRow.append(weaponLabel);
+    const weaponHelp=make("p",ownedWeapons(P).length?"보유한 무기의 SD 외형을 선택합니다. 전투 기술과 능력치는 그대로 유지됩니다.":"보유한 검·특수 무기를 획득하면 이 목록에 추가됩니다.");
+    weaponHelp.className="small muted";weaponHelp.style.margin="0";weaponRow.append(weaponHelp);
+    const weaponConfirm=make("button","무기 외형 적용 (무료)");weaponConfirm.type="button";weaponConfirm.className="btn secondary";
+    weaponConfirm.onclick=()=>{
+      if(!hooks.allowed()||weaponSelect.value===weaponDisplayOf(P))return;
+      if(equipWeaponDisplay(P,weaponSelect.value))hooks.changed();
+    };
+    weaponRow.append(weaponConfirm);root.append(weaponRow);
     const draft=()=>Object.fromEntries(Object.entries(selects).map(([key,s])=>[key,+s.value]));
     function redraw(){
       const q={...P,age:age.value==="current"?P.age:+age.value,look:{...playerLook(P)},flags:{...P.flags}};
       equipLoot(q,lootSelect.value);
+      equipWeaponDisplay(q,weaponSelect.value);
+      weaponConfirm.disabled=!hooks.allowed()||weaponSelect.value===weaponDisplayOf(P);
       q.look.bodyType=validBodyType(bodySelect.value)?bodySelect.value:bodyOriginal;
       bodyConfirm.disabled=!hooks.allowed()||!canChangeBodyType(P)||bodySelect.value===bodyTypeOf(P.look);
       const changed=Object.keys(draft()).some(k=>draft()[k]!==original[k]);
