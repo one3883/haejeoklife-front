@@ -23255,6 +23255,7 @@
             }
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
+            if(d.key==="cp_witness") x=window.CipherPol?.restoreWitness(d)||null;
             if(!x && d.key.startsWith("cp_dispatch_")) x=window.CipherPol?.restoreDispatch(d.key)||null;
             if(d.key==="fan_letter_sabaody") x=window.FanLetter?.restore(d.key)||null;
             if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
@@ -50621,7 +50622,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="romance-route.js?v=20261215crocodile" defer></script>
     <script src="fan-letter.js?v=crewLife2" defer></script>
     <script src="family-route.js?v=20261215crocodile" defer></script>
-    <script src="cipher-pol.js?v=20261214dispatch" defer></script>
+    <script src="cipher-pol.js?v=witnessLocations1" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="island-routes.js?v=sideReturn2" defer></script>

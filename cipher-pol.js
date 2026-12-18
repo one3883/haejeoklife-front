@@ -7,6 +7,15 @@ const p=api.player, f=()=>p().flags, rank=()=>p().rankLevel||0, cp=q=>q?.status=
 const free=()=>!!p()&&!p().story&&!p().flags.storyFinale?.completed&&!p().flags.impelDown&&!p().flags.retired&&!p().flags.pendingDeath&&p().health>0&&!/노예|수감/.test(p().job||"")&&!api.freed();
 const active=()=>free()&&cp(p());
 const eligible=()=>free()&&["민간인","해군"].includes(p().status)&&!["왕","은퇴자"].includes(p().job)&&!p().bountyIssued&&!f().cpFormer;
+// Witnessing an agent is tied to populated ports and government activity.
+ // These are candidate-event roll rates, not guaranteed annual appearance rates.
+const WITNESS_CHANCES=new Map([
+ ...["워터 세븐","샤본디 제도","고아 왕국 중심가","로그타운"].map(name=>[name,.25]),
+ ...["쉘즈 타운","이르시아 왕국","꽃의 나라","루브닐 왕국","소르베 왕국","브리스 왕국","알바나","나노하나","드레스로자 왕도","프로덴스 왕국"].map(name=>[name,.12]),
+ ...["그레이 터미널","모크 타운","스파이더 마일즈","그란 테소로"].map(name=>[name,.05])
+]);
+const witnessChance=()=>WITNESS_CHANCES.get(p()?.place?.name)||0;
+const witnessEligible=()=>eligible()&&p().age>=8&&p().age<=55&&f().cpInterest===undefined&&witnessChance()>0;
 const clamp=x=>Math.max(0,Math.min(100,x));
 const loyalty=()=>f().cpLoyalty??50;
 const missions=()=>f().cpMissionWins||0;
@@ -26,11 +35,16 @@ const sdId=key==="canon_training"?(globalThis.CanonSD?.resolve(title.replace(/�
 return {key:"cp_"+key,title,body,tags:["cp_art_"+key],...(sdId?{sdId}:{}),essential:true,major:true,minAge,specialPlace:p().place.name,callbackValid:ready,choices:options.map(([title,desc,run])=>({title,desc,run:()=>{if(ready())run();}}))};
 }
 function witness(){
-const ready=()=>eligible()&&p().age>=8&&p().age<=55&&f().cpInterest===undefined;
+const place=p().place.name,ready=()=>witnessEligible()&&p().place?.name===place;
 return scene("witness","골목에서 목격한 비밀 요원","어두운 골목에서 검은 정장을 입은 비밀 요원처럼 보이는 사람이 누군가를 쓰러뜨렸습니다. 상대는 더 이상 움직이지 않습니다. 요원은 시신을 끌고 사라집니다. 세계정부의 명령을 수행하는 사람이라는 소문이 떠오릅니다. 당신은 어떤 생각이 드나요?",ready,[
 ["멋지다. 나도 세계정부의 권한으로 사람을 없애는 요원이 되고 싶다.","사이퍼 폴에 대한 관심 · 이후 비밀 영입 가능",()=>{f().cpInterest=true;mark("cpWitnessAge");api.log("비밀 요원의 모습을 보고 사이퍼 폴에 관심을 갖게 됨");}],
 ["무섭다. 조용히 자리를 뜬다.","사이퍼 폴 영입 루트가 열리지 않는다.",()=>{f().cpInterest=false;mark("cpWitnessAge");api.log("비밀 요원을 목격하고 조용히 자리를 떠남");}]
 ],8);
+}
+// A saved, already-rolled witness event must not be re-rolled or moved to another island.
+function restoreWitness(d){
+ if(!d||d.key!=="cp_witness"||!witnessEligible()||d.specialPlace!==p().place?.name)return null;
+ return witness();
 }
 function qualified(){
 const q=p();if(q.age<12||q.age>60)return false;
@@ -410,7 +424,7 @@ if(shipwrightReunionReady())return [shipwrightReunion(),...(double?[double]:[])]
 if(!free())return [];
 if(!cp(p())){
  if(!eligible())return double?[double]:[];
- if(f().cpInterest===undefined&&p().age>=8&&p().age<=55&&api.random()<.18)return [witness()];
+ if(witnessEligible()&&api.random()<witnessChance())return [witness()];
  if(f().cpInterest===true&&gap("cpWitnessAge",1)&&gap("cpScoutAge",2)&&qualified())return [scout()];
  return [];
 }
@@ -452,7 +466,7 @@ return out;
 }
 function progress(){return !cp(p())?(f().cpInterest===true ? .05 : 0):Math.min(1,rank()/6*.55+Math.min(1,p().combat/100)*.15+Math.min(1,p().knowledge/85)*.10+Math.min(1,loyalty()/90)*.10+(f().cpFinalWon ? .10 : 0));}
 const done=()=>cp(p())&&rank()===6&&p().combat>=100&&p().knowledge>=85&&loyalty()>=90&&!!f().cpFinalWon;
-return {next,requirements,active,cp,loyalty,missions,progress,done,RANKS,qualified,spyActive,spyLabel,syncSpy,restoreDispatch,dispatchDestinations,defect:revo=>{if(active())api.defect(revo);}};
+return {next,requirements,active,cp,loyalty,missions,progress,done,RANKS,qualified,spyActive,spyLabel,syncSpy,restoreWitness,restoreDispatch,dispatchDestinations,defect:revo=>{if(active())api.defect(revo);}};
 });
 
 if(typeof window!=="undefined"&&window.createCipherPol){
