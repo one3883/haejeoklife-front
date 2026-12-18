@@ -34,6 +34,7 @@ function open(entry,onClose){
  if(!live()||isOpen()||!entries(p).some(x=>x.id===entry))return false;
  tab=entry;
  if(p.flags?.islandActions?.raid){E.abandonRaid();saveGame(false);}
+ if(C.skyFlight(p).pending){E.abandonSkyFlight();saveGame(false);}
  const ov=document.createElement("div");ov.id=id;ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","행동");
  ov.style.cssText="position:fixed;inset:0;z-index:10002;background:#000c;display:flex;align-items:center;justify-content:center;padding:10px";
  const box=el(ov,"section",undefined,"width:min(600px,100%);max-height:90vh;overflow:auto;padding:14px;border-radius:12px;background:var(--panel,#252936)");
@@ -64,11 +65,11 @@ function open(entry,onClose){
  function update(){
   content.replaceChildren();info.replaceChildren();
   for(const b of tabs.children)b.style.opacity=b.dataset.tab===tab?"1":".65";
-  const target=tab==="develop"?C.developmentPlace(p):p.place.name,i=C.island(p,target),left=C.left(p),s=p.flags?.islandActions;
-  heading.textContent=({raid:"약탈하기",fate:"섬의 운명",governance:"점령한 섬의 통치 방침",develop:C.royalLand(p)?"왕국 발전":"영토 발전"})[tab]+" — "+(tab==="governance"?p.territory:target);
+  const sky=tab==="sky",target=sky?C.skyLand(p):tab==="develop"?C.developmentPlace(p):p.place.name,i=C.island(p,target),left=C.left(p),s=p.flags?.islandActions;
+  heading.textContent=({raid:"약탈하기",fate:"섬의 운명",governance:"점령한 섬의 통치 방침",develop:C.royalLand(p)?"왕국 발전":"영토 발전",sky:"하늘섬 관리"})[tab]+" — "+(tab==="governance"?p.territory:target);
   const summary=el(content,"section",undefined,"border:1px solid #8886;border-radius:9px;padding:9px;margin-bottom:9px");
   el(summary,"strong","지배 세력: "+C.current(p,target));
-  el(summary,"p","올해 행동 기회 "+left+"/1 · "+(tab==="develop"&&C.royalLand(p)?"왕국 원격 관리 가능":"현재 섬에서만 실행"),"font-size:12px");
+  el(summary,"p","올해 행동 기회 "+left+"/1 · "+(sky?"하늘섬 원격 관리 · 비행 별도":tab==="develop"&&C.royalLand(p)?"왕국 원격 관리 가능":"현재 섬에서만 실행"),"font-size:12px");
   meter(summary,"경제",i.prosperity);meter(summary,"치안",i.security);meter(summary,"주민 평가",i.approval);
   if(tab==="raid"){
    el(content,"p","배를 직접 조종해 상선 또는 해안 수비선을 무력화합니다. 좌·우 선회, 감속 및 양현 포격으로 38초 안에 승리하세요.","font-size:13px");
@@ -100,22 +101,37 @@ function open(entry,onClose){
     },!C.ownsIsland(p,name)||!!C.policy(p,name));
    }
   }else{
-   if(!C.canDevelop(p)){el(content,"p","직접 발전 방침을 선택한 자신의 영토 또는 자신이 건국한 왕국에서만 건설할 수 있습니다.");return;}
+   if(!C.canDevelop(p,target)){el(content,"p",sky?"각성한 둥실둥실 열매 능력이 있어야 하늘섬을 관리할 수 있습니다.":"직접 발전 방침을 선택한 자신의 영토 또는 자신이 건국한 왕국에서만 건설할 수 있습니다.");return;}
+   if(sky){
+    const flight=C.skyFlight(p);
+    const explore=el(content,"section",undefined,"border:1px solid #9cc6d67a;border-radius:10px;padding:10px;margin:8px 0;background:linear-gradient(135deg,#31577922,#8fc9d922)");
+    el(explore,"strong","하늘섬 비행 탐험");
+    el(explore,"p","산과 새를 피해 협곡 10개를 통과하면 공중 항로를 개척합니다. 성공 시 경제 +4 · 주민 평가 +3 · 행복 +3.","font-size:13px");
+    el(explore,"p","최고 기록 "+(flight.best||0)+"/"+C.SKY_GOAL+" · 탐험 성공 "+(flight.wins||0)+"회 · "+(C.canSkyFly(p)?"올해 비행 가능":"올해 비행 완료"),"font-size:12px;font-weight:bold");
+    if(flight.lastResult)el(explore,"p","최근 탐험: "+flight.lastResult.passed+"/"+C.SKY_GOAL+" · "+(flight.lastResult.won?"성공":"실패"),"font-size:12px");
+    button(explore,"비행 탐험 시작",()=>{
+     if(!live()||gameActive||!root.SkyIslandFlight||!root.confirm("올해의 비행 기회를 사용하여 하늘섬을 탐험할까요?"))return;
+     const spec=E.startSkyFlight();if(!spec)return;
+     if(!saveGame(false)){E.abandonSkyFlight();message.textContent="저장할 수 없어 탐험을 시작하지 못했습니다.";update();return;}
+     startSkyGame(spec);
+    },!C.canSkyFly(p)||!root.SkyIslandFlight);
+    el(content,"p","건설로 주민을 정착시키고 하늘섬의 경제와 치안을 키울 수 있습니다. 주택을 지으면 매년 세금을 받습니다. 일반 영토와는 별개입니다.","font-size:13px");
+   }
    el(content,"p","건물을 배치하고 6턴 계획을 확정하세요. 발전 단계에 따라 건설 영역과 신규 시설이 해금됩니다. 기존 건물은 보존됩니다.","font-size:13px");
-   el(content,"p","발전 단계: "+(root.IslandDevelopment?.LEVELS[C.tier(i)-1]||"작은 마을")+" · 방어력 "+C.defensePower(i)+" · 연간 세금 "+fmt(C.taxIncome(p)),"font-size:13px;font-weight:bold");
-   const nation=C.pirateNation(p);
+   el(content,"p","발전 단계: "+(root.IslandDevelopment?.levelName(i,sky)||"작은 마을")+" · 방어력 "+C.defensePower(i)+" · 연간 세금 "+fmt(C.taxIncome(p,target)),"font-size:13px;font-weight:bold");
+   const nation=sky?null:C.pirateNation(p);
    if(nation){
     el(content,"p","독립 해적 국가: "+nation.name,"font-size:14px;font-weight:bold");
     el(content,"p",p.flags.emperor?"이미 사황으로 인정받았습니다.":p.flags.pirateKingAchieved||p.flags.raftel?"이미 해적왕으로 인정받았습니다.":p.bounty>=C.EMPEROR_BOUNTY?"사황 등극 조건 충족 · 다음 연간 사건에서 인정":"세력형 사황 조건: 현상금 "+fmt(p.bounty||0)+" / "+fmt(C.EMPEROR_BOUNTY),"font-size:12px");
-   }else if(!C.royalLand(p)&&C.tier(i)===4){
+   }else if(!sky&&!C.royalLand(p)&&C.tier(i)===4){
     el(content,"p","해상 강국 달성 — 독립 해적 국가를 건설할 수 있습니다. 해적 신분과 현상금은 유지됩니다.","font-size:13px");
     button(content,"독립 해적 국가 건설 · "+fmt(C.NATION_COST),()=>apply(()=>E.foundPirateNation(),"이 섬에 독립 해적 국가를 건설할까요? "+fmt(C.NATION_COST)+"가 필요합니다."),!C.nationEligible(p));
    }
-   if(C.pending(p))el(content,"p","영토에 처리해야 할 소식이 있습니다. 인생 진행 중 해당 사건에서 대응할 수 있습니다.","font-size:12px");
+   if(!sky&&C.pending(p))el(content,"p","영토에 처리해야 할 소식이 있습니다. 인생 진행 중 해당 사건에서 대응할 수 있습니다.","font-size:12px");
    if(i.project){const x=C.PROJECTS[i.project.id];if(x)el(content,"p","기존 공사 중: "+x.name+" · "+Math.max(0,i.project.due-p.age)+"년 남음","font-weight:bold");}
-   if(C.royalLand(p))el(content,"p","왕국의 수도 섬은 원작 섬과 별개의 건국 영토입니다. 다른 섬에 머무는 중에도 왕실을 통해 관리할 수 있습니다.","font-size:12px");
+   if(!sky&&C.royalLand(p))el(content,"p","왕국의 수도 섬은 원작 섬과 별개의 건국 영토입니다. 다른 섬에 머무는 중에도 왕실을 통해 관리할 수 있습니다.","font-size:12px");
    const D=root.IslandDevelopment,origin=target,age=p.age;
-   if(D)D.mount(content,{island:i,name:origin,budget:Math.max(0,Number(p.money)||0),enabled:!!left&&C.canDevelop(p),commit:commands=>{
+   if(D)D.mount(content,{island:i,name:origin,budget:Math.max(0,Number(p.money)||0),enabled:!!left&&C.canDevelop(p,origin),sky,commit:commands=>{
     if(!live()||gameActive||!E.developGrid(commands,origin,age))return false;
     normalize();render();saveGame(false);
     message.textContent="섬 발전 완료! 건물 배치와 투자 효과가 저장되었습니다.";
@@ -132,6 +148,18 @@ function open(entry,onClose){
   }
   const hist=(s?.history||[]).slice(-8).reverse();
   if(hist.length){const d=el(info,"details");el(d,"summary","최근 행동 기록");for(const h of hist){el(d,"p",realAge(h.age)+"세 · "+h.title+" — "+h.body,"font-size:12px");}}
+ }
+ function startSkyGame(spec){
+  gameActive=true;closeBtn.disabled=true;message.textContent="";content.replaceChildren();info.replaceChildren();
+  heading.textContent="하늘섬 비행 탐험";
+  let sprite=null;try{sprite=root.drawBattleSD?.(null,true)||null;}catch{}
+  const finish=result=>{
+   E.finishSkyFlight(spec.id,result);normalize();render();saveGame(false);
+   gameActive=false;closeBtn.disabled=false;
+   message.textContent=(result.won?"탐험 성공! 새로운 공중 항로가 섬의 발전에 반영되었습니다.":"탐험 종료 — "+(result.cause||"탐험 실패")+" · "+result.passed+"/"+C.SKY_GOAL+"개 통과");
+   update();
+  };
+  if(!root.SkyIslandFlight?.mount(content,{seed:spec.seed,mastery:spec.mastery,sprite,onFinish:finish}))finish({won:false,passed:0,cause:"비행 화면을 불러오지 못했습니다."});
  }
  function startGame(spec){
   gameActive=true;closeBtn.disabled=true;tabs.style.display="none";message.textContent="";content.replaceChildren();info.replaceChildren();
@@ -198,7 +226,17 @@ function entries(P){
  if(left&&P===p&&C.fateOptions(P,standing(),api.canonicalBlocked()).length)list.push({id:"fate",label:"섬의 운명 바꾸기"});
  if(C.ownsIsland(P)&&!C.policy(P))list.push({id:"governance",label:"점령한 섬의 통치 방침 선택"});
  if(C.canDevelop(P))list.push({id:"develop",label:(C.royalLand(P)?"왕국 관리":"영토 관리")+(left?" · 직접 발전시키기":" · 건설 지도 보기")});
+ if(C.canSkyManage(P))list.push({id:"sky",label:"나만의 하늘섬 관리 · 발전 / 비행 탐험"});
  return list;
+}
+function skyScene(){
+ if(!C.canFoundSky(p))return null;
+ const owner=p,age=p.age,valid=()=>p===owner&&p.age===age&&C.canFoundSky(p);
+ return {key:"island_opportunity_sky_found",essential:true,major:true,minAge:16,callbackValid:valid,
+  title:"나만의 하늘섬 만들기",body:"둥실둥실 열매를 각성한 뒤, 당신은 사람이 살지 않는 거대한 암반을 통째로 공중에 띄울 수 있게 되었습니다. 그 위에 주택과 밭을 세우고, 누구의 영토도 아닌 나만의 하늘섬을 만들어 볼 수 있습니다.",
+  fruitAvatar:"둥실둥실 열매",
+  choices:[{title:"무인 암반을 띄워 하늘섬을 만든다",desc:"하늘섬 관리 · 기존 섬 발전 시스템과 비행 탐험 해금",run:()=>{if(valid())E.foundSky();},after:()=>{if(p===owner&&C.canSkyManage(p)&&open("sky",()=>finishScene()))return;finishScene();}},
+   {title:"아직은 나중에",desc:"3년 뒤 다시 기회가 생긴다",run:()=>{if(valid())E.postponeSky();}}]};
 }
 function governanceScene(){
  if(!C.allowed(p)||!C.ownsIsland(p)||C.policy(p))return null;
@@ -231,12 +269,13 @@ function emperorScene(){
   choices:[{title:"새로운 사황으로 인정받는다",desc:"사황 칭호 획득 · 기존 사황 격파 불필요",run:()=>{if(valid())E.recognizeEmperor();}}]};
 }
 function offer(kind){
+ if(kind==="sky_found")return skyScene();
  if(kind==="territory")return territoryScene();
  if(kind==="nation")return nationScene();
  if(kind==="emperor")return emperorScene();
- if(!kind){const mandatory=governanceScene();if(mandatory)return mandatory;const emperor=emperorScene();if(emperor)return emperor;const news=territoryScene();if(news)return news;const founding=nationScene();if(founding)return founding;}
+ if(!kind){const mandatory=governanceScene();if(mandatory)return mandatory;const sky=skyScene();if(sky)return sky;const emperor=emperorScene();if(emperor)return emperor;const news=territoryScene();if(news)return news;const founding=nationScene();if(founding)return founding;}
  if(!C.allowed(p)||!C.left(p)||(!kind&&Math.random()>=.32))return null;
- const list=entries(p).filter(x=>x.id!=="governance");if(!list.length)return null;
+ const list=entries(p).filter(x=>x.id!=="governance"&&x.id!=="sky");if(!list.length)return null;
  const item=kind?list.find(x=>x.id===kind):list[Math.floor(Math.random()*list.length)];if(!item)return null;
  const origin=item.id==="develop"?C.developmentPlace(p):p.place.name,age=p.age;
  const details={raid:["수평선 너머의 상선","근해를 지나는 상선과 수비선이 보입니다. 배를 직접 조종해 약탈할 기회입니다.","배를 몰아 약탈에 나선다"],fate:["섬의 새로운 질서","현지 세력과 주민들의 갈등이 커지고 있습니다. 당신의 힘으로 섬의 운명을 바꿀 기회입니다.","섬의 운명에 개입한다"],develop:[C.royalLand(p)?"왕국 주민들의 개발 요청":"영토 주민들의 개발 요청","주민들이 더 나은 생활을 위해 주택과 기반 시설을 마련해 달라고 요청합니다.","섬의 건설 계획을 세운다"]}[item.id];
@@ -245,5 +284,5 @@ function offer(kind){
   {title:details[2],desc:"전용 화면에서 직접 진행",run:()=>{},after:()=>{if(!valid()||!open(item.id,()=>finishScene()))finishScene();}},
   {title:"이번에는 지나친다",desc:"올해 행동 기회를 사용하지 않는다",run:()=>{}}]};
 }
-root.IslandActions={open,refresh,isOpen,entries,governanceScene,offer,restore:key=>key==="island_governance"?governanceScene():offer(key.slice("island_opportunity_".length)),canonicalBlocked:api.canonicalBlocked,beginOccupation:name=>E.beginOccupation(name),ownsIsland:C.ownsIsland,policy:C.policy,annual:()=>E.annual(),describe:(P,name)=>C.describe(P,name),royalLand:C.royalLand,royalSummary:P=>C.royalLand(P)?C.describe(P,C.royalLand(P)):"",incomeFactor:P=>C.incomeFactor(P),frozen:(P,name)=>C.frozen(P,name),resolveInterrupted:()=>{if(p.flags?.islandActions?.raid){E.abandonRaid();return true;}return false;}};
+root.IslandActions={open,refresh,isOpen,entries,governanceScene,skyScene,offer,restore:key=>key==="island_governance"?governanceScene():offer(key.slice("island_opportunity_".length)),canonicalBlocked:api.canonicalBlocked,beginOccupation:name=>E.beginOccupation(name),ownsIsland:C.ownsIsland,policy:C.policy,annual:()=>E.annual(),describe:(P,name)=>C.describe(P,name),skyLand:C.skyLand,skySummary:P=>C.skyLand(P)?C.describe(P,C.skyLand(P)):"",royalLand:C.royalLand,royalSummary:P=>C.royalLand(P)?C.describe(P,C.royalLand(P)):"",incomeFactor:P=>C.incomeFactor(P),frozen:(P,name)=>C.frozen(P,name),resolveInterrupted:()=>{let interrupted=false;if(p.flags?.islandActions?.raid){E.abandonRaid();interrupted=true;}if(C.skyFlight(p).pending){E.abandonSkyFlight();interrupted=true;}return interrupted;}};
 })(window);

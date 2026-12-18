@@ -2473,9 +2473,10 @@
     <script src="navy-warship-missions.js?v=2warship"></script>
     <script src="faction-board-core.js?v=1"></script>
     <script src="faction-board.js?v=1"></script>
-    <script src="island-action-core.js?v=elderLegacy1"></script>
-    <script src="island-development-grid.js?v=1"></script>
-    <script src="island-actions.js?v=3governance"></script>
+    <script src="island-action-core.js?v=skyIsland1"></script>
+    <script src="island-development-grid.js?v=skyIsland1"></script>
+    <script src="sky-island-flight.js?v=1"></script>
+    <script src="island-actions.js?v=skyIsland1"></script>
     <script src="wealth-investments.js?v=3goaltrials"></script>
     <script src="family-economy.js?v=1"></script>
     <script src="companion-dream-core.js?v=crewArt1"></script>
@@ -34080,6 +34081,9 @@
           const fanLetter=window.FanLetter?.offer();
           if(fanLetter)scenes.splice(sceneIndex+1,0,fanLetter);
         }
+        // Offer the floating-island route as soon as awakening succeeds (also works on existing saves).
+        const sky=window.IslandActions?.skyScene();
+        if(sky&&previous?.key!==sky.key&&!scenes.slice(sceneIndex+1).some(sc=>sc?.key===sky.key))scenes.splice(sceneIndex+1,0,sky);
         const governance=window.IslandActions?.governanceScene();
         if(governance&&previous?.key!=="island_governance"&&!scenes.slice(sceneIndex+1).some(sc=>sc?.key==="island_governance"))scenes.splice(sceneIndex+1,0,governance);
         completeCanonLocal(previous);
@@ -50639,7 +50643,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="island-routes.js?v=sideReturn2" defer></script>
     <script src="visit-history.js?v=1"></script>
-    <script src="world-map.js?v=crewLife2" defer></script>
+    <script src="world-map.js?v=skyIsland1" defer></script>
     <script src="warlord.js?v=crewLife2" defer></script>
     <script src="story-final-data.js?v=existingArt1" defer></script>
     <script src="dead-end-race.js?v=1" defer></script>

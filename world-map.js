@@ -580,6 +580,10 @@ function openMap(){
  const routeApi=window.IslandRoutes;
  if(routeApi?.applies(P)&&(!routeApi.king(P)||routeApi.isExpanded(P.place))){const next=eligibleDestinations();if(next.length)summary.append(el("div","small","인접 항로 · "+next.map(x=>x.name).join(" / ")));}
  const st=state(P);summary.append(el("strong",null,`${finished?"사망 · ":""}${st.label}`),el("div",null,st.detail),el("div","small",`출생지 ${birth||"미상"} · 거주지 ${w.residence||"기록 없음"} · 방문 ${visited}/${total}곳 (${total?Math.round(visited/total*100):0}%)`));
+ const skyAction=!finished&&window.IslandActions?.entries(P)?.find(a=>a.id==="sky");
+ if(skyAction){
+  summary.append(el("div","small",window.IslandActions.skySummary(P)),button(skyAction.label,()=>{closeMap();window.IslandActions?.open("sky");},"btn secondary"));
+ }
  const settleInfo=el("div","small",isSettled(P)?"정착 설정 ON · 섬 이동 사건 차단":"정착 설정 OFF · 일반 섬 이동 가능");
  const settleButton=button(isSettled(P)?"섬 정착 해제하기":"섬에 정착하기",()=>{
   const enabled=!isSettled(P);
@@ -615,7 +619,7 @@ function openMap(){
   if(loc.name===here&&!finished&&!window.IslandActions?.isOpen()){
    const royal=window.IslandActions?.royalLand(P);
    if(royal)detail.append(el("h4",null,royal),el("p","wm-note",window.IslandActions.royalSummary(P)));
-   for(const action of window.IslandActions?.entries(P)||[]){
+   for(const action of (window.IslandActions?.entries(P)||[]).filter(a=>a.id!=="sky")){
     detail.append(button(action.label,()=>{closeMap();window.IslandActions?.open(action.id);}));
    }
   }

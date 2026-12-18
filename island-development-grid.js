@@ -19,6 +19,10 @@ const TYPES={
 };
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const LEVELS=["작은 마을","번영하는 마을","무역 도시","해상 강국"];
+const SKY_LEVELS=["작은 하늘 마을","번영하는 하늘 마을","공중 교역 도시","하늘의 대도시"];
+function levelName(island,sky=false){return (sky?SKY_LEVELS:LEVELS)[tierOf(island)-1];}
+const SKY_FACILITIES={port:"공중 선착장",tradeport:"공중 교역항",shipyard:"정비소"};
+function facilityName(k,sky=false){return (sky&&SKY_FACILITIES[k])||TYPES[k]?.name||k;}
 const sizeOf=tiles=>[25,36,49].includes(tiles?.length)?Math.sqrt(tiles.length):SIZE;
 const coast=k=>["port","shipyard","tradeport"].includes(k);
 const tierOf=island=>Math.max(1,Math.min(4,Math.floor(Number(island?.grid?.tier)||1)));
@@ -101,8 +105,8 @@ function preview(island,name,commands,budget){
  const filled=[...commands];while(filled.length<TURNS)filled.push(null);
  return validate(island,name,filled,budget);
 }
-function mount(parent,{island,name,budget,enabled,commit}){
- const base=layout(island,name),size=sizeOf(base.tiles);let commands=[],selected=-1,type="house",done=false;
+function mount(parent,{island,name,budget,enabled,commit,sky=false}){
+ const base=layout(island,name),size=sizeOf(base.tiles),label=k=>facilityName(k,sky);let commands=[],selected=-1,type="house",done=false;
  const make=(p,tag,text,style)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(style)x.style.cssText=style;p.appendChild(x);return x;};
  const button=(p,label,fn,disabled=false)=>{const b=make(p,"button",label,"min-height:38px;padding:6px;white-space:normal");b.className="btn secondary";b.type="button";b.disabled=disabled;b.onclick=fn;return b;};
  const wrap=make(parent,"section",undefined,"border:1px solid #83969a66;border-radius:10px;padding:8px;background:#15282c;color:#f2ead5;overflow:hidden");
@@ -133,20 +137,20 @@ function mount(parent,{island,name,budget,enabled,commit}){
  function draw(){
   const plan=preview(island,name,commands,budget),tiles=plan?.tiles||base.tiles,t=base.terrain,sp=plan?.stats||score(tiles);
   const remaining=budget-(plan?.cost||0),editable=enabled&&!done&&commands.length<TURNS;
-  status.textContent=LEVELS[tierOf(island)-1]+" · "+size+"×"+size+" · 건설 계획 "+Math.min(commands.length+1,TURNS)+"/"+TURNS+"턴 · 남은 행동 "+(TURNS-commands.length);
+  status.textContent=levelName(island,sky)+" · "+size+"×"+size+" · 건설 계획 "+Math.min(commands.length+1,TURNS)+"/"+TURNS+"턴 · 남은 행동 "+(TURNS-commands.length);
   money.textContent="남은 예산 "+fmt(remaining);
   hint.textContent=!enabled?"올해 행동 기회를 사용했거나 건설할 수 없는 섬입니다.":commands.length===TURNS?"계획이 끝났습니다. 확정하면 실제 재산과 섬 상태에 반영됩니다.":"건물 선택 → 빈 타일 선택 → 건설. 한 턴에 하나씩 배치할 수 있습니다.";
   svg.replaceChildren();
   for(let i=0;i<tiles.length;i++){
    const col=i%size,row=Math.floor(i/size),x=(size*88+40)/2+(col-row)*44,y=59+(col+row)*23;
-   const g=node(svg,"g",{role:"button",tabindex:"0","aria-label":(row+1)+"행 "+(col+1)+"열 "+(tiles[i]?TYPES[tiles[i]].name:t[i]==="land"?"빈 땅":t[i]==="water"?"바다":"산"),"aria-pressed":String(selected===i)});
+   const g=node(svg,"g",{role:"button",tabindex:"0","aria-label":(row+1)+"행 "+(col+1)+"열 "+(tiles[i]?label(tiles[i]):t[i]==="land"?"빈 땅":t[i]==="water"?(sky?"구름":"바다"):"산"),"aria-pressed":String(selected===i)});
    g.style.cursor="pointer";
-   const fill=t[i]==="water"?"#3d8195":t[i]==="mountain"?"#62746a":(col+row)%2?"#6d8859":"#789663";
-   poly(g,[[x-44,y],[x,y+23],[x,y+32],[x-44,y+9]],t[i]==="water"?"#25546b":"#405a3e");
-   poly(g,[[x,y+23],[x+44,y],[x+44,y+9],[x,y+32]],t[i]==="water"?"#2c657b":"#344b37");
+   const fill=t[i]==="water"?(sky?"#c4dce0":"#3d8195"):t[i]==="mountain"?"#62746a":(col+row)%2?"#6d8859":"#789663";
+   poly(g,[[x-44,y],[x,y+23],[x,y+32],[x-44,y+9]],t[i]==="water"?(sky?"#99b9ca":"#25546b"):"#405a3e");
+   poly(g,[[x,y+23],[x+44,y],[x+44,y+9],[x,y+32]],t[i]==="water"?(sky?"#abc8d4":"#2c657b"):"#344b37");
    poly(g,[[x-44,y],[x,y-23],[x+44,y],[x,y+23]],fill,selected===i?"#ffe08a":tiles[i]?"#32443a":"#4c6a50");
    if(t[i]==="mountain"){poly(g,[[x-24,y+5],[x-2,y-39],[x+24,y+5],[x,y+15]],"#77786d");poly(g,[[x-2,y-39],[x+24,y+5],[x,y+15]],"#505a56");poly(g,[[x-2,y-39],[x-11,y-20],[x+6,y-23]],"#d5d5bd","none");}
-   if(t[i]==="water")node(g,"path",{d:"M"+(x-18)+" "+y+" l8 -4 8 4 8 -4 8 4",stroke:"#9bc8cb","stroke-width":2,fill:"none"});
+   if(t[i]==="water")node(g,"path",{d:"M"+(x-18)+" "+y+" l8 -4 8 4 8 -4 8 4",stroke:sky?"#f6fbf5":"#9bc8cb","stroke-width":2,fill:"none"});
    if(tiles[i])art(g,tiles[i],x,y);
    if(editable&&!tiles[i]&&fits(t,i,type))poly(g,[[x-40,y],[x,y-20],[x+40,y],[x,y+20]],"none",selected===i?"#ffe08a":"#a9c28b");
    if(selected===i)node(g,"polygon",{points:[[x-44,y],[x,y-23],[x+44,y],[x,y+23]].map(q=>q.join(",")).join(" "),fill:"none",stroke:"#ffe08a","stroke-width":3,"pointer-events":"none"});
@@ -156,10 +160,10 @@ function mount(parent,{island,name,budget,enabled,commit}){
   stats.textContent="다음 단계: "+requirements(island)+" | 주민 "+sp.population+" · 식량 "+sp.food+" · 인접 보너스 "+sp.synergy+" · 경제 "+signed(ef.prosperity)+" / 치안 "+signed(ef.security)+" / 주민 평가 "+signed(ef.approval)+(sp.shortage?" · 식량 부족 "+sp.shortage:"");
   palette.replaceChildren();
   for(const [k,b] of Object.entries(TYPES)){
-   const btt=button(palette,b.name+" · "+(b.cost/10000)+"만"+(!unlocked(island,k)?" (단계 "+b.tier+")":""),()=>{type=k;draw();},!editable||remaining<b.cost||!unlocked(island,k));
+   const btt=button(palette,label(k)+" · "+(b.cost/10000)+"만"+(!unlocked(island,k)?" (단계 "+b.tier+")":""),()=>{type=k;draw();},!editable||remaining<b.cost||!unlocked(island,k));
    btt.style.fontSize="11px";btt.style.borderColor=type===k?"#f9d178":"#7c9290";btt.setAttribute("aria-pressed",String(type===k));btt.title=effectText(b);
   }
-  detail.textContent=selected<0?TYPES[type].name+" — "+effectText(TYPES[type]):(tiles[selected]?TYPES[tiles[selected]].name+(island?.project?.id===tiles[selected]?" (기존 공사 중)":" (배치됨)"):t[selected]==="mountain"?"산악 지형: 건설 불가":t[selected]==="water"?"바다: 건설 불가":!fits(t,selected,type)?"항구·조선소·무역항은 바다에 인접한 땅에만 건설할 수 있습니다.":TYPES[type].name+" 건설 가능 · "+effectText(TYPES[type]));
+  detail.textContent=selected<0?label(type)+" — "+effectText(TYPES[type]):(tiles[selected]?label(tiles[selected])+(island?.project?.id===tiles[selected]?" (기존 공사 중)":" (배치됨)"):t[selected]==="mountain"?"산악 지형: 건설 불가":t[selected]==="water"?(sky?"구름: 건설 불가":"바다: 건설 불가"):!fits(t,selected,type)?(sky?"공중 선착장·정비소·교역항은 구름에 인접한 땅에만 건설할 수 있습니다.":"항구·조선소·무역항은 바다에 인접한 땅에만 건설할 수 있습니다."):label(type)+" 건설 가능 · "+effectText(TYPES[type]));
   buttons.replaceChildren();
   button(buttons,"건설하고 턴 종료",()=>{commands.push({i:selected,k:type});selected=-1;draw();},!editable||selected<0||!!tiles[selected]||!fits(t,selected,type)||remaining<TYPES[type].cost);
   button(buttons,"건설 없이 턴 넘기기",()=>{commands.push(null);selected=-1;draw();},!editable);
@@ -171,6 +175,6 @@ function mount(parent,{island,name,budget,enabled,commit}){
  function effectText(b){return "경제 +"+b.p+" · 치안 +"+b.s+" · 주민 평가 +"+b.a+(b.pop?" · 주민 +"+b.pop:"")+(b.food?" · 식량 +"+b.food:"")+(b.benefit?" · "+b.benefit:"");}
  draw();
 }
-root.IslandDevelopment={SIZE,TURNS,TYPES,LEVELS,tierOf,stage,upgrade,counts,requirements,terrain,neighbors,fits,layout,score,validate,preview,mount};
+root.IslandDevelopment={SIZE,TURNS,TYPES,LEVELS,levelName,facilityName,tierOf,stage,upgrade,counts,requirements,terrain,neighbors,fits,layout,score,validate,preview,mount};
 if(typeof module!=="undefined"&&module.exports)module.exports=root.IslandDevelopment;
 })(typeof window!=="undefined"?window:globalThis);
