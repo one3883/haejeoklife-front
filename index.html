@@ -25546,8 +25546,12 @@
             choices: [
               {
                 title: "지위를 버리고 하계로 내려간다",
-                desc: "재산 대부분을 잃고, 하계의 증오를 받는다.",
-                run: () => renounceNoble(),
+                desc: "재산 대부분을 잃고 하계의 증오를 받지만, 자유를 얻어 행복 +10.",
+                run: () => {
+                  if (p.status !== "천룡인") return;
+                  renounceNoble();
+                  p.happiness = clamp(p.happiness + 10);
+                },
               },
               {
                 title: "성지에 남는다",
