@@ -1362,7 +1362,11 @@
   });
   if(typeof STORY_PAGE!=="undefined"&&STORY_PAGE){const b=document.getElementById("appearanceBioBtn");if(b)b.textContent="인생 정보";}
   // Canonical foes are deterministic, ordinary characters retain the original generator.
-  window.canonBattleVisualId = function(name) { return sceneFoeName===name&&sceneFoeId?sceneFoeId:window.CanonSD?.resolve(name); };
+  window.canonBattleVisualId = function(name) {
+    const A=window.CanonSD;
+    if(A?.isCollective?.(name))return A.resolve(name);
+    return sceneFoeName===name&&sceneFoeId?sceneFoeId:A?.resolve(name);
+  };
   window.drawBattleSD = function(name, player, variant) {
     const P=G("p");let a;
     if (!player) {
@@ -1584,12 +1588,12 @@
         const namedFoe=x.sdFoeName||battleResult?.[1];
         if(namedFoe){
           sceneFoeName=namedFoe;
-          sceneFoeId=valid(x.sdFoe)?x.sdFoe:A.resolve(namedFoe);
+          sceneFoeId=A.isCollective?.(namedFoe)?A.resolve(namedFoe):valid(x.sdFoe)?x.sdFoe:A.resolve(namedFoe);
           sceneCanonId=sceneFoeId||null;
         }
-        if(!sceneCanonId&&valid(x.sdId))sceneCanonId=x.sdId;
+        if(!sceneCanonId&&!A.isCollective?.(namedFoe)&&valid(x.sdId))sceneCanonId=x.sdId;
         if(valid(x.sdPlayerId))scenePlayerId=x.sdPlayerId;
-        if(!sceneCanonId&&!battleResult){
+        if(!sceneCanonId&&!battleResult&&!A.isCollective?.(namedFoe)){
           // Exact registered names and named encounter titles only; never scan arbitrary prose.
           const candidate=title.match(/^(?:해군과의 조우|현상금 의뢰|세라핌의 습격|강자의 표적)\s*[—–-]\s*(.+)$/)?.[1];
           sceneCanonId=A.resolve(title)||A.resolve(candidate);

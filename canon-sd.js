@@ -71,12 +71,12 @@ const D=[
 ["luffy_marine","해군 루피",["해군 대위 루피","해군 신병 루피","Marine Luffy"],"철권","shock"],
 ["zoro","조로",["롤로노아 조로","삼도류 검사 롤로노아 조로"],"삼도류 참격","triple"],
 ["shanks","샹크스",["붉은 머리 샹크스","빨간 머리 샹크스","샹크스와 빨간 머리 해적단","사황 붉은 머리 샹크스"],"패왕색을 두른 일격","haki"],
-["kaido","카이도",["백수의 카이도","카이도와 백수 해적단"],"뇌명팔괘","clubthunder"],
+["kaido","카이도",["백수의 카이도","카이도우","카이도와 백수 해적단"],"뇌명팔괘","clubthunder"],
 ["bigmom","빅맘",["빅 맘","샬롯 링링","링링","빅맘과 빅맘 해적단"],"프로메테우스","fire"],
-["teach","검은수염",["blackbeard","검은 수염","마샬 D. 티치","마셜 D. 티치","티치","검은수염 해적단","검은수염 해적단의 마샬 D. 티치"],"흡인 — 블랙 홀","dark"],
+["teach","검은수염",["blackbeard","검은 수염","마샬 D. 티치","마셜 D. 티치","티치","검은수염과 검은수염 해적단","검은수염 해적단의 마샬 D. 티치"],"흡인 — 블랙 홀","dark"],
 ["mihawk","미호크",["쥬라큘 미호크","쥬라큘·미호크","세계 최강의 검사 쥬라큘 미호크","세계 최강의 검사 미호크","매의 눈 미호크"],"흑도 요루의 참격","greatslash"],
 ["crocodile","크로커다일",["사 크로커다일","사막의 왕 크로커다일"],"사블레스","sand"],
-["akainu","아카이누",["사카즈키","사카즈키(아카이누)","해군 본부의 아카이누 대장 부대","해군 대장 아카이누","아카이누 대장","해군 원수 아카이누"],"명구 — 마그마 주먹","magma"],
+["akainu","아카이누",["사카즈키","사카즈키(아카이누)","해군 대장 아카이누","아카이누 대장","해군 원수 아카이누"],"명구 — 마그마 주먹","magma"],
 ["kizaru","키자루",["볼사리노","볼사리노(키자루)","해군 키자루","키자루 대장"],"빛의 연탄","laser"],
 ["arlong","아론",["톱상어 아론"],"키리바치 톱날 검","saw"],
 ["imu","이무",["변신한 이무","변신한 이무와 신의 기사단"],"그림자 잠식","shadow"],
@@ -223,8 +223,20 @@ const D=[
 const normalize=v=>String(v??"").normalize("NFKC").toLowerCase().replace(/[.'’‘"“”·・\s()[\]_-]/g,"");
 const ids=new Map(),aliases=new Map();
 for(const [id,name,alt,move,effect] of D){const d=Object.freeze({id,name,aliases:Object.freeze(alt),move,effect});ids.set(id,d);for(const a of [name,...alt])aliases.set(normalize(a),id);}
+// A unit, subordinate or crew is not the named leader. Explicit scripted
+// leader-and-crew battles still include the real character.
+const leaderBattles=new Set(["루피와 밀짚모자 해적단","샹크스와 빨간 머리 해적단","카이도와 백수 해적단","빅맘과 빅맘 해적단","검은수염과 검은수염 해적단","변신한 이무와 신의 기사단"].map(normalize));
+const genericVisual=id=>!!id&&(/^cp_/.test(id)||["pacifista","seaking"].includes(id));
+function isCollective(name){
+ const n=normalize(name);
+ if(!n||leaderBattles.has(n))return false;
+ // Finish on the role/group, so e.g. "빅맘 해적단의 카타쿠리" and "센토마루 부대장" remain individuals.
+ return /(?:부대|부대원|대원|산하|산하해적|해적단|해적|함대|선단|일당|패밀리|세력|잔당|군단|추격대|습격대|경비대|호위대|수비대|요원|병사|병력|부하|수하|선원|전투원|간부|선장|동료|무리|조직|공작조|정예병|추종자|지부|기사단|의부대장|의대장|의중장|의검객|의검사|의호위|의친위대)(?:들)?$/.test(n)
+   && !(aliases.has(n)&&!genericVisual(aliases.get(n))&&!/(?:해적단|부대|함대|군단|잔당|기사단)$/.test(n));
+}
 function resolve(name){
  const n=normalize(name);if(!n)return null;
+ if(isCollective(name))return genericVisual(aliases.get(n))?aliases.get(n):null;
  if(aliases.has(n))return aliases.get(n);
  if(n==="오로성의추격"||n==="오로성")return "saturn_gyuki";
  if(n==="신의기사단")return "sommers";
@@ -237,7 +249,7 @@ function resolve(name){
  // Only recognized titles, never arbitrary substring matches or generic crew names.
  const title=/^(?:해적여제|여제|명왕|해적왕의오른팔|해적왕의왼팔|임펠다운서장|임펠다운의|서장|부서장|장성|왕하칠무해|칠무해|해군본부의|해군본부|해군영웅|해군대장|해군원수|해군중장|해군|사황|선장|대장|중장|원수|cp[09]|세계최강의검사|삼도류검사|밀짚모자|붉은머리|빨간머리|죽음의외과의|검은다리|불주먹|톱상어|가뭄의|백수의|천야차|폭군|강철인간)/;
  let short=n;for(let i=0;i<4;i++)short=short.replace(title,"");
- short=short.replace(/(?:대장부대|대장|중장|준장|대령|중령|소령|대위|중위|소위|원수|선장|서장|부서장|노년|성)$/,"");
+ short=short.replace(/(?:대장|중장|준장|대령|중령|소령|대위|중위|소위|원수|선장|서장|부서장|노년|성)$/,"");
  return aliases.get(short)||null;
 }
 function shanksPlayerId(p){
@@ -248,6 +260,55 @@ function shanksPlayerId(p){
  const twoArms=flags.shanksGomuIF||events.shanksGomuIF||flags.shanksLostArm===false;
  const lost=!twoArms&&(flags.shanksLostArm===true||(flags.shanksLostArm==null&&age>=28));
  return lost?"shanks":"shanks_young";
+}
+// Use the opponent's actual identity, not the faction in front of the name.
+function combatName(name){
+ if(isCollective(name))return "";
+ return ids.get(resolve(name))?.name||(normalize(name)==="세계최강의검사"?"세계 최강의 검사":"");
+}
+const DEFEAT_COOLDOWN=5;
+function encounterId(name){
+ if(isCollective(name))return null;
+ const id=resolve(name);
+ if(!id||/^cp_/.test(id)||["pacifista","seaking","roger_garp","tot_musica"].includes(id))return null;
+ // Different titles and transformations of the same person share the timer.
+ if(/^luffy_/.test(id))return "luffy";
+ if(/^shanks_/.test(id))return "shanks";
+ if(/^kaido_/.test(id))return "kaido";
+ if(/^bigmom_/.test(id))return "bigmom";
+ if(/^whitebeard_/.test(id))return "whitebeard";
+ if(/^mihawk_/.test(id))return "mihawk";
+ if(/^lucci_/.test(id))return "lucci";
+ if(/^teach_/.test(id))return "teach";
+ if(/^loki_/.test(id))return "loki";
+ return id;
+}
+function defeatLedger(P){
+ if(!P)return {};
+ const flags=P.flags||(P.flags={});
+ if(flags.namedEnemyDefeats&&typeof flags.namedEnemyDefeats==="object"&&!Array.isArray(flags.namedEnemyDefeats))return flags.namedEnemyDefeats;
+ const ledger=flags.namedEnemyDefeats={};
+ // Old saves contain actual victory logs, with race-scaled display ages.
+ const scale=P.race==="거인족"?3:P.race==="소인족"?1.5:1;
+ for(const line of P.history||[]){
+  const m=String(line).match(/^(\d+)세 · (.+?)(?:와|과) 싸워 승리함 \(승률 \d+%\)$/);
+  if(!m)continue;
+  const id=encounterId(m[2]),age=Math.ceil(Number(m[1])/scale);
+  if(id&&Number.isFinite(P.age)&&age<=P.age&&P.age-age<DEFEAT_COOLDOWN)ledger[id]=Math.max(ledger[id]??-Infinity,age);
+ }
+ return ledger;
+}
+function canEncounter(P,name){
+ if(!P||P.story)return true;
+ const id=encounterId(name);
+ if(!id)return true;
+ const age=defeatLedger(P)[id];
+ return !Number.isFinite(age)||P.age-age>=DEFEAT_COOLDOWN;
+}
+function recordDefeat(P,name){
+ if(!P||P.story||!Number.isFinite(P.age))return false;
+ const id=encounterId(name);if(!id)return false;
+ defeatLedger(P)[id]=P.age;return true;
 }
 function npcId(n){
  if(!n)return null;
@@ -1251,5 +1312,5 @@ function playEffect(host,type,dir=1){
 }
 function transformationFor(id,effect){const map={lucci:{leopard:"leopard"},ryokugyu:{vines:"forest"},magellan:{hydra:"hydra",venom:"venom"},enel:{amaru:"amaru"},moria:{asgard:"asgard"},wani:{hydra:"poison",poison:"poison"},katakuri:{mochi:"mochi"}};return map[id]?.[effect]||null;}
 function seaVariant(){const a=new Uint32Array(1);if(globalThis.crypto?.getRandomValues)globalThis.crypto.getRandomValues(a);else a[0]=Date.now()>>>0;return seaForms[a[0]%seaForms.length];}
-globalThis.CanonSD=Object.freeze({list:Object.freeze([...ids.values()]),resolve,npcId,shanksPlayerId,render,copy,variantFor,variants,seaForms,seaVariant,transformationFor,effectFor,moves,paintEffect,playEffect,width:W,height:H});
+globalThis.CanonSD=Object.freeze({list:Object.freeze([...ids.values()]),resolve,isCollective,combatName,encounterId,canEncounter,recordDefeat,DEFEAT_COOLDOWN,npcId,shanksPlayerId,render,copy,variantFor,variants,seaForms,seaVariant,transformationFor,effectFor,moves,paintEffect,playEffect,width:W,height:H});
 })();

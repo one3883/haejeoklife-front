@@ -5267,7 +5267,7 @@
         if(player.flags?.tokiFuture||player.flags?.storyFinale?.completed||player.story)return [];
         const byName=new Map(HUNTER_BASIC_TARGETS.map(t=>[t.name,t])),list=new Map();
         const put=(name,crew,stage,diff,active,override)=> {
-          if(!active())return;
+          if(!active()||globalThis.CanonSD?.canEncounter?.(player,name)===false)return;
           const basic=byName.get(name), target={name,crew,group:crew,label:crew+"의 "+name,
             stage,diff,base:.55-diff/100,bounty:override?0:basic?.bounty||0,active,rewardOverride:override};
           list.set(name,target);
@@ -5314,7 +5314,7 @@
       }
       function hunterTargetValid(player,target) {
         return player.job==="현상금 사냥꾼"&&!player.story&&!player.flags?.tokiFuture&&!player.flags?.storyFinale?.completed&&
-          target.stage<=hunterRankLevel(player)&&target.diff<=Math.max(28,hunterPower(player)+12)&&target.active();
+          target.stage<=hunterRankLevel(player)&&target.diff<=Math.max(28,hunterPower(player)+12)&&target.active()&&globalThis.CanonSD?.canEncounter?.(player,target.name)!==false;
       }
       function hunterLegacy(target) {
         return target.bounty?Math.floor(Math.max(80000,Math.floor(target.bounty*.28))*1.5):
@@ -5359,6 +5359,7 @@
           callbackValid:()=>hunterTargetValid(p,target),
           title: "현상금 의뢰 — " + target.name,
           sdFoeName: target.name,
+          randomFoe:target.name,
           body: `해군 지부와 항구의 정보상이 현상금 수배서를 전달했습니다. 목표는 실제로 활동이 확인된 ${target.crew}의 ${target.name}입니다.\n의뢰 등급: ${HUNTER_STAGE_NAMES[target.stage]} · 현재 사냥꾼 등급: ${HUNTER_RANKS[hunterRankLevel(p)-1].t}\n공개 현상금: ${target.bounty ? target.bounty.toLocaleString() + " 베리" : "공식 현상금 확인 불가"}\n예상 의뢰 보수: ${reward.toLocaleString()} 베리${quote.repeat?" (재격파 보상 10%)":""}\n상대의 전투 위험도는 ${target.diff} 수준으로 평가됩니다. 현상금 사냥꾼으로서 의뢰를 맡을까요?`,
           choices: [
             {
@@ -6157,7 +6158,7 @@
             title: "검은수염 해적단과의 전투",
             body: "검은수염 마샬 D. 티치가 이끄는 해적단이 당신의 앞을 가로막았습니다. 어둠과 흔들림의 힘을 비롯한 위험한 능력자들이 모인 검은수염 해적단을 돌파해야 합니다. 정면 돌파, 동료와의 협공, 약점을 노리는 전술 중 하나를 선택할 수 있습니다.",
             choices: pirateKingBattleChoices({
-              foe: "검은수염 해적단",
+              foe: "검은수염과 검은수염 해적단",
               base: -0.15,
               loseHp: [28, 54],
               death: {
@@ -6436,6 +6437,7 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
+        if(s.randomFoe)return true;
         if(!window.CompanionDream.sceneAllowed(p,key)||key.startsWith("companion_dream_"))return true;
         if(/^saga_(?:arr_|elder_)/.test(key))return true;
         if(s.specialPlace||/^special_|^pl_weatheria_/.test(key))return true;
@@ -6446,6 +6448,7 @@
       }
       function currentSceneEligibility(s) {
         const key=String(sceneKey(s));
+        if(s.randomFoe&&window.CanonSD?.canEncounter?.(p,s.randomFoe)===false)return false;
         if(!window.CompanionDream.sceneAllowed(p,key))return false;
         if(key.startsWith("world_control_")&&window.IslandActions?.frozen(p,key.slice("world_control_".length)))return false;
         if(key==="job_recruit"&&!canHireSailors())return false;
@@ -8589,7 +8592,8 @@
         const b = p.bounty || 0;
         const roster = pursuitRoster(b, seenCanon, id => !!window.Warlord?.serving(id));
         if (!roster) return null;
-        const pursuer = rand(roster.foes), kind = roster.kind;
+        const ready=roster.foes.filter(n=>window.CanonSD?.canEncounter?.(p,n)!==false);
+        const pursuer = rand(ready.length?ready:["해군 본부 정예 추격 부대"]), kind = ready.length?roster.kind:"해군 정예 부대의 추격";
         if (
           p.flags.lastPursuitAge !== undefined &&
           p.age - p.flags.lastPursuitAge < 3
@@ -8609,15 +8613,18 @@
               log("과거 인연의 도움으로 추격을 피함");
             },
           };
-        const pBase = /아카이누|키자루|후지토라|료쿠규/.test(pursuer)
+        const pursuitName=window.CanonSD?.combatName?.(pursuer)??pursuer;
+        const pBase = /아카이누|키자루|후지토라|료쿠규/.test(pursuitName)
           ? -0.35
-          : /센고쿠|아오키지/.test(pursuer)
+          : /센고쿠|아오키지/.test(pursuitName)
             ? -0.25
-            : roster.base;
+            : ready.length?roster.base:-.15;
         return {
           essential: true,
           title: kind,
-          callbackValid: canBePursued,
+          callbackValid:()=>canBePursued()&&window.CanonSD?.canEncounter?.(p,pursuer)!==false,
+          randomFoe:pursuer,
+          sdFoeName:pursuer,
           body: `당신에게 걸린 ${Math.floor(b).toLocaleString()} 베리의 현상금 때문에 ${pursuer}가 당신의 행적을 추적하기 시작했습니다. 해군 본부 또는 세계정부의 움직임이 포착됐습니다. 이들과 정면으로 맞서면 목숨을 잃을 수도 있습니다.`,
           choices: [
             {
@@ -15236,14 +15243,14 @@
       // Difficulty only: leave title and achievement eligibility unchanged.
       function isEmperorBattleFoe(foe, P = p) {
         const name = String(foe || "").trim();
-        if (/^(카이도|카이도우|카이도와 백수 해적단|카이도와 빅 맘의 협공|빅맘|빅 맘|샬롯 링링|빅맘과 빅맘 해적단|흰수염|에드워드 뉴게이트|흰수염 해적단의 에드워드 뉴게이트|흰수염 해적단|샹크스|샹크스와 빨간 머리 해적단|빨간 머리 해적단|사황 '붉은 머리' 샹크스|루피와 밀짚모자 해적단|사황 루피|사황 버기|크로스 길드의 버기)$/.test(name)) return true;
-        if (/^(검은수염|검은수염 해적단|검은수염 해적단의 마샬 D\. 티치|마샬 D\. 티치)$/.test(name)) return P?.story?.earlyAceStep === undefined && (!!P?.story || P?.canonSeen?.marineford !== undefined || name === "검은수염 해적단");
+        if (/^(카이도|카이도우|카이도와 백수 해적단|카이도와 빅 맘의 협공|빅맘|빅 맘|샬롯 링링|빅맘과 빅맘 해적단|흰수염|에드워드 뉴게이트|흰수염 해적단의 에드워드 뉴게이트|샹크스|샹크스와 빨간 머리 해적단|사황 '붉은 머리' 샹크스|루피와 밀짚모자 해적단|사황 루피|사황 버기|크로스 길드의 버기)$/.test(name)) return true;
+        if (/^(검은수염|검은수염과 검은수염 해적단|검은수염 해적단의 마샬 D\. 티치|마샬 D\. 티치)$/.test(name)) return P?.story?.earlyAceStep === undefined && (!!P?.story || P?.canonSeen?.marineford !== undefined || name === "검은수염과 검은수염 해적단");
         if (/^(버기|몽키 D\. 루피|루피|밀짚모자 루피)$/.test(name)) return P?.canonSeen?.wano !== undefined;
         return false;
       }
       function emperorWinChance(chance, foe, P = p) {
         // 아카이누는 공용 승률 및 전략 전투 목표 승률에서만 하향한다.
-        if (/아카이누|사카즈키/.test(String(foe || "")))
+        if (/아카이누|사카즈키/.test(globalThis.CanonSD?.combatName?.(foe)??String(foe || "")))
           return Math.min(chance, Math.max(0.03, chance - Math.min(0.10, chance * 0.20)));
         if (!isEmperorBattleFoe(foe,P)) return chance;
         // At most five percentage points; low odds lose 10% relatively, preserving the existing 3% floor.
@@ -15317,7 +15324,7 @@
           !(luffyAlreadyWon && isLuffy(foe)) && typeof tacBattlePeek === "function" ? tacBattlePeek(foe, base) : null;
         if (_tacPeek && _tacPeek.foe) foe = _tacPeek.foe;
         const luffyRematch = luffyAlreadyWon && isLuffy(foe);
-        if (p.story || /쿠마/.test(String(foe))) nonFatal = true;
+        if (p.story || /쿠마/.test(globalThis.CanonSD?.combatName?.(foe)??String(foe))) nonFatal = true;
         const factionSupport=!p.story&&!sparring&&!swordDuel?(window.FactionBoard?.support(p,foe)||0):0;
         const raw = Math.min(
             0.97 + yubashiriBonus(),
@@ -15395,8 +15402,9 @@
           extra +=
             "\n\n이 승리로 당신은 바다의 황제, 새로운 '사황'으로 불리게 되었습니다.";
         }
-        const nobleVsImu = /이무/.test(foe) && isHighNoble();
+        const nobleVsImu = /이무/.test(globalThis.CanonSD?.combatName?.(foe)??String(foe)) && isHighNoble();
         if (ok) {
+          if(!p.story&&!swordDuel&&!luffyRematch)window.CanonSD?.recordDefeat?.(p,foe);
           LifeScore.battleWon(foe, fp);
           recordDistinguishedNavyWin(foe, fp);
           if (win) win();
@@ -15544,6 +15552,7 @@
           return {
             key: "fight_navy_ship",
           sdFoeName: F.label,
+          randomFoe:F.label,
             cooldown: 3,
             title: `해군과의 조우 — ${F.name}`,
             body: `수평선 너머에서 ${F.group}의 군함이 나타나 정선 명령을 보내왔습니다. 뱃머리에 ${F.name}${ga(F.name)} 버티고 서 있습니다.`,
@@ -15587,6 +15596,7 @@
           return {
             key: "fight_pirate_ship",
           sdFoeName: F.label,
+          randomFoe:F.label,
             cooldown: 3,
             title: `해적선 나포 작전 — ${F.group}`,
             body: `상선을 습격하던 ${F.group}의 배를 발견했습니다. 선장은 ${F.name}입니다. 함장이 돌격대를 꾸리라고 명령합니다.`,
@@ -15631,6 +15641,7 @@
           return {
             key: "fight_pirate_raid",
           sdFoeName: F.label,
+          randomFoe:F.label,
             cooldown: 4,
             title: `해적의 습격 — ${F.group}`,
             body: `${p.place.name}에 ${F.group}${ga(F.group)} 상륙해 상점과 집을 털기 시작했습니다. 앞장선 자는 ${F.name}입니다. 해군은 아직 도착하지 않았습니다.${fam ? "\n집 안에서는 가족이 숨죽이고 있습니다." : ""}`,
@@ -19357,6 +19368,7 @@
         return {
           key: "job_crewwar",
           sdFoeName: F.label,
+          randomFoe:F.label,
           cooldown: 3,
           title: "해적단 간의 전쟁",
           body: `${foe}${ga(foe)} 당신의 해적단에게 영역을 내놓으라며 선전포고를 해 왔습니다.`,
@@ -19971,6 +19983,7 @@
           cooldown: 4,
           title: "고액 현상금 의뢰",
           sdFoeName:hunterBattleName(target),
+          randomFoe:target.name,
           body: `거물 해적 ${target.label}의 위치가 확인되었습니다. 이름난 사냥꾼에게만 들어오는 의뢰입니다.\n의뢰 등급: ${HUNTER_STAGE_NAMES[target.stage]}\n예상 의뢰 보수: ${quote.amount.toLocaleString("ko-KR")} 베리${quote.repeat?" (재격파 보상 10%)":""}`,
           choices: [
             {
@@ -20750,6 +20763,7 @@
           },
           {
             key: "hz_pirate",
+            sdFoeName:FP.label,randomFoe:FP.label,
             title: `해적선의 습격 — ${FP.group}`,
             body: `${FP.group}의 깃발을 단 배가 빠르게 다가옵니다. 뱃머리에서 ${FP.name}${ga(FP.name)} 칼을 겨누고 있습니다.`,
             choices: [
@@ -20780,6 +20794,7 @@
           },
           {
             key: "hz_navy",
+            sdFoeName:FN.label,randomFoe:FN.label,
             title: `해군의 추격 — ${FN.name}`,
             body: `${FN.group}의 군함이 정선 명령을 보내며 뒤쫓아 옵니다. 지휘관은 ${FN.name}입니다.`,
             choices: [
@@ -21701,6 +21716,7 @@
           key: "strong_foe",
           callbackValid:()=>p.status===originalStatus&&FactionEnemies.normalEnemyAllowed(p,foe),
           sdFoeName: foe,
+          randomFoe:foe,
           cooldown: 4,
           title: `강자의 표적 — ${foe}`,
           body: `${why} 강해질수록, 더 강한 적이 당신을 찾아옵니다.`,
@@ -23097,7 +23113,7 @@
       function lifeSceneDescriptor(x) {
         return {
           key:String(sceneKey(x)), title:x.title, body:x._mapOriginalBody??x.body, tags:x.tags,
-          summary:x.summary, id:x.id, essential:x.essential, sdId:x.sdId,sdFoe:x.sdFoe,sdFoeName:x.sdFoeName,
+          summary:x.summary, id:x.id, essential:x.essential, sdId:x.sdId,sdFoe:x.sdFoe,sdFoeName:x.sdFoeName,randomFoe:x.randomFoe,
           islandPlace:x.islandPlace, specialPlace:x.specialPlace,
           choices:Array.isArray(x.choices)?x.choices.filter(c=>!c._mapInjected).map(c=>c.title):null,
           applied:!!x.applied, dialogueConsumed:!!x._dialogueConsumed, chips:x._chips, counted:!!x._canonGapCounted,
@@ -23152,7 +23168,7 @@
           x.choices=options;
         }
         Object.assign(x,{title:d.title,body:d.body,applied:d.applied,
-          islandPlace:d.islandPlace??x.islandPlace,specialPlace:d.specialPlace??x.specialPlace,
+          islandPlace:d.islandPlace??x.islandPlace,specialPlace:d.specialPlace??x.specialPlace,randomFoe:d.randomFoe??x.randomFoe,
           _dialogueConsumed:!!(x._dialogueConsumed||d.dialogueConsumed),_chips:d.chips,_canonGapCounted:d.counted,_canonOfferTried:d.offerTried,
           _annualRecorded:d.annualRecorded,_progressShown:d.progressShown,_historyLogged:d.historyLogged,
           _canonMilestone:d.milestone,_canonLocal:d.local,_canonReserved:d.reserved,_canonExpanded:d.expanded});
@@ -30113,6 +30129,7 @@
         const ok = (x) =>
             x.k === kind &&
             canonFoeActive(x) &&
+            globalThis.CanonSD?.canEncounter?.(p,x.n)!==false &&
             x.t >= minT &&
             x.t <= maxT;
         let c = CANON_FOES.filter(
@@ -30123,6 +30140,7 @@
             (x) =>
               x.k === kind &&
               canonFoeActive(x) &&
+              globalThis.CanonSD?.canEncounter?.(p,x.n)!==false &&
               (!x.s || x.s.includes(p.sea)),
           );
         if (c.length) {
@@ -33841,7 +33859,7 @@
       // 사황 칭호: 해적으로서 사황을 꺾으면 얻는다
       function isEmperorFoe(foe) {
         return (
-          /^(빅맘과 빅맘 해적단|카이도와 백수 해적단|검은수염 해적단|샹크스와 빨간 머리 해적단)$/.test(
+          /^(빅맘과 빅맘 해적단|카이도와 백수 해적단|검은수염과 검은수염 해적단|샹크스와 빨간 머리 해적단)$/.test(
             foe,
           ) ||
           (foe === "검은수염 해적단의 마샬 D. 티치" && seenCanon("marineford"))
@@ -40211,7 +40229,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
 
       // ── 보스 판별 (표시용 패턴만 바꾸며, 능력치·승률은 기존 값을 그대로 쓴다) ──
       function tacBossKind(foe) {
-        const f = String(foe);
+        const f = globalThis.CanonSD?.combatName?.(foe)??String(foe);
+        if(!f)return null;
         // Legacy saves may still carry the old generic invader name.
         if (f==="흰수염의 영역을 습격한 해적"||f==="영역을 습격한 해적") return null;
         if (/S[-–]와니|S[-–]Crocodile|세라핌 크로커다일/i.test(f)) return "wani";
@@ -40220,12 +40239,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (/카타쿠리/.test(f)) return "katakuri";
         if (/카이도/.test(f)) return "kaido";
         if (/빅맘|빅 맘|링링/.test(f)) return "bigmom";
-        if (/티치/.test(f) || /^검은수염(?: 해적단)?$/.test(f)) return "teach";
+        if (/티치/.test(f) || /^검은수염(?:과 검은수염 해적단)?$/.test(f)) return "teach";
         if (/샹크스|붉은 머리|빨간 머리/.test(f)) return "shanks";
         if (/뉴게이트|흰 ?수염/.test(f)) return "whitebeard";
         if (/루피/.test(f)) return "luffy";
         if (
-          /아카이누|아오키지|키자루|후지토라|료쿠규|가프|센고쿠|해군 대장|대장 부대/.test(
+          /아카이누|아오키지|키자루|후지토라|료쿠규|가프|센고쿠|해군 대장/.test(
             f,
           )
         )
@@ -40594,7 +40613,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           });
         }
         if (k === "admiral") {
-          const f = String(st.foe);
+          const f = globalThis.CanonSD?.combatName?.(st.foe)??String(st.foe);
           const sp = /아카이누/.test(f)
             ? tacI(st, "special", "명구 — 마그마 주먹", {
                 m: 1,
@@ -40622,7 +40641,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           ]);
         }
         if (k === "warlord") {
-          const f = String(st.foe);
+          const f = globalThis.CanonSD?.combatName?.(st.foe)??String(st.foe);
           if (/미호크|세계 최강의 검사/.test(f)) return tacWeighted(rng,[
             [4,tacI(st,"atk","흑도의 검격",{m:1.0})],
             [last==="heavy"||last==="special"?0:3,tacI(st,"heavy","흑도 요루의 참격",{m:2.3,eff:{guardPierce:.25},note:"방어 효과 일부 관통 · 회피하거나 방어 후 반격"})],
@@ -41116,8 +41135,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       }
       function tacFruitIntent(st) {
         // 실제 능력자 이름과 능력 기술 예고가 모두 확인되는 경우에만 사용한다.
-        const foe=String(st.foe);
-        if(!/카이도|카타쿠리|빅맘|샬롯 링링|검은수염|티치|흰 ?수염|뉴게이트|루피|아카이누|아오키지|키자루|후지토라|료쿠규|센고쿠|크로커다일|도플라밍고|쿠마|핸콕|모리아|트라팔가|버기|에넬|에이스|마르코|시저|로브 루치|마젤란|스모커|S[-–]와니/.test(foe))return false;
+        const foe=globalThis.CanonSD?.combatName?.(st.foe)??String(st.foe);
+        if(!/카이도|카타쿠리|빅맘|샬롯 링링|검은수염|티치|흰 ?수염|뉴게이트|루피|아카이누|아오키지|키자루|후지토라|료쿠규|센고쿠|크로커다일|도플라밍고|쿠마|핸콕|모리아|트라팔가|버기|에넬|에이스|마르코|시저|롭 루치|로브 루치|마젤란|스모커|S[-–]와니/.test(foe))return false;
         return /떡|도넛|열식|보로 브레스|불꽃|화염|마그마|용암|얼음|빙결|냉기|빛|레이저|중력|운석|수목|진동|지진|블랙 홀|흡인|어둠|고무|기어|바즈랑|니카|모래|실|충격파|룸|독룡|독격|번개|뇌전|화권|그림자|석화|호미즈|프로메테우스|제우스|헤라|소울|불사조|가스|연기|표범/.test(st.intent?.name||"");
       }
       function tacSupportActions(st) {
@@ -41205,9 +41224,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         return !!it?.hits && (it.kind==="heavy" || (it.kind==="special" && it.dmg*it.hits>=st.E*1.35));
       }
       function tacTraitFor(st) {
-        if (/미호크|세계 최강의 검사/.test(st.foe)) return "흑도: 강타는 방어 일부 관통 · 반격 자세에는 빈틈 노리기";
-        if (/아카이누/.test(st.foe)) return "마그마: 방어해도 화상 · 회피로 신규 화상 방지";
-        if (/키자루/.test(st.foe)) return "빛의 속도: 연타 공격 · 월보와 타이밍 회피로 대응";
+        const f=globalThis.CanonSD?.combatName?.(st.foe)??String(st.foe);
+        if (st.kind==="warlord"&&/미호크|세계 최강의 검사/.test(f)) return "흑도: 강타는 방어 일부 관통 · 반격 자세에는 빈틈 노리기";
+        if (st.kind==="admiral"&&/아카이누/.test(f)) return "마그마: 방어해도 화상 · 회피로 신규 화상 방지";
+        if (st.kind==="admiral"&&/키자루/.test(f)) return "빛의 속도: 연타 공격 · 월보와 타이밍 회피로 대응";
         return TAC_TRAIT[st.kind];
       }
       function tacRepeatFactor(st,a){
@@ -41388,7 +41408,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       }
       function tacEnemyDamageScale(kind, tier, foe) {
         // 사황·해군 최고 전력·이무·세계 최강 검사의 기존 공격력은 유지한다.
-        if (["kaido","bigmom","teach","shanks","whitebeard","luffy","imu","admiral"].includes(kind) || /미호크|세계 최강의 검사/.test(String(foe))) return 1;
+        if (["kaido","bigmom","teach","shanks","whitebeard","luffy","imu","admiral"].includes(kind) || (kind==="warlord"&&/미호크|세계 최강의 검사/.test(globalThis.CanonSD?.combatName?.(foe)??String(foe)))) return 1;
         return tier === "normal" ? 0.85 : tier === "strong" ? 0.90 : 0.95;
       }
       // 동일한 배율로 양측 피해를 올려 전투를 압축한다. 길이와 피해량을 중복 상향하지 않는다.
@@ -50617,8 +50637,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="seed-sequels.js?v=1" defer></script>
     <script src="ranking.js?v=score3" defer></script>
     <script src="collection.js?v=20261212filmRed" defer></script>
-    <script src="canon-sd.js?v=shanksCrew1" defer></script>
-    <script src="pixel-avatar.js?v=weaponDisplay1" defer></script>
+    <script src="canon-sd.js?v=enemyIdentity1" defer></script>
+    <script src="pixel-avatar.js?v=enemyIdentity1" defer></script>
     <script src="companion-battle.js?v=crewLife2" defer></script>
     <script src="battle-visuals.js?v=20261215spouse" defer></script>
     <script src="canon-intervention.js?v=crewLife2" defer></script>
@@ -50660,7 +50680,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=crewLife2" defer></script>
     <script src="toki-future.js?v=5savecompat" defer></script>
-    <script src="future-characters.js?v=3" defer></script>
+    <script src="future-characters.js?v=enemyCooldown1" defer></script>
     <script src="future-event-filter.js?v=5karai" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
