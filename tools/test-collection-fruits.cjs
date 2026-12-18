@@ -33,4 +33,6 @@ assert.equal(data().items["fruit:이글이글 열매"],undefined);
 death({fruit:null,flags:{}});
 assert.equal(Object.keys(data().items).filter(k=>k.startsWith("fruit:")).length,3);
 assert(source.includes('id: "fruit"') && source.includes('Object.values(grades).flat()'));
+death({fruit:"둥실둥실 열매",flags:{}});
+assert.equal(data().items["fruit:둥실둥실 열매"].n,1);
 console.log("PASS: fruit collection, migration, extra fruit, SMILE, duplicate death, counts and exclusion");
