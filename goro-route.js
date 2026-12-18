@@ -111,7 +111,9 @@
   window.GoroFunding.restoreTrial=key=>key==="goro_preflight"?preflight():null;
   function expedition() {
     if (!active() || !due() || onMoon()) return null;
-    const n = stage(), valid = () => active() && due() && stage() === n && !onMoon();
+    const canReachSky=()=>window.IslandRoutes?.raftelDepartureAllowed?.(p,skyPlace())!==false;
+    const n = stage();if(n<6&&!sky()&&!canReachSky())return null;
+    const valid = () => active() && due() && stage() === n && !onMoon()&&(n>=6||sky()||canReachSky());
     const wait = ["준비를 더 한다", "1년 뒤 다시 준비한다.", () => { delay(); log("달 탐험 준비를 미룸"); }];
     if (n === 0) {
       const dest = skyPlace();

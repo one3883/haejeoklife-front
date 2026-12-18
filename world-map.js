@@ -129,9 +129,13 @@ function initializeNpc(P,n,created=false){
  }
  if(crewMember(P,n)||CREW.has(n.role))n.mapEverCompanion=true;
 }
+function raftelTravelAllowed(P,dest){return globalThis.IslandRoutes?.raftelDepartureAllowed?.(P,dest)!==false;}
 function sync(P,{settle=false,created=false}={}){
  if(!P||!P.place)return null;
  const w=init(P),here=nameOf(P.place),before=w.lastPlace;
+ if(w.preferred&&!raftelTravelAllowed(P,w.preferred))w.preferred=null;
+ if(w.voyage&&!raftelTravelAllowed(P,w.voyage.to))w.voyage=null;
+ if(w.interruptedVoyage&&!raftelTravelAllowed(P,w.interruptedVoyage.to))w.interruptedVoyage=null;
  const moved=!!before&&here!==before;
  (globalThis.CompanionManagement?.model||globalThis.CompanionManagementModel)?.migrate(P);
  for(const n of P.npcs||[]){
@@ -200,7 +204,7 @@ function settlementScene(P,s){
  return choices.length===s.choices.length?s:choices.length?{...s,choices}:null;
 }
 function startVoyage(P,dest){
- if(isSettled(P)&&!P.story)return;
+ if((isSettled(P)&&!P.story)||!raftelTravelAllowed(P,dest))return;
  const w=sync(P);if(!w||!P.vessel||!dest||!nameOf(dest))return;
  w.drift=null;w.interruptedVoyage=null;w.voyage={from:nameOf(P.place),to:nameOf(dest),sea:P.sea||null,ship:P.vessel.name||P.ship||null,age:P.age};
 }
@@ -223,7 +227,7 @@ function eligibleMapDestinations(P,all,{special=false,finished=false,birthAllowe
  if(!P||globalThis.CompanionDream?.member(P)||isSettled(P)||P.story||finished||P.health<=0||P.flags?.pendingDeath||P.age<16||P.job==="노예"||P.status==="천룡인"||inPrison(P)||P.worldMap?.voyage)return [];
  const here=nameOf(P.place);
  const routes=globalThis.IslandRoutes;
- const safe=all.filter(x=>x.name!==here&&!/임펠|마리조아/.test(x.name));
+ const safe=all.filter(x=>x.name!==here&&!/임펠|마리조아/.test(x.name)&&raftelTravelAllowed(P,x));
  if(routes?.applies(P)&&(!routes.king(P)||routes.isExpanded(P.place)||routes.isSide?.(P.place)))return routes.choices(P,safe.concat(P.place)).map(r=>r.dest);
  const valid=safe.filter(x=>!special||birthAllowed(x));
  const near=nearbyPlaces(P.place,valid.filter(x=>x.sea===P.sea),all);
@@ -416,11 +420,12 @@ log=function(line){
 const oldRender=render;
 render=function(){update();const v=oldRender.apply(this,arguments);update();return v;};
 const oldVoyage=voyage;
-voyage=function(dest){if(isSettled(current())&&!current()?.story)return;if(current()?.vessel)startVoyage(current(),dest);return oldVoyage.apply(this,arguments);};
+voyage=function(dest){if(!raftelTravelAllowed(current(),dest)||(isSettled(current())&&!current()?.story))return;if(current()?.vessel)startVoyage(current(),dest);return oldVoyage.apply(this,arguments);};
 const oldWreck=shipwreck;
 shipwreck=function(){const P=current();if(!P?.vessel)return;startDrift(P);const r=oldWreck.apply(this,arguments);if(P.health<=0&&P.worldMap)P.worldMap.drift=null;update();return r;};
 const oldArrive=arrive;
 arrive=function(dest){
+ if(!raftelTravelAllowed(current(),dest))return;
  const isMove=String(scenes?.[sceneIndex]?.key)==="island_move_offer";
  const r=oldArrive.apply(this,arguments);
  const w=update({settle:isMove});

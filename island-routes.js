@@ -34,6 +34,13 @@ const paths=[
 const SPECIAL=new Set(["발라티에","스릴러 바크","아마존 릴리","펑크 해저드","에그헤드","쿠라이가나 섬","웨더리아","엔젤 아일랜드","임펠다운","임펠 다운","성지 마리조아","라프텔","오하라","플레반스"]);
 const SIDE=new Set(["엔젤 아일랜드","웨더리아","쿠라이가나 섬"]);
 const EXPANDED=new Set(["발라티에","리버스 마운틴","위스키 피크","리틀 가든","스릴러 바크","에니에스 로비","마린포드","아마존 릴리","펑크 해저드","에그헤드"]);
+// Raftel is outside the regular graph. Its fallback departures must not
+// use either travel-only special islands or the special locations on the world map.
+const RAFTEL_SPECIAL=new Set([...SPECIAL,...EXPANDED,"카라이 바리 섬","어인섬","스카이피아","어퍼 야드","페어리 바스","나만의 하늘섬","마리조아"]);
+function raftelDepartureAllowed(P,dest){
+ const from=name(P?.place),to=name(dest);
+ return from!=="라프텔"||to===from||!(RAFTEL_SPECIAL.has(to)||dest?.travelOnly||dest?.special||dest?.storyOnly||dest?.country==="스카이피아"||dest?.sea==="특수 장소");
+}
 const HUB="리버스 마운틴";
 const isHub=x=>name(x)===HUB;
 const isExpanded=x=>EXPANDED.has(name(x));
@@ -98,5 +105,5 @@ function passageAllowed(P,all,dest){return passageCandidates(P,all).some(x=>x.na
 function allowed(P,all,dest){return choices(P,all).some(r=>r.dest.name===name(dest));}
 function label(P,all,dest){const r=choices(P,all).find(x=>x.dest.name===name(dest));return r?.kind==="hub"?"리버스 마운틴 환승":r?.kind==="back"?"이전 항로":r?.kind==="local"?"근처 항구":r?"다음 항로":"";}
 function edges(all){const g=graph(all),list=[...g.out].flatMap(([from,ns])=>ns.map(to=>({from,to})));for(const e of [...list])if(!SIDE.has(e.to)&&!SIDE.has(e.from)&&!list.some(x=>x.from===e.to&&x.to===e.from))list.push({from:e.to,to:e.from});return list;}
-root.IslandRoutes={applies,king,choices,alternate,allowed,label,edges,price,passages,passageAllowed,passagePrice,isHub,isExpanded,isSide:x=>SIDE.has(name(x))};
+root.IslandRoutes={raftelDepartureAllowed,applies,king,choices,alternate,allowed,label,edges,price,passages,passageAllowed,passagePrice,isHub,isExpanded,isSide:x=>SIDE.has(name(x))};
 })(typeof window!=="undefined"?window:globalThis);

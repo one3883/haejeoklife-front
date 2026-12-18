@@ -47,7 +47,7 @@ function planned(){
  if(training()&&chasingZoro())return recommended("zoro");
  return p.flags.romanceTravelPending?recommended(interest()):null;
 }
-function destination(){const d=planned();return d&&d.name!==p.place?.name?d:null;}
+function destination(){const d=planned();return d&&d.name!==p.place?.name&&window.IslandRoutes?.raftelDepartureAllowed?.(p,d)!==false?d:null;}
 function syncArrival(){
  if(!p||!dream())return;
  if(interest()==="ace"&&alive("ace")&&p.flags.romanceTravelPending===false&&destination())p.flags.romanceTravelPending=true;
