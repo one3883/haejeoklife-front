@@ -211,7 +211,8 @@
       !p.flags.impelDown && !p.flags.pendingDeath && !finished;
   }
 
-  // 연모 대상으로 선택하지 않은 인물은 연간 최대 5%, 자유 연애는 인물별 기본 확률을 사용한다.
+  // 연애 꿈은 기존 확률을 유지하고, 다른 꿈은 우연한 미연시 만남을 기존의 40%로 낮춘다.
+  // 이미 맺어진 관계 및 명시적으로 선택한 연애·가족 대상은 기존 우선권을 유지한다.
   // 후보 생성·재회·병렬 사건이 같은 해에 중복으로 추첨하지 않도록 기록한다.
   function romanceEncounterAllowed(profile,n) {
     if (!profile?.relationship) return true;
@@ -222,8 +223,8 @@
     const selected = pursuing && p.flags?.romanceInterest;
     if (selected === profile.id) return true;
     const base = (typeof profile.encounterChance === "function" ? profile.encounterChance({p,n}) : profile.encounterChance) ?? .10;
-    const chance = selected ? Math.min(.05, base) :
-      window.FamilyRoute?.supports(profile.id) ? Math.max(.25, base) : base;
+    const normalChance = window.FamilyRoute?.supports(profile.id) ? Math.max(.25, base) : base;
+    const chance = selected ? Math.min(.05, base) : pursuing ? normalChance : normalChance * .40;
     const rolls = p.flags.romanceEncounterRolls ||= {};
     // Keep the roll stable across generation, display and reload; invalidate an old policy when the target changes.
     if (rolls[profile.id]?.age !== p.age || rolls[profile.id]?.chance !== chance)
