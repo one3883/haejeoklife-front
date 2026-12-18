@@ -58,10 +58,10 @@ function missing(kind,step){
 function fightScene(id,mode){
  const c=byId(id);if(!c)return null;
  const d=data(),step=mode==="pirate"?d.pirate:mode==="sword"?d.sword:0;
- const sword=mode==="sword";
+ const sword=mode==="sword",ordinary=mode==="navy"||mode==="encounter";
  const title=(sword?"검호의 도전":mode==="pirate"?"해적왕을 향한 경쟁":mode==="navy"?"독립 해군의 임무":"새로운 시대의 강적")+" — "+c.name;
  const body=c.title+", "+c.name+"이 당신 앞에 섰습니다. "+(sword?"서로의 검술만으로 승부를 겨룹니다.":mode==="navy"?"시민을 위협하는 세력을 제압해야 합니다.":"한 세기 전의 전설이 아닌, 지금 이 바다를 살아가는 사람과 맞섭니다.");
- const check=()=>valid() && (d.next[id]||0)<=p.age &&
+ const check=()=>valid() && (d.next[id]||0)<=p.age && (!ordinary||root.CanonSD?.canEncounter?.(p,c.name)!==false) &&
   (mode==="pirate"?hasDream("future_pirate")&&d.pirate===step&&!missing("pirate",step).length:mode==="sword"?hasDream("future_sword")&&d.sword===step&&!missing("sword",step).length:mode==="navy"?p.status==="해군"&&["criminal"].includes(c.role):mode==="encounter"?p.status==="해적"&&["emperor","pirate","navy","hunter","criminal"].includes(c.role):false);
  return scene("fight_"+mode+"_"+c.id,title,body,[
   choice(sword?"검술로 결투한다":"맞서 싸운다",sword?swordOddsText(c.base):oddsText(c.base,{foe:c.name}),()=>{
@@ -79,7 +79,7 @@ function fightScene(id,mode){
    if(mode==="encounter"&&c.role==="emperor"){p.flags.emperor=true;achieve("IF — 미래의 사황");}
   }),
   choice("이번에는 물러난다","2년 뒤 재도전",()=>{d.next[id]=p.age+2;})
- ],{callbackValid:check,sdId:c.id,sdFoe:c.id,sdFoeName:c.name});
+ ],{callbackValid:check,sdId:c.id,sdFoe:c.id,sdFoeName:c.name,...(ordinary?{randomFoe:c.name}:{})});
 }
 function training(kind){
  const sword=kind==="sword";
@@ -168,11 +168,11 @@ function yearly(){
   const step=d.sword;if(step<SWORD_STEPS.length&&!missing("sword",step).length&&(d.next[SWORD_STEPS[step]]||0)<=p.age)out.push(fightScene(SWORD_STEPS[step],"sword"));else if(step<SWORD_STEPS.length)out.push(training("sword"));
  }else if(hasDream("future_blades")){const x=swordFind();if(x)out.push(x);}
  if(p.status==="해군"){
-  const targets=CAST.filter(c=>c.role==="criminal"&&(d.next[c.id]||0)<=p.age);
+  const targets=CAST.filter(c=>c.role==="criminal"&&(d.next[c.id]||0)<=p.age&&root.CanonSD?.canEncounter?.(p,c.name)!==false);
   if(targets.length)out.push(fightScene(targets[d.missions%targets.length].id,"navy"));
   if(p.combat>=55&&(p.hakiLv?.무장색||0)<80)out.push(training("pirate"));
  }else if(p.status==="해적"&&!hasDream("future_pirate")&&p.age%3===0){
-  const targets=CAST.filter(c=>["emperor","pirate","navy","hunter","criminal"].includes(c.role)&&!d.wins[c.id]&&(d.next[c.id]||0)<=p.age&&p.combat>=Math.max(35,55-c.base*60));
+  const targets=CAST.filter(c=>["emperor","pirate","navy","hunter","criminal"].includes(c.role)&&!d.wins[c.id]&&(d.next[c.id]||0)<=p.age&&root.CanonSD?.canEncounter?.(p,c.name)!==false&&p.combat>=Math.max(35,55-c.base*60));
   if(targets.length)out.push(fightScene(targets[0].id,"encounter"));
  }
  if(hasDream("future_pirate")&&p.status!=="해적"&&p.job!=="구직 준비생")out.push(scene("pirate_career","새로운 해적의 깃발","해적왕을 꿈꾸려면 먼저 자신의 해적단을 이끌어야 합니다.",[careerExtra(),choice("지금의 직업을 유지한다","현재 직업 유지",()=>{})]));
