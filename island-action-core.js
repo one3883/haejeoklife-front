@@ -23,15 +23,27 @@ function owner(P){return P.status==="해적"&&P.rankTitle==="선장"&&F(P).ownCr
 // The existing civilian founding route purchases an unnamed island. Keep it separate
 // from canonical map locations and pirate territory rather than overwriting world control.
 function royalLand(P){return P.status==="민간인"&&P.job==="왕"&&typeof F(P).nation==="string"&&F(P).nation&&n(F(P).nationStage)>=1&&!F(P).retired?F(P).nation+" 수도 섬":null;}
+// A personal floating island is a separate holding, never a canonical location or pirate territory.
+const SKY_NAME="나만의 하늘섬",SKY_GOAL=10;
+function skyLand(P){return B(P)?.skyIsland?.name===SKY_NAME?SKY_NAME:null;}
+function floatAwakened(P){return P?.fruit==="둥실둥실 열매"&&!!F(P).awakened;}
+function canSkyManage(P){return allowed(P)&&!!skyLand(P)&&floatAwakened(P);}
+function canFoundSky(P){return allowed(P)&&floatAwakened(P)&&!skyLand(P)&&P.age>=n(F(P).skyIslandOfferAfter);}
+function skyFlight(P){return B(P)?.skyIsland?.flight||{};}
+function canSkyFly(P){const f=skyFlight(P);return canSkyManage(P)&&f.lastAge!==P.age&&!f.pending;}
 function managedPlace(P){return royalLand(P)||P.territory||null;}
-function manages(P,name=managedPlace(P)){return !!name&&(name===royalLand(P)||ownsIsland(P,name));}
-function managementPolicy(P,name=managedPlace(P)){return name&&name===royalLand(P)?"develop":policy(P,name);}
+function manages(P,name=managedPlace(P)){return !!name&&(name===skyLand(P)||name===royalLand(P)||ownsIsland(P,name));}
+function managementPolicy(P,name=managedPlace(P)){return name&&(name===skyLand(P)||name===royalLand(P))?"develop":policy(P,name);}
 function managerId(P){return royalLand(P)?"royal:"+F(P).nation:P.crew;}
 function developmentPlace(P){return royalLand(P)||P.place?.name;}
-function current(P,name=P.place?.name){return name&&name===royalLand(P)?F(P).nation:P.world?.control?.[name]||"주민 자치";}
+function current(P,name=P.place?.name){return name&&name===skyLand(P)?P.name:name&&name===royalLand(P)?F(P).nation:P.world?.control?.[name]||"주민 자치";}
 function ownsIsland(P,name=P.territory){return !!name&&P.territory===name&&P.status==="해적"&&!!P.crew&&current(P,name)===P.crew;}
 function policy(P,name=P.territory){const g=B(P)?.governance;return ownsIsland(P,name)&&g?.place===name&&g.crew===P.crew?g.mode||null:null;}
-function canDevelop(P){return royalLand(P)?allowed(P):localAllowed(P)&&ownsIsland(P,P.place.name)&&policy(P)==="develop";}
+function canDevelop(P,name=developmentPlace(P)){
+ if(name&&name===skyLand(P))return canSkyManage(P);
+ if(name!==developmentPlace(P))return false;
+ return royalLand(P)?allowed(P):localAllowed(P)&&ownsIsland(P,P.place.name)&&policy(P)==="develop";
+}
 function facilities(i){return root.IslandDevelopment?.counts(i)||Object.fromEntries(Object.keys(i.buildings||{}).map(k=>[k,1]));}
 function tier(i){return root.IslandDevelopment?.tierOf(i)||1;}
 function defensePower(i){const b=facilities(i);return Math.round(i.security*.55+Math.min(36,(b.guard||0)*12)+Math.min(66,(b.fortress||0)*22)+Math.min(18,(b.training||0)*6));}
@@ -65,9 +77,10 @@ function nationEligible(P){
 function emperorEligible(P){
  return allowed(P)&&P.age>=18&&!F(P).retired&&owner(P)&&!!pirateNation(P)&&tier(island(P,P.territory))===4&&!F(P).emperor&&!F(P).elderLegacy?.titles?.emperor?.lost&&!F(P).pirateKingAchieved&&!F(P).raftel&&n(P.bounty)>=EMPEROR_BOUNTY;
 }
-function taxIncome(P){if(!manages(P)||!managementPolicy(P)||P.story||F(P).tokiFuture||F(P).storyFinale?.completed||F(P).impelDown||P.job==="노예"||F(P).retired)return 0;
- const i=island(P,managedPlace(P)),dev=managementPolicy(P)==="develop",count=Array.isArray(i.grid?.tiles)?i.grid.tiles.filter(Boolean).length:Object.keys(i.buildings||{}).length;
- const b=facilities(i),bonus=dev?Math.min(1000000,(tier(i)-1)*100000+(b.tradeport||0)*120000+(b.palace||0)*100000):0;
+function taxIncome(P,name=managedPlace(P)){const sky=!!name&&name===skyLand(P);
+ if(!manages(P,name)||!managementPolicy(P,name)||P.story||F(P).tokiFuture||F(P).storyFinale?.completed||F(P).impelDown||P.job==="노예"||(!sky&&F(P).retired))return 0;
+ const i=island(P,name),dev=managementPolicy(P,name)==="develop",count=Array.isArray(i.grid?.tiles)?i.grid.tiles.filter(Boolean).length:Object.keys(i.buildings||{}).length;
+ const b=facilities(i);if(sky&&!b.house)return 0;const bonus=dev?Math.min(1000000,(tier(i)-1)*100000+(b.tradeport||0)*120000+(b.palace||0)*100000):0;
  return Math.round((dev?80000:200000)+i.prosperity*(dev?4500:3000)+ (dev?count*25000:0)+bonus);}
 function left(P){return B(P)?.usedAge===P.age?0:1;}
 function use(P){state(P).usedAge=P.age;}
@@ -75,7 +88,7 @@ function mod(i,k,d){i[k]=clamp(n(i[k])+d,0,100);}
 function describe(P,name=P.place?.name){
  const i=existing(P,name);if(!i&&!manages(P,name))return "";
  const z=i||island(P,name);
- return (z.prosperity>=75?"번영하는 항구":z.prosperity<=25?"황폐해진 섬":"평범한 생활권")+" · 치안 "+z.security+" · 경제 "+z.prosperity+" · 주민 평가 "+z.approval+" · 지배: "+current(P,name)+(manages(P,name)?" · "+(managementPolicy(P,name)==="develop"?"직접 발전":managementPolicy(P,name)==="tax"?"세금만 징수":"통치 방침 미정")+" · 연간 세금 "+taxIncome(P).toLocaleString()+" 베리"+(managementPolicy(P,name)==="develop"?" · "+(root.IslandDevelopment?.LEVELS[tier(z)-1]||"작은 마을")+" · 방어력 "+defensePower(z)+(pirateNation(P)?" · "+pirateNation(P).name:""):""):"");
+ return (name===skyLand(P)?"공중에 자리 잡은 하늘섬":z.prosperity>=75?"번영하는 항구":z.prosperity<=25?"황폐해진 섬":"평범한 생활권")+" · 치안 "+z.security+" · 경제 "+z.prosperity+" · 주민 평가 "+z.approval+" · 지배: "+current(P,name)+(manages(P,name)?" · "+(managementPolicy(P,name)==="develop"?"직접 발전":managementPolicy(P,name)==="tax"?"세금만 징수":"통치 방침 미정")+" · 연간 세금 "+taxIncome(P,name).toLocaleString()+" 베리"+(managementPolicy(P,name)==="develop"?" · "+(root.IslandDevelopment?.levelName(z,name===skyLand(P))||"작은 마을")+" · 방어력 "+defensePower(z)+(pirateNation(P)?.place===name?" · "+pirateNation(P).name:""):""):"");
 }
 function incomeFactor(P){const i=existing(P);return !P.story&&i&&P.status==="민간인"?clamp(1+(i.prosperity-50)*.005,.75,1.25):1;}
 function frozen(P,name){return (existing(P,name)?.lockUntil||0)>P.age;}
@@ -98,6 +111,38 @@ function create(api){
   const s=state(p);s.history.push({age:p.age,place:name,title,body});s.history=s.history.slice(-60);
   api.log(title+" — "+body);if(news)api.news(title+" — "+body);
  }
+ function foundSky(){
+  const p=P();if(!canFoundSky(p))return false;
+  const s=state(p);s.skyIsland={name:SKY_NAME,age:p.age,flight:{best:0,wins:0,attempts:0}};
+  const i=touch(p,SKY_NAME);i.prosperity=40;i.security=50;i.approval=50;
+  delete p.flags.skyIslandOfferAfter;
+  api.achieve?.("나만의 하늘섬을 만들었다");
+  record(p,SKY_NAME,"나만의 하늘섬 탄생",p.name+"은(는) 사람이 살지 않는 거대한 암반을 공중에 띄우고 정착지를 만들기로 했습니다.",false);
+  return true;
+ }
+ function postponeSky(){
+  const p=P();if(!canFoundSky(p))return false;
+  p.flags.skyIslandOfferAfter=p.age+3;return true;
+ }
+ function startSkyFlight(){
+  const p=P();if(!canSkyFly(p))return null;
+  const s=state(p),f=s.skyIsland.flight||(s.skyIsland.flight={});
+  const spec={id:++s.serial,age:p.age,seed:Math.floor(rnd()*4294967296)>>>0,mastery:clamp(n(p.fruitMastery),0,40)};
+  f.lastAge=p.age;f.attempts=n(f.attempts)+1;f.pending=spec;return spec;
+ }
+ function finishSkyFlight(id,result={}){
+  const p=P(),f=skyFlight(p),a=f.pending;if(!a||a.id!==id)return false;
+  delete f.pending;
+  const passed=clamp(Math.floor(n(result.passed)),0,SKY_GOAL),won=result.won===true&&passed===SKY_GOAL&&a.age===p.age&&canSkyManage(p);
+  f.best=Math.max(n(f.best),passed);f.lastResult={age:a.age,passed,won};
+  if(won){
+   f.wins=n(f.wins)+1;
+   const i=touch(p,SKY_NAME);mod(i,"prosperity",4);mod(i,"approval",3);p.happiness=clamp(n(p.happiness)+3,0,100);
+   record(p,SKY_NAME,"하늘섬 비행 탐험 성공","산과 새 떼를 피해 새로운 공중 항로를 발견했습니다. 경제 +4, 주민 평가 +3, 행복 +3.",false);
+  }else api.log("하늘섬 비행 탐험 — 장애물 "+passed+"/"+SKY_GOAL+"개 통과, 탐험 종료");
+  return true;
+ }
+ function abandonSkyFlight(){const a=skyFlight(P()).pending;return a?finishSkyFlight(a.id,{passed:0,won:false}):false;}
  function foundPirateNation(){
   const p=P();if(!nationEligible(p))return false;
   const s=state(p),place=p.territory,name=p.name+" 해적국";
@@ -180,17 +225,17 @@ function create(api){
  }
  function developGrid(commands,origin,age){
   const p=P(),D=root.IslandDevelopment;
-  if(!D||!canDevelop(p)||!left(p)||developmentPlace(p)!==origin||p.age!==age)return false;
+  if(!D||typeof origin!=="string"||!origin||!canDevelop(p,origin)||!left(p)||p.age!==age)return false;
   const plan=D.validate(island(p,origin),origin,commands,n(p.money));if(!plan)return false;
-  if(royalLand(p))ensureRoyal(p);
+  if(origin===royalLand(p))ensureRoyal(p);
   const i=touch(p,origin);use(p);p.money-=plan.cost;
   i.grid={v:2,tier:tier(i),tiles:plan.tiles};i.buildings=i.buildings||{};
   for(const {k} of plan.added)if(!i.buildings[k])i.buildings[k]={age:p.age,by:p.name};
   for(const [k,v] of Object.entries(plan.effects))mod(i,k,v);
-  if(D.upgrade(i))record(p,origin,origin+" 발전 단계 상승",D.LEVELS[tier(i)-1]+"(으)로 성장했습니다.");
+  if(D.upgrade(i))record(p,origin,origin+" 발전 단계 상승",D.levelName(i,origin===skyLand(p))+"(으)로 성장했습니다.");
   i.lastAction="개발";
   if(plan.added.some(x=>["market","port","shipyard","tradeport"].includes(x.k)))api.shift("trade",1);
-  const names=plan.added.map(x=>D.TYPES[x.k].name).join(", ");
+  const names=plan.added.map(x=>D.facilityName(x.k,origin===skyLand(p))).join(", ");
   record(p,origin,origin+" 섬 발전",p.name+"의 투자로 "+names+" 시설이 완공되었습니다. 경제·치안·주민 생활에 변화가 생겼습니다.");
   return true;
  }
@@ -231,10 +276,12 @@ function create(api){
   const p=P();if(p.story||F(p).storyFinale?.completed||F(p).tokiFuture)return;
   if(royalLand(p))ensureRoyal(p);
   const s=B(p);if(!s||s.lastAnnual===p.age)return;
-  if(s.raid)abandonRaid();s.lastAnnual=p.age;
+  if(s.raid)abandonRaid();if(skyFlight(p).pending)abandonSkyFlight();s.lastAnnual=p.age;
   if(s.governance&&!ownsIsland(p,s.governance.place))delete s.governance;
   if(s.pirateNation&&!pirateNation(p))delete s.pirateNation;
   const tax=taxIncome(p);if(tax>0){if(!royalLand(p))api.removeTerritoryMod?.();p.money+=tax;api.log(managedPlace(p)+" 연간 세금 +"+tax.toLocaleString()+" 베리");const i=touch(p,managedPlace(p));if(managementPolicy(p)==="tax"){mod(i,"approval",-1);if(p.age%3===0)mod(i,"prosperity",-1);}}
+  const sky=skyLand(p),skyTax=sky?taxIncome(p,sky):0;
+  if(skyTax>0){p.money+=skyTax;api.log(sky+" 연간 세금 +"+skyTax.toLocaleString()+" 베리");}
   for(const [name,i] of Object.entries(s.islands)){
    if(i.project&&i.project.due<=p.age){
     const a=i.project,x=PROJECTS[a.id];i.project=null;
@@ -246,13 +293,13 @@ function create(api){
     if(i.grid&&D){const stats=D.score(i.grid.tiles);if(stats.shortage>0){mod(i,"approval",-Math.min(3,Math.ceil(stats.shortage/8)));mod(i,"prosperity",-1);}}
     if(fc.palace&&i.approval<85)mod(i,"approval",1);
     if(fc.fortress&&i.security<85)mod(i,"security",1);
-    if(D?.upgrade(i))record(p,name,name+" 발전 단계 상승",D.LEVELS[tier(i)-1]+"(으)로 성장했습니다.");
+    if(D?.upgrade(i))record(p,name,name+" 발전 단계 상승",D.levelName(i,name===skyLand(p))+"(으)로 성장했습니다.");
    }
    if(i.prosperity<50&&p.age%3===0)mod(i,"prosperity",2);
    if(i.security<50&&p.age%2===0)mod(i,"security",2);
    if(i.approval<50&&p.age%4===0)mod(i,"approval",1);
    if(p.age%3===0){if(b.port||b.market)mod(i,"prosperity",1);if(b.guard||b.hospital)mod(i,"security",1);}
-   if((name===p.place?.name||name===royalLand(p))&&!F(p).impelDown&&p.job!=="노예"&&!p.worldMap?.voyage){
+   if((name===p.place?.name||name===royalLand(p)||(name===skyLand(p)&&canSkyManage(p)))&&!F(p).impelDown&&p.job!=="노예"&&!p.worldMap?.voyage){
     if(b.hospital)p.health=clamp(p.health+2,0,100);
     if(manages(p,name)&&managementPolicy(p,name)==="develop"&&b.shipyard&&p.vessel&&n(p.vessel.maxHull)>0&&p.vessel.hull<p.vessel.maxHull)p.vessel.hull=Math.min(p.vessel.maxHull,n(p.vessel.hull)+Math.max(2,Math.ceil(p.vessel.maxHull*.1)));
     if(b.school)p.knowledge=clamp(n(p.knowledge)+1,0,100);
@@ -263,7 +310,7 @@ function create(api){
   }
   annualTerritory(p,s);
  }
- return {startRaid,finishRaid,abandonRaid,fate,develop,developGrid,beginOccupation,choosePolicy,annual,resolveTerritoryEvent,foundPirateNation,recognizeEmperor};
+ return {startRaid,finishRaid,abandonRaid,fate,develop,developGrid,beginOccupation,choosePolicy,annual,resolveTerritoryEvent,foundPirateNation,recognizeEmperor,foundSky,postponeSky,startSkyFlight,finishSkyFlight,abandonSkyFlight};
 }
 const W=520,H=320,TIME=38;
 function game(spec){
@@ -287,6 +334,6 @@ function step(g,input,dt){
  if(e.hp<=0)g.status="won";else if(p.hp<=0||g.t>=TIME)g.status="lost";
  return g;
 }
-root.IslandActionCore={create,allowed,localAllowed,canRaid,ownsIsland,policy,canDevelop,taxIncome,left,island,existing,current,describe,projectAllowed,fateOptions,fateOdds,incomeFactor,frozen,facilities,tier,defensePower,pending,eventOptions,defenseOdds,royalLand,managedPlace,manages,managementPolicy,developmentPlace,pirateNation,nationEligible,emperorEligible,NATION_COST,EMPEROR_BOUNTY,PROJECTS,game,step,W,H,TIME};
+root.IslandActionCore={create,allowed,localAllowed,canRaid,ownsIsland,policy,canDevelop,taxIncome,left,island,existing,current,describe,projectAllowed,fateOptions,fateOdds,incomeFactor,frozen,facilities,tier,defensePower,pending,eventOptions,defenseOdds,royalLand,skyLand,canFoundSky,canSkyManage,canSkyFly,skyFlight,SKY_NAME,SKY_GOAL,managedPlace,manages,managementPolicy,developmentPlace,pirateNation,nationEligible,emperorEligible,NATION_COST,EMPEROR_BOUNTY,PROJECTS,game,step,W,H,TIME};
 if(typeof module!=="undefined"&&module.exports)module.exports=root.IslandActionCore;
 })(typeof window!=="undefined"?window:globalThis);
