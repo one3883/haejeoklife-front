@@ -1,6 +1,25 @@
 (function canonSD(){
 "use strict";
 const D=[
+["beckman","벤 베크맨",["베크맨","벤 벡맨","Benn Beckman","Ben Beckman"],"소총 사격","laser"],
+["yasopp","야솝",["야소프","Yasopp"],"원거리 저격","laser"],
+["roux","럭키 루",["럭키루","럭키 럭","Lucky Roux"],"돌진 타격","shock"],
+["hongo","혼고",["Hongo"],"봉술 타격","staff"],
+["limejuice","라임주스",["라임 주스","Limejuice"],"전격 봉술","thunder"],
+["building_snake","빌딩 스네이크",["빌딩스네이크","Building Snake"],"쌍검 공격","dual"],
+["bonk_punch","본크 펀치",["봉크 펀치","본크펀치","Bonk Punch"],"묵직한 주먹","shock"],
+["miru","미루",["샹크스의 제자 미루"],"주먹","shock"],
+["ren","렌",["샹크스의 제자 렌"],"목검 참격","slash"],
+["varga","전 사황 바르가",["바르가","Varga"],"거검 참격","greatslash"],
+["shanks_baby","아기 샹크스",["샹크스 아기","Baby Shanks"],"","shock"],
+["shanks_child","어린 샹크스",["견습 선원 샹크스","Child Shanks"],"목검 참격","slash"],
+["shanks_young","젊은 샹크스",["양팔의 샹크스","청년 샹크스","Young Shanks"],"그리폰의 참격","haki"],
+["buggy_child","어린 버기",["견습 선원 버기","Child Buggy"],"단검 공격","blade"],
+["mihawk_young","젊은 미호크",["청년 미호크","Young Mihawk"],"검술 참격","greatslash"],
+["rayleigh_young","젊은 레일리",["청년 레일리","Young Rayleigh"],"검술 참격","slash"],
+["gaban_young","젊은 가반",["젊은 스코퍼 가반","Young Gaban"],"쌍도끼 공격","axes"],
+["ace_child","어린 에이스",["소년 에이스","Child Ace"],"쇠파이프 일격","shock"],
+["sabo_child","어린 사보",["소년 사보","Child Sabo"],"쇠파이프 일격","shock"],
 ["uta","우타",["Uta","세계 최고의 가희 우타","가희 우타"],"노래의 힘","wave"],
 ["uta_child","어린 우타",["child Uta","Uta child","샹크스의 딸 우타","유년기 우타"],"노래","wave"],
 ["tot_musica","토트 무지카",["Tot Musica","마왕 토트 무지카","토트 무지카의 분신"],"마왕의 파동","shadow"],
@@ -54,7 +73,7 @@ const D=[
 ["shanks","샹크스",["붉은 머리 샹크스","빨간 머리 샹크스","샹크스와 빨간 머리 해적단","사황 붉은 머리 샹크스"],"패왕색을 두른 일격","haki"],
 ["kaido","카이도",["백수의 카이도","카이도와 백수 해적단"],"뇌명팔괘","clubthunder"],
 ["bigmom","빅맘",["빅 맘","샬롯 링링","링링","빅맘과 빅맘 해적단"],"프로메테우스","fire"],
-["teach","검은수염",["검은 수염","마샬 D. 티치","마셜 D. 티치","티치","검은수염 해적단","검은수염 해적단의 마샬 D. 티치"],"흡인 — 블랙 홀","dark"],
+["teach","검은수염",["blackbeard","검은 수염","마샬 D. 티치","마셜 D. 티치","티치","검은수염 해적단","검은수염 해적단의 마샬 D. 티치"],"흡인 — 블랙 홀","dark"],
 ["mihawk","미호크",["쥬라큘 미호크","쥬라큘·미호크","세계 최강의 검사 쥬라큘 미호크","세계 최강의 검사 미호크","매의 눈 미호크"],"흑도 요루의 참격","greatslash"],
 ["crocodile","크로커다일",["사 크로커다일","사막의 왕 크로커다일"],"사블레스","sand"],
 ["akainu","아카이누",["사카즈키","사카즈키(아카이누)","해군 본부의 아카이누 대장 부대","해군 대장 아카이누","아카이누 대장","해군 원수 아카이누"],"명구 — 마그마 주먹","magma"],
@@ -221,12 +240,31 @@ function resolve(name){
  short=short.replace(/(?:대장부대|대장|중장|준장|대령|중령|소령|대위|중위|소위|원수|선장|서장|부서장|노년|성)$/,"");
  return aliases.get(short)||null;
 }
+function shanksPlayerId(p){
+ const age=Number(p?.age);
+ if(age<3)return "shanks_baby";
+ if(age<17)return "shanks_child";
+ const flags=p?.flags||{},events=(p?.story||p?.storyHistory)?.worldState?.events||{};
+ const twoArms=flags.shanksGomuIF||events.shanksGomuIF||flags.shanksLostArm===false;
+ const lost=!twoArms&&(flags.shanksLostArm===true||(flags.shanksLostArm==null&&age>=28));
+ return lost?"shanks":"shanks_young";
+}
 function npcId(n){
  if(!n)return null;
  if(n.shanksMarineLuffy&&n.canonId==="luffy")return "luffy_marine";
+ if(n.shanksMentor==="m")return "miru";
+ if(n.shanksMentor==="r")return "ren";
  const explicit=String(n.canonId||n.canonicalId||n.dialogueProfile||"").toLowerCase();
  if(ids.has(explicit)){
   const age=Number(n.age);
+  if(Number.isFinite(age)&&n.age!=null){
+   if(explicit==="buggy"&&age<16)return "buggy_child";
+   if(explicit==="ace"&&age<16)return "ace_child";
+   if(explicit==="sabo"&&age<16)return "sabo_child";
+   if(explicit==="mihawk"&&age<30)return "mihawk_young";
+   if(explicit==="rayleigh"&&age<55)return "rayleigh_young";
+   if(explicit==="gaban"&&age<55)return "gaban_young";
+  }
   if(n.storyRelative&&explicit==="teach"&&age<16)return "teach_child";
   if(n.storyCrew&&Number.isFinite(age)){if(explicit==="whitebeard"&&age<50)return "whitebeard_young";if(explicit==="kaido"&&age<40)return "kaido_young";if(explicit==="bigmom"&&age<45)return "bigmom_young";}
   return explicit;
@@ -234,6 +272,7 @@ function npcId(n){
  if(explicit&&resolve(explicit))return resolve(explicit);
  const id=resolve(n.canonName||n.name);
  if(!id)return null;
+ if(id==="miru"||id==="ren")return null;
  if(n.dialogueCanonical||n.canonical||n.isCanon||n.canonName||n.canonId||n.canonicalId||n.storyCrew)return id;
  // Full names are reliable in existing named NPC records; don't hijack random short names.
  const full=normalize(n.name);
@@ -244,7 +283,7 @@ const cache=new Map();
 const wave3=new Set(["nami","usopp","chopper","robin","franky","brook","vivi","buggy","alvida","morgan","kuro","krieg","mr3","wapol","bellamy","foxy","blueno","oars","hody","caesar","cracker","satori","sabo","smoker","dragon","roger","kid","yamato","marco","sengoku","bonney","koby","shirahoshi","king","queen","shiryu","killer","bartolomeo","kinemon","momonosuke","carrot","vegapunk","sbear","luffy_gear2","luffy_gear3","luffy_boundman","luffy_snakeman","luffy_gear5","kaido_dragon","kaido_hybrid","lucci_awakened","chopper_monster"]);
 const wave2=new Set(["rayleigh","gaban","hancock","fujitora","ryokugyu","magellan","enel","katakuri","moria","wani","seaking"]);
 const seaForms=Object.freeze(["snake","croc","shark","eel","monster"]);
-const variants=id=>id==="rocks"?["","child","demon"]:id==="seaking"?seaForms.flatMap(v=>[v,v+":bite",v+":tail"]):id==="lucci"?["","cp9","leopard"]:id==="ryokugyu"?["","forest"]:id==="magellan"?["","hydra","venom"]:id==="enel"?["","amaru"]:id==="moria"?["","doppel","asgard"]:id==="wani"?["","poison","flameoff","poisonoff"]:id==="katakuri"?["","mochi"]:[""];
+const variants=id=>["shanks_young","shanks_child"].includes(id)?["","nohat"]:["miru","ren"].includes(id)?["","grown"]:id==="rocks"?["","child","demon"]:id==="seaking"?seaForms.flatMap(v=>[v,v+":bite",v+":tail"]):id==="lucci"?["","cp9","leopard"]:id==="ryokugyu"?["","forest"]:id==="magellan"?["","hydra","venom"]:id==="enel"?["","amaru"]:id==="moria"?["","doppel","asgard"]:id==="wani"?["","poison","flameoff","poisonoff"]:id==="katakuri"?["","mochi"]:[""];
 function renderWave3(id,blink=false,breath=false,variant="",doc=document){
  const W=32,H=44,I="#202027",S="#edbc94",D="#b97959",B="#27262e",G="#e9b747",F="#f6f3df",M="#a6b6c4",C="#517cab",RED="#b73d40";
  const c=doc.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
@@ -353,7 +392,7 @@ function renderWave3(id,blink=false,breath=false,variant="",doc=document){
  return {c,headTop,hw:10,tw:16,aw:3};
 }
 // Wave 4: individually authored 32x44 story enemy sprites.
-const wave4=new Set(["rocks","bege","hawkins","cavendish","caribou","ulti","page_one","whos_who","sasaki","black_maria","lafitte","van_auger","trebol","diamante","jozu","whitebeard_young","kaido_young","bigmom_young","garp_young","roger_young","shakky","teach_child","loki_child","roger_garp","nezumi","hina","momousagi","onigumo","doberman","gasparde","shuraiya","anaguma"].concat(["uta","uta_child","tot_musica","loki","loki_nidhogg","baccarat","vista","burgess","deuce","sugar","kaku","sentomaru","drake","tashigi","bullet","bullet_armor","bullet_awakened","tesoro","tesoro_giant","pacifista","punk_dragon","isuka","saturn","mars","warcury","nusjuro","jupeter","saturn_gyuki","mars_itsumade","warcury_hoki","nusjuro_bakotsu","jupeter_worm","garling","shamrock","gunko","sommers","killingham","dorry","brogy","dorry_demon","brogy_demon","dorry_brogy_demon","giant_lion","nightmare","colbo_beast","humandrill"]));
+const wave4=new Set(["beckman","yasopp","roux","hongo","limejuice","building_snake","bonk_punch","miru","ren","varga","shanks_baby","shanks_child","shanks_young","buggy_child","mihawk_young","rayleigh_young","gaban_young","ace_child","sabo_child","rocks","bege","hawkins","cavendish","caribou","ulti","page_one","whos_who","sasaki","black_maria","lafitte","van_auger","trebol","diamante","jozu","whitebeard_young","kaido_young","bigmom_young","garp_young","roger_young","shakky","teach_child","loki_child","roger_garp","nezumi","hina","momousagi","onigumo","doberman","gasparde","shuraiya","anaguma"].concat(["uta","uta_child","tot_musica","loki","loki_nidhogg","baccarat","vista","burgess","deuce","sugar","kaku","sentomaru","drake","tashigi","bullet","bullet_armor","bullet_awakened","tesoro","tesoro_giant","pacifista","punk_dragon","isuka","saturn","mars","warcury","nusjuro","jupeter","saturn_gyuki","mars_itsumade","warcury_hoki","nusjuro_bakotsu","jupeter_worm","garling","shamrock","gunko","sommers","killingham","dorry","brogy","dorry_demon","brogy_demon","dorry_brogy_demon","giant_lion","nightmare","colbo_beast","humandrill"]));
 function renderWave4(id,blink=false,breath=false,variant=""){
  const c=document.createElement("canvas");c.width=32;c.height=44;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
  const I="#202027",B="#34323d",F="#efeadc",S="#edbc94",D="#a66c53",G="#d7a54a",M="#b7c6cc",R0="#b44245";
@@ -381,6 +420,144 @@ function renderWave4(id,blink=false,breath=false,variant=""){
  const rifle=(col="#745445")=>{L(5,34,28,12,I,3);L(5,34,28,12,col,2);L(16,23,28,12,M);P(5,31,5,5,col);P(21,15,4,2,B);};
  const child=(hair,shirt,pants=B)=>{R(11,37,4,5,pants);R(17,37,4,5,pants);R(11,32,10,6,shirt);R(8,32,3,5,shirt);R(21,32,3,5,shirt);R(9,22,14,10,S);P(10,21,12,3,hair);P(11,19,10,3,hair);P(9,24,2,4,hair);P(21,24,2,3,hair);eyes(12,26);P(14,29,4,1,D);};
  switch(id){
+ // Red Hair crew, original pupils and age-specific story sprites.
+ case "beckman":{
+   coat("#353846");person("#b1b4b2","#343947","#565c5c",S,true);
+   poly([[8,17],[9,10],[14,11],[18,8],[23,10],[24,16],[20,18],[18,14],[11,17]],I);
+   poly([[10,15],[10,11],[14,13],[18,10],[22,11],[22,15],[20,16],[18,13]],"#b8bab8");
+   P(11,13,5,1,"#f0eee4");P(10,17,2,5,"#969b9e");P(12,22,8,1,I);P(18,22,6,1,F);P(23,22,1,1,"#d17c45");
+   P(10,26,12,2,"#a6a5a3");P(13,28,6,5,S);P(9,33,14,2,"#77756e");rifle("#694c37");break;
+ }
+ case "yasopp":{
+   person("#87633a","#d5a966","#465b77", "#be8654");
+   for(const [x,y] of [[10,10],[14,8],[18,9],[22,11],[8,14],[23,15]]){E(x,y,2,2,I);E(x,y,1,1,"#ba945b");}
+   P(9,14,14,3,"#a93b41");P(10,15,12,1,"#e1a45c");P(21,17,3,7,"#ad4648");
+   P(11,22,10,1,I);P(13,22,6,1,F);P(8,25,4,9,"#695242");P(20,25,4,9,"#695242");
+   P(12,29,8,2,"#efe4ba");P(10,34,12,2,"#9f5939");rifle("#a27347");break;
+ }
+ case "roux":{
+   // Round belly, striped shirt, goggles, bandana and a roast.
+   R(7,35,7,7,"#354b59");R(18,35,7,7,"#354b59");E(16,30,12,10,I);E(16,30,11,9,"#729a62");
+   for(let y=24;y<=36;y+=4)P(y===24||y===36?8:6,y,y===24||y===36?16:20,2,"#ece9d4");
+   R(3,27,5,8,S);R(24,27,5,8,S);E(16,17,9,8,I);E(16,17,8,7,S);
+   P(8,10,16,5,"#72a66b");P(10,10,12,1,"#a3c68a");P(7,13,18,3,"#d9d5b2");
+   R(8,15,8,5,"#35464b");R(16,15,8,5,"#35464b");P(10,16,4,2,"#a8c5c2");P(18,16,4,2,"#a8c5c2");
+   P(11,21,10,2,I);P(13,21,6,1,F);R(24,24,5,9,"#9d5133");E(26,24,3,3,"#c27c42");P(26,31,2,5,F);break;
+ }
+ case "hongo":{
+   person("#9e805a","#d6c4a0","#5f6256");
+   P(8,12,15,4,"#b99a65");P(10,10,11,2,"#d4b77a");L(11,15,13,11,"#e5c99b");L(16,15,19,11,"#e5c99b");
+   P(9,17,3,5,"#9b815f");P(20,17,3,6,"#9b815f");P(12,21,8,1,D);
+   P(10,25,12,2,"#8e6651");P(14,26,4,5,S);P(10,33,12,2,"#575441");
+   R(4,28,7,8,"#8a6346");P(6,26,3,3,I);P(5,31,5,1,F);P(7,29,1,5,F);L(27,40,27,10,"#775640",2);P(26,10,4,2,G);break;
+ }
+ case "limejuice":{
+   coat("#465c65");person("#e2bc69","#464f59","#414b62");
+   poly([[8,15],[7,9],[11,11],[14,6],[17,10],[21,8],[25,12],[23,17]],I);
+   poly([[9,14],[9,11],[12,13],[14,8],[17,12],[21,10],[23,13],[22,15]],"#e6c676");P(11,13,8,1,"#f6e0a5");
+   shades("#627482");P(12,22,8,1,D);P(9,25,14,2,"#c29a48");P(13,26,6,6,"#8d5d42");P(10,33,12,2,G);
+   L(27,40,27,8,I,3);L(28,40,28,8,"#949ba3");P(25,8,5,3,"#c8dce0");P(26,10,3,2,G);break;
+ }
+ case "building_snake":{
+   person("#b9bec4","#343e49","#554551",S,true);
+   P(9,11,14,4,"#b5bcc5");P(11,9,9,3,"#dce0df");L(10,15,14,11,"#e9e9e5");P(9,17,2,5,"#aab6be");P(21,17,2,5,"#aab6be");
+   shades("#848f9b");P(11,23,10,2,"#34323d");P(7,25,5,9,"#5e7385");P(20,25,5,9,"#5e7385");
+   P(13,26,6,7,S);L(13,26,18,31,"#a26756");P(9,33,14,2,"#8e534d");
+   sword(5,36,3,10);sword(26,36,29,10);break;
+ }
+ case "bonk_punch":{
+   person("#332c2b","#c69e6d","#544b59", "#c18a63",true);
+   poly([[8,15],[8,9],[11,7],[14,11],[17,7],[20,10],[24,9],[24,17]],I);
+   P(9,12,14,4,"#71533e");P(10,13,12,2,"#d3ad70");P(11,20,10,1,I);P(12,22,8,2,I);P(13,22,6,1,F);
+   P(8,25,16,3,"#4a5265");P(12,28,8,5,S);P(8,33,16,2,"#985c49");
+   R(3,27,8,9,"#ae7352");R(21,27,8,9,"#ae7352");P(5,29,4,2,"#e0a87b");P(23,29,4,2,"#e0a87b");P(4,34,6,2,"#563b38");P(22,34,6,2,"#563b38");break;
+ }
+ case "miru":{
+   const grown=variant==="grown", hair="#5d4536",shirt="#457d87";
+   if(grown)person(hair,shirt,"#625345");else child(hair,shirt,"#625345");
+   const y=grown?13:21, top=grown?25:32;
+   P(9,y,14,2,"#a87345");P(8,y+2,16,2,I);P(9,y+2,14,1,"#c58e55");P(11,y-2,10,2,"#b87b48");
+   P(10,top,12,2,"#e0cf9f");P(14,top+2,4,2,"#b87252");R(23,top+1,6,6,"#cabc96");P(24,top+2,4,1,"#649e9e");P(25,top+4,3,1,"#649e9e");break;
+ }
+ case "ren":{
+   const grown=variant==="grown",hair="#33414c",shirt="#a15e46";
+   if(grown)person(hair,shirt,"#364857");else child(hair,shirt,"#364857");
+   const y=grown?13:21, top=grown?25:32;
+   poly([[9,y+3],[9,y-2],[13,y-4],[17,y-2],[20,y-4],[23,y],[22,y+4]],I);
+   P(10,y,12,3,"#495667");P(9,y+4,3,2,"#8caa9b");P(20,y+4,3,2,"#8caa9b");
+   P(10,top,12,2,"#d7bb89");P(15,top+2,2,3,"#684d3a");
+   L(26,38,28,grown?9:19,I,2);L(26,38,28,grown?9:19,"#c49a64");P(25,33,5,2,G);break;
+ }
+ case "varga":{
+   // Original ex-emperor: broad crimson armour, charcoal beard, huge chipped sword.
+   coat("#713f4a");person("#59565c","#66616b","#353746","#c28c68",true);
+   poly([[7,17],[6,10],[9,7],[12,12],[16,7],[20,12],[24,7],[26,12],[24,18]],I);
+   poly([[8,15],[8,10],[10,10],[13,14],[16,9],[20,14],[24,10],[24,15]],"#92909a");
+   P(10,16,12,2,"#62565b");L(12,16,14,21,"#b1484c");P(10,22,12,3,"#56535a");P(12,25,8,3,"#56535a");
+   P(6,25,6,4,"#c3a064");P(20,25,6,4,"#c3a064");R(10,27,12,6,"#795b61");P(15,28,2,5,G);P(9,34,14,2,"#d6ab69");
+   poly([[24,34],[25,9],[28,3],[30,8],[30,28],[28,28],[29,34]],I);
+   poly([[25,32],[26,10],[28,5],[29,9],[29,27],[27,28],[28,32]],"#b8c3c7");P(27,10,1,17,F);P(24,33,6,2,G);P(26,35,2,5,"#5d4036");break;
+ }
+ case "shanks_baby":{
+   E(16,34,9,8,I);E(16,34,8,7,"#e0c7a2");
+   poly([[9,31],[16,27],[24,31],[20,39],[16,41],[11,38]],"#eee3ce");L(9,31,19,38,"#ad967b",2);P(13,38,7,1,"#bba384");
+   E(16,25,7,6,I);E(16,25,6,5,S);P(11,20,11,3,"#bd4247");P(13,18,6,3,"#bd4247");P(14,19,4,1,"#ee7165");
+   eyes(12,24);P(15,27,2,1,D);P(10,27,2,1,"#d79278");P(20,27,2,1,"#d79278");break;
+ }
+ case "shanks_child":{
+   child("#b33c43",F,"#715146");
+   P(9,19,14,4,"#b73b45");P(12,17,8,3,"#b73b45");P(11,20,5,1,"#eb645b");P(9,23,3,3,"#b03b42");
+   // Roger's straw hat and a small practice sword; both arms visible.
+   if(variant!=="nohat"){R(10,13,12,5,"#d8b56b");P(11,14,10,1,"#f1d48b");P(10,16,12,2,"#a93c45");P(7,18,18,2,I);P(8,18,16,1,"#e0bc6a");}
+   P(14,32,4,3,S);P(10,35,12,2,"#a44442");P(9,35,2,2,S);P(21,35,2,2,S);L(26,38,28,21,I,2);L(26,38,28,21,"#b89559");break;
+ }
+ case "shanks_young":{
+   coat("#2f303a");person("#b73b42",F,"#806a52");
+   P(9,11,14,5,"#b23d47");P(10,9,12,3,"#b23d47");P(11,12,6,1,"#e26362");P(9,16,3,6,"#b23d47");P(20,16,3,5,"#b23d47");
+   P(13,25,6,7,S);P(10,33,12,2,"#ab454b");P(10,36,12,1,"#bfab8e");P(11,38,2,2,"#ad977b");P(19,38,2,2,"#ad977b");
+   if(variant!=="nohat"){R(10,5,12,5,"#d6b36d");P(11,6,10,1,"#f0d297");P(10,8,12,2,"#9c3940");P(7,10,18,2,I);P(8,10,16,1,"#deb76a");}
+   if(variant==="nohat"){L(19,16,19,21,"#a75e56");L(21,16,21,21,"#a75e56");}
+   sword(26,36,29,8);break;
+ }
+ case "buggy_child":{
+   child("#5089bb","#e6dcd2","#85544d");
+   P(9,20,14,4,"#68a0c9");P(8,15,16,4,"#ba5347");P(10,14,12,3,"#ddd4b9");P(7,19,18,2,I);P(8,19,16,1,"#b44e48");
+   P(9,24,2,5,"#5e94bf");P(21,24,2,5,"#5e94bf");E(16,28,2,2,"#b93642");P(14,30,4,1,D);P(10,33,12,2,"#b44e47");P(10,36,12,1,"#b44e47");
+   L(25,36,28,25,I,2);L(25,36,28,25,M);P(24,35,4,2,G);break;
+ }
+ case "mihawk_young":{
+   coat("#54323e");person("#2c2b32","#7b3544","#403943");
+   poly([[9,16],[8,10],[12,8],[16,11],[21,9],[24,12],[23,17]],I);
+   P(10,12,12,3,"#4a4142");P(8,9,16,3,"#302c36");P(10,5,12,5,"#34313a");P(7,11,18,2,I);P(8,11,16,1,"#5c454b");
+   P(11,19,3,2,G);P(18,19,3,2,G);P(12,19,1,2,I);P(19,19,1,2,I);P(14,22,4,1,I);
+   P(13,25,6,5,S);P(15,27,2,6,G);P(13,29,6,1,G);sword(26,36,29,4);P(22,34,8,2,"#b18d50");break;
+ }
+ case "rayleigh_young":{
+   person("#e0c57e","#d7b884","#665541");
+   poly([[8,17],[7,11],[11,7],[15,10],[20,7],[25,11],[24,18],[20,16],[18,13],[13,16]],I);
+   poly([[9,16],[9,11],[12,9],[15,12],[20,9],[23,12],[23,16],[20,15],[18,12],[13,15]],"#e7cd86");
+   L(11,12,14,10,"#f3dfb1");P(9,16,3,8,"#d9bb77");P(20,16,3,7,"#d9bb77");
+   R(10,18,6,4,"#705b4f");R(16,18,6,4,"#705b4f");P(11,19,4,2,S);P(17,19,4,2,S);P(12,19,1,blink?1:2,I);P(19,19,1,blink?1:2,I);
+   P(14,23,4,1,"#876443");P(13,25,6,7,S);P(10,33,12,2,"#a25347");sword(26,36,29,9);break;
+ }
+ case "gaban_young":{
+   person("#493b32","#8d9e6b","#584b3f",S,true);
+   poly([[8,18],[7,12],[10,8],[14,9],[16,7],[20,9],[24,8],[25,13],[23,19]],I);
+   P(9,12,14,5,"#553f32");P(10,13,12,1,"#8c6849");P(9,16,3,9,"#553f32");P(20,16,3,8,"#553f32");
+   shades("#494b4d");P(11,23,10,1,"#523c31");P(13,25,6,7,S);P(8,33,16,2,"#a06d43");
+   for(const x of [4,27]){L(x,40,x,10,"#815c43",2);R(x===4?2:24,8,6,9,M);P(x===4?3:25,9,4,2,F);}break;
+ }
+ case "ace_child":{
+   child("#343139","#bf5a4b","#514b3e");
+   poly([[8,23],[8,17],[11,14],[14,17],[17,13],[20,16],[23,14],[24,20],[22,24]],I);
+   P(10,19,12,4,"#39343a");P(11,19,5,1,"#64514a");P(10,25,2,4,"#39343a");P(20,25,2,4,"#39343a");
+   for(const x of [11,13,18,20])P(x,28,1,1,"#a2755c");P(14,29,4,1,D);P(13,33,6,3,S);L(26,38,28,17,I,2);L(26,38,28,17,M);P(27,17,3,2,"#6e7179");break;
+ }
+ case "sabo_child":{
+   child("#d3b363","#527d9f","#66563f");
+   P(10,20,12,3,"#d6b665");P(9,24,3,5,"#ddc27d");P(20,24,3,4,"#ddc27d");R(9,11,14,10,"#3c414a");P(10,12,12,1,"#64616b");P(7,20,18,2,I);P(8,20,16,1,"#454651");
+   P(10,16,12,4,"#927e67");R(11,16,5,4,"#769caa");R(16,16,5,4,"#769caa");P(12,17,3,1,"#c4dee0");P(17,17,3,1,"#c4dee0");P(14,32,4,4,F);L(26,38,28,17,I,2);L(26,38,28,17,M);break;
+ }
  case "rocks":{
    const childForm=variant==="child", demon=variant==="demon", dark="#252331", pale="#e8e8df", red="#a82d43", edge="#171720";
    if(childForm){child(dark,"#7d394e","#3f3e4c");poly([[9,23],[8,16],[12,18],[13,12],[16,16],[19,13],[20,18],[25,15],[23,24]],dark);poly([[15,16],[18,13],[19,20],[16,24]],pale);P(11,25,3,1,I);P(18,25,3,1,I);P(13,29,6,1,I);P(14,29,4,1,F);break;}
@@ -955,7 +1132,7 @@ function renderExtra(id,blink,breath,variant){
 }
 
 function copy(id,variant=""){const sp=render(id,false,false,variant);if(!sp)return null;const c=document.createElement("canvas");c.width=sp.c.width;c.height=sp.c.height;c.getContext("2d").drawImage(sp.c,0,0);c.setAttribute("aria-label",ids.get(id).name);return c;}
-function variantFor(id,name){return id==="lucci"&&/CP9/i.test(String(name))?"cp9":id==="seaking"?"snake":"";}
+function variantFor(id,name,age){return ["miru","ren"].includes(id)&&age>=16?"grown":id==="lucci"&&/CP9/i.test(String(name))?"cp9":id==="seaking"?"snake":"";}
 const rules={
  tot_musica:[[/포효|선율|재생|붕괴/,"shadow"],[/음표/,"wave"]],
  loki:[[/라그니르|철뢰|뇌격|번개/,"clubthunder"]],loki_nidhogg:[[/뇌격|번개|포효/,"clubthunder"]],vista:[[/쌍검|참격|검술/,"dual"]],burgess:[[/주먹|엘보|파동/,"shock"]],kaku:[[/람각|참격|검술/,"slash"]],sentomaru:[[/아시가라|충격|패기/,"shock"]],drake:[[/참격|쌍무기/,"dual"]],tashigi:[[/시구레|참격|검술/,"slash"]],
@@ -1074,5 +1251,5 @@ function playEffect(host,type,dir=1){
 }
 function transformationFor(id,effect){const map={lucci:{leopard:"leopard"},ryokugyu:{vines:"forest"},magellan:{hydra:"hydra",venom:"venom"},enel:{amaru:"amaru"},moria:{asgard:"asgard"},wani:{hydra:"poison",poison:"poison"},katakuri:{mochi:"mochi"}};return map[id]?.[effect]||null;}
 function seaVariant(){const a=new Uint32Array(1);if(globalThis.crypto?.getRandomValues)globalThis.crypto.getRandomValues(a);else a[0]=Date.now()>>>0;return seaForms[a[0]%seaForms.length];}
-globalThis.CanonSD=Object.freeze({list:Object.freeze([...ids.values()]),resolve,npcId,render,copy,variantFor,variants,seaForms,seaVariant,transformationFor,effectFor,moves,paintEffect,playEffect,width:W,height:H});
+globalThis.CanonSD=Object.freeze({list:Object.freeze([...ids.values()]),resolve,npcId,shanksPlayerId,render,copy,variantFor,variants,seaForms,seaVariant,transformationFor,effectFor,moves,paintEffect,playEffect,width:W,height:H});
 })();

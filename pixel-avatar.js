@@ -1058,7 +1058,12 @@
       captain: P.status === "해적" && (P.rankTitle === "선장" || !!(P.flags && (P.flags.ownCrew || P.flags.pirateKingAchieved))),
       player: true, weapon: resolveWeapon(P), imprisoned:!!P.flags?.impelDown,emperor:!!P.flags?.emperor,bestSword:!!P.flags?.bestSword,
     });
-    if(storyShanks(P)){actor.canonId="shanks";actor.stage="adult";if(!(P.story&&P.flags?.storySwordIF))actor.weapon=null;}
+    if(storyShanks(P)){
+      actor.canonId=globalThis.CanonSD?.shanksPlayerId?.(P)||"shanks";
+      actor.canonVariant=(actor.canonId==="shanks_child"&&!P.flags?.storyStrawHat||actor.canonId==="shanks_young"&&!P.flags?.storyStrawHat&&P.age>=27)?"nohat":"";
+      actor.stage=P.age<3?"infant":P.age<17?"child":"adult";
+      if(!(P.story&&P.flags?.storySwordIF)||P.age<17)actor.weapon=null;
+    }
     else if(P.flags?.rocksStory){actor.canonId="rocks";actor.canonVariant=P.age<13?"child":P.story?.worldState?.events?.demon&&!P.story?.worldState?.events?.survived?"demon":"";actor.stage=P.age<13?"child":"adult";actor.weapon=null;}
     else if(storyLuffy(P)) { actor.canonId=(P.story?scenePlayerId:null)||"luffy"; actor.stage="adult"; if(!(P.story&&P.flags?.storySwordIF))actor.weapon=null; if(P.story?.prologueStep!==undefined){actor.canonId="luffy";actor.canonVariant=(P.age<13?"child":"teen")+(P.flags?.storyStrawHat?"":"-nohat");} }
     actor.awakeningCloud = awakeningCloud(P);
@@ -1097,7 +1102,7 @@
       captain: n.aff === "해적" && /선장/.test(String(n.rank || "")),
     });
     const canonId = window.CanonSD?.npcId(n);
-    if (canonId) { a.canonId = canonId; a.canonVariant = window.CanonSD.variantFor(canonId, n.rank || n.name); a.size = ["loki","loki_nidhogg","tot_musica"].includes(canonId) ? 1.3 : ["magellan","katakuri","moria","oars","queen","shirahoshi","sbear","kaido_dragon","kaido_hybrid","chopper_monster","burgess","sentomaru"].includes(canonId) ? 1.12 : 1; a.stage = canonId==="uta_child"||canonId==="sugar"?"child":"adult"; }
+    if (canonId) { a.canonId = canonId; a.canonVariant = window.CanonSD.variantFor(canonId, n.rank || n.name, n.age); a.size = ["loki","loki_nidhogg","tot_musica"].includes(canonId) ? 1.3 : ["magellan","katakuri","moria","oars","queen","shirahoshi","sbear","kaido_dragon","kaido_hybrid","chopper_monster","burgess","sentomaru"].includes(canonId) ? 1.12 : 1; a.stage = canonId==="uta_child"||canonId==="sugar"?"child":"adult"; }
     return a;
   }
   window.drawCompanionSD = function(n) {
@@ -1321,9 +1326,9 @@
   function buildCast(P, ctx, maxC) {
     const pl = playerActor(P);
     if (["battle", "encounter", "sea", "crisis", "work"].includes(ctx) && !sceneCanonId) return { list: [pl], pl };
-    if(sceneCanonId&&sceneCanonId!=="seaking"&&!(storyLuffy(P)&&!storyShanks(P)&&sceneCanonId==="luffy")&&!(storyShanks(P)&&sceneCanonId==="shanks")&&!(P.flags?.rocksStory&&sceneCanonId==="rocks")&&ctx!=="family"&&ctx!=="death"&&ctx!=="birth"){
+    if(sceneCanonId&&sceneCanonId!=="seaking"&&!(storyLuffy(P)&&!storyShanks(P)&&sceneCanonId==="luffy")&&!(storyShanks(P)&&["shanks","shanks_young","shanks_child","shanks_baby"].includes(sceneCanonId))&&!(P.flags?.rocksStory&&sceneCanonId==="rocks")&&ctx!=="family"&&ctx!=="death"&&ctx!=="birth"){
       const d=window.CanonSD?.list.find(x=>x.id===sceneCanonId);
-      if(d){const n=(P.npcs||[]).find(n=>n.alive&&window.CanonSD.npcId(n)===d.id)||{id:"scene:"+d.id,name:d.name,canonId:d.id,age:35,gender:d.id==="hancock"?"여성":"남성",race:"인간",job:"해적",aff:"해적"};
+      if(d){const n=(P.npcs||[]).find(n=>n.alive&&window.CanonSD.npcId(n)===d.id)||{id:"scene:"+d.id,name:d.name,canonId:d.id,age:d.id==="miru"?11+Math.max(0,P.age-22):d.id==="ren"?10+Math.max(0,P.age-23):35,gender:d.id==="hancock"?"여성":"남성",race:"인간",job:"해적",aff:"해적"};
       return {list:[pl,npcActor(P,n,pl,false)],pl};}
     }
     if(P.story||P.flags?.storyFinale?.ending==="adventure"){const crew=(P.npcs||[]).filter(n=>n.alive&&n.storyCrew&&!n.storyAway&&(P.story||n.isCrewCompanion)).slice(0,maxC);return {list:[pl,...crew.map(n=>npcActor(P,n,pl,false))],pl};}
@@ -1390,7 +1395,7 @@
     return [P.name, P.age, P.gender, P.race, P.job, P.status, P.rankTitle, P.careerTrack, P.rankLevel, storyShanks(P)?"shanks":P.flags?.rocksStory?"rocks":storyLuffy(P)?"luffy":"", P.story?(P.npcs||[]).filter(n=>n.storyCrew&&!n.storyAway&&n.alive).map(n=>n.id).join(","):"",
       JSON.stringify(P.look?.custom||null),bodyTypeOf(P.look),P.look?.battleScar||0,P.look?.lootEquipped||"",outfitSelection(P.look),!!f.impelDown,!!f.emperor,!!f.bestSword,
       f.ownCrew ? 1 : 0, f.warlord ? 1 : 0, f.pirateKingAchieved ? 1 : 0, P.place && P.place.name, P.ship ? 1 : 0,
-      sceneCtx, sceneCanonId, scenePlayerId, gashaPlayerForm(P), awakeningCloud(P), P.flags?.storyStrawHat?1:0, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
+      sceneCtx, sceneCanonId, scenePlayerId, storyShanks(P)?globalThis.CanonSD?.shanksPlayerId?.(P):null, !!f.shanksLostArm, gashaPlayerForm(P), awakeningCloud(P), P.flags?.storyStrawHat?1:0, G("finished") ? 1 : 0, cw < 380 ? 3 : 4, resolveWeapon(P), famSig(P)].join("|");
   }
   function resize() {
     const r = box.getBoundingClientRect();
@@ -1540,6 +1545,11 @@
           if(!sceneCanonId&&!namedFoe)for(const tag of tags){const id=A.resolve(tag);if(id){sceneCanonId=id;break;}const raw=String(tag).toLowerCase().split(" ")[0];if(valid(raw)){sceneCanonId=raw;break;}}
         }
         if(!sceneCanonId&&!battleResult&&x.npc){sceneCanonId=A.npcId(x.npc);}
+        const P=G("p");
+        if(P?.story?.prologueStep!==undefined&&storyLuffy(P)&&!storyShanks(P)&&P.age<14){
+          if(sceneCanonId==="ace")sceneCanonId="ace_child";
+          if(sceneCanonId==="sabo")sceneCanonId="sabo_child";
+        }
         if(!sceneCanonId&&!battleResult&&/보아 핸콕|핸콕과|핸콕의/.test(title))sceneCanonId="hancock";
         if(!sceneCanonId&&!battleResult&&/스릴러 바크의 지배자.*모리아/.test(title))sceneCanonId="moria";
       }

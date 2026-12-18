@@ -233,7 +233,7 @@ function mentor(P,key,amount,focus){
   n=A.mentor?.(P,key,{name:names[key],age,role:'제자',job:'아이',rel:45,power:5})||{id:'shanks_mentor_'+key,name:names[key],age,role:'제자',job:'아이',rel:45,power:5,alive:true}
   if(!P.npcs.includes(n))P.npcs.push(n)
   n.shanksMentor=key;n.home=P.place.name;n.mapFollow=false;n.storyCrew=false;n.isCrewCompanion=false
-  if(key==='l')n.canonId='luffy'
+  if(key==='l')n.canonId='luffy';else n.canonId=key==='m'?'miru':'ren'
  }
  const data=s.mentors[key]||={score:0,focus:'',launched:false}
  data.score+=amount;data.focus=focus||data.focus
@@ -1075,6 +1075,15 @@ function current(P){
   if(k==='if'||k==='ifRematch')body+='\n\n승리 시 검사 명성 +'+finalGain+' · 패배 시 미호크 명성 +8 (무승부 시 양쪽 +3)'
   if(k==='ifRetry'&&!raceReady(s.swordRace)){title='미호크의 명성이 앞섰다';body='이번 결투 결과로 명성 차이가 벌어졌다. 더 이상 칭호전 자격을 충족하지 못했다.';options=[option('경쟁을 마치고 항해를 이어간다','미호크가 칭호를 유지했다.')]}
  }
+ // Age-aware scene identities; the base NPC identities remain unchanged for saves.
+ const storyAge=ages[s.index];
+ if(sdId==='buggy'&&storyAge<16)sdId='buggy_child';
+ if(storyAge<15&&sdId==='rayleigh')sdId='rayleigh_young';
+ if(storyAge<15&&sdId==='gaban')sdId='gaban_young';
+ if(sdId==='mihawk'&&storyAge<=21)sdId='mihawk_young';
+ if(k==='formerEmperorIntro'||k==='formerEmperorBattle')sdId='varga';
+ if(['m','mCargo','mFlag','mRevisit','mPilot','mGift','mDeparture','mFall'].includes(k))sdId='miru';
+ if(['r','rBandage','rMarket','rRevisit','rWatch','rGift','rDeparture','rFall','rReunion'].includes(k))sdId='ren';
  if(duel)Object.assign(duel,{oneArm:!!P.flags.shanksLostArm,kamusari:P.abilities?.includes('카무사리'),sword:P.kid?.skills?.검술||0,combat:P.combat,haki:((P.hakiLv?.무장색||0)+(P.hakiLv?.견문색||0)+(P.hakiLv?.패왕색||0))/3,health:P.health})
  return {id,k,title,episode,body,options,sdId,duel,battle}
 }
@@ -1234,7 +1243,7 @@ function scene(P){
  return {key:'story_'+n.id,essential:true,title:n.title,body:cleanText(n.body)+(previous?'\n\n지난 장면의 결과 — '+previous:''),
  tags:[sceneArt,n.k==='utaDecision'||n.k==='utaElegia'?'child Uta':n.k==='utaConcert'?'Uta':null,marine&&['news','postReturn','postDressrosa','postFlagReport','postTotland','postEgghead'].includes(n.k)?'navy':art[n.k],n.duel||n.battle?'battle':null,'island_'+P.place.name].filter(Boolean),
  swordRace:s.swordRace&&([...renownStages,'ifPrep','if','ifRetry','ifRematch','end'].includes(n.k))?{player:s.swordRace.player,rival:s.swordRace.rival,max:raceCap,wins:s.swordRace.wins,losses:s.swordRace.losses,qualified:raceReady(s.swordRace),status:s.swordRace.status,latest:s.swordRace.history.at(-1)||null}:null,
- sdPlayerId:'shanks',sdId:n.sdId,fruitAvatar:n.k==='gomuChoice'?'고무고무 열매':n.k==='fruitOffer'&&validShanksFruit(s.fruitOfferFruit)?{name:s.fruitOfferFruit,label:'발견한 열매 (정체 미확인)'}:['fruitPractice','gomuPractice'].includes(n.k)?P.fruit:null,sdFoe:n.duel?'mihawk':n.battle?(renownInfo[n.k]?.sd||({convoyBattle:'whos_who',warKaido:'kaido',warAkainu:'akainu',finalEnemy:'teach',finalDuel:marine?'luffy_marine':'luffy',utaTot:'tot_musica',postKidBattle:'kid'})[n.k]||null):null,sdFoeName:n.duel?'미호크':n.battle?.foe||null,shanksDuel:n.duel,
+ sdPlayerId:'shanks',sdId:n.sdId,fruitAvatar:n.k==='gomuChoice'?'고무고무 열매':n.k==='fruitOffer'&&validShanksFruit(s.fruitOfferFruit)?{name:s.fruitOfferFruit,label:'발견한 열매 (정체 미확인)'}:['fruitPractice','gomuPractice'].includes(n.k)?P.fruit:null,sdFoe:n.duel?(n.sdId==='mihawk_young'?'mihawk_young':'mihawk'):n.battle?(renownInfo[n.k]?.sd||({formerEmperorBattle:'varga',convoyBattle:'whos_who',warKaido:'kaido',warAkainu:'akainu',finalEnemy:'teach',finalDuel:marine?'luffy_marine':'luffy',utaTot:'tot_musica',postKidBattle:'kid'})[n.k]||null):null,sdFoeName:n.duel?'미호크':n.battle?.foe||null,shanksDuel:n.duel,
  choices:n.options?.map(([title],i)=>({title,desc:n.battle?((A.odds?.(n.battle)||'전투')+(n.k==='formerEmperorBattle'?' · 승리 후 사황 등극 · 패배 시 재도전':n.k==='convoyBattle'?' · 승리 후 열매 획득 · 패배 시 재도전':' · 승패에 따라 분기')):n.duel?(n.duel.rounds>1?n.duel.rounds+'라운드 · ':'')+'실시간 결투 · 이동 / 공격 / 회피 / 필살기':n.options[i][4]||({m:['미루 준비 +2','미루 준비 +1'],r:['렌 준비 +2','렌 준비 +1'],l:['루피 친밀도 +10','루피 친밀도 +10'],hat:['루피 친밀도 +10','루피 친밀도 +10']}[n.k]?.[i])||(['train','deck','rest'].includes(n.k)?n.options[i][1]:''),req:n.options[i][2]?.money<0?{money:-n.options[i][2].money}:undefined,shanksTrait:choiceTrait(n,i),impact:[[n.duel?'실시간 결투':n.battle?'전략 전투':'스토리 진행',n.duel||n.battle?'risk':'big']],run:()=>run(i),_romancePriority:true}))||null,autoRun:n.options?undefined:()=>run(0)}
 }
 function restore(P){
