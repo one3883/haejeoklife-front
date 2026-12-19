@@ -13,10 +13,13 @@ root.FutureEventFilter=api;
 const active=()=>root.FutureTimeRoute?.active(p);
 const free=()=>active()&&p.health>0&&!p.flags.pendingDeath&&!p.flags.impelDown&&!/노예|수감/.test(p.job||"");
 const state=()=>p.flags.tokiFuture;
+const specialHere=()=>!!root.FutureSpecialEvents?.has(p.place?.name)||!!root.SpecialIslands?.active();
+const departureKey=k=>/^special_.*_leave$/.test(k);
+const specialLocalKey=k=>/^toki_future_special_/.test(k);
 const key=s=>String(sceneKey(s));
 const localDefs=()=>root.__PLACE_EVENTS_DATA?.[p.place?.name]?.events||[];
 const localKeys=()=>new Set(localDefs().filter(d=>LOCAL_TITLES.has(d.title)&&!(d.when?.afterCanon||d.when?.beforeCanon||d.when?.minYear!=null||d.when?.maxYear!=null)).map(d=>d.key));
-const goodSpecial=k=>/^special_(?:baratie|amazon(?:_daily)?|kurai|weatheria|egg|punk|karai|unmapped|reverse|whiskey|little|enies|marine)_(?:visit|leave|baboon|\d+)$/.test(k);
+const goodSpecial=k=>k==="special_thriller_leave"||/^special_(?:baratie|amazon(?:_daily)?|kurai|weatheria|egg|punk|karai|unmapped|reverse|whiskey|little|enies|marine)_(?:visit|leave|baboon|\d+)$/.test(k);
 const normalKey=k=>/^(?:annual_extra_(?:study|health|training|local_help|work|pirate_plan|service|relationships|fruit)|npc_(?:newfriend|rival_new|stranger|duel_.+|reunion_.+|betray_.+|enemy_.+|help_.+)|fam_(?:conflict|ill_.+|sib_.+|spouse|anniv.*|court_.+|meet|child_.+|advice_.+|danger_.+)|hk_(?:train|ryuo|foresight|coat)|haki_learn|rokushiki_special_training|retire_income_.+|jobx_civ(?:arc)?_.+|job_king_.+|job_recruit|job_treasure|job_navytrain|ship_offer|ship_upgrade_.+|ship_job(?:_\d+)?|crew_policy_.+|companion_offer_.+|fr_(?!logia).+|powerpower_(?:awaken|control|swim)|pl_weatheria_.+|hz_(?:storm|seaking|fog)_.+|desert_.+)$/.test(k);
 const namedSafe=new Set(["일과 생활","긴 항해","선상 연회","폭풍 속의 항해","순찰 항해","기지의 하루","동기들과의 저녁","바쁜 계절","평범한 나날","이웃과의 정","지나온 세월","악마의 열매를 발견하다"]);
 function approved(s){
@@ -34,6 +37,8 @@ function fit(s){
  if(s.specialPlace&&s.specialPlace!==p.place?.name)return null;
  if(s.callbackValid&&!s.callbackValid())return null;
  if(s.valid&&!s.valid())return null;
+ // A special island must use its dedicated exit, not a generic cross-sea shortcut.
+ if(specialHere()&&/^(?:toki_future_cast_sail|toki_future_reuse_travel)$/.test(k))return null;
  if(root.WorldMap?.isSettled()&&/^(special_.*_leave|toki_future_cast_sail|toki_future_reuse_travel|toki_future_reuse_hazard)$/.test(k))return null;
  if(/^toki_future_|^canon_future_/.test(k))return s;
  if(!free()||!statusFits(s)||!currentSceneEligibility(s))return null;
@@ -64,8 +69,9 @@ function local(){
  const counts=p.flags.pePlaceCount||{};
  const safe=rows.filter(s=>keys.has(key(s))&&(counts[key(s)]||0)<2&&p.age-(p.seenScenes?.[key(s)]??-Infinity)>=20)
   .map(s=>({...attach(s,()=>p.place?.name===here),specialPlace:here,_annualPlaceCandidate:true}));
- const special=tryScene(()=>root.FutureSpecialIslands?.())||[];
- return [...safe,...special.filter(s=>goodSpecial(key(s))||/^pl_weatheria_/.test(key(s)))].filter(Boolean);
+ // The new catalogue has its own annual slot; legacy local scenes remain restorable.
+ const special=root.FutureSpecialEvents?.has(here)?[]:(tryScene(()=>root.FutureSpecialIslands?.())||[]);
+ return [...safe,...special.filter(s=>!departureKey(key(s))&&(goodSpecial(key(s))||/^pl_weatheria_/.test(key(s))))].filter(Boolean);
 }
 function friend(){
  return scene("friend","새로운 시대의 인연","항구에서 같은 바다를 여행하는 사람과 이야기를 나누게 되었습니다.",[
@@ -118,7 +124,7 @@ function travel(){
  const here=p.place?.name, destinations=places.filter(x=>x.name!==here&&x.sea===p.sea&&!/임펠|마리조아/.test(x.name));
  const preferred=root.WorldMap?.preferred(destinations);
  const dests=[...new Set([preferred,...destinations.filter(x=>x!==preferred).sort(()=>Math.random()-.5).slice(0,4)].filter(Boolean))];
- if(!dests.length||root.WorldMap?.isSettled())return null;
+ if(!dests.length||root.WorldMap?.isSettled()||specialHere())return null;
  return scene("travel","다른 섬으로 떠날 기회","같은 바다의 여러 섬으로 향하는 배편을 찾았습니다.",[
  ...dests.map(d=>ch(d.name+"으로 향한다","섬 이동",()=>{if(!root.WorldMap?.isSettled())arrive(d);})),
  ch("이곳에 머문다","현재 섬 유지",()=>{})],{callbackValid:()=>free()&&p.place?.name===here&&!root.WorldMap?.isSettled()});
@@ -144,7 +150,7 @@ function general(){
  add(treasureScene,()=>p.status==="해적");add(navyTrainingScene,()=>p.status==="해군");
  add(shipOfferScene,()=>!p.vessel&&p.status!=="해군");add(shipUpgradeScene,()=>canUpgradeShip());
  add(hazard,()=>!!p.vessel&&!root.WorldMap?.isSettled());
- add(travel,()=>!root.WorldMap?.isSettled());
+ add(travel,()=>!root.WorldMap?.isSettled()&&!specialHere());
  // 시간시간 열매 자체의 비전투 제약과 한 인생 한 번 이동은 유지한다.
  add(fruitScene,()=>!!p.fruit&&!["시간시간 열매","부활부활 열매"].includes(p.fruit));
  if(!p.flags.hiddenFruit&&Math.random()<fruitFindRate())add(devilFruitScene,()=>!p.flags.hiddenFruit);
@@ -173,7 +179,11 @@ function addOrdinary(life,cast){
  if(p.age>=20&&p.age<=45&&!p.spouseId&&p.dream?.id==="family"&&p.age%2===0){const x=tryScene(courtshipScene);if(x&&fit(x))scenes.push(x);}
  scenes.push(...necessary.filter(x=>fit(x)));
  const buckets={general:general(),island:local(),life,character:[...optional,...priority.filter(x=>!milestones.includes(x))]};
- const count=Math.max(annualMinimum(p),3);
+ // Reserve local experience and departure before drawing optional candidates.
+ const own=fit(root.FutureSpecialEvents?.offer());
+ const leave=fit(root.SpecialIslands?.futureDeparture());
+ if(own)scenes.push(own);
+ const count=Math.max(annualMinimum(p),3)-Number(!!own)-Number(!!leave);
  let cursor=Number(s.eventMixCursor)||0;
  for(let i=0;i<count;i++){
   const category=SCHEDULE[cursor%SCHEDULE.length];cursor++;
@@ -182,12 +192,33 @@ function addOrdinary(life,cast){
   for(const name of fall){selected=choose(buckets[name]);if(selected){selected._futureCategory=name;break;}}
   if(selected)scenes.push(selected);
  }
+ if(leave)scenes.push(leave);
  s.eventMixCursor=cursor;
 }
 api.addOrdinary=addOrdinary;
+// Called after direct arrival and during resume / finishing a scene. Keep departures
+// at the end of the current queue, and never re-offer after a choice in the same year.
+api.ensureSpecialYear=function(insertAt=null){
+ if(!free()||!specialHere()||p.worldMap?.voyage||scenes.some(s=>key(s)==="world_flood"&&!s.applied))return;
+ const here=p.place?.name;
+ const queued=predicate=>scenes.slice(Math.max(0,sceneIndex)).some(s=>s&&s.specialPlace===here&&predicate(key(s))&&fit(s));
+ if(!queued(specialLocalKey)){
+  const own=fit(root.FutureSpecialEvents?.offer());
+  if(own){
+   const nextExit=scenes.findIndex((s,i)=>i>=Math.max(0,sceneIndex)&&s?.specialPlace===here&&departureKey(key(s))&&fit(s));
+   const i=insertAt??(nextExit<0?scenes.length:nextExit);
+   scenes.splice(i,0,own);
+  }
+ }
+ if(!queued(departureKey)){
+  const leave=fit(root.SpecialIslands?.futureDeparture());
+  if(leave)scenes.push(leave);
+ }
+};
 api.supplement=function(life){return choose([...general(),...local(),...life]);};
 api.restore=function(k){
  if(!active())return null;
+ if(specialLocalKey(k))return root.FutureSpecialEvents?.restore(k)||null;
  if(k==="toki_future_reuse_friend")return friend();
  if(k==="toki_future_reuse_companion")return companion();
  if(k==="toki_future_reuse_career")return jobChange();
