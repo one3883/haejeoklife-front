@@ -2,6 +2,9 @@
 (() => {
 "use strict";
 const OFFER="warlord_offer", MORIA="warlord_moria_battle", LAW="warlord_law_battle";
+const WARLORD_NAMES=Object.freeze({moria:"겟코 모리아",law:"트라팔가 로",mihawk:"쥬라큘 미호크",hancock:"보아 핸콕",doflamingo:"돈키호테 도플라밍고",crocodile:"크로커다일",kuma:"바솔로뮤 쿠마"});
+const knownWarlord=id=>Object.hasOwn(WARLORD_NAMES,id);
+const pursuitScene=scene=>scene?.title==="칠무해급 인물의 개입";
 const news=id=>canonNewsApplied(id);
 const abolished=()=>news("reverie");
 const pirate=()=>!window.CompanionDream?.member(p)&&p.status==="해적"&&p.job==="해적"&&!p.flags.impelDown&&!p.flags.retired;
@@ -13,13 +16,26 @@ const moriaActive=()=>news("dressrosa_rule")&&!news("marineford")&&!abolished();
 const moriaAtThriller=()=>moriaActive()&&!news("sabaody");
 const lawActive=()=>news("return")&&!news("dressrosa")&&!abolished();
 const foeId=foe=>{
+ const id=window.CanonSD?.encounterId?.(foe);
+ if(knownWarlord(id))return id;
  const s=String(foe||"").trim();
- if(/^(?:겟코 모리아|겟코모리아)$/.test(s))return "moria";
+ if(/^(?:겟코 모리아|겟코모리아|모리아)$/.test(s))return "moria";
+ if(/^(?:쥬라큘 미호크|미호크)$/.test(s))return "mihawk";
+ if(/^(?:보아 핸콕|핸콕)$/.test(s))return "hancock";
+ if(/^(?:돈키호테 도플라밍고|도플라밍고)$/.test(s))return "doflamingo";
+ if(/^(?:크로커다일|사 크로커다일)$/.test(s))return "crocodile";
+ if(/^(?:바솔로뮤 쿠마|쿠마)$/.test(s))return "kuma";
  if(/^(?:트라팔가 로|수술수술 열매 능력자 트라팔가 로|하트 해적단의 ['‘]죽음의 외과의['’] 트라팔가 로)$/.test(s))return "law";
  return null;
 };
-const serving=id=>id==="moria"?moriaActive():id==="law"?lawActive():false;
-const approved=(id,scene)=>id==="moria"?(scene?.key===MORIA||scene?.title==="칠무해급 인물의 개입"):
+const serving=id=>!abolished()&&(id==="moria"?moriaActive():id==="law"?lawActive():
+ id==="doflamingo"?!news("dressrosa"):id==="crocodile"?!news("crocodile"):id==="kuma"?!news("marineford"):
+ id==="mihawk"||id==="hancock");
+// 재직 여부와 제안을 받을 자격은 다르다. 로가 아직/더 이상 칠무해가 아니어도
+// 제도 폐지 전 실제로 강력한 해적인 로를 격파하면 정부가 새로운 칠무해 후보로 주목한다.
+// 정부의 칠무해급 추격 사건에서 실제 지정 인물을 격파하면 모두 제안 대상이다.
+const eligibleVictory=(id,pursuit=false)=>pursuit?knownWarlord(id)&&!abolished():id==="moria"?moriaActive():id==="law"&&!abolished();
+const approved=(id,scene)=>pursuitScene(scene)?knownWarlord(id):id==="moria"?scene?.key===MORIA:
  id==="law"?(scene?.key===LAW||scene?.key==="dialogue_law_casual"||scene?.key==="darkdark_law_battle"||scene?.key==="job_crewwar"||/^hz_pirate/.test(String(scene?.key||""))):false;
 const freeze=()=>{
  const r=record();
@@ -115,14 +131,18 @@ function offerScene(){
  const valid=()=>!!(r.pending===pending&&pending&&!r.offerResolved&&pirate()&&!supreme()&&!abolished()&&!worldFreed()&&!p.flags.warlord);
  if(!valid())return null;
  return {key:OFFER,essential:true,major:true,minAge:16,title:"세계정부의 제안",
-  body:"왕하칠무해 "+pending.name+"를 쓰러뜨린 당신의 실력에 세계정부가 주목하기 시작했습니다. 세계정부는 당신에게 공인된 해적이 될 것을 제안합니다.",
+  body:(pending.servingAtVictory===false?(pending.id==="law"?"하트 해적단의 선장 ":"칠무해급 강자 "):"왕하칠무해 ")+pending.name+"를 쓰러뜨린 당신의 실력에 세계정부가 주목하기 시작했습니다. 세계정부는 당신에게 공인된 해적이 될 것을 제안합니다.",
   callbackValid:valid,
   choices:[{title:"왕하칠무해가 된다",desc:"현상금 동결 · 정부의 보호 · 해적 활동 수익 1.5배",run:()=>{if(valid())appoint(pending.id);}},
    {title:"제안을 거절한다",desc:"기존 해적 생활을 이어간다.",run:()=>{if(!valid())return;r.offerResolved=true;delete r.pending;log("세계정부의 왕하칠무해 제안을 거절함");}}]};
 }
-function queueOffer(id){
- if(!canOffer())return false;
- const r=record();r.pending={id,name:id==="moria"?"겟코 모리아":"트라팔가 로",age:p.age};
+function reserveOffer(id,servingAtVictory=serving(id),pursuit=false){
+ if(!canOffer()||!eligibleVictory(id,pursuit))return false;
+ const r=record();r.pending={id,name:WARLORD_NAMES[id],age:p.age,servingAtVictory};
+ return true;
+}
+function queueOffer(id,servingAtVictory=serving(id),pursuit=false){
+ if(!reserveOffer(id,servingAtVictory,pursuit))return false;
  const sc=offerScene();
  if(sc&&Array.isArray(scenes)&&!scenes.some(x=>x?.key===OFFER))scenes.splice(Math.min(sceneIndex+2,scenes.length),0,sc);
  return true;
@@ -187,12 +207,30 @@ function protectedScene(s){
 }
 const oldBattle=battle;
 battle=function(o){
- const scene=scenes[sceneIndex],id=foeId(o?.foe);
- const qualify=!!(id&&serving(id)&&approved(id,scene)&&canOffer());
+ // 전술전투 재실행 때 실제로 겨룬 적을 기준으로 삼는다.
+ const actual=typeof tacBattlePeek==="function"?tacBattlePeek(o?.foe,o?.base)?.foe||o?.foe:o?.foe;
+ const scene=scenes[sceneIndex],id=foeId(actual),pursuit=pursuitScene(scene);
+ const wasServing=serving(id);
+ const qualify=!!(id&&eligibleVictory(id,pursuit)&&approved(id,scene)&&canOffer()&&!p.story&&!o?.sparring&&!o?.swordDuel);
  const won=oldBattle.apply(this,arguments);
- if(won&&qualify){(record().defeated ||= {})[id]=true;queueOffer(id);}
+ if(won&&qualify){(record().defeated ||= {})[id]=true;queueOffer(id,wasServing,pursuit);}
  sync();return won;
 };
+// 이전 버전에서 샤본디 등 일반 조우로 로를 이겼지만 제안이 누락된 최근 저장 복구.
+// 일반 조우 전용 승리 기록과 실제 전투 승리 기록이 같은 나이에 모두 존재할 때만 복구한다.
+function recoverMissedLawOffer(){
+ if(!canOffer()||p.story||p.flags.storyFinale?.completed||p.flags.pendingDeath||p.health<=0)return false;
+ const scale=p.race==="거인족"?3:p.race==="소인족"?1.5:1;
+ const ages=new Set([Math.floor(p.age*scale),Math.floor((p.age-1)*scale)]);
+ const history=(p.history||[]).map(String);
+ const won=history.some(line=>{
+  const m=line.match(/^(\d+)세 · 트라팔가 로와의 승부에서 이김$/);
+  return !!m&&ages.has(Number(m[1]))&&history.some(v=>v.startsWith(m[1]+"세 · 트라팔가 로와 싸워 승리함 (승률 ")&&/\d+%\)$/.test(v));
+ });
+ if(!won)return false;
+ (record().defeated ||= {}).law=true;
+ return reserveOffer("law",false);
+}
 const oldFit=fitScene;
 fitScene=function(s){if(protectedScene(s))return null;return oldFit.apply(this,arguments);};
 // 이미 일반 제안을 처리했거나 대기 중이면 흔들흔들 루트의 중복 칠무해 제안은 생략한다.
@@ -248,6 +286,7 @@ buildExtraScenes=function(){sync();const r=oldExtra.apply(this,arguments);
 };
 const oldBuild=buildYearScenes;
 buildYearScenes=function(){sync();const r=oldBuild.apply(this,arguments);
+ recoverMissedLawOffer();
  const offer=offerScene();if(offer&&!scenes.some(s=>s?.key===OFFER))scenes.unshift(offer);
  queueSeraphim(true);
  return r;
@@ -264,5 +303,5 @@ function fruitOffer(){
  if(p.status!=="해적")becomeCaptain("");
  return appoint("quake");
 }
-window.Warlord=Object.freeze({active,appoint,fruitOffer,sync,end,challenge,offerScene,queueOffer,serving,protectedScene,dutyScene,seraphimScene});
+window.Warlord=Object.freeze({active,appoint,fruitOffer,sync,end,challenge,offerScene,queueOffer,recoverMissedLawOffer,serving,protectedScene,dutyScene,seraphimScene});
 })();
