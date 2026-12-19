@@ -42,6 +42,12 @@ function setup(age=30,future=false){
  return p;
 }
 const B=BeautyHobby;
+const birthValues = [B.value(p)];
+for(let i=0;i<7;i++){begin();birthValues.push(B.value(p));}
+check(birthValues.every(v=>Number.isInteger(v)&&v>=5&&v<=25),"newborn beauty range");
+check(new Set(birthValues).size>1,"newborns differ");
+const savedBeauty=B.value(p);p=lifeSaveClone(p);K_();
+check(B.value(p)===savedBeauty,"existing beauty is not rerolled");
 setup();
 check(B.value(p)===0,"old save defaults to zero");
 renderKid();check(document.getElementById("kidBox").innerHTML.includes("미모"),"zero beauty visible");
@@ -50,14 +56,14 @@ p.saga.hobby="요리";sk("미모",50);check(B.value(p)===0,"other hobby cannot g
 let sc=B.offer();check(sc.key==="life_beauty_switch","switch offered to existing hobby");
 sc.choices[1].run();check(p.saga.hobby==="요리"&&!sc.callbackValid()&&!B.offer(),"decline and no duplicate");
 p.age+=6;sc=B.offer();sc.choices[0].run();
-check(B.has(p)&&B.value(p)===3&&p.saga.hobbyLv===1,"choose beauty");
-B.annualGrowth();B.annualGrowth();check(B.value(p)===5,"one focus growth per year");
-p.age++;p.focus="훈련";B.annualGrowth();check(B.value(p)===5,"other focus doesn't grow");
+check(B.has(p)&&B.value(p)===2&&p.saga.hobbyLv===1,"choose beauty");
+B.annualGrowth();B.annualGrowth();check(B.value(p)===3,"one focus growth per year");
+p.age++;p.focus="훈련";B.annualGrowth();check(B.value(p)===3,"other focus doesn't grow");
 let practice=B.restore("life_beauty_lesson");p.money=0;practice.choices[0].run();
-check(B.value(p)===5&&p.money===0&&practice.callbackValid(),"can't afford lesson");
+check(B.value(p)===3&&p.money===0&&practice.callbackValid(),"can't afford lesson");
 p.money=20000;practice.choices[0].run();practice.choices[0].run();
-check(B.value(p)===10&&p.money===0&&!practice.callbackValid(),"paid lesson once");
-p.age++;sk("미모",20);sc=B.offer();
+check(B.value(p)===7&&p.money===0&&!practice.callbackValid(),"paid lesson once");
+p.age++;sk("미모",23);sc=B.offer();
 check(sc.key==="life_beauty_compliment","30 milestone");
 sc.choices[0].run();p.age++;check(B.offer().key!=="life_beauty_compliment","milestone once");
 sk("미모",20);sc=B.offer();check(sc.key==="life_beauty_invitation","50 milestone");sc.choices[0].run();
@@ -94,7 +100,7 @@ for (const future of [false,true]){
 setup(18);
 let pick;
 for(let i=0;i<20&&!pick;i++){buildYearScenes();pick=scenes.find(x=>sceneKey(x)==="saga_hobby_pick");}
-if(pick){check(pick.choices.some(c=>c.title==="미용"),"existing hobby picker always contains beauty");pick.choices.find(c=>c.title==="미용").run();check(B.has(p)&&B.value(p)===3,"actual hobby choice");}
+if(pick){check(pick.choices.some(c=>c.title==="미용"),"existing hobby picker always contains beauty");pick.choices.find(c=>c.title==="미용").run();check(B.has(p)&&B.value(p)===2,"actual hobby choice");}
 else {check(B.offer()?.key==="life_beauty_switch"||scenes.some(x=>x.key==="life_beauty_switch"),"fallback hobby offer");}
 // Ordinary styling works without a hobby, preserves it, and does not unlock hobby-only growth.
 for (const future of [false,true]) {
@@ -120,9 +126,9 @@ for (const future of [false,true]) {
  p.age+=4;check(!B.restore(k),"5-year cooldown "+future);
  p.age++;p.saga.hobby=null;p.money=5000;
  const paid=B.restore(k);paid.choices[0].run();
- check(B.value(p)===4&&p.money===0&&!p.saga.hobby,"paid option for no hobby "+future);
+ check(B.value(p)===3&&p.money===0&&!p.saga.hobby,"paid option for no hobby "+future);
  p.age+=5;const declined=B.restore(k);declined.choices.at(-1).run();
- check(B.value(p)===4&&!declined.callbackValid(),"decline consumes opportunity "+future);
+ check(B.value(p)===3&&!declined.callbackValid(),"decline consumes opportunity "+future);
  p.age+=5;p.saga.hobby="미용";p.kid.skills.미모=99;p.money=5000;
  const cap=B.restore(k);cap.choices[0].run();
  check(B.value(p)===100&&p.achievements.includes("미모의 아이콘"),"common event capped at 100 "+future);
