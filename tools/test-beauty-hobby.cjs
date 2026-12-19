@@ -44,8 +44,18 @@ function setup(age=30,future=false){
 const B=BeautyHobby;
 const birthValues = [B.value(p)];
 for(let i=0;i<7;i++){begin();birthValues.push(B.value(p));}
-check(birthValues.every(v=>Number.isInteger(v)&&v>=5&&v<=25),"newborn beauty range");
+check(birthValues.every(v=>Number.isInteger(v)&&v>=0&&v<=60),"newborn beauty range");
 check(new Set(birthValues).size>1,"newborns differ");
+// Verify all three weighted bands and both endpoints deterministically.
+const realRandom=Math.random;
+try{
+ for(const [band,min,max] of [[0,0,20],[.59,0,20],[.60,21,40],[.89,21,40],[.90,41,60],[.999,41,60]]){
+   for(const [roll,expected] of [[0,min],[.999, max]]){
+     const rolls=[band,roll];Math.random=()=>rolls.shift();
+     check(rollBirthBeauty()===expected,"weighted newborn band "+band+" / "+roll);
+   }
+ }
+}finally{Math.random=realRandom;}
 const savedBeauty=B.value(p);p=lifeSaveClone(p);K_();
 check(B.value(p)===savedBeauty,"existing beauty is not rerolled");
 setup();
