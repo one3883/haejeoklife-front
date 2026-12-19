@@ -13,10 +13,10 @@
   const existing = player => player.flags?.beautyHobby || {};
   const keyFor = id => (future() ? "toki_future_" : "life_") + "beauty_" + id;
   const hobbyFocus = player => /취미|여가|특기|향락/.test(player.focus || "");
-  const gain = n => {
-    if (!free(p) || !has(p)) return 0;
+  const gain = (n, common = false) => {
+    if (!free(p) || (!common && !has(p))) return 0;
     const before = value(p);
-    sk("미모", n);
+    sk("미모", n, common ? "beauty_common_event" : undefined);
     if (before < 100 && value(p) === 100) {
       achieve(TITLE);
       log("미모 100 달성 — " + TITLE);
@@ -50,7 +50,24 @@
     history(p).growthAge = p.age;
     gain(2);
   };
+  // Derive a rare yearly roll from persistent life data instead of consuming
+  // another Math.random() during annual scene replay (including old saves).
+  function commonRoll(player) {
+    let h = 2166136261;
+    const identity = [player.name, player.birthYear, player.birthPlace?.name, player.race, player.gender, player.age].join("|");
+    for (let i = 0; i < identity.length; i++) h = Math.imul(h ^ identity.charCodeAt(i), 16777619);
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
   const rows = {
+    everyday: {
+      age: 12, common: true, title: "새롭게 가다듬은 모습",
+      body: "오래 입어 온 옷을 손질하고 머리를 가지런히 정돈하니 거울 속 모습이 한결 달라 보입니다. 이참에 자신에게 어울리는 차림을 찾아볼까요?",
+      choices: [["새로운 차림을 마련한다", "미모 +3 · 행복 +1 · 5천 베리", () => { p.money -= 5000; gain(3, true); p.happiness = clamp(p.happiness + 1); }, 5000],
+        ["가지고 있는 옷과 머리를 정돈한다", "미모 +1", () => gain(1, true)],
+        ["평소대로 지낸다", "변화 없음", () => {}]],
+    },
     styling: {
       title: "거울 앞의 작은 변화", body: "거울 앞에서 자신에게 어울리는 차림새와 표정을 찾아봅니다. 조금씩 자신만의 스타일이 생깁니다.",
       choices: [["자신만의 스타일을 찾아본다", "미모 +3", () => gain(3)], ["편하게 쉰다", "행복 +1", () => p.happiness = clamp(p.happiness + 1)]],
@@ -107,7 +124,10 @@
     (!player.saga?.hobby || hobbyFocus(player));
   function eligible(id, player) {
     const r = rows[id], h = existing(player);
-    if (!r || !free(player) || h.eventAge === player.age) return false;
+    if (!r || !free(player)) return false;
+    if (r.common) return player.age >= r.age && value(player) < 100 &&
+      (h.commonAge == null || player.age - h.commonAge >= 5);
+    if (h.eventAge === player.age) return false;
     if (id === "switch") return canSwitch(player);
     return has(player) && player.age >= (r.age || 9) && value(player) >= (r.threshold || 0) &&
       (!r.once || !h.done?.[id]);
@@ -118,13 +138,14 @@
     const valid = () => p === player && p.age === age && future() === wasFuture && eligible(id, p);
     return {
       key: k, title: r.title, body: r.body + (id === "switch" ? "" : "\n\n현재 미모 " + value(p) + " / 100"),
-      minAge: r.age || 9, essential: true, callbackValid: valid,
+      minAge: r.age || 9, essential: !r.common, callbackValid: valid,
       choices: r.choices.map(([title, desc, effect, cost]) => ({
         title, desc, ...(cost ? { req: { money: cost } } : {}),
         run: () => {
           if (!valid() || (cost && p.money < cost)) return;
           const h = history(p);
-          h.eventAge = age;
+          if (r.common) h.commonAge = age;
+          else h.eventAge = age;
           if (id === "switch") h.switchAge = age;
           if (r.once) (h.done ||= {})[id] = true;
           effect();
@@ -151,20 +172,24 @@
     }
     return null;
   }
+  function offerCommon() {
+    if (!eligible("everyday", p) || commonRoll(p) >= 0.12) return null;
+    return make("everyday");
+  }
   function restore(k) {
     const m = /^(life_|toki_future_)beauty_(\w+)$/.exec(k);
     if (!m || (m[1] === "toki_future_") !== future()) return null;
     return make(m[2]);
   }
-  root.BeautyHobby = { has, value, annualGrowth, firstImpression, offer, restore, badge: player =>
+  root.BeautyHobby = { has, value, annualGrowth, firstImpression, offer, offerCommon, restore, badge: player =>
     value(player) >= 100 ? TITLE : "" };
-  // Append exactly one leisure scene, without replacing special-island or story progress.
+  // Append a hobby scene plus a rare ordinary styling opportunity, without replacing island or story progress.
   const oldBuild = buildYearScenes;
   buildYearScenes = function () {
     const result = oldBuild.apply(this, arguments);
     if (!free(p) || scenes.some(s => /^(?:world_flood|tragedy_elegia)$/.test(sceneKey(s)))) return result;
-    const s = offer();
-    if (s && fitScene(s)) {
+    for (const s of [offer(), offerCommon()]) {
+      if (!s || !fitScene(s) || scenes.some(x => sceneKey(x) === s.key)) continue;
       const leaveAt = scenes.findIndex(x => /^special_.*_leave$/.test(sceneKey(x)));
       scenes.splice(leaveAt < 0 ? scenes.length : leaveAt, 0, s);
     }
