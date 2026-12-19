@@ -35,4 +35,8 @@ assert.equal(Object.keys(data().items).filter(k=>k.startsWith("fruit:")).length,
 assert(source.includes('id: "fruit"') && source.includes('Object.values(grades).flat()'));
 death({fruit:"둥실둥실 열매",flags:{}});
 assert.equal(data().items["fruit:둥실둥실 열매"].n,1);
+death({fruit:"매료매료 열매",fruitGrade:"SS",flags:{}});
+assert.equal(data().items["fruit:매료매료 열매"].n,1);
+assert.equal(DevilFruits.gradeOf["매료매료 열매"],"C");
+assert(source.includes("미모에 따라 SS까지 성장"));
 console.log("PASS: fruit collection, migration, extra fruit, SMILE, duplicate death, counts and exclusion");

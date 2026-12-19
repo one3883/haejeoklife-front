@@ -3,7 +3,7 @@
 const assert=require("node:assert/strict");
 const {LuffyStory,createAdapter,storyBattleRules}=require("../story-mode.js");
 const {gradeOf}=require("../devil-fruits.js");
-const fruits=["둥실둥실 열매","폭폭 열매","눈눈 열매","무기무기 열매","가시가시 열매","킬로킬로 열매","개개 열매 모델 닥스훈트","개개 열매 모델 자칼","뱀뱀 열매 모델 아나콘다","뱀뱀 열매 모델 킹코브라","용용 열매 모델 스피노사우루스","용용 열매 모델 파키케팔로사우루스","벌레벌레 열매 모델 장수풍뎅이","벌레벌레 열매 모델 말벌","거미거미 열매 모델 로사미갈레"];
+const fruits=["매료매료 열매","둥실둥실 열매","폭폭 열매","눈눈 열매","무기무기 열매","가시가시 열매","킬로킬로 열매","개개 열매 모델 닥스훈트","개개 열매 모델 자칼","뱀뱀 열매 모델 아나콘다","뱀뱀 열매 모델 킹코브라","용용 열매 모델 스피노사우루스","용용 열매 모델 파키케팔로사우루스","벌레벌레 열매 모델 장수풍뎅이","벌레벌레 열매 모델 말벌","거미거미 열매 모델 로사미갈레"];
 let count=0,completed=0;
 const check=(v,m)=>{assert.ok(v,m);count++};
 for(const expected of [...fruits,null]){
