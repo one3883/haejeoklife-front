@@ -132,6 +132,9 @@ function initializeNpc(P,n,created=false){
 function sync(P,{settle=false,created=false}={}){
  if(!P||!P.place)return null;
  const w=init(P),here=nameOf(P.place),before=w.lastPlace;
+ if(w.preferred&&globalThis.Marineford?.canEnter(P,w.preferred)===false)w.preferred=null;
+ if(w.voyage&&globalThis.Marineford?.canEnter(P,w.voyage.to)===false){w.interruptedVoyage=w.voyage;w.voyage=null;}
+ if(globalThis.Marineford?.canEnter(P,P.place)===false)w.settlementLocked=false;
  const moved=!!before&&here!==before;
  (globalThis.CompanionManagement?.model||globalThis.CompanionManagementModel)?.migrate(P);
  for(const n of P.npcs||[]){
@@ -176,7 +179,7 @@ function sync(P,{settle=false,created=false}={}){
 }
 // Explicit settlement is independent from historical residence, so old saves never start locked.
 function isSettled(P){return nameOf(P?.place)!=="리버스 마운틴"&&!!P?.worldMap?.settlementLocked;}
-function canSettle(P,finished=false){return !globalThis.CompanionDream?.member(P)&&!!P?.place?.name&&P.place.name!=="리버스 마운틴"&&!finished&&!P.story&&P.health>0&&!P.flags?.pendingDeath&&!inPrison(P)&&P.job!=="노예"&&!P.worldMap?.voyage;}
+function canSettle(P,finished=false){return !globalThis.CompanionDream?.member(P)&&!!P?.place?.name&&P.place.name!=="리버스 마운틴"&&globalThis.Marineford?.canEnter(P,P.place)!==false&&!finished&&!P.story&&P.health>0&&!P.flags?.pendingDeath&&!inPrison(P)&&P.job!=="노예"&&!P.worldMap?.voyage;}
 function setSettlement(P,enabled,finished=false){
  if(!P||enabled&&!canSettle(P,finished))return false;
  const w=init(P);w.settlementLocked=!!enabled;
@@ -192,7 +195,7 @@ function movementChoice(c){
    /(?:다른|새로운|미지의|먼)\s*(?:섬|나라|바다).*(?:떠|방문|여행|이주|이동|찾아|항해)|(?:섬|나라).*이주한다|(?:섬|항구).*출항한다|유학을 떠난다|수련 여행을 떠난다|전출을 신청한다|푸른 별로 귀환한다|핸콕을 만나러 간다|해적단에 합류한다/.test(t);
 }
 function settlementScene(P,s){
- if(!s||!isSettled(P)||P.story)return s;
+ if(!s||!isSettled(P)||P.story||/^(?:toki_future_)?special_marine_evict$/.test(s.key||""))return s;
  const k=String(s.key||s.id||"");
  if(/^(?:voyage|island_move_offer|pirate_king_route_ship|poststory_first_voyage|poststory_voyage|poststory_hancock_return|goro_sky_trip|goro_return_sky_\d+|goro_launch)$/.test(k)||/^special_.*_leave$/.test(k)||/^(?:arrive_|hz_|isle_)/.test(k))return null;
  if(!Array.isArray(s.choices))return s;
@@ -200,7 +203,7 @@ function settlementScene(P,s){
  return choices.length===s.choices.length?s:choices.length?{...s,choices}:null;
 }
 function startVoyage(P,dest){
- if(isSettled(P)&&!P.story)return;
+ if((isSettled(P)&&!P.story)||globalThis.Marineford?.canEnter(P,dest)===false)return;
  const w=sync(P);if(!w||!P.vessel||!dest||!nameOf(dest))return;
  w.drift=null;w.interruptedVoyage=null;w.voyage={from:nameOf(P.place),to:nameOf(dest),sea:P.sea||null,ship:P.vessel.name||P.ship||null,age:P.age};
 }
@@ -230,7 +233,7 @@ function eligibleMapDestinations(P,all,{special=false,finished=false,birthAllowe
  if(!mapTravelAllowed(P,finished))return [];
  const here=nameOf(P.place);
  const routes=globalThis.IslandRoutes;
- const safe=all.filter(x=>x.name!==here&&!/임펠|마리조아|라프텔/.test(x.name));
+ const safe=all.filter(x=>x.name!==here&&!/임펠|마리조아|라프텔/.test(x.name)&&globalThis.Marineford?.canEnter(P,x)!==false);
  if(sequentialMap(P))return routes.choices(P,safe.concat(P.place)).map(r=>r.dest);
  const valid=safe.filter(x=>!special||birthAllowed(x));
  const near=nearbyPlaces(P.place,valid.filter(x=>x.sea===P.sea),all);
@@ -242,7 +245,7 @@ function eligibleMapDestinations(P,all,{special=false,finished=false,birthAllowe
 function hometownRoute(P,all,opts={}){
  if(!mapTravelAllowed(P,opts.finished))return [];
  const here=nameOf(P.place),birth=nameOf(P.birthPlace);
- const safe=all.filter(x=>x?.name&&!/임펠|마리조아|라프텔/.test(x.name));
+ const safe=all.filter(x=>x?.name&&!/임펠|마리조아|라프텔/.test(x.name)&&globalThis.Marineford?.canEnter(P,x)!==false);
  const home=safe.find(x=>x.name===birth);
  if(!home||birth===here)return [];
  const eligible=eligibleMapDestinations(P,all,opts);
@@ -467,11 +470,12 @@ log=function(line){
 const oldRender=render;
 render=function(){update();const v=oldRender.apply(this,arguments);update();return v;};
 const oldVoyage=voyage;
-voyage=function(dest){if(isSettled(current())&&!current()?.story)return;if(current()?.vessel)startVoyage(current(),dest);return oldVoyage.apply(this,arguments);};
+voyage=function(dest){if((isSettled(current())&&!current()?.story)||globalThis.Marineford?.canEnter(current(),dest)===false)return;if(current()?.vessel)startVoyage(current(),dest);return oldVoyage.apply(this,arguments);};
 const oldWreck=shipwreck;
 shipwreck=function(){const P=current();if(!P?.vessel)return;startDrift(P);const r=oldWreck.apply(this,arguments);if(P.health<=0&&P.worldMap)P.worldMap.drift=null;update();return r;};
 const oldArrive=arrive;
 arrive=function(dest){
+ if(globalThis.Marineford?.canEnter(current(),dest)===false)return;
  const isMove=String(scenes?.[sceneIndex]?.key)==="island_move_offer";
  const r=oldArrive.apply(this,arguments);
  const w=update({settle:isMove});
@@ -656,6 +660,7 @@ function openMap(){
  const homeControls=el("div","wm-home-controls");summary.append(homeControls);
  function homeRouteNow(){return hometownRoute(P,travelPlaces(),mapOptions(P));}
  function selectDestination(name){
+  if(globalThis.Marineford?.canEnter(P,name)===false)return;
   w.preferred=name;saveGame(false);refreshHomeControls();showDetail();drawMap();
  }
  function refreshHomeControls(){

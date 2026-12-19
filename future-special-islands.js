@@ -93,7 +93,9 @@ function build(name,idx){
  return {key:k,title:row[0],body:row[1],specialPlace:name,essential:true,minAge:16,...(name==="웨더리아"?{tags:["Weatheria"]}:{}),callbackValid:valid,choices:[choice(row[2],row[3]),choice(row[4],row[5])]};
 }
 function offer(){
- const name=p.place?.name;if(!free()||!has(name)||history()[name]?.age===p.age)return null;
+ const name=p.place?.name;if(!free()||!has(name))return null;
+ if(name==="마린포드"&&root.Marineford)return root.Marineford.offer();
+ if(history()[name]?.age===p.age)return null;
  const seen=history()[name]?.seen||{},rows=catalog[name].events;
  // Rotate from unseen to least-recently experienced. 3 years of distinct content per stop.
  const idx=rows.map((_,i)=>i).sort((a,b)=>(seen[a]??-Infinity)-(seen[b]??-Infinity))[0];
@@ -101,6 +103,7 @@ function offer(){
 }
 function restore(key){
  const name=p.place?.name;if(!has(name))return null;
+ if(name==="마린포드"&&root.Marineford)return root.Marineford.restore(key);
  const match=key.match(/^toki_future_special_([a-z]+)_(\d+)$/);
  return match&&match[1]===catalog[name].id?build(name,Number(match[2])):null;
 }
