@@ -49,7 +49,29 @@ m=model({news:["sabaody"],player:{history:oldHistory,age:37}});m.buildYearScenes
 m=model({news:["sabaody"],player:{history:["102세 · 트라팔가 로와 싸워 승리함 (승률 62%)","102세 · 트라팔가 로와의 승부에서 이김"],race:"거인족"}});m.buildYearScenes();ok(!!m.api.offerScene(),"race-adjusted recovery");
 m=model({news:["return"],player:{place:{name:"드레스로자 왕도"}}});ok(!!m.api.challenge("law"),"Law fallback");m.scenes.push({key:"dialogue_law_casual"});ok(!m.api.challenge("law"),"casual preferred");
 m=model({news:["return"],relationship:"연인",player:{place:{name:"펑크 해저드"}}});ok(!m.api.challenge("law"),"lover unaffected");fight(m,"dialogue_law_team_up","트라팔가 로");ok(!m.api.offerScene(),"team-up excluded");
-for(const [key,foe,news,player] of [["training","트라팔가 로",["return"],{}],["dialogue_law_casual","트라팔가 로",["return","dressrosa","reverie"],{}],["dialogue_law_casual","트라팔가 로",["sabaody"],{status:"해군",job:"해군"}],["warlord_moria_battle","겟코 모리아",["dressrosa_rule","marineford"],{}],["warlord_moria_battle","겟코 모리아",["dressrosa_rule","reverie"],{}],["warlord_moria_battle","겟코 모리아",["dressrosa_rule"],{status:"해군",job:"해군"}],["warlord_moria_battle","겟코 모리아",["dressrosa_rule"],{flags:{emperor:true}}],["warlord_moria_battle","겟코 모리아",["dressrosa_rule"],{flags:{pirateKingAchieved:true}}],["칠무해급 인물의 개입","미호크",["dressrosa_rule"],{}],["job_crewwar","도플라밍고",["return"],{}]]){m=model({news,player});fight(m,key,foe,key);ok(!m.api.offerScene(),"excluded "+key+foe);}
+for(const [key,foe,news,player] of [["training","트라팔가 로",["return"],{}],["dialogue_law_casual","트라팔가 로",["return","dressrosa","reverie"],{}],["dialogue_law_casual","트라팔가 로",["sabaody"],{status:"해군",job:"해군"}],["warlord_moria_battle","겟코 모리아",["dressrosa_rule","marineford"],{}],["warlord_moria_battle","겟코 모리아",["dressrosa_rule","reverie"],{}],["warlord_moria_battle","겟코 모리아",["dressrosa_rule"],{status:"해군",job:"해군"}],["warlord_moria_battle","겟코 모리아",["dressrosa_rule"],{flags:{emperor:true}}],["warlord_moria_battle","겟코 모리아",["dressrosa_rule"],{flags:{pirateKingAchieved:true}}],["normal_duel","미호크",["dressrosa_rule"],{}],["job_crewwar","도플라밍고",["return"],{}]]){m=model({news,player});fight(m,key,foe,key);ok(!m.api.offerScene(),"excluded "+key+foe);}
+// Exercise the actual pursuit generator and its victory choice, not just a mock title.
+const pursuitFn=n=>{const a=html.indexOf("      function "+n+"("),b=html.indexOf("\n      }\n",a);if(a<0||b<a)throw Error("missing "+n);return html.slice(a,b+9);};
+const realPursuit=new Function("p","window","seenCanon","canBePursued","rand","oddsText","battle","ri","enqueueCrewRecruitment",pursuitFn("pursuitRoster")+"\n"+pursuitFn("bountyPursuitScene")+"\nreturn bountyPursuitScene();");
+const pursuits=[["쥬라큘 미호크","mihawk"],["보아 핸콕","hancock"],["돈키호테 도플라밍고","doflamingo"],["크로커다일","crocodile"],["바솔로뮤 쿠마","kuma"],["겟코 모리아","moria"]];
+for(const [foe,id] of pursuits){
+ m=model({news:["dressrosa_rule"]});
+ const scene=realPursuit(m.p,{Warlord:m.api},n=>m.news.has(n),()=>true,xs=>xs.includes(foe)?foe:xs[0],()=>"",m.battle,(a)=>a,()=>{});
+ ok(scene?.title==="칠무해급 인물의 개입"&&scene.randomFoe===foe,"real pursuit "+foe);
+ m.scenes.push(scene);scene.choices[0].run();
+ ok(m.scenes[1].key==="battle_result"&&m.scenes[2].key==="warlord_offer","victory then offer "+foe);
+ ok(m.api.offerScene().body.includes("왕하칠무해 "+foe)&&m.p.flags.warlordRecord.pending.id===id,"named offer "+foe);
+ m.api.offerScene().choices[0].run();ok(m.api.active()&&m.p.flags.warlordRecord.source===id,"appointment "+foe);
+}
+for(const [foe,id] of pursuits){
+ m=model();m.state.won=false;fight(m,"pursuit",foe,"칠무해급 인물의 개입");ok(!m.api.offerScene(),"pursuit loss "+foe);
+ m=model({news:["reverie"]});fight(m,"pursuit",foe,"칠무해급 인물의 개입");ok(!m.api.offerScene(),"pursuit post-repeal "+foe);
+}
+m=model();fight(m,"pursuit","해군 본부 정예 추격 부대","칠무해급 인물의 개입");ok(!m.api.offerScene(),"generic opponent excluded");
+m=model();fight(m,"job_crewwar","미호크","다른 전투");ok(!m.api.offerScene(),"outside special pursuit excluded");
+m=model();fight(m,"pursuit","보아 핸콕","칠무해급 인물의 개입");m.api.offerScene().choices[1].run();fight(m,"pursuit","쥬라큘 미호크","칠무해급 인물의 개입");ok(!m.api.offerScene(),"decline prevents repeat");
+m=model({player:{flags:{emperor:true}}});fight(m,"pursuit","쥬라큘 미호크","칠무해급 인물의 개입");ok(!m.api.offerScene(),"emperor pursuit excluded");
+m=model({player:{status:"해군",job:"해군"}});fight(m,"pursuit","보아 핸콕","칠무해급 인물의 개입");ok(!m.api.offerScene(),"non-pirate pursuit excluded");
 m=model();m.state.won=false;fight(m,"warlord_moria_battle","겟코 모리아");ok(!m.api.offerScene(),"loss");
 m=model();fight(m,"warlord_moria_battle","겟코 모리아");s=m.api.offerScene();m.applyCanonMilestone({id:"reverie"});s.choices[0].run();ok(!m.p.flags.warlord&&!m.api.offerScene(),"stale offer");
 m=model();fight(m,"warlord_moria_battle","겟코 모리아");m.scenes.length=0;m.buildYearScenes();ok(m.scenes[0]?.key==="warlord_offer","pending survives rebuild");
