@@ -9,7 +9,7 @@ assert.equal(F.gradeOf["둥실둥실 열매"],"A");
 assert.equal(F.weighted.length,100);
 assert.equal(Object.keys(F.gradeOf).length,74);
 assert.equal(F.gradeOf["매료매료 열매"],"C");
-assert.deepEqual(F.beautyGrades.map(([min,grade])=>[min,grade]),[[90,"SS"],[70,"S"],[50,"A"],[30,"B"],[0,"C"]]);
+assert.deepEqual(F.beautyGrades.map(([min,grade])=>[min,grade]),[[70,"S"],[50,"A"],[30,"B"],[0,"C"]]);
 for(const g of F.order){assert.equal(F.weighted.filter(x=>x===g).length,F.weights[g]);for(const f of F.grades[g]){assert.equal(F.gradeOf[f],g);assert.equal(A.catalog().find(x=>x.name===f).grade,g);}}
 for(let i=1;i<F.order.length;i++){const hi=F.order[i-1],lo=F.order[i];for(const map of [F.power,F.damage,F.awakening])assert(map[hi]>map[lo]);assert(F.acquisition[hi][0]>F.acquisition[lo][0]);}
 console.log("PASS: 74 fruits, six grades, weights and avatar alignment");

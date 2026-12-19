@@ -148,8 +148,8 @@ const damage = {
   "D": 0.82
 };
 // 매료매료의 발견 등급은 C로 고정하고, 보유자의 미모에 따라 실효 등급과 석화 강도를 계산한다.
-// [최소 미모, 실효 등급, 적 행동 위력 감소율] — 기존 미모 사건의 30/50/70/90 기준과 일치.
-const beautyGrades=Object.freeze([[90,"SS",0.62],[70,"S",0.54],[50,"A",0.46],[30,"B",0.38],[0,"C",0.30]].map(row=>Object.freeze(row)));
+// [최소 미모, 실효 등급, 적 행동 위력 감소율] — 기존 미모 사건의 30/50/70 기준과 일치.
+const beautyGrades=Object.freeze([[70,"S",0.54],[50,"A",0.46],[30,"B",0.38],[0,"C",0.30]].map(row=>Object.freeze(row)));
 const order=Object.freeze(Object.keys(grades));
 for(const g of order){Object.freeze(grades[g]);Object.freeze(acquisition[g]);}
 const weighted=Object.freeze(order.flatMap(g=>Array(weights[g]).fill(g)));

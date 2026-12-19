@@ -2460,7 +2460,7 @@
       </div>
     </div>
     <script src="event-text-polish.js?v=2"></script>
-    <script src="devil-fruits.js?v=20261219mero"></script>
+    <script src="devil-fruits.js?v=20261219meroS"></script>
     <script src="elder-legacy.js?v=1"></script>
     <script src="faction-enemies.js?v=1"></script>
     <script src="fruit-avatar.js?v=20261219mero"></script>
@@ -31729,7 +31729,7 @@
                             : fruitType(f) === "동물계"
                               ? "승률 +3%p"
                               : "계통 공통 승률 보정 없음") +
-                          (S_ROUTES[f] ? " · 전용 루트" : "")+(f==="매료매료 열매" ? " · 기본 C, 미모 30 B / 50 A / 70 S / 90 SS · 석화 위력 상승" : "")+"</span>",
+                          (S_ROUTES[f] ? " · 전용 루트" : "")+(f==="매료매료 열매" ? " · 기본 C, 미모 30 B / 50 A / 70 이상 S · 석화 위력 상승" : "")+"</span>",
                       )
                       .join("<br>"),
                 )
@@ -41095,7 +41095,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (f === "매료매료 열매") {
             const beauty = Math.max(0, Math.min(100, Number(ab.beauty) || 0));
             const row = DevilFruits.beautyGrades.find(([min]) => beauty >= min);
-            const weaken = Math.min(0.70, row[2] + (awakenedMove ? 0.08 : 0));
+            const weaken = Math.min(0.62, row[2] + (awakenedMove ? 0.08 : 0));
             Object.assign(a, {
               icon:"♥", dmg:(awakenedMove ? 1.20 : 1.05)*pw, weakenFoe:weaken, cd:4,
               desc:`미모 ${beauty} · ${grade}등급 · 석화로 적의 이번 행동 위력 -${Math.round(weaken*100)}% · 재사용 4턴`,
@@ -50685,7 +50685,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="seed-events.js?v=20261213removeOmatsuri" defer></script>
     <script src="seed-sequels.js?v=1" defer></script>
     <script src="ranking.js?v=score3" defer></script>
-    <script src="collection.js?v=20261219mero" defer></script>
+    <script src="collection.js?v=20261219meroS" defer></script>
     <script src="canon-sd.js?v=enemyIdentity1" defer></script>
     <script src="pixel-avatar.js?v=enemyIdentity1" defer></script>
     <script src="companion-battle.js?v=crewLife2" defer></script>

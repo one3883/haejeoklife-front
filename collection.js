@@ -89,7 +89,7 @@
     const grades = window.DevilFruits?.grades || {};
     return [...new Set([...Object.values(grades).flat(), SMILE])];
   };
-  const fruitGradeLabel = (name) => name === SMILE ? "인조 열매" : name === "매료매료 열매" ? "기본 C등급 · 미모에 따라 SS까지 성장" :
+  const fruitGradeLabel = (name) => name === SMILE ? "인조 열매" : name === "매료매료 열매" ? "기본 C등급 · 미모에 따라 S까지 성장" :
     window.DevilFruits?.gradeOf?.[name] ? window.DevilFruits.gradeOf[name] + "등급" : "";
 
   const CATS = [
