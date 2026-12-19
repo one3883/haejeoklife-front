@@ -29,7 +29,7 @@
     p.saga.hobby = "미용";
     p.saga.hobbyLv = 1;
     p.flags.f_hobby_beauty = true;
-    gain(3);
+    gain(2);
     p.happiness = clamp(p.happiness + 2);
     log("취미로 미용을 시작함");
   };
@@ -48,7 +48,7 @@
     if (!free(p) || !has(p) || !hobbyFocus(p)) return;
     if (existing(p).growthAge === p.age) return;
     history(p).growthAge = p.age;
-    gain(2);
+    gain(1);
   };
   // Derive a rare yearly roll from persistent life data instead of consuming
   // another Math.random() during annual scene replay (including old saves).
@@ -64,13 +64,13 @@
     everyday: {
       age: 12, common: true, title: "새롭게 가다듬은 모습",
       body: "오래 입어 온 옷을 손질하고 머리를 가지런히 정돈하니 거울 속 모습이 한결 달라 보입니다. 이참에 자신에게 어울리는 차림을 찾아볼까요?",
-      choices: [["새로운 차림을 마련한다", "미모 +3 · 행복 +1 · 5천 베리", () => { p.money -= 5000; gain(3, true); p.happiness = clamp(p.happiness + 1); }, 5000],
+      choices: [["새로운 차림을 마련한다", "미모 +2 · 행복 +1 · 5천 베리", () => { p.money -= 5000; gain(2, true); p.happiness = clamp(p.happiness + 1); }, 5000],
         ["가지고 있는 옷과 머리를 정돈한다", "미모 +1", () => gain(1, true)],
         ["평소대로 지낸다", "변화 없음", () => {}]],
     },
     styling: {
       title: "거울 앞의 작은 변화", body: "거울 앞에서 자신에게 어울리는 차림새와 표정을 찾아봅니다. 조금씩 자신만의 스타일이 생깁니다.",
-      choices: [["자신만의 스타일을 찾아본다", "미모 +3", () => gain(3)], ["편하게 쉰다", "행복 +1", () => p.happiness = clamp(p.happiness + 1)]],
+      choices: [["자신만의 스타일을 찾아본다", "미모 +2", () => gain(2)], ["편하게 쉰다", "행복 +1", () => p.happiness = clamp(p.happiness + 1)]],
     },
     hair: {
       title: "새로운 머리 모양", body: "낯선 항구의 이발소를 지나가다 마음에 드는 머리 모양을 발견했습니다.",
@@ -79,11 +79,11 @@
     },
     lesson: {
       age: 16, title: "미용사의 비결", body: "항구의 미용사가 손질과 차림에 관한 자신만의 비결을 가르쳐 주겠다고 합니다.",
-      choices: [["특별 수업을 받는다", "미모 +5 · 2만 베리", () => { p.money -= 20000; gain(5); }, 20000], ["혼자 연습한다", "미모 +2", () => gain(2)]],
+      choices: [["특별 수업을 받는다", "미모 +4 · 2만 베리", () => { p.money -= 20000; gain(4); }, 20000], ["혼자 연습한다", "미모 +2", () => gain(2)]],
     },
     cosmetics: {
       age: 16, title: "나에게 맞는 미용 도구", body: "시장에 좋은 빗과 손질 도구를 파는 상인이 왔습니다. 오래 쓸 수 있을 듯합니다.",
-      choices: [["도구를 마련한다", "미모 +3 · 1만 베리", () => { p.money -= 10000; gain(3); }, 10000], ["있는 도구를 활용한다", "미모 +1", () => gain(1)]],
+      choices: [["도구를 마련한다", "미모 +2 · 1만 베리", () => { p.money -= 10000; gain(2); }, 10000], ["있는 도구를 활용한다", "미모 +1", () => gain(1)]],
     },
     compliment: {
       threshold: 30, once: true, title: "달라진 모습", body: "오랜만에 만난 이웃이 웃으며 말합니다. “요즘 자신만의 스타일이 생겼네. 잘 어울려!”",
@@ -116,7 +116,7 @@
     },
     switch: {
       title: "새로운 취미 — 미용", body: "시간이 날 때마다 새로운 스타일을 시도해 보고 싶어졌습니다. 지금부터 미용을 취미로 삼을까요?",
-      choices: [["미용을 취미로 삼는다", "미용 취미 선택 · 미모 +3 · 행복 +2", start], ["지금의 일상을 유지한다", "기존 취미 유지", () => {}]],
+      choices: [["미용을 취미로 삼는다", "미용 취미 선택 · 미모 +2 · 행복 +2", start], ["지금의 일상을 유지한다", "기존 취미 유지", () => {}]],
     },
   };
   const canSwitch = player => !has(player) && (player.age >= 18 || hobbyFocus(player)) &&

@@ -3450,6 +3450,8 @@
         p.standing = {};
         p.kid = null;
         K_();
+        // Roll only for a new life, never when restoring an existing save.
+        if (!STORY_PAGE) p.kid.skills.미모 = ri(5, 25);
         p.npcs = [];
         p.delayed = [];
         p.newsQueue = [];
@@ -42794,7 +42796,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const hobbyMoney = () =>
           p.age >= 16 ? Math.max(500, Math.round(annualSalary() * 0.01)) : 20;
         const HOBBY_PICK = {
-          미용: { flag: "f_hobby_beauty", trait: "신중", desc: "미모 +3 · 행복 +2", run: () => { sk("미모", 3); p.happiness += 2; } },
+          미용: { flag: "f_hobby_beauty", trait: "신중", desc: "미모 +2 · 행복 +2", run: () => { sk("미모", 2); p.happiness += 2; } },
           낚시: {
             flag: "f_hobby_fishing",
             trait: "신중",
@@ -50739,7 +50741,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="future-characters.js?v=marineford1" defer></script>
     <script src="future-special-islands.js?v=marineford1" defer></script>
     <script src="future-event-filter.js?v=marineford1" defer></script>
-    <script src="beauty-hobby.js?v=2" defer></script>
+    <script src="beauty-hobby.js?v=3" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
