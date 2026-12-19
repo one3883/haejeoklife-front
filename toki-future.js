@@ -214,7 +214,7 @@
       const x=personal();
       return x?.key===key?x:null;
     }
-    if(key.startsWith("toki_future_reuse_"))return root.FutureEventFilter?.restore(key)||null;
+    if(key.startsWith("toki_future_reuse_")||key.startsWith("toki_future_special_"))return root.FutureEventFilter?.restore(key)||null;
     if(key.startsWith("toki_future_cast_"))return root.FutureCharacters?.restore(key)||null;
     if(key==="toki_future_arrival")return arrival();
     if(key==="toki_future_career")return career();

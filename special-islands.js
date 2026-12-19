@@ -157,13 +157,8 @@ function kuraiScenes(valid) {
  }
  return out;
 }
-function dedicated(restore=null){
- const d=current();if(!d||!free())return [];
- const hub=atHub();
- const name=p.place.name, key="special_"+d[0]+"_", valid=()=>free()&&p.place.name===name;
- const relation=d[0]==="amazon"?amazonRelationship():null;
- const visitData=amazonVisits[relation]||d;
- const visitValid=()=>valid()&&(d[0]!=="amazon"||relation===amazonRelationship());
+function departureScene(d,restore=null){
+ const hub=atHub(),name=p.place.name,key="special_"+d[0]+"_",valid=()=>free()&&p.place.name===name;
  const options=travelPlaces().filter(x=>birthAllowed(x)&&x.name!==name&&x.sea===p.sea);
  const fallback=travelPlaces().filter(x=>birthAllowed(x)&&x.name!==name);
  const routes=window.IslandRoutes;
@@ -176,16 +171,28 @@ function dedicated(restore=null){
  const preferred=window.WorldMap?.preferred(dests);
  if(preferred)dests.sort((a,b)=>Number(b.name===preferred.name)-Number(a.name===preferred.name));
  const dest=dests[0];
- const hubDue=()=>!hub||p.flags.reverseMountainStayAge!==p.age;
- const canLeave=d=>valid()&&hubDue()&&(hub||!window.WorldMap?.isSettled())&&(hub?hubPorts.includes(d.name):!sequential||routes.allowed(p,travelPlaces(),d))&&!CrewPolicy.longRouteLock(d,!!routes?.king(p));
+ const future=()=>!!window.FutureTimeRoute?.active(p);
+ const currentYearOpen=()=>future()?p.flags.futureSpecialDeparted?.[name]!==p.age:!hub||p.flags.reverseMountainStayAge!==p.age;
+ const markDeparture=()=>{if(future())(p.flags.futureSpecialDeparted||={})[name]=p.age;};
+ const canLeave=d=>valid()&&currentYearOpen()&&(hub||!window.WorldMap?.isSettled())&&(hub?hubPorts.includes(d.name):!sequential||routes.allowed(p,travelPlaces(),d))&&!CrewPolicy.longRouteLock(d,!!routes?.king(p));
+ const leave={key:key+"leave",minAge:16,specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:d[0]==="reverse"?"리버스 마운틴 — 다음 바다 선택":name+eul(name)+" 떠날 기회",body:d[0]==="reverse"?"네 바다로 이어지는 환승 항로 또는 그랜드 라인으로 향하는 물길을 선택합니다.":dest?dest.name+" 등 연결된 항로로 떠날 수 있습니다.":"아직 출항할 배편이 없습니다.",callbackValid:()=>valid()&&(hub||!window.WorldMap?.isSettled())&&dests.some(canLeave),choices:[
+ ...dests.map(to=>({title:to.name+ro(to.name)+" 떠난다",desc:to.sea+" · "+(sequential?routes.label(p,travelPlaces(),to):"기존 배편"),_routePriority:hub||!!sequential,_lock:()=>canLeave(to)?null:"현재 항로에서는 이동할 수 없습니다",run:()=>{if(canLeave(to)){markDeparture();arrive(to);}}})),
+ {title:"이곳에 더 머문다",desc:hub?"올해 환승을 미루고 다른 사건을 진행한다.":"현재 장소 유지",run:()=>{if(!valid()||!currentYearOpen())return;markDeparture();if(hub)p.flags.reverseMountainStayAge=p.age;log(name+"에 머무름");}}
+ ]};
+ return leave;
+}
+function dedicated(restore=null){
+ const d=current();if(!d||!free())return [];
+ const hub=atHub();
+ const name=p.place.name, key="special_"+d[0]+"_", valid=()=>free()&&p.place.name===name;
+ const relation=d[0]==="amazon"?amazonRelationship():null;
+ const visitData=amazonVisits[relation]||d;
+ const visitValid=()=>valid()&&(d[0]!=="amazon"||relation===amazonRelationship());
  const visit={key:"special_"+visitData[0]+"_visit",minAge:16,specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:visitData[1],body:visitData[2],callbackValid:()=>visitValid()&&(!hub||p.flags.reverseMountainVisitAge!==p.age),choices:[
  {title:visitData[3],...(d[0]==="baratie"?{desc:"식사비 10,000 베리",req:{money:10000}}:{}),run:()=>{if(!visit.callbackValid())return;if(hub)p.flags.reverseMountainVisitAge=p.age;if(d[0]==="baratie"){if(p.money<10000)return;p.money-=10000;p.health+=2;}else if(relation){p.relationship+=2;}else p.knowledge+=2;log(name+" — "+visitData[3]);}},
  {title:visitData[4],run:()=>{if(!visit.callbackValid())return;if(hub)p.flags.reverseMountainVisitAge=p.age;p.happiness+=1;log(name+" — "+visitData[4]);}}
  ]};
- const leave={key:key+"leave",minAge:16,specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:d[0]==="reverse"?"리버스 마운틴 — 다음 바다 선택":name+eul(name)+" 떠날 기회",body:d[0]==="reverse"?"네 바다로 이어지는 환승 항로 또는 그랜드 라인으로 향하는 물길을 선택합니다.":dest?dest.name+" 등 연결된 항로로 떠날 수 있습니다.":"아직 출항할 배편이 없습니다.",callbackValid:()=>valid()&&(hub||!window.WorldMap?.isSettled())&&dests.some(canLeave),choices:[
- ...dests.map(to=>({title:to.name+ro(to.name)+" 떠난다",desc:to.sea+" · "+(sequential?routes.label(p,travelPlaces(),to):"기존 배편"),_routePriority:hub||!!sequential,_lock:()=>canLeave(to)?null:"현재 항로에서는 이동할 수 없습니다",run:()=>{if(canLeave(to))arrive(to);}})),
- {title:"이곳에 더 머문다",desc:hub?"올해 환승을 미루고 다른 사건을 진행한다.":"현재 장소 유지",run:()=>{if(!valid())return;if(hub)p.flags.reverseMountainStayAge=p.age;log(name+"에 머무름");}}
- ]};
+ const leave=departureScene(d,restore);
  if(restore){
   if(restore.key===visit.key)return [visit];
   if(restore.key===leave.key)return [leave];
@@ -231,7 +238,13 @@ window.SpecialIslands={active:()=>!!current()&&free(),handlesArrival:()=>!!curre
  return x;
 }};
 // Future mode draws only the approved subset, without the original timeline's named encounters.
-window.FutureSpecialIslands=()=>dedicated().filter(x=>!/^special_(?:kurai_mihawk|amazon_lover_|amazon_spouse_|thriller_)/.test(x.key));
+window.FutureSpecialIslands=()=>dedicated().filter(x=>/_leave$/.test(x.key)||!/^special_(?:kurai_mihawk|amazon_lover_|amazon_spouse_|thriller_)/.test(x.key));
+// Future annual reservations use the exact same route, settlement and crew locks.
+window.SpecialIslands.futureDeparture=()=>{
+ const d=current();if(!d||!free()||!window.FutureTimeRoute?.active(p))return null;
+ const leave=departureScene(d);
+ return leave.callbackValid()?leave:null;
+};
 const oldBuild=buildYearScenes;
 buildYearScenes=function(){
  if(!current()||!free())return oldBuild.apply(this,arguments);
@@ -251,6 +264,7 @@ buildYearScenes=function(){
 };
 // Rescue old saves or direct moves that bypassed the dedicated arrival hook.
 function ensureHubExit(){
+ if(window.FutureTimeRoute?.active(p)){window.FutureEventFilter?.ensureSpecialYear();return;}
  if(!atHub()||!free()||p.flags.tokiFuture||p.worldMap?.voyage||p.flags.reverseMountainStayAge===p.age)return;
  if(scenes.some(s=>sceneKey(s)==="world_flood"&&!s.applied))return;
  if(scenes.slice(Math.max(0,sceneIndex)).some(s=>s.key==="special_reverse_leave"&&s.callbackValid?.()))return;
@@ -262,6 +276,10 @@ const oldArrive=arrive;
 arrive=function(dest){
  const before=p.place?.name,r=oldArrive.apply(this,arguments);
  if(scenes.some(s=>sceneKey(s)==="world_flood"&&!s.applied))return r;
+ if(p.place?.name!==before&&window.FutureTimeRoute?.active(p)){
+  window.FutureEventFilter?.ensureSpecialYear(sceneIndex+1);
+  return r;
+ }
  if(p.place?.name!==before&&current()&&free()&&!p.flags.tokiFuture){
  if(atHub()){delete p.flags.reverseMountainStayAge;if(p.worldMap)p.worldMap.settlementLocked=false;}
  const own=dedicated();

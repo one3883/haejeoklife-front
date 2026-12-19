@@ -23347,7 +23347,7 @@
               queue.push(s);keys.add(k);missing--;
             }
           }
-          if(specialMigration&&p.place?.name==="리버스 마운틴"){
+          if((specialMigration&&p.place?.name==="리버스 마운틴")||window.FutureTimeRoute?.active(p)){
             scenes=queue;sceneIndex=0;window.SpecialIslands?.ensureHubExit();
           }
           if(!queue.length)throw Error("no recoverable scenes");
@@ -33964,6 +33964,8 @@
         P.flags.canonNewsGap = isCanonNewsScene(x) ? 0 : Math.min(6, canonNewsGap(P) + 1);
       }
       function showScene() {
+        // An old future save or a direct move may have no reserved local scenes yet.
+        if(window.FutureTimeRoute?.active(p)&&sceneIndex>=scenes.length)window.FutureEventFilter?.ensureSpecialYear();
         if (!scenes.length) {
           finishScene();
           return;
@@ -50651,7 +50653,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=reverseTransit3" defer></script>
+    <script src="special-islands.js?v=futureTransit1" defer></script>
     <script src="romance-conversations.js?v=20261215pacing" defer></script>
     <script src="npc-dialogue.js?v=romanceFrequency1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -50681,9 +50683,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="story-mode.js?v=shanksFinale1" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=crewLife2" defer></script>
-    <script src="toki-future.js?v=5savecompat" defer></script>
+    <script src="toki-future.js?v=futureIslands1" defer></script>
     <script src="future-characters.js?v=enemyCooldown1" defer></script>
-    <script src="future-event-filter.js?v=5karai" defer></script>
+    <script src="future-special-islands.js?v=1" defer></script>
+    <script src="future-event-filter.js?v=futureIslands1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

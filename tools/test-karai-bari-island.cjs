@@ -5,7 +5,7 @@ const run=new Function("initial","locations",`
 let p=initial,scenes=[],sceneIndex=0;
 const window={WorldMap:{isSettled:()=>!!p.worldMap?.settlementLocked,preferred:()=>null}},CrewPolicy={longRouteLock:()=>false};
 const rand=a=>a[0],sceneKey=s=>s.key,travelPlaces=()=>locations,birthAllowed=x=>!!x&&!x.travelOnly;
-const ro=()=> "으로",log=()=>{},sk=()=>{},oddsText=()=>"",battle=()=>{},weatheriaEvents=()=>[],annualCandidate=()=>true;
+const ro=()=> "으로",eul=()=>"을",log=()=>{},sk=()=>{},oddsText=()=>"",battle=()=>{},weatheriaEvents=()=>[],annualCandidate=()=>true;
 function fitScene(s){return !s.callbackValid||s.callbackValid()?s:null}
 function buildYearScenes(){scenes=[{key:"ordinary",title:"일반 사건"}];sceneIndex=0;}
 function arrive(dest){p.place=dest;p.sea=dest.sea}
