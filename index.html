@@ -23284,6 +23284,7 @@
               x=window.IslandActions?.restore(d.key)||null;
               if(!x||x.title!==d.title||(d.islandPlace&&d.islandPlace!==x.islandPlace)){missing++;continue;}
             }
+            if(d.key==="warlord_offer") x=window.Warlord?.offerScene()||null;
             if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
             if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
             if(d.key==="cp_witness") x=window.CipherPol?.restoreWitness(d)||null;
@@ -23363,6 +23364,11 @@
           }
           if(!queue.length)throw Error("no recoverable scenes");
           scenes=queue;sceneIndex=0;
+          // 이전 버전에서 일반 조우로 로에게 승리했지만 제안을 놓친 저장도 복원한다.
+          window.Warlord?.recoverMissedLawOffer();
+          const warlordOffer=window.Warlord?.offerScene();
+          if(warlordOffer&&!scenes.some(s=>s?.key===warlordOffer.key))
+            scenes.splice(Math.min(1,scenes.length),0,warlordOffer);
           lifeYearReplay={owner:p,age:p.age,start:data.start,rolls:(migrating||specialMigration)?replayRolls:data.rolls,islandAccess:data.islandAccess||0};
           success=true;
         } catch(e) {
@@ -50718,7 +50724,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="island-routes.js?v=marineford1" defer></script>
     <script src="visit-history.js?v=1"></script>
     <script src="world-map.js?v=marineford1" defer></script>
-    <script src="warlord.js?v=crewLife2" defer></script>
+    <script src="warlord.js?v=20261219lawOffer" defer></script>
     <script src="story-final-data.js?v=existingArt1" defer></script>
     <script src="dead-end-race.js?v=1" defer></script>
     <script src="gasparde-battle.js?v=1" defer></script>
