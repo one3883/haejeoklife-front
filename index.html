@@ -4551,7 +4551,7 @@
         return {key:"dream_wealth_"+m.id,title:m.title,body:m.body+"\n\n순자산 "+money(W.netWorth(player))+" · 다음 단계로 나아갈 준비를 하세요.",minAge:16,essential:true,major:true,callbackValid:valid,choices};
       }
       function retirementMentorIncome(player=p) {
-        const skills=Object.values(player.kid?.skills||{}).map(v=>Number(v)||0);
+        const skills=Object.entries(player.kid?.skills||{}).filter(([k])=>k!=="미모").map(([,v])=>Number(v)||0);
         const expertise=Math.max(0,Math.min(100,Math.max(Number(player.knowledge)||0,Number(player.combat)||0,...skills)));
         return Math.round(100000+expertise*4000);
       }
@@ -6437,7 +6437,7 @@
       }
       function sceneNeedsCurrentEligibility(s) {
         const key=String(sceneKey(s));
-        if(s.randomFoe)return true;
+        if(s.randomFoe || /^(?:life_|toki_future_)beauty_/.test(key))return true;
         if(!window.CompanionDream.sceneAllowed(p,key)||key.startsWith("companion_dream_"))return true;
         if(/^saga_(?:arr_|elder_)/.test(key))return true;
         if(s.specialPlace||/^special_|^pl_weatheria_|^arrive_/.test(key))return true;
@@ -8145,7 +8145,7 @@
           if (next >= ladder.length - 2) {
             check("직업 평판", merit, next === ladder.length - 1 ? 45 : 25);
             check("전문 역량", Math.max(player.combat || 0, player.knowledge || 0,
-              ...Object.values(player.kid?.skills || {}).map(v => Number(v) || 0)),
+              ...Object.entries(player.kid?.skills || {}).filter(([k])=>k!=="미모").map(([,v]) => Number(v) || 0)),
               next === ladder.length - 1 ? 65 : 45);
           }
         }
@@ -16857,6 +16857,7 @@
         if (!famRole && p.npcs.some((x) => x.name === n.name))
           n.name = npcName(g);
         p.npcs.push(n);
+        if (!o.beautySkip && !famRole && ["친구", "동료", "은인"].includes(n.role)) window.BeautyHobby?.firstImpression(p, n);
         return n;
       }
       function npcsBy(f) {
@@ -18692,7 +18693,7 @@
         const focus =
           n.educationFocus || n.companionFocus || K_().trainFocus || null;
         const skills = K_().skills || {};
-        const strongest = Object.entries(skills).sort((a, b) => b[1] - a[1])[0];
+        const strongest = Object.entries(skills).filter(([k])=>k!=="미모").sort((a, b) => b[1] - a[1])[0];
         const jobFocus = {
           검사: "검술",
           검술: "검술",
@@ -23273,6 +23274,7 @@
             if(d.key==="imu_exile_future") x=imuExileScene();
             if(d.key==="imu_trust_rebellion_final") x=imuTrustRebellionFinal();
             if(!x && /^toki_future_(?:cast|reuse)_result_/.test(d.key) && d.choices===null) x={key:d.key,title:d.title,body:d.body,choices:null,essential:true,sdId:d.sdId,sdFoe:d.sdFoe,sdFoeName:d.sdFoeName};
+            if(!x && /^(?:life_|toki_future_)beauty_/.test(d.key))x=window.BeautyHobby?.restore(d.key)||null;
             if(!x && /^(toki_future_|canon_future_|toki_practice$|toki_departure$)/.test(d.key))x=window.FutureTimeRoute?.restore(d.key)||null;
             if(/^island_(?:governance$|opportunity_)/.test(d.key)){
               x=window.IslandActions?.restore(d.key)||null;
@@ -26356,6 +26358,7 @@
         "의술",
         "장사",
       ];
+      const DISPLAY_SKILLS = [...KID_SKILLS, "미모"];
       function K_() {
         return (
           p.kid ||
@@ -26368,6 +26371,7 @@
               제작: 0,
               의술: 0,
               장사: 0,
+              미모: 0,
             },
             dream: null,
             rep: 0,
@@ -26378,6 +26382,7 @@
         );
       }
       function sk(n, v) {
+        if (n === "미모" && v > 0 && !window.BeautyHobby?.has(p)) return;
         const k = K_();
         const cap = n === "검술" && p.flags && p.flags.ragnir ? 150 : 100;
         k.skills[n] = Math.max(0, Math.min(cap, (k.skills[n] || 0) + v));
@@ -29646,7 +29651,7 @@
       function kidBio() {
         const k = p.kid;
         if (!k) return "";
-        const s = KID_SKILLS.filter((x) => k.skills[x] > 0).map(
+        const s = DISPLAY_SKILLS.filter((x) => k.skills[x] > 0).map(
           (x) => `${x} ${Math.round(k.skills[x])}`,
         );
         let t = `\n어린 시절의 꿈: ${k.dream ? KID_DREAMS[k.dream].name : "없음"}\n동네 평판: ${k.rep}${k.gang ? `\n어린 시절의 무리: ${k.gang}` : ""}\n기술: ${s.join(" · ") || "없음"}`;
@@ -29658,13 +29663,13 @@
         const b = $("kidBox");
         if (!b || !p) return;
         const k = K_();
-        const s = KID_SKILLS.filter(
+        const s = DISPLAY_SKILLS.filter(
           (x) =>
-            k.skills[x] > 0 ||
+            x === "미모" || k.skills[x] > 0 ||
             (x === "무투술" && (k.skills.검술 || 0) > 0) ||
             (x === "검술" && (k.skills.무투술 || 0) > 0),
         );
-        b.innerHTML = `<b>${p.age < 16 ? "어린 시절" : "기술과 추억"}</b><br><span class="small">${k.dream ? `장래희망: ${KID_DREAMS[k.dream].name} · ` : ""}동네 평판 ${k.rep >= 40 ? "자랑" : k.rep >= 15 ? "좋음" : k.rep <= -20 ? "말썽꾼" : "보통"} (${k.rep})${k.gang ? ` · ${k.gang}` : ""}</span>${s.length ? `<div class="stats" style="margin-top:6px">${s.map((x) => stat(x, k.skills[x])).join("")}</div>` : ""}${
+        b.innerHTML = `<b>${p.age < 16 ? "어린 시절" : "기술과 추억"}</b><br><span class="small">${k.dream ? `장래희망: ${KID_DREAMS[k.dream].name} · ` : ""}동네 평판 ${k.rep >= 40 ? "자랑" : k.rep >= 15 ? "좋음" : k.rep <= -20 ? "말썽꾼" : "보통"} (${k.rep})${k.gang ? ` · ${k.gang}` : ""}</span>${s.length ? `<div class="stats" style="margin-top:6px">${s.map((x) => stat(x, k.skills[x] || 0)).join("")}</div>` : ""}${
           k.memories.length
             ? `<div class="small" style="margin-top:6px">${k.memories
                 .slice(-3)
@@ -33879,7 +33884,7 @@
         if(p.flags.shanksStory&&p.flags.bestSword)return p.flags.emperor?"사황 · 세계 최강의 검사":"세계 최강의 검사";
         if (p.flags.emperor) return "사황";
         if(window.CompanionDream.done(p))return window.CompanionDream.endingTitle(p);
-        return window.FanLetter?.titleBadge?.() || "";
+        return window.FanLetter?.titleBadge?.() || window.BeautyHobby?.badge(p) || "";
       }
 
       // ── 그림 파일 목록 ──
@@ -42751,11 +42756,13 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           목공: { verb: "나무를 깎고 다듬는", skill: "제작", job: "조선공" },
           원예: { verb: "작은 텃밭을 가꾸는", skill: null, job: "농부" },
           독서: { verb: "책을 읽는", skill: null, job: "학자" },
+          미용: { verb: "스스로를 가꾸는", skill: "미모", job: null },
         };
         // '마음이 가는 일'에서 취미를 고를 때의 득실. 돈은 아이면 작은 액수, 어른이면 연봉의 1%.
         const hobbyMoney = () =>
           p.age >= 16 ? Math.max(500, Math.round(annualSalary() * 0.01)) : 20;
         const HOBBY_PICK = {
+          미용: { flag: "f_hobby_beauty", trait: "신중", desc: "미모 +3 · 행복 +2", run: () => { sk("미모", 3); p.happiness += 2; } },
           낚시: {
             flag: "f_hobby_fishing",
             trait: "신중",
@@ -43561,7 +43568,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           const cat = focusCat(p.focus);
           s.habits[cat] = (s.habits[cat] || 0) + 1;
           s.recent = [cat, ...(s.recent || [])].slice(0, 6);
-          if (cat === "hobby") s.hobbyLv += s.hobby ? 1 : 0.5;
+          if (cat === "hobby") {
+            s.hobbyLv += s.hobby ? 1 : 0.5;
+            window.BeautyHobby?.annualGrowth();
+          }
           // 3) 선택한 일상이 인간관계에 반영된다
           if (cat === "family") {
             npcsBy((n) => FAMILY.includes(n.role)).forEach((n) => {
@@ -45608,6 +45618,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             목공: "처음 깎은 의자는 한쪽 다리가 짧았지만 아직도 쓰고 있습니다",
             원예: "처음 심은 씨앗에서 싹이 올라온 날, 몇 번이나 들여다보았습니다",
             독서: "밤새 읽은 책 한 권이 머릿속에서 떠나지 않았습니다",
+            미용: "거울을 보며 마음에 드는 차림새를 연습하는 시간이 즐거워졌습니다",
           };
           if (
             !s.hobby &&
@@ -45622,10 +45633,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 onShip()
                   ? "배 위에서 남는 시간이면 자꾸 손이 가는 일이 생겼습니다. 누가 시키지 않아도 즐거운 일입니다."
                   : "남는 시간이면 자꾸 손이 가는 일이 생겼습니다. 누가 시키지 않아도 즐거운 일. 평생 곁에 두게 될지도 모릅니다.",
-                Object.entries(HOBBIES)
-                  .filter(([k]) => !(onShip() && ["원예", "목공"].includes(k)))
+                [...Object.entries(HOBBIES)
+                  .filter(([k]) => k !== "미용" && !(onShip() && ["원예", "목공"].includes(k)))
                   .sort(() => Math.random() - 0.5)
-                  .slice(0, 4)
+                  .slice(0, 4), ["미용", HOBBIES.미용]]
                   .map(([k, v]) => ({
                     title: k,
                     desc:
@@ -45712,7 +45723,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 { min: 0 },
               ),
             );
-          if (s.hobby && s.hobbyLv >= 7 && !done("hobby_master") && a >= 16) {
+          if (s.hobby && s.hobby !== "미용" && s.hobbyLv >= 7 && !done("hobby_master") && a >= 16) {
             const H = HOBBIES[s.hobby] || {};
             const crowd = onShip()
               ? "선원들이 쉬는 시간마다 당신의 솜씨를 보러 모여듭니다. 다음 항구에서 실력을 보여 보라고 부추깁니다."
@@ -50696,6 +50707,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="future-characters.js?v=marineford1" defer></script>
     <script src="future-special-islands.js?v=marineford1" defer></script>
     <script src="future-event-filter.js?v=marineford1" defer></script>
+    <script src="beauty-hobby.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
