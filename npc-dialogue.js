@@ -366,11 +366,12 @@
     const match = target(scene);
     if (!match) return;
     const { profile } = match;
-    const n = match.n || makeNpc(profile.npc({ p }));
+    const n = match.n || makeNpc({...profile.npc({ p }), beautySkip: true});
     if (profile) {
       n.dialogueProfile = profile.id;
       if (!match.n) n.dialogueCanonical = true;
       if (profile.age && n.dialogueCanonical) n.age = profile.age({ p });
+      if (!match.n && profile.relationship) window.BeautyHobby?.firstImpression(p, n);
     }
     const data = state(n);
     profile?.onDialogueUpdate?.({ p, n, data });
