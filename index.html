@@ -3305,6 +3305,11 @@
       $("charName").addEventListener("input", () =>
         $("charName").setCustomValidity(""),
       );
+      function rollBirthBeauty() {
+        // Low values are common; naturally striking beauty is much rarer.
+        const band = ri(1, 100);
+        return band <= 60 ? ri(0, 20) : band <= 90 ? ri(21, 40) : ri(41, 60);
+      }
       function begin() {
         if (STORY_PAGE && typeof NativeLuffyStory === "undefined") { $("saveInfo").textContent = "스토리 파일을 불러오지 못했습니다. 새로고침해 주세요."; return; }
         if (!pendingLegacy && hasSave()) {
@@ -3451,7 +3456,7 @@
         p.kid = null;
         K_();
         // Roll only for a new life, never when restoring an existing save.
-        if (!STORY_PAGE) p.kid.skills.미모 = ri(5, 25);
+        if (!STORY_PAGE) p.kid.skills.미모 = rollBirthBeauty();
         p.npcs = [];
         p.delayed = [];
         p.newsQueue = [];
@@ -4240,14 +4245,29 @@
         if (bonus >= 1000) log("비정기 수입 상향 보너스: +" + money(bonus));
         return bonus;
       }
-      // Dream navigation is a view operation, not an in-game choice.
-      function dreamPageChoices(all, page = 0) {
+      // One reroll per dream selection scene; neither viewing nor rerolling advances time.
+      function dreamPageChoices(all, rerolledTitles = null) {
         const goals = all.filter(c => c._dreamOption);
-        const count = Math.max(1, Math.ceil(goals.length / 4));
-        const index = ((page % count) + count) % count;
-        return {count, index, choices:[...goals.slice(index*4,index*4+4), ...all.filter(c=>!c._dreamOption)]};
+        const rerolled = Array.isArray(rerolledTitles);
+        const selected = rerolled
+          ? rerolledTitles.map(title => goals.find(c => c.title === title)).filter(Boolean)
+          : goals.slice(0, 4);
+        return {
+          canReroll: !rerolled && goals.length > 4,
+          choices: [...selected, ...all.filter(c => !c._dreamOption)],
+        };
       }
-      function setEvent(title, body, choices, phase = "일상", record = true, storyMeta = null, fruitAvatar = null, dreamPage = 0) {
+      function rollDreamCandidates(all) {
+        const goals = all.filter(c => c._dreamOption);
+        const unseen = goals.slice(4), shown = goals.slice(0, 4);
+        const next = [];
+        while (next.length < 4 && (unseen.length || shown.length)) {
+          const pool = unseen.length ? unseen : shown;
+          next.push(pool.splice(ri(0, pool.length - 1), 1)[0].title);
+        }
+        return next;
+      }
+      function setEvent(title, body, choices, phase = "일상", record = true, storyMeta = null, fruitAvatar = null, dreamReroll = null) {
         showFruitSceneAvatar(fruitAvatar);
         updateStoryMeta(storyMeta);
         const dialogue = phase === "인물 대화";
@@ -4264,7 +4284,9 @@
           }
         }
         const dreamAll = choices?.some(c => c._dreamOption) ? choices : null;
-        const dreamView = dreamAll ? dreamPageChoices(dreamAll, dreamPage) : null;
+        const dreamScene = dreamAll && phase === "올해의 사건" ? scenes[sceneIndex] : null;
+        const rerolledTitles = dreamScene?._dreamReroll ?? dreamReroll;
+        const dreamView = dreamAll ? dreamPageChoices(dreamAll, rerolledTitles) : null;
         if (dreamView) choices = dreamView.choices;
         else if (!dialogue) choices = trimRepeatedChoices(choices);
         if (choices) {
@@ -4367,16 +4389,21 @@
             };
             $("choices").appendChild(b);
           });
-          if (dreamView && dreamView.count > 1) {
+          if (dreamView?.canReroll) {
             const nav = document.createElement("button");
             nav.type = "button"; nav.className = "choice";
-            nav.textContent = "다른 꿈을 생각해 본다 ("+(dreamView.index+1)+"/"+dreamView.count+")";
+            nav.textContent = "꿈 다시 뽑기 (1회)";
             nav.onclick = () => {
-              if (!awaiting) return;
-              setEvent(title,body,dreamAll,phase,false,storyMeta,fruitAvatar,dreamView.index+1);
+              if (!awaiting || nav.disabled || (dreamScene && (scenes[sceneIndex] !== dreamScene || dreamScene._dreamReroll))) return;
+              nav.disabled = true;
+              const next = rollDreamCandidates(dreamAll);
+              if (dreamScene) dreamScene._dreamReroll = next;
+              setEvent(title,body,dreamAll,phase,false,storyMeta,fruitAvatar,next);
+              // Store the used reroll and its exact candidates, not a new random roll on load.
+              if (dreamScene) saveGame(false);
             };
             const container = $("choices");
-            container.insertBefore(nav,container.children[Math.min(4,dreamAll.filter(c=>c._dreamOption).length - dreamView.index*4)] || null);
+            container.insertBefore(nav,container.children[4] || null);
           }
           $("hint").textContent =
             "선택하면 그 결과가 인생에 반영됩니다. 선택 중에는 시간이 멈춥니다.";
@@ -23130,6 +23157,7 @@
           summary:x.summary, id:x.id, essential:x.essential, sdId:x.sdId,sdFoe:x.sdFoe,sdFoeName:x.sdFoeName,randomFoe:x.randomFoe,
           islandPlace:x.islandPlace, specialPlace:x.specialPlace,
           choices:Array.isArray(x.choices)?x.choices.filter(c=>!c._mapInjected).map(c=>c.title):null,
+          dreamReroll:Array.isArray(x._dreamReroll)?x._dreamReroll.slice():undefined,
           applied:!!x.applied, dialogueConsumed:!!x._dialogueConsumed, chips:x._chips, counted:!!x._canonGapCounted,
           offerTried:!!x._canonOfferTried, annualRecorded:!!x._annualRecorded,
           progressShown:!!x._progressShown, historyLogged:!!x._historyLogged,
@@ -23185,6 +23213,7 @@
           islandPlace:d.islandPlace??x.islandPlace,specialPlace:d.specialPlace??x.specialPlace,randomFoe:d.randomFoe??x.randomFoe,
           _dialogueConsumed:!!(x._dialogueConsumed||d.dialogueConsumed),_chips:d.chips,_canonGapCounted:d.counted,_canonOfferTried:d.offerTried,
           _annualRecorded:d.annualRecorded,_progressShown:d.progressShown,_historyLogged:d.historyLogged,
+          _dreamReroll:Array.isArray(d.dreamReroll)?d.dreamReroll.slice():undefined,
           _canonMilestone:d.milestone,_canonLocal:d.local,_canonReserved:d.reserved,_canonExpanded:d.expanded});
         return x;
       }
