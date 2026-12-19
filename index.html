@@ -26381,8 +26381,8 @@
           })
         );
       }
-      function sk(n, v) {
-        if (n === "미모" && v > 0 && !window.BeautyHobby?.has(p)) return;
+      function sk(n, v, source) {
+        if (n === "미모" && v > 0 && source !== "beauty_common_event" && !window.BeautyHobby?.has(p)) return;
         const k = K_();
         const cap = n === "검술" && p.flags && p.flags.ragnir ? 150 : 100;
         k.skills[n] = Math.max(0, Math.min(cap, (k.skills[n] || 0) + v));
@@ -50707,7 +50707,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="future-characters.js?v=marineford1" defer></script>
     <script src="future-special-islands.js?v=marineford1" defer></script>
     <script src="future-event-filter.js?v=marineford1" defer></script>
-    <script src="beauty-hobby.js?v=1" defer></script>
+    <script src="beauty-hobby.js?v=2" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

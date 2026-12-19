@@ -82,12 +82,12 @@ setup();p.saga.hobby="미용";p.flags.impelDown=true;check(B.offer()===null,"no 
 for (const future of [false,true]){
  setup(32,future);p.saga.hobby="미용";sk("미모",25);buildResumableYear();
  const k=future?"toki_future_beauty_":"life_beauty_";
- const pending=scenes.filter(x=>String(sceneKey(x)).startsWith(k));
+ const pending=scenes.filter(x=>String(sceneKey(x)).startsWith(k)&&sceneKey(x)!==k+"everyday");
  check(pending.length===1&&!!fitScene(pending[0]),"integrated one event "+future);
  sceneIndex=scenes.indexOf(pending[0]);const save=lifeYearSave();const latest=lifeSaveClone(p);
  p=latest;scenes=[];sceneIndex=0;
  check(restoreYearQueue(save,true),"queue restored "+future);
- const restored=scenes.find(x=>String(sceneKey(x)).startsWith(k));
+ const restored=scenes.find(x=>String(sceneKey(x)).startsWith(k)&&sceneKey(x)!==k+"everyday");
  check(!!restored&&restored.callbackValid(),"restored callback "+future);
  restored.choices[0].run();check(B.value(p)>25&&!restored.callbackValid(),"restored gain once "+future);
 }
@@ -96,6 +96,52 @@ let pick;
 for(let i=0;i<20&&!pick;i++){buildYearScenes();pick=scenes.find(x=>sceneKey(x)==="saga_hobby_pick");}
 if(pick){check(pick.choices.some(c=>c.title==="미용"),"existing hobby picker always contains beauty");pick.choices.find(c=>c.title==="미용").run();check(B.has(p)&&B.value(p)===3,"actual hobby choice");}
 else {check(B.offer()?.key==="life_beauty_switch"||scenes.some(x=>x.key==="life_beauty_switch"),"fallback hobby offer");}
+// Ordinary styling works without a hobby, preserves it, and does not unlock hobby-only growth.
+for (const future of [false,true]) {
+ setup(12,future);p.saga.hobby="낚시";p.focus="훈련";
+ const k=(future?"toki_future_":"life_")+"beauty_everyday";
+ let offers=0,offeredAge=null;
+ for(let age=12;age<92;age++){
+   p.age=age;
+   const chance=B.offerCommon();
+   if(chance){offers++;if(offeredAge===null)offeredAge=age;
+     check(B.offerCommon()?.key===k,"deterministic annual chance "+future);}
+ }
+ check(offers>0&&offers<35,"rare annual opportunity "+future+" "+offers);
+ p.age=offeredAge;p.money=0;
+ const ordinary=B.restore(k);
+ check(ordinary&&ordinary.callbackValid(),"general event not gated by beauty hobby "+future);
+ ordinary.choices[0].run();
+ check(B.value(p)===0&&ordinary.callbackValid()&&p.money===0,"unaffordable choice is harmless "+future);
+ ordinary.choices[1].run();ordinary.choices[1].run();
+ check(B.value(p)===1&&p.saga.hobby==="낚시"&&!ordinary.callbackValid(),"free option grows once, hobby unchanged "+future);
+ sk("미모",100);B.annualGrowth();
+ check(B.value(p)===1,"ordinary event does not open general skill training "+future);
+ p.age+=4;check(!B.restore(k),"5-year cooldown "+future);
+ p.age++;p.saga.hobby=null;p.money=5000;
+ const paid=B.restore(k);paid.choices[0].run();
+ check(B.value(p)===4&&p.money===0&&!p.saga.hobby,"paid option for no hobby "+future);
+ p.age+=5;const declined=B.restore(k);declined.choices.at(-1).run();
+ check(B.value(p)===4&&!declined.callbackValid(),"decline consumes opportunity "+future);
+ p.age+=5;p.saga.hobby="미용";p.kid.skills.미모=99;p.money=5000;
+ const cap=B.restore(k);cap.choices[0].run();
+ check(B.value(p)===100&&p.achievements.includes("미모의 아이콘"),"common event capped at 100 "+future);
+
+ setup(12,future);p.saga.hobby="낚시";p.focus="훈련";
+ while(p.age<92&&!B.offerCommon())p.age++;
+ check(p.age<92,"found seeded offer for actual queue "+future);
+ buildResumableYear();
+ const scene=scenes.find(x=>sceneKey(x)===k);
+ check(!!scene&&!!fitScene(scene),"general event present in real annual queue "+future);
+ sceneIndex=scenes.indexOf(scene);const save=lifeYearSave(),latest=lifeSaveClone(p);
+ p=latest;scenes=[];sceneIndex=0;
+ check(restoreYearQueue(save,true),"general event annual queue restored "+future);
+ const restored=scenes.find(x=>sceneKey(x)===k);
+ check(restored&&restored.callbackValid(),"common scene callback restored "+future);
+ restored.choices[1].run();check(B.value(p)===1&&!restored.callbackValid(),"restored common event paid once "+future);
+}
+setup(11);check(!B.restore("life_beauty_everyday"),"under 12 excluded");
+setup(25);p.flags.impelDown=true;check(!B.restore("life_beauty_everyday"),"prison excluded");
 return count;
 })()
 `,'beauty checks');
