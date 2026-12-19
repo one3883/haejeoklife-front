@@ -12893,6 +12893,7 @@
         const romanceIntro=window.RomanceRoute?.introScene();
         if(romanceIntro) scenes.push(romanceIntro);
         const romanceDest=window.WorldMap?.isSettled()?null:window.RomanceRoute?.destination();
+        const homeNext=window.WorldMap?.homeNext?.();
         if (
           !window.CompanionDream.member(p) && !window.WorldMap?.isSettled() && age >= 16 &&
           (p.status !== "해군" || !!romanceDest) &&
@@ -12900,7 +12901,7 @@
           p.job !== "노예" &&
           p.status !== "천룡인" &&
           !/수감/.test(p.job) &&
-          (romanceDest ? age - (p.flags.islandOfferAge ?? -99) >= 1 :
+          (romanceDest || homeNext ? age - (p.flags.islandOfferAge ?? -99) >= 1 :
             age - (p.flags.islandOfferAge ?? -99) >= 2 && Math.random() < 0.35)
         ) {
           const pool=travelPlaces(), routes=window.IslandRoutes, origin=p.place.name;
@@ -20516,8 +20517,9 @@
             ],
           };
         }
-        const cooldown = kingRoute ? 1 : 5,
-          rate = kingRoute && missing.length ? 0.94 : 0.25;
+        const returningHome = !!window.WorldMap?.homeNext?.();
+        const cooldown = kingRoute || returningHome ? 1 : 5,
+          rate = returningHome ? 1 : kingRoute && missing.length ? 0.94 : 0.25;
         if (
           !refresh && (p.age - (p.flags.lastVoyagePlan ?? -99) < cooldown ||
           Math.random() >= rate)
@@ -20639,12 +20641,12 @@
           key: "voyage",
           _voyageOrigin:origin, _voyageVessel:v, _voyagePassage:offeredPassage,
           callbackValid:planValid,
-          // 일반 항해는 다른 반복 일상 사건과 동일한 우선순위. 해적왕 진행만 예외.
+          // 일반 항해는 반복 일상 사건과 같은 우선순위. 해적왕 진행과 지정 귀향은 예외.
           cooldown,
           minCooldown: cooldown,
-          keep: kingRoute,
+          keep: kingRoute || returningHome,
           minAge: 16,
-          major: kingRoute,
+          major: kingRoute || returningHome,
           title: "항해 계획",
           body: `${v.type} '${v.name}' — 선체 ${v.hull}/${v.maxHull}${v.upgraded ? " (강화 완료 · 수리 불필요 · 도주 +10%p)" : ""} · 고용 선원 ${v.crew}명 · 식량 ${v.food}%\n${gl ? "로그 포스와 해도를 살피며 앞뒤 항로를 확인합니다." : "해도를 펼치고 다음 행선지를 고릅니다."}${kingRoute ? `\n\n해적왕 항해 — 방문한 바다 ${(p.visitedSeas || []).length}/6 · 남은 바다 ${missing.join(", ")}` : ""} 어디로 향할까요?`,
           choices: ch,
@@ -50667,7 +50669,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="island-routes.js?v=sideReturn2" defer></script>
     <script src="visit-history.js?v=1"></script>
-    <script src="world-map.js?v=skyIsland1" defer></script>
+    <script src="world-map.js?v=hometownReturn1" defer></script>
     <script src="warlord.js?v=crewLife2" defer></script>
     <script src="story-final-data.js?v=existingArt1" defer></script>
     <script src="dead-end-race.js?v=1" defer></script>
