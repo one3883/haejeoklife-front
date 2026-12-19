@@ -6401,14 +6401,14 @@
         }
         if(ending==="adventure"){
           add("voyage","새로운 바다의 항로",p.flags.storyFinale.shanks?"빨간 머리 해적단의 동료들과 다음 항로를 정합니다.":rocks?"록스의 깃발 아래 살아남은 동료들과 새로운 바다로 나아갑니다.":p.flags.storyFinale.earlyAce?(p.crew||"해적단")+"의 동료들과 함께 새로운 항해를 이어갑니다.":"해적왕이 된 뒤에도 동료들과 함께 미지의 바다를 찾아 나섭니다.",[
-            opt("다음 섬으로 항해한다","항로 탐색 · 지식 +2",()=>{const dest=rand(places.filter(x=>x.sea===p.sea&&!/마리조아|임펠다운|라프텔|플레반스/.test(x.name)&&x.name!==p.place.name));if(dest)arrive(dest);p.knowledge+=2;}),
+            opt("다음 섬으로 항해한다","항로 탐색 · 지식 +2",()=>{const dest=rand(travelPlaces().filter(x=>x.sea===p.sea&&!/마리조아|임펠다운|라프텔|플레반스/.test(x.name)&&x.name!==p.place.name));if(dest)arrive(dest);p.knowledge+=2;}),
             opt("동료들과 연회를 연다","행복 +5 · 관계 +3",()=>{p.happiness+=5;p.relationship+=3;for(const n of p.npcs||[])if(n.alive&&n.isCrewCompanion)n.rel=Math.min(100,n.rel+3);})]);
         }else{
           const partner=npcById(p.spouseId)||npcById(p.saga?.loverId);
           add("life",ending==="love"&&partner?.alive?"사랑하는 사람과 맞는 하루":"평화로운 일상의 선택",ending==="love"&&partner?.alive?partner.name+"와 함께 새로운 하루를 맞이합니다. 무엇을 하며 보낼까?":"전쟁을 끝낸 뒤 찾아온 평범한 하루. 무엇을 하며 보낼까?",[
             opt("마을 사람들을 돕는다","관계 +3 · 행복 +3",()=>{p.relationship+=3;p.happiness+=3;}),
             opt("취미를 즐긴다","기존 취미 실력 +2",()=>{p.flags.hobbySkill=Math.min(100,(p.flags.hobbySkill||0)+2);p.happiness+=4;}),
-            opt("다른 섬을 방문한다","새로운 생활권",()=>{const dest=rand(places.filter(x=>!x.storyOnly&&!/마리조아|임펠다운|라프텔|플레반스/.test(x.name)&&x.name!==p.place.name));if(dest)arrive(dest);})]);
+            opt("다른 섬을 방문한다","새로운 생활권",()=>{const dest=rand(travelPlaces().filter(x=>!x.storyOnly&&!/마리조아|임펠다운|라프텔|플레반스/.test(x.name)&&x.name!==p.place.name));if(dest)arrive(dest);})]);
         }
         if(ending==="adventure"){scenes.push(...postStoryPirateActivities());const training=companionTrainingScene();if(training)scenes.push({...training,key:"poststory_companion_training"});}
         const family=(!p.flags.storyHancockRomance||npcById(p.spouseId)?.alive)?familyScene():null;if(family)scenes.push(family);
@@ -6440,7 +6440,7 @@
         if(s.randomFoe)return true;
         if(!window.CompanionDream.sceneAllowed(p,key)||key.startsWith("companion_dream_"))return true;
         if(/^saga_(?:arr_|elder_)/.test(key))return true;
-        if(s.specialPlace||/^special_|^pl_weatheria_/.test(key))return true;
+        if(s.specialPlace||/^special_|^pl_weatheria_|^arrive_/.test(key))return true;
         if(/^(?:goro_funding_|dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
         return key.startsWith("world_control_") || key==="alliance_betray" || key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("dream_trial_") || key==="goro_preflight" || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
@@ -6448,6 +6448,7 @@
       }
       function currentSceneEligibility(s) {
         const key=String(sceneKey(s));
+        if(/^arrive_/.test(key)&&s.islandPlace&&window.Marineford?.canEnter(p,s.islandPlace)===false)return false;
         if(s.randomFoe&&window.CanonSD?.canEncounter?.(p,s.randomFoe)===false)return false;
         if(!window.CompanionDream.sceneAllowed(p,key))return false;
         if(key.startsWith("world_control_")&&window.IslandActions?.frozen(p,key.slice("world_control_".length)))return false;
@@ -12911,8 +12912,8 @@
           const planned=sequential?routes.choices(p,pool).map(r=>r.dest):[window.WorldMap?.preferred(candidates)||rand(special.length&&(!normal.length||Math.random()<0.75)?special:normal)].filter(Boolean);
           const preferred=window.WorldMap?.preferred(planned);
           const dests=[...new Map([romanceDest,preferred,...planned].filter(Boolean).map(x=>[x.name,x])).values()];
-          const valid=d=>!window.CompanionDream.member(p)&&p.place.name===origin&&!window.WorldMap?.isSettled()&&p.job!=="노예"&&p.status!=="천룡인"&&!/수감/.test(p.job)&&!p.flags.impelDown&&(window.RomanceRoute?.destination()?.name===d.name||(sequential?routes.allowed(p,travelPlaces(),d):p.sea===d.sea));
-          const move=(d,cost)=>{if(p.money<cost){log("여비가 부족해 이동하지 못함");return;}p.flags.islandOfferAge=p.age;p.money-=cost;arrive(d);p.knowledge+=2;log(d.name+"으로 이동함");};
+          const valid=d=>window.Marineford?.canEnter(p,d)!==false&&!window.CompanionDream.member(p)&&p.place.name===origin&&!window.WorldMap?.isSettled()&&p.job!=="노예"&&p.status!=="천룡인"&&!/수감/.test(p.job)&&!p.flags.impelDown&&(window.RomanceRoute?.destination()?.name===d.name||(sequential?routes.allowed(p,travelPlaces(),d):p.sea===d.sea));
+          const move=(d,cost)=>{if(window.Marineford?.canEnter(p,d)===false)return;if(p.money<cost){log("여비가 부족해 이동하지 못함");return;}p.flags.islandOfferAge=p.age;p.money-=cost;arrive(d);p.knowledge+=2;log(d.name+"으로 이동함");};
           const alternate=sequential?routes.alternate(p,pool):null;
           const passages=sequential?routes.passages(p,pool):[];
           const passageLock=d=>window.CompanionDream.member(p)||p.place.name!==origin||!routes.passageAllowed(p,travelPlaces(),d)?"현재 장거리 배편을 이용할 수 없습니다":CrewPolicy.longRouteLock(d,false);
@@ -20531,7 +20532,7 @@
         const routeApi=window.IslandRoutes, origin=p.place.name;
         const routeMode=routeApi?.applies(p)&&(!kingRoute||routeApi.isExpanded(p.place));
         const planValid=()=>voyagePlanEligible()&&p.place.name===origin&&p.vessel===v;
-        const routeLock=d=>!planValid()||d.name===p.place.name||(routeMode&&!routeApi.allowed(p,travelPlaces(),d)&&window.RomanceRoute?.destination()?.name!==d.name)?"현재 항로에서 출항할 수 없습니다":CrewPolicy.longRouteLock(d,kingRoute);
+        const routeLock=d=>window.Marineford?.canEnter(p,d)===false||!planValid()||d.name===p.place.name||(routeMode&&!routeApi.allowed(p,travelPlaces(),d)&&window.RomanceRoute?.destination()?.name!==d.name)?"현재 항로에서 출항할 수 없습니다":CrewPolicy.longRouteLock(d,kingRoute);
         const ch = dests.map((d) => {
           const dg = Math.min(5, seaDanger(d.sea) + (d.sea !== p.sea ? 1 : 0) + CrewPolicy.heat(kingRoute));
           const isNew = !(p.visitedSeas || []).includes(d.sea);
@@ -20662,7 +20663,7 @@
       }
       // opt.safer: 위험을 한 단계 낮춘 항해(동료와 나눈 뱃길), opt.isle: 무인도에 반드시 들름(지도에 없는 섬)
       function voyage(dest, opt = {}) {
-        if(window.CompanionDream.member(p))return;
+        if(window.Marineford?.canEnter(p,dest)===false||window.CompanionDream.member(p))return;
         if (!p.vessel) {
           log("배가 없어 출항하지 못함");
           return;
@@ -20987,6 +20988,7 @@
           essential: true,
           key: "arrive_" + Math.random(),
           islandPlace: dest.name,
+          callbackValid:()=>window.Marineford?.canEnter(p,dest)!==false,
           title: `${dest.name} 도착`,
           body: `긴 항해 끝에 ${dest.sea}의 ${dest.name}에 닿았습니다.\n\n${placeInfo(dest)}${getControl(dest.name) ? `\n\n현재 이 섬은 '${getControl(dest.name)}'의 지배 아래 있습니다.` : ""}`,
           choices: [
@@ -20994,6 +20996,7 @@
               title: "섬을 탐험한다",
               desc: "보물과 유적을 찾을 수 있지만 위험할 수도 있다.",
               run: () => {
+                if(window.Marineford?.canEnter(p,dest)===false)return;
                 arrive(dest);
                 exploreIsland();
               },
@@ -21002,6 +21005,7 @@
               title: "마을에서 정보를 모은다",
               desc: "섬의 사정과 다음 항로를 알아본다.",
               run: () => {
+                if(window.Marineford?.canEnter(p,dest)===false)return;
                 arrive(dest);
                 p.knowledge += 3;
                 p.relationship += 1;
@@ -21012,6 +21016,7 @@
               title: "배를 정비하고 쉰다",
               desc: "선체와 건강을 회복한다.",
               run: () => {
+                if(window.Marineford?.canEnter(p,dest)===false)return;
                 arrive(dest);
                 p.health += 4;
                 if (p.vessel)
@@ -21026,7 +21031,7 @@
         };
       }
       function arrive(dest) {
-        if(!dest?.name||p.health<=0||p.flags?.pendingDeath)return;
+        if(!dest?.name||p.health<=0||p.flags?.pendingDeath||window.Marineford?.canEnter(p,dest)===false)return;
         const sea=window.VisitHistory.seaOf(dest);
         const first = !!sea&&!(p.visitedSeas || []).includes(sea);
         p.place = dest;
@@ -23128,7 +23133,7 @@
       }
       function lifeYearSave() {
         if (p.story || !scenesPending() || !lifeYearReplay || lifeYearReplay.owner!==p || lifeYearReplay.age!==p.age) return null;
-        return {v:1,age:p.age,start:lifeYearReplay.start,rolls:lifeYearReplay.rolls,islandAccess:lifeYearReplay.islandAccess||0,specialRecipe:3,
+        return {v:1,age:p.age,start:lifeYearReplay.start,rolls:lifeYearReplay.rolls,islandAccess:lifeYearReplay.islandAccess||0,specialRecipe:4,
           pending:scenes.slice(sceneIndex).filter(Boolean).map(lifeSceneDescriptor)};
       }
       // 생성한 선택지의 NPC/자산 참조를 유지하면서 최신 저장 상태를 복원한다.
@@ -23181,7 +23186,7 @@
         const latest=p, random=Math.random, originalScenes=scenes, originalIndex=sceneIndex;
         // PR #302 changed the future scene recipe. Keep strict replay for ordinary saves,
         // but allow a second, future-only migration pass without rolling back the player.
-        const specialMigration=allowPartial&&data.specialRecipe!==3&&!!window.SpecialIslands?.active();
+        const specialMigration=allowPartial&&data.specialRecipe!==4&&!!window.SpecialIslands?.active();
         const migrating=allowPartial && !!window.FutureTimeRoute?.active(latest)
           && !!window.FutureTimeRoute?.active(data.start);
         const replayRolls=[];
@@ -23347,7 +23352,7 @@
               queue.push(s);keys.add(k);missing--;
             }
           }
-          if((specialMigration&&p.place?.name==="리버스 마운틴")||window.FutureTimeRoute?.active(p)){
+          if((specialMigration&&["리버스 마운틴","마린포드"].includes(p.place?.name))||window.FutureTimeRoute?.active(p)){
             scenes=queue;sceneIndex=0;window.SpecialIslands?.ensureHubExit();
           }
           if(!queue.length)throw Error("no recoverable scenes");
@@ -23559,7 +23564,7 @@
         if ((p.flags?.storyFinale?.terminal || (p.flags?.storyFinale?.shanks && p.flags.storyFinale.summaryPending)) && typeof showStoryEnding==="function") { showStoryEnding(); return; }
         if(d.yearResume){
           if(restoreYearQueue(d.yearResume)){showScene();return;}
-          if(window.FutureTimeRoute?.active(p)&&restoreYearQueue(d.yearResume,true)){showScene();return;}
+          if((window.FutureTimeRoute?.active(p)||p.place?.name==="마린포드")&&restoreYearQueue(d.yearResume,true)){showScene();return;}
           const elegia=elegiaDestructionScene();
           if(elegia){scenes=[elegia];sceneIndex=0;showScene();return;}
           if(d.yearResume.start&&d.yearResume.age===p.age){showYearResumeFallback(d.yearResume);return;}
@@ -33856,7 +33861,7 @@
 
       // 멸망한 도시는 출생과 고유 사건에만 사용한다.
       function travelPlaces() {
-        return places.filter((x) => !["오하라", "플레반스"].includes(x.name));
+        return places.filter((x) => !["오하라", "플레반스"].includes(x.name)&&window.Marineford?.canEnter(p,x)!==false);
       }
       // 사황 칭호: 해적으로서 사황을 꺾으면 얻는다
       function isEmperorFoe(foe) {
@@ -33965,7 +33970,10 @@
       }
       function showScene() {
         // An old future save or a direct move may have no reserved local scenes yet.
-        if(window.FutureTimeRoute?.active(p)&&sceneIndex>=scenes.length)window.FutureEventFilter?.ensureSpecialYear();
+        if(sceneIndex>=scenes.length){
+          if(window.FutureTimeRoute?.active(p))window.FutureEventFilter?.ensureSpecialYear();
+          else if(p?.place?.name==="마린포드")window.SpecialIslands?.ensureHubExit();
+        }
         if (!scenes.length) {
           finishScene();
           return;
@@ -50653,7 +50661,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="vitality.js?v=20261126a" defer></script>
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
-    <script src="special-islands.js?v=futureTransit1" defer></script>
+    <script src="marineford.js?v=1" defer></script>
+    <script src="special-islands.js?v=marineford1" defer></script>
     <script src="romance-conversations.js?v=20261215pacing" defer></script>
     <script src="npc-dialogue.js?v=romanceFrequency1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -50669,9 +50678,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="cipher-pol.js?v=witnessLocations1" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
-    <script src="island-routes.js?v=sideReturn2" defer></script>
+    <script src="island-routes.js?v=marineford1" defer></script>
     <script src="visit-history.js?v=1"></script>
-    <script src="world-map.js?v=hometownReturn1" defer></script>
+    <script src="world-map.js?v=marineford1" defer></script>
     <script src="warlord.js?v=crewLife2" defer></script>
     <script src="story-final-data.js?v=existingArt1" defer></script>
     <script src="dead-end-race.js?v=1" defer></script>
@@ -50684,9 +50693,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=crewLife2" defer></script>
     <script src="toki-future.js?v=futureIslands1" defer></script>
-    <script src="future-characters.js?v=enemyCooldown1" defer></script>
-    <script src="future-special-islands.js?v=1" defer></script>
-    <script src="future-event-filter.js?v=futureIslands1" defer></script>
+    <script src="future-characters.js?v=marineford1" defer></script>
+    <script src="future-special-islands.js?v=marineford1" defer></script>
+    <script src="future-event-filter.js?v=marineford1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

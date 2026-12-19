@@ -39,6 +39,7 @@ const isHub=x=>name(x)===HUB;
 const isExpanded=x=>EXPANDED.has(name(x));
 const name=x=>typeof x==="string"?x:x?.name;
 const price=300000, passagePrice=500000;
+const access=(P,x)=>root.Marineford?.canEnter(P,x)!==false;
 const passagePorts={"이스트 블루":"로그타운","웨스트 블루":"꽃의 나라","노스 블루":"루브닐 왕국","사우스 블루":"브리스 왕국",[GL]:"위스키 피크",[NW]:"드레스로자 왕도"};
 function applies(P){return !!P?.place&&!P.story&&!P.flags?.impelDown&&!P.flags?.cpInfiltration&&P.status!=="해군"&&P.status!=="사이퍼 폴"&&P.status!=="천룡인"&&P.job!=="노예"&&!/수감/.test(P.job||"")&&(!SPECIAL.has(name(P.place))||isExpanded(P.place)||SIDE.has(name(P.place)));}
 function king(P){return P?.dream?.id==="pirate_king"&&P.dream.status==="진행"&&P.status==="해적"&&P.rankTitle==="선장"&&(P.flags?.pirateKingSagaStage||0)>=5&&(P.flags?.pirateKingSagaStage||0)<10;}
@@ -53,7 +54,7 @@ function graph(all){
 }
 function choices(P,all,{sameSea=false}={}){
  if(!applies(P)||P.worldMap?.settlementLocked)return [];
- const g=graph(all),here=name(P.place),seen=new Set([...(P.visitedPlaces||[]),name(P.birthPlace),here]), valid=n=>g.by.has(n)&&n!==here&&(!sameSea||g.by.get(n).sea===P.sea);
+ const g=graph(all.filter(x=>access(P,x)||name(x)===name(P.place))),here=name(P.place),seen=new Set([...(P.visitedPlaces||[]),name(P.birthPlace),here]), valid=n=>g.by.has(n)&&n!==here&&access(P,n)&&(!sameSea||g.by.get(n).sea===P.sea);
  let forward=(g.out.get(here)||[]).filter(valid),previous=(g.back.get(here)||[]).filter(valid);
  forward.sort((a,b)=>Number(seen.has(a))-Number(seen.has(b)));
  // Ordinary routes are bidirectional, independent of birthplace or visit history.
@@ -65,14 +66,14 @@ function choices(P,all,{sameSea=false}={}){
    if(!result.some(r=>r.dest.name===n))result.push({dest:g.by.get(n),kind:isHub(here)?"hub":"back"});
  }
  // Arbitrary birthplace/old save at an isolated node can still depart locally.
- if(!result.length){const local=[...g.by.values()].filter(x=>x.name!==here&&x.sea===P.sea).sort((a,b)=>a.name.localeCompare(b.name,"ko"));if(local[0])result.push({dest:local[0],kind:"local"});}
+ if(!result.length){const local=[...g.by.values()].filter(x=>x.name!==here&&x.sea===P.sea&&access(P,x)).sort((a,b)=>a.name.localeCompare(b.name,"ko"));if(local[0])result.push({dest:local[0],kind:"local"});}
  return result;
 }
 function alternate(P,all){
  if(!applies(P)||SIDE.has(name(P.place))||isHub(P.place)||P.worldMap?.settlementLocked||![GL,NW].includes(P.sea)||king(P))return null;
  const g=graph(all),here=name(P.place),regular=new Set(choices(P,all).map(r=>r.dest.name)),seen=new Set(P.visitedPlaces||[]);
  // Eternal Pose is a destination-specific, paid direct passage within the current sea.
- return [...g.by.values()].filter(x=>x.sea===P.sea&&x.name!==here&&!regular.has(x.name)&&!seen.has(x.name)&&!SPECIAL.has(x.name)&&!isExpanded(x)&&!["어인섬","샤본디 제도"].includes(x.name)).sort((a,b)=>a.name.localeCompare(b.name,"ko"))[0]||null;
+ return [...g.by.values()].filter(x=>x.sea===P.sea&&x.name!==here&&access(P,x)&&!regular.has(x.name)&&!seen.has(x.name)&&!SPECIAL.has(x.name)&&!isExpanded(x)&&!["어인섬","샤본디 제도"].includes(x.name)).sort((a,b)=>a.name.localeCompare(b.name,"ko"))[0]||null;
 }
 // Paid game-only passage: at most one offer per generated travel event.
 // Prefer Reverse Mountain (60% when eligible), preserving the existing cross-sea gateways.

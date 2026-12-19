@@ -96,7 +96,7 @@ function sail(){
  const seas=["이스트 블루","웨스트 블루","노스 블루","사우스 블루","그랜드 라인 전반부","신세계"];
  const d=data();const sea=seas.find(x=>!d.seas.includes(x))||seas[(p.age-state().age)%6];
  const choices=[choice(sea+"로 항해한다","새 시대 해역 방문 · 항해술 +3",()=>{
-  const dest=places.find(x=>x.sea===sea&&x.name!=="성지 마리조아");if(!dest)return;
+  const dest=travelPlaces().find(x=>x.sea===sea&&x.name!=="성지 마리조아");if(!dest)return;
   if(root.WorldMap?.isSettled())return;arrive(dest);if(!d.seas.includes(sea))d.seas.push(sea);sk("항해술",3);if(p.status==="해적")gainStanding(4);
  }),choice("현재 섬에 남는다","건강 +2",()=>{p.health+=2;})];
  return scene("sail","이어진 바다의 항로","레드라인 붕괴 이후 개방된 항로를 통해 "+sea+"에 갈 수 있습니다.",choices);
