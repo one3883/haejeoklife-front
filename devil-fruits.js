@@ -65,7 +65,8 @@ const grades = {
     "투명투명 열매",
     "동강동강 열매",
     "문문 열매",
-    "시간시간 열매"
+    "시간시간 열매",
+    "매료매료 열매"
   ],
   "D": [
     "가시가시 열매",
@@ -146,6 +147,9 @@ const damage = {
   "C": 0.9,
   "D": 0.82
 };
+// 매료매료의 발견 등급은 C로 고정하고, 보유자의 미모에 따라 실효 등급과 석화 강도를 계산한다.
+// [최소 미모, 실효 등급, 적 행동 위력 감소율] — 기존 미모 사건의 30/50/70 기준과 일치.
+const beautyGrades=Object.freeze([[70,"S",0.54],[50,"A",0.46],[30,"B",0.38],[0,"C",0.30]].map(row=>Object.freeze(row)));
 const order=Object.freeze(Object.keys(grades));
 for(const g of order){Object.freeze(grades[g]);Object.freeze(acquisition[g]);}
 const weighted=Object.freeze(order.flatMap(g=>Array(weights[g]).fill(g)));
@@ -158,6 +162,6 @@ function roll(excluded=[],random=Math.random){
  const grade=pool[Math.floor(random()*pool.length)],fruits=eligible[grade];
  return fruits[Math.floor(random()*fruits.length)];
 }
-const api=Object.freeze({grades:Object.freeze(grades),order,weights:Object.freeze(weights),weighted,gradeOf,roll,power:Object.freeze(power),acquisition:Object.freeze(acquisition),awakening:Object.freeze(awakening),damage:Object.freeze(damage)});
+const api=Object.freeze({grades:Object.freeze(grades),order,weights:Object.freeze(weights),weighted,gradeOf,roll,beautyGrades,power:Object.freeze(power),acquisition:Object.freeze(acquisition),awakening:Object.freeze(awakening),damage:Object.freeze(damage)});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.DevilFruits=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

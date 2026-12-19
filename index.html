@@ -2460,11 +2460,11 @@
       </div>
     </div>
     <script src="event-text-polish.js?v=2"></script>
-    <script src="devil-fruits.js?v=20261218float"></script>
+    <script src="devil-fruits.js?v=20261219meroS"></script>
     <script src="elder-legacy.js?v=1"></script>
     <script src="faction-enemies.js?v=1"></script>
-    <script src="fruit-avatar.js?v=20261218float"></script>
-    <script src="fruit-utility.js?v=20261218float"></script>
+    <script src="fruit-avatar.js?v=20261219mero"></script>
+    <script src="fruit-utility.js?v=20261219mero"></script>
     <script src="life-score.js?v=3"></script>
     <script src="life-headline.js?v=2"></script>
     <script src="companion-growth.js?v=1"></script>
@@ -4221,7 +4221,7 @@
       function ownedFruitPanel(size=44){
         const names=ownedFruitNames();if(!names.length)return null;
         const box=document.createElement("div");box.className="fruit-avatar-owned";
-        for(const name of names){const tile=fruitAvatarTile(name,name,size);if(tile)box.append(tile);}
+        for(const name of names){const label=name==="매료매료 열매"?`${name} [${fruitGrade(name)}]`:name;const tile=fruitAvatarTile(name,label,size);if(tile)box.append(tile);}
         return box;
       }
       // 성인 비정기 사건 순수입 50% 상향. 정기 급여·연금과 원금 이동은 제외.
@@ -5086,7 +5086,7 @@
                   p.abilities.push(fruit + " [" + fruitGrade(fruit) + "]");
                   if(!["부활부활 열매","시간시간 열매"].includes(fruit))p.combat = clamp(
                     p.combat +
-                      ri(...DevilFruits.acquisition[fruitGrade(fruit)]),
+                      ri(...DevilFruits.acquisition[fruit === "매료매료 열매" ? "C" : fruitGrade(fruit)]),
                   );
                   p.happiness = clamp(p.happiness + 5);
                   log(
@@ -5408,7 +5408,7 @@
         p.abilities.push(`${name} [${grade}]`);
         if(!["부활부활 열매","시간시간 열매"].includes(name))p.combat = clamp(
           p.combat +
-            ri(...DevilFruits.acquisition[grade]),
+            ri(...DevilFruits.acquisition[name === "매료매료 열매" ? "C" : grade]),
         );
         if (name === "고무고무 열매")
           p.sRoute = { id: name, stage: 0, next: p.age + 1 };
@@ -14684,7 +14684,11 @@
       function rollFruit() {
         return DevilFruits.roll();
       }
-      function fruitGrade(f) {
+      function fruitGrade(f, beauty = typeof p !== "undefined" ? p?.kid?.skills?.미모 : 0) {
+        if (f === "매료매료 열매") {
+          const value = Math.max(0, Math.min(100, Number(beauty) || 0));
+          return DevilFruits.beautyGrades.find(([min]) => value >= min)[1];
+        }
         for (const g of Object.keys(FRUIT_GRADES))
           if (FRUIT_GRADES[g].includes(f)) return g;
         return "D";
@@ -14698,7 +14702,7 @@
         if (p.fruit && !["부활부활 열매","시간시간 열매"].includes(p.fruit))
           v +=
             DevilFruits.power[
-              p.fruitGrade || fruitGrade(p.fruit)
+              p.fruit === "매료매료 열매" ? fruitGrade(p.fruit) : (p.fruitGrade || fruitGrade(p.fruit))
              ] + (p.fruitMastery || 0) * (opts.storyFruitFactor ?? 1);
         const h = p.haki || [],
           HL = p.hakiLv || {};
@@ -21110,7 +21114,7 @@
       // 일반 각성 시험만 조정한다. 스토리·열매별 전용 루트는 기존 판정을 유지한다.
       function fruitAwakeningTrial() {
         const zoan = fruitType(p.fruit) === "동물계";
-        const grade = p.fruitGrade || fruitGrade(p.fruit);
+        const grade = p.fruit === "매료매료 열매" ? fruitGrade(p.fruit) : (p.fruitGrade || fruitGrade(p.fruit));
         const base = 0.07 + (DevilFruits.awakening[grade] || 0) - (zoan ? 0.15 : 0);
         const maxChance = zoan ? 0.80 : 0.92;
         return { zoan, base, maxChance, chance: Math.min(maxChance, winChance(base)) };
@@ -21653,7 +21657,7 @@
         const government = FactionEnemies.governmentSide(p), cp = FactionEnemies.servingCP(p);
         const sp = specialPower(),
           sd = standing(),
-          strongFruit = ["SS", "S", "A"].includes(p.fruitGrade);
+          strongFruit = ["SS", "S", "A"].includes(p.fruit === "매료매료 열매" ? fruitGrade(p.fruit) : p.fruitGrade);
         if (
           p.age < 18 ||
           p.job === "노예" ||
@@ -24467,7 +24471,7 @@
         p.abilities.push(fruit + " [" + p.fruitGrade + "]");
         if(!["부활부활 열매","시간시간 열매"].includes(fruit))p.combat = clamp(
           p.combat +
-            ri(...DevilFruits.acquisition[p.fruitGrade]),
+            ri(...DevilFruits.acquisition[fruit === "매료매료 열매" ? "C" : p.fruitGrade]),
         );
         p.happiness = clamp(p.happiness + 3);
         log(`${fruit}(${p.fruitGrade}등급)을(를) 먹고 능력을 얻음`);
@@ -26385,7 +26389,15 @@
         if (n === "미모" && v > 0 && source !== "beauty_common_event" && !window.BeautyHobby?.has(p)) return;
         const k = K_();
         const cap = n === "검술" && p.flags && p.flags.ragnir ? 150 : 100;
+        const mero = n === "미모" && (p.fruit === "매료매료 열매" || p.extraFruits?.includes("매료매료 열매"));
+        const beforeGrade = mero ? fruitGrade("매료매료 열매", k.skills[n] || 0) : null;
         k.skills[n] = Math.max(0, Math.min(cap, (k.skills[n] || 0) + v));
+        if (mero) {
+          const grade = fruitGrade("매료매료 열매", k.skills[n]);
+          if (p.fruit === "매료매료 열매") p.fruitGrade = grade;
+          if (Array.isArray(p.abilities)) p.abilities = p.abilities.map(a => /^매료매료 열매 \[(SS|S|A|B|C|D)\]$/.test(a) ? "매료매료 열매 [" + grade + "]" : a);
+          if (beforeGrade !== grade) log(`미모 변화로 매료매료 열매의 등급이 ${beforeGrade}에서 ${grade}로 바뀜`);
+        }
         if (p.scoreHistory && KID_SKILLS.includes(n)) {
           const peaks = p.scoreHistory.skills;
           peaks[n] = Math.max(
@@ -31717,7 +31729,7 @@
                             : fruitType(f) === "동물계"
                               ? "승률 +3%p"
                               : "계통 공통 승률 보정 없음") +
-                          (S_ROUTES[f] ? " · 전용 루트" : "")+"</span>",
+                          (S_ROUTES[f] ? " · 전용 루트" : "")+(f==="매료매료 열매" ? " · 기본 C, 미모 30 B / 50 A / 70 이상 S · 석화 위력 상승" : "")+"</span>",
                       )
                       .join("<br>"),
                 )
@@ -38164,7 +38176,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               if (f === "사람사람 열매 모델 원붕이") continue;
               const o = document.createElement("option");
               o.value = f;
-              o.textContent = f;
+              o.textContent = f === "매료매료 열매" ? f + " (미모에 따라 성장)" : f;
               og.appendChild(o);
             }
             el.appendChild(og);
@@ -40116,6 +40128,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           swordSkill: Math.max(0, Math.min(150, swordSkill)), // actual trained skill, not weapon minimum
           swordName: swords[0] || null,
           fruits: fruits.slice(0, 2),
+          beauty: Math.max(0, Math.min(100, Number(p.kid?.skills?.미모) || 0)),
           logia: fruitType(p.fruit) === "자연계",
           rubber: fruits.includes("고무고무 열매"),
           awakened: !!(p.flags && p.flags.awakened),
@@ -40132,6 +40145,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       const TAC_FRUIT = {
         "찰강찰강 열매": ["합체 — 강철 갑옷", "guard"],
         "둥실둥실 열매": ["사자위협 — 지권", "blast"],
+        "매료매료 열매": ["매료매료 — 석화 광선", "stun"],
         "숲숲 열매": ["숲숲 — 수목 속박", "stun"],
         "우걱우걱 열매": ["우걱우걱 — 포식 변형", "buff"],
         "골드골드 열매": ["골드골드 — 황금 강타", "blast"],
@@ -40205,6 +40219,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       const TAC_AWAKENED_FRUIT = {
         "찰강찰강 열매": ["각성 찰강찰강 — 거대 합체의 일격", "blast"],
         "둥실둥실 열매": ["각성 둥실둥실 — 부유 대지", "blast"],
+        "매료매료 열매": ["각성 매료매료 — 석화 파동", "stun"],
         "숲숲 열매": ["각성 숲숲 — 삼림 지배", "stun"],
         "우걱우걱 열매": ["각성 우걱우걱 — 전장 포식", "buff"],
         "골드골드 열매": ["각성 골드골드 — 황금 제국", "blast"],
@@ -40973,7 +40988,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           });
         ab.fruits.forEach((f, i) => {
           if(["부활부활 열매","시간시간 열매"].includes(f))return;
-          const grade = fruitGrade(f);
+          const grade = fruitGrade(f, ab.beauty ?? 0);
           const awakened = ab.awakened && i === 0;
           const awakenedMove =
             awakened && TAC_AWAKENED_FRUIT[f];
@@ -41074,6 +41089,17 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (f === "나이나이 열매") {
             if (awakenedMove) Object.assign(a,{dmg:1.05*pw,buffNext:[1.4,2],cd:5,desc:"가능한 미래의 강인한 모습으로 변신 · 다음 2번 공격 피해 ×1.4 · 재사용 5턴"});
             else Object.assign(a,{dmg:0.9*pw,weakenFoe:0.45,cd:4,desc:"일시적 노화로 적의 이번 행동 위력 -45% · 재사용 4턴"});
+          }
+          // 매료매료는 전투 시작 시의 미모에 따라 석화 위력이 달라진다.
+          // 강적도 즉사시키거나 무한 행동 봉쇄하지 않도록 기존 weakenFoe 효과를 사용한다.
+          if (f === "매료매료 열매") {
+            const beauty = Math.max(0, Math.min(100, Number(ab.beauty) || 0));
+            const row = DevilFruits.beautyGrades.find(([min]) => beauty >= min);
+            const weaken = Math.min(0.62, row[2] + (awakenedMove ? 0.08 : 0));
+            Object.assign(a, {
+              icon:"♥", dmg:(awakenedMove ? 1.20 : 1.05)*pw, weakenFoe:weaken, cd:4,
+              desc:`미모 ${beauty} · ${grade}등급 · 석화로 적의 이번 행동 위력 -${Math.round(weaken*100)}% · 재사용 4턴`,
+            });
           }
           // 둥실둥실은 접촉한 무생물을 띄워 공격하고 자신의 몸을 띄워 회피한다.
           if (f === "둥실둥실 열매") {
@@ -50659,7 +50685,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="seed-events.js?v=20261213removeOmatsuri" defer></script>
     <script src="seed-sequels.js?v=1" defer></script>
     <script src="ranking.js?v=score3" defer></script>
-    <script src="collection.js?v=20261212filmRed" defer></script>
+    <script src="collection.js?v=20261219meroS" defer></script>
     <script src="canon-sd.js?v=enemyIdentity1" defer></script>
     <script src="pixel-avatar.js?v=enemyIdentity1" defer></script>
     <script src="companion-battle.js?v=crewLife2" defer></script>
