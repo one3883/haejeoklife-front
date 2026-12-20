@@ -13,6 +13,8 @@ const pursuing=()=>p.dream?.id==="romance"&&p.dream.status!=="포기"&&p.flags.r
 const priority=()=>pursuing()||bonded(npc())||window.FamilyRoute?.priority()==="ace";
 const visitsThisAge=n=>n?.dialogue?.lastVisitAge===p.age?(n.dialogue.visitsThisAge??1):0;
 const visitLimit=()=>priority()?2:1;
+/* 연애·가족 대상이 아닌 일반 만남은 로·핸콕과 같이 4년 이상 간격을 둔다. */
+const casualGap=4;
 const early=()=>!news("luffy_departure")&&canonYear()>=1519;
 function routePlaces(){
  if(!alive())return [];
@@ -208,6 +210,6 @@ NpcDialogue.register({
  date:{label:"에이스와 항구를 산책한다",when:({n,data,p})=>age()>=18&&n.rel>=65&&data.trust>=65&&p.money>=5000,cost:5000,rel:5,trust:4,reply:"오늘은 천천히 걷자. 너랑 더 이야기하고 싶어."}},
  stages:[{id:"food",label:"에이스와 선원들의 식사 준비를 돕는다",when:()=>true,rel:6,trust:7,memory:{id:"ace_food",text:"에이스와 흰수염 해적단 선원들의 식사를 도움"},reply:"동료들까지 챙겨 주다니 고마워!"},{id:"family",label:"에이스가 선택한 가족을 존중한다",when:({data})=>data.trust>=52,rel:5,trust:7,memory:{id:"ace_family",text:"에이스가 선택한 가족을 존중함"},reply:"그렇게 말해 주는 사람이 있다는 건 정말 좋네."},{id:"life",label:"태어나 줘서 고맙다고 말한다",when:({data})=>data.trust>=65,rel:6,trust:8,memory:{id:"ace_life",text:"에이스에게 살아갈 이유를 응원함"},reply:"…정말 고마워. 잊지 않을게."}],
  parallelEncounter:parallel,
- encounter:ctx=>{if(!present(ctx))return null;const P=ctx.p,loc=P.place.name,turn=P.age,visits=visitsThisAge(ctx.n),again=visits>0;if(visits>=visitLimit())return null;let consumed=false;return {key:again?secondMeeting:meeting,essential:true,minAge:18,specialPlace:loc,tags:tags(ctx),title:again?"에이스와 다시 만난 항구":!ctx.n?"포트거스 D. 에이스와의 만남":bonded(ctx.n)?"에이스와의 재회":"화권 에이스와의 만남",body:again?"출항 준비를 마친 에이스가 당신을 발견하고 잠시 더 이야기를 나누자고 합니다.":saved()?"정상전쟁에서 살아남은 에이스가 항구에서 당신을 발견하고 손을 흔듭니다.":early()?"스페이드 해적단의 젊은 선장 에이스가 항구에서 당신에게 인사를 건넵니다.":"항구에서 주근깨가 있는 모자를 쓴 해적이 당신에게 말을 겁니다. 흰수염 해적단의 화권 에이스입니다.",callbackValid:()=>!consumed&&p===P&&P.age===turn&&P.place.name===loc&&present({p:P,n:npc()})&&visitsThisAge(npc())===visits,choices:[choice("인사하고 각자의 항해를 이어간다","가벼운 만남",()=>{consumed=true;log("에이스와 인사를 나눔");})]};}
+ encounter:ctx=>{if(!present(ctx))return null;const P=ctx.p,loc=P.place.name,turn=P.age,visits=visitsThisAge(ctx.n),again=visits>0;if(visits>=visitLimit())return null;const met=!again&&!!ctx.n?.dialogue?.visits;if(met&&!ctx.restore&&!priority()&&P.age-(ctx.n.dialogue.lastVisitAge??-Infinity)<casualGap)return null;let consumed=false;return {key:again?secondMeeting:meeting,essential:true,minAge:18,specialPlace:loc,tags:tags(ctx),title:again?"에이스와 다시 만난 항구":!ctx.n?"포트거스 D. 에이스와의 만남":bonded(ctx.n)?"에이스와의 재회":met?"다시 마주친 에이스":"화권 에이스와의 만남",body:again?"출항 준비를 마친 에이스가 당신을 발견하고 잠시 더 이야기를 나누자고 합니다.":saved()?"정상전쟁에서 살아남은 에이스가 항구에서 당신을 발견하고 손을 흔듭니다.":early()?(met?"스페이드 해적단의 선장 에이스가 항구에서 낯익은 얼굴을 알아보고 손을 흔듭니다.":"스페이드 해적단의 젊은 선장 에이스가 항구에서 당신에게 인사를 건넵니다."):met?"항구에서 주근깨가 있는 모자를 쓴 해적이 당신을 알아보고 손을 흔듭니다. 흰수염 해적단의 에이스입니다.":"항구에서 주근깨가 있는 모자를 쓴 해적이 당신에게 말을 겁니다. 흰수염 해적단의 화권 에이스입니다.",callbackValid:()=>!consumed&&p===P&&P.age===turn&&P.place.name===loc&&present({p:P,n:npc()})&&visitsThisAge(npc())===visits,choices:[choice("인사하고 각자의 항해를 이어간다","가벼운 만남",()=>{consumed=true;log("에이스와 인사를 나눔");})]};}
 });
 })();
