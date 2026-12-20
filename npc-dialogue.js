@@ -250,6 +250,43 @@
     return p.age - (p.flags.npcDialogueAge ?? -Infinity) >= cooldown;
   }
 
+
+  // 한 해에 같은 연애 대상과 만나는 장면(대화 접견·병렬 사건·예약 장면·재회)은 최대 2번이다.
+  // 두 번째 만남은 12%만 열리고, 그 추첨은 한 해에 한 번만 해서 저장·재로드에도 같은 결과가 나온다.
+  // 에이스는 자체 규칙(visitLimit)으로 같은 기준을 쓰므로 여기서는 건너뛴다.
+  const YEAR_MEET_CAP=2, YEAR_MEET_SECOND=.12;
+  const yearGuarded=profile=>!!profile?.relationship&&!profile.visitLimit;
+  function yearMeetCount(n){const m=n?.dialogue?.yearMeet;return m?.age===p.age?m.count:0;}
+  function yearGate(profile,n,restore) {
+    if(!yearGuarded(profile))return true;
+    const c=yearMeetCount(n);
+    if(c<1)return true;
+    if(c>=YEAR_MEET_CAP)return false;
+    if(restore)return true;
+    const m=n?.dialogue?.yearMeet;
+    if(!m)return false;
+    if(typeof m.roll!=="boolean")m.roll=Math.random()<YEAR_MEET_SECOND;
+    return m.roll;
+  }
+  function noteYearMeet(profile,n,scene) {
+    if(!yearGuarded(profile)||!n?.dialogue||scene?._yearCounted)return;
+    if(scene)scene._yearCounted=true;
+    const d=n.dialogue,m=d.yearMeet;
+    d.yearMeet=m?.age===p.age?{...m,count:m.count+1}:{age:p.age,count:1};
+  }
+  // 장면을 내보낼 때와 보여 줄 때 모두 같은 상한을 확인하고, 선택하면 횟수를 센다.
+  function yearGuard(profile,n,scene,restore) {
+    if(!scene||!yearGuarded(profile)||scene._yearGuard)return scene;
+    if(!yearGate(profile,n,restore))return null;
+    scene._yearGuard=true;
+    const prior=scene.callbackValid;
+    scene.callbackValid=function(){return (!prior||prior.apply(this,arguments))&&(scene._yearCounted||yearGate(profile,findNpc(profile),restore));};
+    if(Array.isArray(scene.choices))for(const c of scene.choices){
+      if(typeof c.run==="function"){const run=c.run;c.run=function(){noteYearMeet(profile,findNpc(profile)||n,scene);return run.apply(this,arguments);};}
+    }
+    return scene;
+  }
+
   function findNpc(profile) {
     return (p.npcs || []).find(n => n.dialogueProfile === profile.id) ||
       (p.npcs || []).find(n => profile.name === n.name);
@@ -277,7 +314,7 @@
       markMeetingConsumed(x,profile);return x;
     }
     const x=profile.encounter?.({p,n,restore:d});
-    return x?.key===d.key?x:null;
+    return x?.key===d.key?yearGuard(profile,n,x,true):null;
   }
   function target(scene) {
     if (!scene?.choices || !free() || scene._dialogueConsumed) return null;
@@ -377,6 +414,7 @@
     profile?.onDialogueUpdate?.({ p, n, data });
     const prior = earlierMemory(n);
     data.visits++;
+    noteYearMeet(profile,n,scene);
     if(profile?.visitLimit){
       data.visitsThisAge=data.lastVisitAge===p.age?(data.visitsThisAge??1)+1:1;
     }
@@ -611,7 +649,7 @@
       const n = findNpc(profile);
       if (!n?.alive || !n.dialogue?.visits || !profile.reunion || !romanceEncounterAllowed(profile,n) ||
           p.age - n.lastSeen < 6) continue;
-      const sc = profile.reunion({ p, n });
+      const sc = yearGuard(profile, n, profile.reunion({ p, n }));
       if (sc) return sc;
     }
     return null;
@@ -626,9 +664,9 @@
     for (const profile of orderedProfiles()) {
       const n = findNpc(profile);
       if (n?.alive === false || !romanceEncounterAllowed(profile,n)) continue;
-      const scene = profile.pendingScene?.({ p, n }) ||
+      const scene = yearGuard(profile, n, profile.pendingScene?.({ p, n }) ||
         profile.extraEncounter?.({ p, n }) ||
-        (available(profile, n) && profile.encounter?.({ p, n }));
+        (available(profile, n) && profile.encounter?.({ p, n })));
       if (scene) return scene;
     }
     return null;
@@ -641,7 +679,7 @@
     for (const profile of orderedProfiles()) {
       const n=findNpc(profile);
       if (!n?.alive || !profile.parallelEncounter || !romanceEncounterAllowed(profile,n)) continue;
-      const scene=profile.parallelEncounter({p,n});
+      const scene=yearGuard(profile,n,profile.parallelEncounter({p,n}));
       if(scene)out.push(scene);
     }
     return out;
@@ -675,7 +713,7 @@
     encounterFor(id){
       const profile=profiles.get(id);if(!profile||!free())return null;
       const n=findNpc(profile);if(n?.alive===false||!romanceEncounterAllowed(profile,n))return null;
-      return profile.pendingScene?.({p,n})||profile.extraEncounter?.({p,n})||(available(profile,n)&&profile.encounter?.({p,n}))||null;
+      return yearGuard(profile,n,profile.pendingScene?.({p,n})||profile.extraEncounter?.({p,n})||(available(profile,n)&&profile.encounter?.({p,n})))||null;
     },
     familyPresent(id){const profile=profiles.get(id);return !!(profile?.relationship&&free()&&profile.present({p,n:findNpc(profile)}));},
     relationshipInfo: n => profiles.get(n?.dialogueProfile)?.relationship && n.dialogue
