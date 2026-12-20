@@ -1,0 +1,136 @@
+/* node tools/test-companion-named-recruit-game.cjs
+ * 실제 index.html을 헤드리스 브라우저로 열어 조우 후보 선택지 → 영입 → 데비백파이트 → 결혼 → 꿈 이탈 → 재회와
+ * 저장 복원(키로 장면 재생성)을 확인한다. 브라우저(playwright)가 없으면 건너뛴다. */
+"use strict";
+const assert=require("node:assert/strict"),path=require("node:path");
+let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: playwright is not installed");process.exit(0);}
+(async()=>{
+ let browser;try{browser=await chromium.launch();}catch(e){console.log("SKIP: no browser ("+String(e.message).split("\n")[0]+")");process.exit(0);}
+ const page=await browser.newPage();const errors=[];
+ page.on("pageerror",e=>errors.push(e.message));
+ await page.goto("file://"+path.resolve(__dirname,"../index.html"));await page.waitForTimeout(800);
+ const R=await page.evaluate(()=>{
+  const out={},log=(k,v)=>{out[k]=v;};
+  try{
+   window.gtag=()=>{};window.confirm=()=>true;window.alert=()=>{};
+   begin();try{setAutoPlay(false);}catch{}
+   const setup=(o={})=>{
+    p.npcs=[];p.spouseId=null;p.partner=null;p.flags.namedRecruit=undefined;
+    Object.assign(p,{age:30,status:"해적",job:"해적",health:100,reputation:25,combat:70,knowledge:60,bounty:400000000,money:2000000,vessel:{name:"테스트호"},dream:{id:"pirate_king",status:"진행",since:20},place:{...p.place},...o});
+    p.flags.ownCrew=true;p.canonSeen={oden:0};scenes=[];sceneIndex=0;
+   };
+   const withRandom=(v,f)=>{const r=Math.random;Math.random=()=>v;try{return f();}finally{Math.random=r;}};
+   const titles=s=>s.choices.map(c=>c.title);
+   const step=s=>{scenes=[s];sceneIndex=0;return s;};
+   // 1) 조우 장면에 후보 선택지가 붙고, 일반 장면에는 붙지 않는다
+   setup();
+   const foe=fitScene({key:"t_foe",title:"조우",body:"b",choices:[{title:"싸운다",run(){}}],randomFoe:"흰수염 해적단의 비스타"});
+   log("decorated",titles(foe).includes(NamedRecruit.LIST_TITLE));
+   log("plainUntouched",fitScene({key:"t_plain",title:"x",body:"b",choices:[{title:"a",run(){}}],randomFoe:"이름 모를 해적"}).choices.length===1);
+   log("essentialUntouched",fitScene({key:"t_ess",essential:true,title:"x",body:"b",choices:[{title:"a",run(){}}],randomFoe:"흰수염 해적단의 비스타"}).choices.length===1);
+   p.story=true;log("storyUntouched",fitScene({key:"t_story",title:"x",body:"b",choices:[{title:"a",run(){}}],randomFoe:"흰수염 해적단의 비스타"}).choices.length===1);p.story=false;
+   // 2) 리스트 → 후보 → 영입(성공)
+   scenes=[foe];sceneIndex=0;foe.choices.find(c=>c.title===NamedRecruit.LIST_TITLE).run();
+   const list=scenes[1];sceneIndex=1;
+   log("listLocks",list.choices.filter(c=>c._lock&&c._lock()).map(c=>c.title));
+   list.choices.find(c=>c.title==="비스타에게 말을 건다").run();
+   const cand=scenes[2];sceneIndex=2;
+   withRandom(.0001,()=>cand.choices.find(c=>c.title==="내 동료가 돼라고 말한다").run());
+   const vista=p.npcs.find(n=>n.namedRecruit==="vista");
+   log("recruited",!!vista&&vista.role==="동료"&&vista.isCrewCompanion===true&&vista.name==="비스타");
+   log("resultScene",scenes[3]?.title);
+   // 3) 영입 실패 → 스택/쿨타임/재시도 차단
+   setup();
+   scenes=[];sceneIndex=-1;
+   const c2=NamedRecruit.candScene("redhair","yasopp");sceneIndex=0;scenes=[c2];
+   withRandom(.9999,()=>c2.choices.find(c=>c.title==="내 동료가 돼라고 말한다").run());
+   const st=p.flags.namedRecruit;
+   log("failStack",[st.fails.yasopp,st.until.yasopp-p.age,p.npcs.length]);
+   log("retryLocked",!!NamedRecruit.candScene("redhair","yasopp").choices.find(c=>c.title==="내 동료가 돼라고 말한다")._lock());
+   // 4) 데비백파이트: 승리(동료 획득, 세력 잠금)
+   setup();
+   let stake=NamedRecruit.candScene("bigmom","cracker");scenes=[stake];sceneIndex=0;
+   stake.choices.find(c=>c.title==="데비백파이트를 신청한다").run();
+   const sk=scenes[1];sceneIndex=1;
+   withRandom(.0001,()=>sk.choices.find(c=>c.title==="해적단의 깃발을 걸고 겨룬다").run());
+   log("dbfWin",[!!p.npcs.find(n=>n.namedRecruit==="cracker"),p.flags.namedRecruit.crewLock.bigmom-p.age,scenes[2]?.title]);
+   log("dbfSameCrewLocked",!!NamedRecruit.candScene("bigmom","cracker").choices.find(c=>c.title==="데비백파이트를 신청한다")._lock());
+   // 5) 데비백파이트: 패배(깃발) / 패배(동료)
+   setup();
+   let money0=p.money,bounty0=p.bounty,rep0=p.reputation;
+   let cs=NamedRecruit.candScene("blackbeard","burgess");scenes=[cs];sceneIndex=0;cs.choices.find(c=>c.title==="데비백파이트를 신청한다").run();
+   let ss=scenes[1];sceneIndex=1;withRandom(.9999,()=>ss.choices.find(c=>c.title==="해적단의 깃발을 걸고 겨룬다").run());
+   log("dbfLoseFlag",[p.money<money0,p.bounty<bounty0,p.reputation<rep0,p.npcs.length,scenes[2]?.title]);
+   setup();
+   withRandom(.0001,()=>{const q=NamedRecruit.candScene("redhair","yasopp");scenes=[q];sceneIndex=0;q.choices.find(c=>c.title==="내 동료가 돼라고 말한다").run();});
+   const mate=p.npcs.find(n=>n.namedRecruit==="yasopp");
+   cs=NamedRecruit.candScene("blackbeard","lafitte");scenes=[cs];sceneIndex=0;cs.choices.find(c=>c.title==="데비백파이트를 신청한다").run();
+   ss=scenes[1];sceneIndex=1;
+   const stakeTitle=ss.choices.map(c=>c.title).find(t=>t.startsWith("야솝"));
+   withRandom(.9999,()=>ss.choices.find(c=>c.title===stakeTitle).run());
+   log("dbfLoseCompanion",[stakeTitle,mate.isCrewCompanion,mate.lostToCrew,p.npcs.some(n=>n.namedRecruit==="lafitte")]);
+   // 6) 결혼 해금과 실행
+   setup();
+   withRandom(.0001,()=>{const q=NamedRecruit.candScene("beasts","ulti");scenes=[q];sceneIndex=0;q.choices.find(c=>c.title==="내 동료가 돼라고 말한다").run();});
+   const ulti=p.npcs.find(n=>n.namedRecruit==="ulti");
+   log("ultiAboard",!!ulti&&ulti.isCrewCompanion===true);
+   const b=ulti.nrBond;b.joinedAge=p.age-4;b.shared=3;b.trust=85;ulti.rel=90;
+   // 진행 신호는 매 연령 올려 줘서 궤도 유지
+   p.dream={id:"x",status:"달성"};
+   p.age+=1;const prop=NamedRecruit.annual();
+   log("proposalOffered",prop&&prop.key.startsWith("nr_proposal_"));
+   // 연애 루트와의 충돌: 연모 대상이 있으면 보류
+   p.dream={id:"romance",status:"진행"};p.flags.romanceInterest="law";
+   log("blockedByRomance",NamedRecruit.annual()?.key?.startsWith("nr_proposal_")===true);
+   p.dream={id:"x",status:"달성"};delete p.flags.romanceInterest;
+   scenes=[prop];sceneIndex=0;prop.choices.find(c=>c.title==="청혼한다").run();
+   log("married",[p.spouseId===ulti.id,ulti.role,ulti.name,ulti.gender,ulti.isCrewCompanion]);
+   // 7) 꿈 이탈: 경고 → 이탈 → 재회
+   p.dream={id:"x",status:"포기"};
+   const seen=[];
+   for(let i=0;i<8;i++){p.age+=1;const s=NamedRecruit.annual();if(!s)continue;seen.push(s.key.replace(/_[a-z0-9]+_\d+$/,""));
+    scenes=[s];sceneIndex=0;
+    if(s.key.startsWith("nr_warn_"))s.choices[1].run();
+    else if(s.key.startsWith("nr_leave_")){s.choices[1].run();break;}}
+   log("driftSequence",seen);
+   log("departed",[ulti.nrBond.state,p.spouseId,ulti.role,ulti.isCrewCompanion,ulti.nrBond.wasMarried]);
+   p.dream={id:"x",status:"달성"};
+   let re=null;
+   for(let i=0;i<8&&!re;i++){p.age+=1;const s=NamedRecruit.annual();if(s&&s.key.startsWith("nr_reunion_"))re=s;}
+   log("reunionOffered",!!re&&titles(re));
+   if(re){scenes=[re];sceneIndex=0;re.choices.find(c=>c.title==="결혼 서약을 다시 맺는다").run();}
+   log("reunited",[ulti.nrBond.state,ulti.isCrewCompanion,p.spouseId===ulti.id,ulti.role,ulti.nrBond.restored]);
+   // 8) 저장 복원: 키로 같은 제목의 장면을 다시 만든다
+   setup();
+   const keys=["nr_list_whitebeard","nr_cand_whitebeard_vista","nr_stake_bigmom_cracker"];
+   log("restore",keys.map(k=>{const a=NamedRecruit.restore({key:k});return a&&a.key===k&&!!a.title;}));
+   const r2=NamedRecruit.restore({key:"nr_result_30_1",title:"t",body:"b",choices:null});log("restoreResult",r2&&r2.choices===null&&r2.title==="t");
+   // 저장된 장면에 후보 선택지가 있었다면, 복원 때 다시 붙어 선택지 불일치로 실패하지 않는다
+   const bare={key:"t_foe3",title:"조우",body:"b",choices:[{title:"싸운다",run(){}}],randomFoe:"흰수염 해적단의 비스타"};
+   const back=resumeSceneFromDescriptor(bare,{key:"t_foe3",title:"조우",body:"b",choices:["싸운다",NamedRecruit.LIST_TITLE],randomFoe:"흰수염 해적단의 비스타"});
+   log("resumeDecorated",!!back&&back.choices.length===2&&back.choices[1].title===NamedRecruit.LIST_TITLE);
+   // 정원/조건 변화: 장면이 나온 뒤 조건이 바뀌어도 오류 없이 조용히 무시
+   log("restoreMissing",NamedRecruit.restore({key:"nr_voyage_zzzz_1"})===null);
+  }catch(e){out.error=String(e.stack).slice(0,700);}
+  return out;
+ });
+ await browser.close();
+ assert.equal(R.error,undefined,R.error);
+ assert.equal(R.decorated,true);assert.equal(R.plainUntouched,true);assert.equal(R.essentialUntouched,true);assert.equal(R.storyUntouched,true);
+ assert.deepEqual(R.listLocks.map(t=>t.replace("에게 말을 건다","")),["에드워드 뉴게이트","마르코","에이스"]);
+ assert.equal(R.recruited,true);assert.equal(R.resultScene,"새 동료 영입");
+ assert.deepEqual(R.failStack,[1,3,0]);assert.equal(R.retryLocked,true);
+ assert.equal(R.dbfWin[0],true);assert.equal(R.dbfWin[1],5);assert.equal(R.dbfWin[2],"데비백파이트 승리");assert.equal(R.dbfSameCrewLocked,true);
+ assert.deepEqual(R.dbfLoseFlag,[true,true,true,0,"데비백파이트 패배"]);
+ assert.equal(R.dbfLoseCompanion[0],"야솝을 걸고 겨룬다");assert.equal(R.dbfLoseCompanion[1],false);assert.equal(R.dbfLoseCompanion[2],"검은수염 해적단");assert.equal(R.dbfLoseCompanion[3],false);
+ assert.equal(R.ultiAboard,true);assert.equal(R.proposalOffered,true);assert.equal(R.blockedByRomance,false);
+ assert.deepEqual(R.married,[true,"배우자","울티","여성",true]);
+ assert.equal(R.driftSequence[0],"nr_warn");assert(R.driftSequence.includes("nr_leave"),"leave scene follows warning: "+R.driftSequence);
+ assert.deepEqual(R.departed,["departed",null,"친구",false,true]);
+ assert.deepEqual(R.reunionOffered.slice(0,2),["다시 동료로 맞이한다","결혼 서약을 다시 맺는다"]);
+ assert.deepEqual(R.reunited,["aboard",true,true,"배우자",1]);
+ assert.deepEqual(R.restore,[true,true,true]);assert.equal(R.restoreResult,true);assert.equal(R.restoreMissing,true);assert.equal(R.resumeDecorated,true);
+ const real=errors.filter(e=>!/gtag|ERR_|Failed to load|fonts|kakao|googletag/i.test(e));
+ assert.deepEqual(real,[],"page errors: "+real.join(" | "));
+ console.log("PASS: named recruit in the real game — encounter list, recruit, davy back fight, marriage, dream drift, reunion, restore");
+})().catch(e=>{console.error(e);process.exit(1);});
