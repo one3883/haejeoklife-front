@@ -94,6 +94,12 @@ const attemptsThisYear=P=>{const a=read(P)?.attempts;return a?.age===P.age?num(a
 const MAX_ATTEMPTS=2,FAIL_COOLDOWN=3,MAX_PITY=.20,PITY_STEP=.05,CREW_LOCK_WIN=5,CREW_LOCK_LOSS=6,DBF_GAP=2;
 const MIN_FAME={1:0,2:30,3:50,4:70};
 
+/* 네임드 영입은 '인재를 모으는 해적단' 방침(crew-policy.js)의 선장만 할 수 있다. */
+const POLICY_NAME="인재를 모으는 해적단";
+const recruitPolicy=P=>P?.status==="해적"&&P.flags?.crewPolicy?.id==="recruit"&&(!P.crew||P.flags.crewPolicy.crew===P.crew);
+/* 방침의 수소문(올해)과 정보상 연줄이 영입 가능성을 조금 올린다. */
+const policyBonus=P=>{const c=P?.flags?.crewPolicy;if(!recruitPolicy(P))return 0;return (num(c.scoutUntil)>P.age?.05:0)+(c.contacts?.05:0);};
+
 /* ── 환경: 게임 쪽 판정을 주입한다(테스트에서는 가짜로 바꾼다) ── */
 function defaults(P){
  const FE=typeof globalThis!=="undefined"?globalThis.FactionEnemies:null;
@@ -104,6 +110,7 @@ function defaults(P){
   has:c=>(P?.npcs||[]).some(n=>n.namedRecruit===c.id),
   gone:c=>(P?.npcs||[]).some(n=>n.namedRecruit===c.id&&n.alive===false),
   capacity:()=>true,
+  policy:()=>recruitPolicy(P),
   rivalCrew:()=>false,
   stats:()=>({knowledge:num(P?.knowledge),combat:num(P?.combat),nav:num(P?.skills?.["항해술"])}),
   crewSize:()=>0,
@@ -119,6 +126,7 @@ function playerGate(P,e){
  if(!P||P.story||P.flags?.storyMode)return "일반 모드에서만 가능함";
  if(P.age<16||!(P.health>0)||P.alive===false||P.flags?.pendingDeath)return "지금은 사람을 모을 상황이 아님";
  if(P.flags?.impelDown||/노예|수감/.test(P.job||"")||P.status==="천룡인 소유 노예")return "자유로운 몸이어야 함";
+ if(!env.policy())return "'"+POLICY_NAME+"' 방침의 선장만 가능함";
  if(P.worldMap?.voyage)return "항해 중에는 불가능함";
  if(env.rivalCrew())return "다른 선장의 해적단에 속해 있음";
  if(!env.capacity())return "동료 정원이 가득 참";
@@ -166,8 +174,9 @@ function chanceParts(P,c,known){
  const rel=known?clamp((num(known.rel)-50)/250,-.10,.12):0;
  const fails=num(read(P)?.fails?.[c.id]);
  const pity=Math.min(MAX_PITY,PITY_STEP*fails);
- const sum=fameBase-tierCost+gap+trait+rel+pity;
- return {fame:fameBase,tier:-tierCost,gap,trait,rel,pity,chance:clamp(sum,.03,.85)};
+ const scout=policyBonus(P);
+ const sum=fameBase-tierCost+gap+trait+rel+pity+scout;
+ return {fame:fameBase,tier:-tierCost,gap,trait,rel,pity,scout,chance:clamp(sum,.03,.85)};
 }
 const recruitChance=(P,c,known)=>chanceParts(P,c,known).chance;
 const chanceWord=x=>x>=.6?"높음":x>=.35?"보통":x>=.15?"낮음":"매우 낮음";
@@ -315,7 +324,7 @@ function leaveChance(b,n){return clamp(.15+.004*b.trust+.003*num(n.rel),.1,.6);}
 /* 결정론적 선택(연간 장면을 만들 때는 Math.random을 쓰지 않는다 — 저장 복원이 같은 장면을 다시 만들어야 한다). */
 function pickYear(seed){let h=2166136261;for(const ch of String(seed)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return (h>>>0)/4294967296;}
 
-const model={CREWS,ROSTER,BYID,memberOf,crewOfLabel,fame,state,read,attemptsThisYear,playerGate,lockReason,dbfLock,chanceParts,recruitChance,chanceWord,attempt,
+const model={POLICY_NAME,recruitPolicy,policyBonus,CREWS,ROSTER,BYID,memberOf,crewOfLabel,fame,state,read,attemptsThisYear,playerGate,lockReason,dbfLock,chanceParts,recruitChance,chanceWord,attempt,
  dbfRounds,dbfPlay,dbfPenalty,isCaptain,ensureBond,signalsOf,orbitTick,marriageGate,reunionGate,wantsDeparture,wantsWarning,promiseCheck,spouseGender,leaveChance,pickYear,
  CONST:{MAX_ATTEMPTS,FAIL_COOLDOWN,MAX_PITY,PITY_STEP,CREW_LOCK_WIN,CREW_LOCK_LOSS,DBF_GAP,MIN_FAME,DRIFT_WARN,DRIFT_LEAVE,GRACE_YEARS,STALL_LIMIT,MAX_DEPARTURES,BROKEN_LEAVE}};
 if(typeof document==="undefined"){globalThis.NamedRecruitModel=model;if(typeof module!=="undefined")module.exports=model;return;}
@@ -345,6 +354,7 @@ function env(P){
   has:c=>(P.npcs||[]).some(n=>n.namedRecruit===c.id),
   gone:c=>(P.npcs||[]).some(n=>n.namedRecruit===c.id&&n.alive===false),
   capacity:()=>!!P.story||(CM()?CM().canRecruit():true),
+  policy:()=>typeof CrewPolicy!=="undefined"?!!CrewPolicy.recruiting():model.recruitPolicy(P),
   rivalCrew:()=>!!window.CompanionDream?.member?.(P),
   stats:()=>({knowledge:P.knowledge,combat:P.combat,nav:typeof skv==="function"?skv("항해술"):0}),
   crewSize:()=>(P.npcs||[]).filter(n=>CM()?.model.active(P,n)).length,

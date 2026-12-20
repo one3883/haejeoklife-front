@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 const M=require("../named-recruit.js");
 const C=M.CONST;
 const player=(o={})=>({age:30,health:100,reputation:20,combat:60,knowledge:50,status:"해적",bounty:400000000,money:1000000,vessel:true,
- flags:{ownCrew:true},traits:{용기:0,신중:0,선량:0,야심:0},npcs:[],dream:{id:"pirate_king",status:"진행"},...o});
+ flags:{ownCrew:true,crewPolicy:{id:"recruit"}},traits:{용기:0,신중:0,선량:0,야심:0},npcs:[],dream:{id:"pirate_king",status:"진행"},...o});
 const env=(o={})=>({gov:s=>["해군","사이퍼 폴"].includes(s),opposed:(a,b)=>(a==="해적"&&b==="해군")||(a==="해군"&&b==="해적"),news:()=>false,capacity:()=>true,
  stats:()=>({knowledge:50,combat:60,nav:40}),crewSize:()=>2,blocks:()=>null,...o});
 const cand=id=>M.BYID.get(id);
@@ -207,6 +207,19 @@ const rng=v=>()=>v;
  assert.equal(M.spouseGender({gender:"남성"}),"여성");
  const Mm=player({age:36,gender:"남성"});
  assert.match(M.marriageGate(Mm,mk(),env()),/해당하지/,"male player cannot marry a male companion");
+}
+
+// 8-2) '인재를 모으는 해적단' 방침의 선장만 영입할 수 있다
+{
+ assert.equal(M.playerGate(player(),env()),null);
+ for(const o of [{flags:{ownCrew:true}},{flags:{ownCrew:true,crewPolicy:{id:"infamy"}}},{status:"해군",flags:{}},{status:"민간인",flags:{crewPolicy:{id:"recruit"}}},{crew:"남의 해적단",flags:{ownCrew:true,crewPolicy:{id:"recruit",crew:"내 해적단"}}}])
+  assert.match(M.playerGate(player(o),env())||"",/인재를 모으는 해적단/,JSON.stringify(o));
+ const c=cand("vista"),base=M.chanceParts(player(),c);assert.equal(base.scout,0);
+ const scout=player({flags:{ownCrew:true,crewPolicy:{id:"recruit",scoutUntil:31,contacts:true}}});
+ assert.equal(Math.round(M.chanceParts(scout,c).scout*100),10);
+ assert(M.recruitChance(scout,c)>M.recruitChance(player(),c));
+ assert.equal(M.chanceParts(player({flags:{ownCrew:true,crewPolicy:{id:"infamy",scoutUntil:99,contacts:true}}}),c).scout,0);
+ const blocked=M.attempt(player({flags:{ownCrew:true,crewPolicy:{id:"family"}}}),c,env(),()=>0);assert.equal(blocked.blocked,true);
 }
 
 // 9) 저장 호환: 옛 저장(필드 없음)에서도 동작하고 JSON 왕복 후 같은 결과

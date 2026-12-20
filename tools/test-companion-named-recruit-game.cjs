@@ -18,6 +18,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
     p.npcs=[];p.spouseId=null;p.partner=null;p.flags.namedRecruit=undefined;
     Object.assign(p,{age:30,gender:"남성",status:"해적",job:"해적",health:100,reputation:25,combat:70,knowledge:60,bounty:400000000,money:2000000,vessel:{name:"테스트호"},dream:{id:"pirate_king",status:"진행",since:20},place:{...p.place},...o});
     p.flags.ownCrew=true;p.canonSeen={oden:0};scenes=[];sceneIndex=0;
+    if(p.status==="해적"){p.rankTitle="선장";p.crew=p.name+" 해적단";p.flags.crewPolicy={v:1,id:o.policy||"recruit",crew:p.crew,chosenAt:p.age-3,repDone:false,crisisDone:false,rescued:[],departed:[],familyIds:[],base:null,route:null,heatUntil:0,record:""};}else delete p.flags.crewPolicy;
    };
    const withRandom=(v,f)=>{const r=Math.random;Math.random=()=>v;try{return f();}finally{Math.random=r;}};
    const titles=s=>s.choices.map(c=>c.title);
@@ -105,9 +106,19 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    const navyFoe=NamedRecruit.decorate({key:"t_navy",title:"해군 조우",body:"b",choices:[{title:"맞서 싸운다",run(){}},{title:"도주한다",run(){}}],randomFoe:"해군 본부의 키자루 대장"});
    log("hostileUntouched",navyFoe.choices.length===2);
    setup({status:"해군",job:"해군",reputation:0});
-   log("friendlyDecorated",NamedRecruit.decorate({key:"t_navy2",title:"해군 조우",body:"b",choices:[{title:"a",run(){}}],randomFoe:"해군 본부의 키자루 대장"}).choices.length===2);
+   log("navyBlocked",NamedRecruit.decorate({key:"t_navy2",title:"해군 조우",body:"b",choices:[{title:"a",run(){}}],randomFoe:"해군 본부의 키자루 대장"}).choices.length===2);
    setup();p.canonSeen={oden:0,marineford:0};
    log("disbandedUntouched",NamedRecruit.decorate({key:"t_wb",title:"x",body:"b",choices:[{title:"a",run(){}}],randomFoe:"흰수염 해적단의 비스타"}).choices.length===1);
+   // 7-1b) 다른 방침의 선장에게는 붙지 않고, 방침 변경 장면에서 한 번 바꿀 수 있다
+   setup({policy:"infamy"});
+   const enc0={key:"t_enc0",title:"붉은 머리 조우",body:"b",choices:[{title:"싸운다",run(){}}],randomFoe:"붉은 머리 해적단의 야솝"};
+   log("otherPolicyUntouched",NamedRecruit.decorate(enc0).choices.length===1);
+   delete p.flags.crewPolicy;log("policyMenu",CrewPolicy.selection()?.choices.map(c=>c.title));
+   setup({policy:"infamy"});
+   const sw=CrewPolicy.switchScene();scenes=[sw];sceneIndex=0;sw.choices.find(c=>c.title==="인재를 모으는 깃발로 바꾼다").run();
+   log("switched",[p.flags.crewPolicy.id,p.flags.crewPolicy.prev,p.flags.crewPolicy.switchOffered]);
+   log("switchOnce",CrewPolicy.switchScene());
+   log("switchDecorated",NamedRecruit.decorate({key:"t_enc00",title:"붉은 머리 조우",body:"b",choices:[{title:"싸운다",run(){}}],randomFoe:"붉은 머리 해적단의 야솝"}).choices.length===2);
    // 7-2) 후보를 살펴보고 물러나면 원래 조우가 다시 이어진다 / 영입에 성공하면 조우가 끝난다
    setup();
    let fight=0;
@@ -166,7 +177,9 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.deepEqual(R.departed,["departed",null,"친구",false,true]);
  assert.deepEqual(R.reunionOffered.slice(0,2),["다시 동료로 맞이한다","결혼 서약을 다시 맺는다"]);
  assert.deepEqual(R.reunited,["aboard",true,true,"배우자",1]);
- assert.equal(R.hostileUntouched,true,"no free escape from a hostile encounter");assert.equal(R.disbandedUntouched,true);assert.equal(R.friendlyDecorated,true);
+ assert.equal(R.hostileUntouched,true,"no free escape from a hostile encounter");assert.equal(R.disbandedUntouched,true);assert.equal(R.navyBlocked,false,"non-pirates cannot recruit named figures");
+ assert.equal(R.otherPolicyUntouched,true);assert.deepEqual(R.policyMenu.slice(-1),["인재를 모으는 해적단"]);
+ assert.deepEqual(R.switched,["recruit","infamy",true]);assert.equal(R.switchOnce,null);assert.equal(R.switchDecorated,true);
  assert.deepEqual(R.backOut,[["t_enc","nr_list_redhair","t_enc"],"붉은 머리 조우",["싸운다"],1]);
  assert.deepEqual(R.settled,[1,true,undefined]);
  assert.equal(R.refusedStillFights.length,2);assert.match(R.refusedStillFights[0],/^nr_result_/);assert.equal(R.refusedStillFights[1],"t_enc3","refusal: the encounter still follows");

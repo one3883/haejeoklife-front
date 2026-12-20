@@ -2468,7 +2468,7 @@
     <script src="life-score.js?v=3"></script>
     <script src="life-headline.js?v=2"></script>
     <script src="companion-growth.js?v=1"></script>
-    <script src="crew-policy.js?v=20261213fullship"></script>
+    <script src="crew-policy.js?v=recruitPolicy1"></script>
     <script src="civilian-career-events.js?v=1"></script>
     <script src="navy-warship-missions.js?v=2warship"></script>
     <script src="faction-board-core.js?v=1"></script>
@@ -9173,7 +9173,7 @@
       }
       function progressionCooldown(s) {
         const k = String(sceneKey(s));
-        if (/^crew_policy_(protect|infamy|family|crisis)$/.test(k)) return 1; // 미결 선택 복원용: 완료 여부는 별도 플래그로 검사
+        if (/^crew_policy_(protect|infamy|family|recruit|crisis|switch)$/.test(k)) return 1; // 미결 선택 복원용: 완료 여부는 별도 플래그로 검사
         if (s.promotion) return 0;
         if (k === "voyage") return s.major ? (s.minCooldown ?? 1) : null;
         if (k === "dream_hometown_project" || /^dream_sword_training_/.test(k)) return 2;
@@ -23339,6 +23339,7 @@
                 ship_job:()=>shipJobScene(),
                 fruit_crew:()=>fruitCrewScene(),
                 crew_policy_found:()=>CrewPolicy.selection(),
+                crew_policy_switch:()=>CrewPolicy.switchScene(),
                 pirate_king_ending:()=>pirateKingEndingScene(),
                 rokushiki_special_training:()=>rokushikiTrainingScene(true),
                 kid_dream:()=>kidDreamScene(),
@@ -50770,7 +50771,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="story-mode.js?v=shanksFinale1" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=crewLife2" defer></script>
-    <script src="named-recruit.js?v=namedRecruit1" defer></script>
+    <script src="named-recruit.js?v=recruitPolicy1" defer></script>
     <script src="toki-future.js?v=futureIslands1" defer></script>
     <script src="future-characters.js?v=marineford1" defer></script>
     <script src="future-special-islands.js?v=marineford1" defer></script>
