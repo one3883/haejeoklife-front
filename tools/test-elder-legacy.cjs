@@ -4,10 +4,10 @@ const make=(extra={})=>({age:60,health:90,happiness:50,reputation:40,relationshi
 function harness(initial){
  let P=initial, follow, random=0, won=true, count=0, battleThrows=false;
  const history=[],news=[],achievements=[],travel=[];
- const A={current:()=>P,random:()=>random,log:t=>history.push(t),news:t=>news.push(t),achievement:t=>achievements.push(t),followUp:s=>follow=s,makePupil:()=>{const n={id:"p"+(++count),name:"제자"+count,alive:true,age:16,power:22,rel:65};P.npcs.push(n);return n;},battle:()=>{if(battleThrows)throw new Error("tactical suspend");return won;},canTravel:n=>n==="항구 B",travel:n=>{travel.push(n);return true;},transferCrew:(p,n,x)=>{p.status="민간인";p.job="은퇴자";p.flags.ownCrew=false;p.crew=null;p.vessel=null;n.isCrewCompanion=false;n.title="선장";}};
+ const A={current:()=>P,random:()=>random,log:t=>history.push(t),news:t=>news.push(t),achievement:t=>achievements.push(t),followUp:s=>follow=s,makePupil:(spec={})=>{const n={id:"p"+(++count),name:"제자"+count,alive:true,age:16,power:22,rel:65,job:spec.job,aff:spec.aff};P.npcs.push(n);return n;},battles:[],battle:foe=>{A.battles.push(foe);if(battleThrows)throw new Error("tactical suspend");return won;},canTravel:n=>n==="항구 B",travel:n=>{travel.push(n);return true;},transferCrew:(p,n,x)=>{p.status="민간인";p.job="은퇴자";p.flags.ownCrew=false;p.crew=null;p.vessel=null;n.isCrewCompanion=false;n.title="선장";}};
  const adapter=E.createAdapter(A);
  function choose(s,match){assert.ok(s,"scene missing");const c=s.choices.find(c=>c.title.includes(match));assert.ok(c,match+" absent: "+s.choices.map(c=>c.title));return c.run();}
- return {get P(){return P},scene:()=>adapter.scene(P),tick:()=>adapter.tick(P),choose,follow:()=>follow,go:()=>{P.age=P.flags.elderLegacy.nextAge;return adapter.scene(P)},state:()=>P.flags.elderLegacy,history,news,achievements,travel,rng:n=>random=n,win:n=>won=n,suspend:n=>battleThrows=n,reload:()=>{P=JSON.parse(JSON.stringify(P));return adapter.scene(P)}};
+ return {battles:A.battles,get P(){return P},scene:()=>adapter.scene(P),tick:()=>adapter.tick(P),choose,follow:()=>follow,go:()=>{P.age=P.flags.elderLegacy.nextAge;return adapter.scene(P)},state:()=>P.flags.elderLegacy,history,news,achievements,travel,rng:n=>random=n,win:n=>won=n,suspend:n=>battleThrows=n,reload:()=>{P=JSON.parse(JSON.stringify(P));return adapter.scene(P)}};
 }
 assert.equal(E.eligible(make({age:59})),false);
 assert.equal(E.eligible(make({story:true})),false);
@@ -15,7 +15,7 @@ assert.equal(E.eligible(make({dream:{status:"진행"}})),false);
 assert.equal(E.eligible(make({flags:{storyFinale:{completed:true}}})),false);
 assert.equal(E.eligible(make()),true);
 {
- const h=harness(make());let sc=h.scene();assert.equal(h.choose(sc,"해적왕을 키운다"),true);assert.equal(h.choose(sc,"해적왕을 키운다"),false);
+ const h=harness(make({flags:{retirementCareer:{job:"해적"}}}));let sc=h.scene();assert.equal(h.choose(sc,"해적왕을 키운다"),true);assert.equal(h.choose(sc,"해적왕을 키운다"),false);
  sc=h.follow();assert.ok(h.choose(sc,"받아들인다"));assert.equal(h.P.npcs.length,1);
  h.choose(h.go(),"검술의 기초");h.choose(h.go(),"패기를 가르친다");
  const money=h.P.money;h.choose(h.go(),"선박을 마련");assert.equal(h.P.money,money-300000);
@@ -27,6 +27,53 @@ assert.equal(E.eligible(make()),true);
  h.rng(0);for(let i=0;i<3;i++)h.choose(h.go(),"전략을 조언");
  assert.equal(h.state().pupil.rank,4);assert.equal(h.P.npcs[0].rank,"해적왕");assert.ok(h.achievements.includes("해적왕의 스승"));
  sc=h.go();h.reload();assert.equal(h.choose(sc,"마지막 대련"),false);h.choose(h.scene(),"마지막 대련");assert.equal(h.state().pupil.final,true);
+}
+// 제자의 길은 스승의 경력을 따른다
+{
+ const texts=sc=>[sc.title,sc.body,...sc.choices.map(c=>c.title+" "+c.desc)].join(" ");
+ // 해군 출신: 해군 원수의 길, 현상금 없음
+ const h=harness(make({flags:{retirementCareer:{job:"해군"}}}));let sc=h.scene();
+ assert.ok(!texts(sc).includes("해적왕"),texts(sc));h.choose(sc,"해군을 키운다");sc=h.follow();
+ assert.match(sc.body,/해군이 되고 싶다/);h.choose(sc,"받아들인다");
+ const n=h.P.npcs[0];assert.equal(n.job,"해군 훈련생");assert.equal(n.aff,"해군");
+ sc=h.go();assert.ok(!/해적|출항/.test(texts(sc)),texts(sc));h.choose(sc,"무예의 기초");
+ h.choose(h.go(),"추천서");h.choose(h.go(),"입대를 허락");assert.equal(n.job,"해군");assert.equal(n.title,"해군 본부 사관");assert.equal(n.bounty,undefined);
+ assert.ok(h.news.some(x=>/임관/.test(x)));
+ h.rng(0);for(let i=0;i<4;i++)h.choose(h.go(),"전략을 조언");
+ assert.equal(n.rank,"해군 원수");assert.ok(h.achievements.includes("해군 원수의 스승"));assert.ok(!h.achievements.some(a=>/해적왕|사황/.test(a)));
+ sc=h.go();assert.match(sc.title,/원수/);h.choose(sc,"마지막 대련");assert.equal(h.state().pupil.final,true);
+ assert.ok(!h.history.some(t=>/해적|\(를\)|\(가\)/.test(t)),h.history.join(" / "));
+}
+{
+ // 의사 출신 민간인: 의사의 길, 전투 없음
+ const h=harness(make({flags:{retirementCareer:{job:"의사"}}}));let sc=h.scene();
+ h.choose(sc,"의사를 키운다");sc=h.follow();assert.match(sc.body,/의술을 배우게/);h.choose(sc,"받아들인다");
+ const n=h.P.npcs[0];assert.equal(n.job,"의사 견습");assert.equal(n.aff,"민간인");assert.equal(n.discArt,"의술");
+ sc=h.go();assert.match(sc.body,/의술 /);assert.match(sc.body,/안목 /);h.choose(sc,"의술의 기초");
+ h.choose(h.go(),"도구를 마련");h.choose(h.go(),"독립을 허락");assert.equal(n.job,"의사");assert.equal(n.aff,"민간인");assert.equal(n.title,"독립한 의사");
+ h.rng(1);h.choose(h.go(),"스스로의 도전");h.choose(h.go(),"스스로의 도전");
+ sc=h.go();assert.match(sc.title,/위기/);const hp=h.P.health;h.choose(sc,"직접 찾아가");
+ assert.equal(h.battles.length,0,"craft path never fights");assert.equal(h.P.health,hp-6);
+ h.rng(0);while(h.state().pupil.rank<4)h.choose(h.go(),"전략을 조언");
+ assert.equal(n.rank,"세계 제일의 의사");assert.ok(h.achievements.includes("세계 제일의 의사의 스승"));
+ sc=h.go();h.choose(sc,"솜씨 겨루기");assert.equal(h.battles.length,0);assert.equal(h.state().pupil.final,true);
+ assert.ok(!h.history.concat(h.news).some(t=>/해적|해군|\(를\)|\(가\)/.test(t)),h.history.concat(h.news).join(" / "));
+}
+{
+ // 혁명군: 공개 신문에 합류 소식이 실리지 않음
+ const h=harness(make({status:"혁명군",job:"혁명군"}));h.choose(h.scene(),"혁명가를 키운다");h.choose(h.follow(),"받아들인다");
+ h.choose(h.go(),"무예의 기초");h.choose(h.go(),"무예의 기초");const before=h.news.length;h.choose(h.go(),"합류를 허락");
+ assert.equal(h.news.length,before);assert.equal(h.P.npcs[0].aff,"혁명군");
+}
+{
+ // 기술 위주 은퇴자: 가장 뛰어난 기술의 길 / 예전 저장의 제자: 해적의 길 유지
+ const cook=harness(make({kid:{skills:{요리:70,검술:10}},knowledge:20}));assert.ok(cook.scene().choices.some(c=>c.title==="다음 세대의 요리사를 키운다"));
+ const old=harness(make({flags:{elderLegacy:{v:1,turn:3,nextAge:60,focus:"pupil",pupil:{npc:"o1",skill:40,haki:5,ship:false,rank:-1,losses:0,attempts:0,successes:0,final:false},business:null,crew:null,visited:[],titles:{},defenses:0,record:[]}},npcs:[{id:"o1",name:"옛제자",alive:true,age:20,power:40,rel:70,role:"제자"}]}));
+ const sc=old.scene();assert.ok(sc.choices.some(c=>c.title==="검술의 기초를 가르친다"));assert.ok(sc.choices.some(c=>c.title==="제자의 출항을 허락한다"));
+ // 예전 방식의 학문 제자가 있으면 그 기예를 잇는다
+ const scholar=harness(make({knowledge:80,npcs:[{id:"s1",name:"학도",alive:true,age:19,power:10,rel:70,role:"제자",discArt:"학문"}]}));
+ scholar.choose(scholar.scene(),"학자를 키운다");scholar.choose(scholar.follow(),"학도의 꿈");
+ assert.equal(scholar.state().pupil.path.art,"학문");assert.equal(scholar.P.npcs[0].discArt,"학문");
 }
 {
  const h=harness(make({flags:{bestSword:true}}));h.choose(h.scene(),"신세대를 만난다");h.win(false);h.choose(h.follow(),"칭호를 걸고");assert.equal(h.P.flags.bestSword,false);assert.equal(E.badge(h.P),"전 세계 최강의 검사");assert.equal(h.P.dream.status,"달성");
@@ -59,7 +106,7 @@ for(const name of ["검술 도장","술집","조선소","고아원","학교"]){
  h.choose(h.go(),"인연을 돌아본다");h.choose(h.follow(),"항구 C");h.choose(h.follow(),"편지로");assert.deepEqual(h.travel,["항구 B"]);assert.equal(h.P.place.name,"항구 B");
 }
 const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8");
-assert.ok(html.includes('elder-legacy.js?v=1'));assert.ok(html.includes('elderLegacyAdapter.scene(p)'));assert.ok(html.includes('elderLegacyAdapter.tick(p)'));
+assert.ok(html.includes('elder-legacy.js?v=pupilPaths1'));assert.ok(html.includes('makePupil:(spec={})=>'));assert.ok(html.includes('elderLegacyAdapter.scene(p)'));assert.ok(html.includes('elderLegacyAdapter.tick(p)'));
 assert.ok(!html.includes('discipleScenes(pool)'));assert.ok(!html.includes('heirScene(pool)'));assert.ok(!html.includes('heir: (title) =>'));assert.ok(html.includes('D.saga_disciple_indep = () => null'));
 for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(m[2].trim()&&!m[1].includes("ld+json"))new vm.Script(m[2]);
 console.log("Elder legacy: pupil, title loss/recovery, five businesses, crew succession/background reports, genuine revisit, save/reload and integration passed.");
