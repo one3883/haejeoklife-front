@@ -146,14 +146,41 @@ const rng=v=>()=>v;
  assert.match(M.reunionGate(q,m,{}),/시간/);q.age=43;assert.match(M.reunionGate(q,m,{}),/궤도/);
  M.orbitTick(bq,on(43),43);M.orbitTick(bq,on(44),44);assert.equal(bq.okStreak,2);
  q.age=44;assert.equal(M.reunionGate(q,m,{}),null);
+ bq.departures=C.MAX_DEPARTURES;assert.match(M.reunionGate(q,m,{}),/정리/,"no reunion after the second departure");
+ bq.departures=C.MAX_DEPARTURES-1;assert.equal(M.reunionGate(q,m,{}),null);
  bq.departures=3;assert.match(M.reunionGate(q,m,{}),/정리/);
  bq.departures=1;bq.state="closed";assert(M.reunionGate(q,m,{}));
  m.alive=false;bq.state="departed";assert(M.reunionGate(q,m,{}));
 }
 
+// 7-1) 약속을 어기면 50% 확률로 떠난다
+{
+ const mk=()=>{const b=M.ensureBond({id:"p1",alive:true},{age:30});b.promiseAge=31;b.drift=C.DRIFT_WARN;b.warn=0;return b;};
+ let b=mk();assert.equal(M.promiseCheck(b,.49),"leave");assert.equal(b.promiseBroken,true);assert.equal(b.warn,1);assert.equal(b.promiseAge,undefined);
+ assert(M.wantsDeparture(b),"broken promise leads to departure before drift reaches the leave line");
+ b=mk();assert.equal(M.promiseCheck(b,.5),"warn");assert.equal(b.warn,0);assert.equal(b.promiseAge,undefined);
+ assert(M.wantsWarning(b),"spared once: plain warning again");assert.equal(M.promiseCheck(b,0),null,"a promise is judged only once");
+ b=mk();b.drift=1;assert.equal(M.promiseCheck(b,0),null,"not broken while still near the dream");
+ b=M.ensureBond({id:"p2",alive:true},{age:30});b.drift=C.DRIFT_WARN;assert.equal(M.promiseCheck(b,0),null,"no promise, no check");
+ assert.equal(C.BROKEN_LEAVE,.5);
+ // 결정론적 굴림으로 대략 절반이 떠난다
+ let left=0;for(let i=0;i<2000;i++){const x=mk();if(M.promiseCheck(x,M.pickYear("n"+i+":promise:40"))==="leave")left++;}
+ assert(left>850&&left<1150,"about half leave: "+left);
+}
+
+// 7-2) 죽은 인물은 다시 영입·승부 대상이 되지 않는다
+{
+ const P=player({npcs:[{id:"d1",namedRecruit:"vista",alive:false}]});
+ assert.match(M.lockReason(P,cand("vista"),env()),/세상을 떠난/);
+ const Q=player({npcs:[{id:"d2",namedRecruit:"cracker",alive:false}]});
+ assert.match(M.dbfLock(Q,cand("cracker"),env()),/세상을 떠난/);
+ const R=player({npcs:[{id:"d3",namedRecruit:"vista",alive:true}]});
+ assert.match(M.lockReason(R,cand("vista"),env()),/이미 인연/);
+}
+
 // 8) 결혼 해금 — 연애 루트와 충돌하지 않는다
 {
- const P=player({age:36}),mk=(o={})=>{const n={id:"w1",name:"블랙마리아",gender:"여성",age:33,scale:1,alive:true,rel:85,namedRecruit:"blackmaria",role:"동료",...o};const b=M.ensureBond(n,P);b.joinedAge=30;b.shared=2;b.trust=75;return n;};
+ const P=player({age:36,gender:"남성"}),mk=(o={})=>{const n={id:"w1",name:"블랙마리아",gender:"여성",age:33,scale:1,alive:true,rel:85,namedRecruit:"blackmaria",role:"동료",...o};const b=M.ensureBond(n,P);b.joinedAge=30;b.shared=2;b.trust=75;return n;};
  let n=mk();assert.equal(M.marriageGate(P,n,env()),null);
  assert.match(M.marriageGate(P,mk({gender:"남성"}),env()),/해당하지/);
  assert.match(M.marriageGate(P,Object.assign(mk(),{namedRecruit:"sugar"}),env()),/해당하지/,"no-marriage flag");
@@ -169,6 +196,17 @@ const rng=v=>()=>v;
  n=mk();n.nrBond.proposalLock=P.age+1;assert.match(M.marriageGate(P,n,env()),/청혼을 미뤘/);
  n=mk();assert.equal(M.marriageGate(P,n,env({blocks:()=>"연모하는 대상이 있는 동안은 보류됨"})),"연모하는 대상이 있는 동안은 보류됨");
  assert.equal(M.marriageGate(P,{id:"z",alive:true,gender:"여성"},env()),"영입한 동료가 아님");
+}
+
+// 8-1) 여성 주인공은 남성 동료와 결혼할 수 있고, 같은 성별이면 청혼이 열리지 않는다
+{
+ const F=player({age:36,gender:"여성"}),mk=(o={})=>{const n={id:"h1",name:"킬러",gender:"남성",age:27,scale:1,alive:true,rel:85,namedRecruit:"killer",role:"동료",...o};const b=M.ensureBond(n,F);b.joinedAge=30;b.shared=2;b.trust=75;return n;};
+ assert.equal(M.marriageGate(F,mk(),env()),null);
+ assert.match(M.marriageGate(F,mk({gender:"여성",namedRecruit:"blackmaria"}),env()),/해당하지/);
+ assert.equal(M.spouseGender(F),"여성"===F.gender?"남성":"여성");
+ assert.equal(M.spouseGender({gender:"남성"}),"여성");
+ const Mm=player({age:36,gender:"남성"});
+ assert.match(M.marriageGate(Mm,mk(),env()),/해당하지/,"male player cannot marry a male companion");
 }
 
 // 9) 저장 호환: 옛 저장(필드 없음)에서도 동작하고 JSON 왕복 후 같은 결과

@@ -16,7 +16,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    begin();try{setAutoPlay(false);}catch{}
    const setup=(o={})=>{
     p.npcs=[];p.spouseId=null;p.partner=null;p.flags.namedRecruit=undefined;
-    Object.assign(p,{age:30,status:"해적",job:"해적",health:100,reputation:25,combat:70,knowledge:60,bounty:400000000,money:2000000,vessel:{name:"테스트호"},dream:{id:"pirate_king",status:"진행",since:20},place:{...p.place},...o});
+    Object.assign(p,{age:30,gender:"남성",status:"해적",job:"해적",health:100,reputation:25,combat:70,knowledge:60,bounty:400000000,money:2000000,vessel:{name:"테스트호"},dream:{id:"pirate_king",status:"진행",since:20},place:{...p.place},...o});
     p.flags.ownCrew=true;p.canonSeen={oden:0};scenes=[];sceneIndex=0;
    };
    const withRandom=(v,f)=>{const r=Math.random;Math.random=()=>v;try{return f();}finally{Math.random=r;}};
@@ -100,6 +100,43 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    log("reunionOffered",!!re&&titles(re));
    if(re){scenes=[re];sceneIndex=0;re.choices.find(c=>c.title==="결혼 서약을 다시 맺는다").run();}
    log("reunited",[ulti.nrBond.state,ulti.isCrewCompanion,p.spouseId===ulti.id,ulti.role,ulti.nrBond.restored]);
+   // 7-1) 적대 세력과의 조우: 말을 걸 후보가 없으면 선택지가 붙지 않는다(공짜 탈출 금지)
+   setup({reputation:0});
+   const navyFoe=NamedRecruit.decorate({key:"t_navy",title:"해군 조우",body:"b",choices:[{title:"맞서 싸운다",run(){}},{title:"도주한다",run(){}}],randomFoe:"해군 본부의 키자루 대장"});
+   log("hostileUntouched",navyFoe.choices.length===2);
+   setup({status:"해군",job:"해군",reputation:0});
+   log("friendlyDecorated",NamedRecruit.decorate({key:"t_navy2",title:"해군 조우",body:"b",choices:[{title:"a",run(){}}],randomFoe:"해군 본부의 키자루 대장"}).choices.length===2);
+   setup();p.canonSeen={oden:0,marineford:0};
+   log("disbandedUntouched",NamedRecruit.decorate({key:"t_wb",title:"x",body:"b",choices:[{title:"a",run(){}}],randomFoe:"흰수염 해적단의 비스타"}).choices.length===1);
+   // 7-2) 후보를 살펴보고 물러나면 원래 조우가 다시 이어진다 / 영입에 성공하면 조우가 끝난다
+   setup();
+   let fight=0;
+   const enc=fitScene({key:"t_enc",title:"붉은 머리 조우",body:"b",choices:[{title:"싸운다",run(){fight++;}}],randomFoe:"붉은 머리 해적단의 야솝"});
+   scenes=[enc];sceneIndex=0;enc.choices.find(c=>c.title===NamedRecruit.LIST_TITLE).run();
+   const order1=scenes.map(s=>s.key);
+   sceneIndex=1;scenes[1].choices.find(c=>c.title==="살펴보기를 마친다").run();
+   const again=scenes[2];
+   log("backOut",[order1,again?.title,titles(again||{choices:[]}),fitScene(again)?.choices.length]);
+   setup();
+   const enc2=fitScene({key:"t_enc2",title:"붉은 머리 조우",body:"b",choices:[{title:"싸운다",run(){}}],randomFoe:"붉은 머리 해적단의 야솝"});
+   scenes=[enc2];sceneIndex=0;enc2.choices.find(c=>c.title===NamedRecruit.LIST_TITLE).run();
+   sceneIndex=1;scenes[1].choices.find(c=>c.title==="야솝에게 말을 건다").run();
+   sceneIndex=2;withRandom(.0001,()=>scenes[2].choices.find(c=>c.title==="내 동료가 돼라고 말한다").run());
+   log("settled",[scenes.map(s=>s.key).filter(k=>k==="t_enc2").length,!!p.npcs.find(n=>n.namedRecruit==="yasopp"),p.flags.namedRecruit.back]);
+   setup();
+   const enc3=fitScene({key:"t_enc3",title:"붉은 머리 조우",body:"b",choices:[{title:"싸운다",run(){}}],randomFoe:"붉은 머리 해적단의 야솝"});
+   scenes=[enc3];sceneIndex=0;enc3.choices.find(c=>c.title===NamedRecruit.LIST_TITLE).run();
+   sceneIndex=1;scenes[1].choices.find(c=>c.title==="야솝에게 말을 건다").run();
+   sceneIndex=2;withRandom(.9999,()=>scenes[2].choices.find(c=>c.title==="내 동료가 돼라고 말한다").run());
+   log("refusedStillFights",scenes.slice(3).map(s=>s.key));
+   // 7-3) 여성 주인공은 남성 동료에게 청혼할 수 있다
+   setup({gender:"여성"});
+   withRandom(.0001,()=>{const q=NamedRecruit.candScene("kid","killer");scenes=[q];sceneIndex=0;q.choices.find(c=>c.title==="내 동료가 돼라고 말한다").run();});
+   const killer=p.npcs.find(n=>n.namedRecruit==="killer");
+   const kb=killer.nrBond;kb.joinedAge=p.age-4;kb.shared=3;kb.trust=85;killer.rel=90;p.dream={id:"x",status:"달성"};
+   p.age+=1;const kp=NamedRecruit.annual();
+   if(kp?.key.startsWith("nr_proposal_")){scenes=[kp];sceneIndex=0;kp.choices.find(c=>c.title==="청혼한다").run();}
+   log("femaleMarries",[kp?.key?.startsWith("nr_proposal_"),p.spouseId===killer.id,killer.gender,killer.title]);
    // 8) 저장 복원: 키로 같은 제목의 장면을 다시 만든다
    setup();
    const keys=["nr_list_whitebeard","nr_cand_whitebeard_vista","nr_stake_bigmom_cracker"];
@@ -129,6 +166,11 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.deepEqual(R.departed,["departed",null,"친구",false,true]);
  assert.deepEqual(R.reunionOffered.slice(0,2),["다시 동료로 맞이한다","결혼 서약을 다시 맺는다"]);
  assert.deepEqual(R.reunited,["aboard",true,true,"배우자",1]);
+ assert.equal(R.hostileUntouched,true,"no free escape from a hostile encounter");assert.equal(R.disbandedUntouched,true);assert.equal(R.friendlyDecorated,true);
+ assert.deepEqual(R.backOut,[["t_enc","nr_list_redhair","t_enc"],"붉은 머리 조우",["싸운다"],1]);
+ assert.deepEqual(R.settled,[1,true,undefined]);
+ assert.equal(R.refusedStillFights.length,2);assert.match(R.refusedStillFights[0],/^nr_result_/);assert.equal(R.refusedStillFights[1],"t_enc3","refusal: the encounter still follows");
+ assert.deepEqual(R.femaleMarries,[true,true,"남성","남편"]);
  assert.deepEqual(R.restore,[true,true,true]);assert.equal(R.restoreResult,true);assert.equal(R.restoreMissing,true);assert.equal(R.resumeDecorated,true);
  const real=errors.filter(e=>!/gtag|ERR_|Failed to load|fonts|kakao|googletag/i.test(e));
  assert.deepEqual(real,[],"page errors: "+real.join(" | "));

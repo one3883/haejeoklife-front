@@ -101,7 +101,8 @@ function defaults(P){
   gov:s=>FE?FE.governmentSide(s):["해군","사이퍼 폴","천룡인","신의 기사단","오로성"].includes(s),
   opposed:(a,b)=>FE?FE.opposed(a,b):false,
   news:id=>P?.canonSeen?.[id]!==undefined,
-  has:c=>(P?.npcs||[]).some(n=>n.namedRecruit===c.id&&n.alive!==false),
+  has:c=>(P?.npcs||[]).some(n=>n.namedRecruit===c.id),
+  gone:c=>(P?.npcs||[]).some(n=>n.namedRecruit===c.id&&n.alive===false),
   capacity:()=>true,
   rivalCrew:()=>false,
   stats:()=>({knowledge:num(P?.knowledge),combat:num(P?.combat),nav:num(P?.skills?.["항해술"])}),
@@ -135,12 +136,14 @@ function eraReason(P,c,env){
  if(cr.until&&env.news(cr.until))return "이 세력은 이미 흩어졌음";
  return null;
 }
+/* 한 번 인연을 맺은 인물은 살아 있든 세상을 떠났든 새로 만들지 않는다. */
+const knownLock=(c,env)=>env.has(c)?(env.gone(c)?"세상을 떠난 인물임":"이미 인연이 맺어진 인물임"):null;
 const baseLock=c=>c.lock==="captain"?"선장급 인물이라 데려올 수 없음":c.lock==="story"?"스토리 핵심 인물이라 데려올 수 없음":c.lock==="romance"?"전용 연애 루트가 있는 인물이라 데려올 수 없음":null;
 
 function lockReason(P,c,e){
  const env=envOf(P,e);
  const b=baseLock(c);if(b)return b;
- if(env.has(c))return "이미 인연이 맺어진 인물임";
+ const k=knownLock(c,env);if(k)return k;
  const era=eraReason(P,c,env);if(era)return era;
  if(!affinityOk(P,c,env))return "소속이 적대적이라 권유할 수 없음";
  const s=read(P);
@@ -189,7 +192,7 @@ function dbfLock(P,c,e){
  if(cr.aff!=="해적")return "정부 소속은 데비백파이트를 받지 않음";
  if(!isCaptain(P))return "자기 해적단을 가진 선장만 신청할 수 있음";
  if(!P.vessel)return "배가 있어야 신청할 수 있음";
- if(env.has(c))return "이미 인연이 맺어진 인물임";
+ const k=knownLock(c,env);if(k)return k;
  const era=eraReason(P,c,env);if(era)return era;
  if(num(P.bounty)<cr.minBounty)return "현상금이 부족함 ("+cr.minBounty.toLocaleString("ko-KR")+" 베리 필요)";
  const s=read(P);
@@ -267,11 +270,13 @@ function orbitTick(b,sig,age){
  }else if(b.state==="departed"){b.okStreak=ok?b.okStreak+1:0;}
  return b.orbit=ok?"ok":"off";
 }
+/* 게임의 marry()와 같은 규칙: 배우자는 플레이어와 다른 성별이다. */
+const spouseGender=P=>P?.gender==="남성"?"여성":"남성";
 const adult=(n,P)=>num(n.age)/(num(n.scale)||1)>=18;
 function marriageGate(P,n,e){
  const env=envOf(P,e),b=n?.nrBond,c=BYID.get(n?.namedRecruit);
  if(!b||!c)return "영입한 동료가 아님";
- if(n.gender!=="여성")return "해당하지 않음";
+ if(n.gender!==spouseGender(P))return "해당하지 않음";
  if(c.marry===false)return "해당하지 않음";
  if(!n.alive)return "세상을 떠남";
  if(n.role==="배우자")return "이미 결혼함";
@@ -289,12 +294,21 @@ function marriageGate(P,n,e){
 function reunionGate(P,n,sig){
  const b=n?.nrBond;
  if(!b||b.state!=="departed"||!n.alive)return "해당하지 않음";
- if(b.departures>MAX_DEPARTURES)return "인연이 정리됨";
+ if(b.departures>=MAX_DEPARTURES)return "인연이 정리됨";
  if(P.age-num(b.departedAge)<3)return "아직 시간이 필요함";
  if(!(sig?.done||b.okStreak>=2))return "꿈의 궤도로 돌아와야 함";
  return null;
 }
-const wantsDeparture=b=>b.state==="aboard"&&b.drift>=DRIFT_LEAVE&&b.warn===1;
+const wantsDeparture=b=>b.state==="aboard"&&b.warn===1&&(b.drift>=DRIFT_LEAVE||b.promiseBroken===true);
+/* 경고 때 "다시 꿈을 향해" 약속한 뒤 또 경고할 만큼 멀어지면 약속을 어긴 것이다.
+ * roll(0~1)이 0.5 미만이면 바로 떠날 결심을 하고(leave), 아니면 한 번 더 경고한다(warn). 약속은 한 번 판정하면 끝난다. */
+const BROKEN_LEAVE=.5;
+function promiseCheck(b,roll){
+ if(b?.state!=="aboard"||b.promiseAge==null||b.warn!==0||b.drift<DRIFT_WARN)return null;
+ delete b.promiseAge;b.brokenPromises=num(b.brokenPromises)+1;
+ if(roll<BROKEN_LEAVE){b.warn=1;b.promiseBroken=true;b.trust=clamp(b.trust-6,0,100);return "leave";}
+ return "warn";
+}
 const wantsWarning=b=>b.state==="aboard"&&b.drift>=DRIFT_WARN&&b.warn===0;
 function leaveChance(b,n){return clamp(.15+.004*b.trust+.003*num(n.rel),.1,.6);}
 
@@ -302,8 +316,8 @@ function leaveChance(b,n){return clamp(.15+.004*b.trust+.003*num(n.rel),.1,.6);}
 function pickYear(seed){let h=2166136261;for(const ch of String(seed)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return (h>>>0)/4294967296;}
 
 const model={CREWS,ROSTER,BYID,memberOf,crewOfLabel,fame,state,read,attemptsThisYear,playerGate,lockReason,dbfLock,chanceParts,recruitChance,chanceWord,attempt,
- dbfRounds,dbfPlay,dbfPenalty,isCaptain,ensureBond,signalsOf,orbitTick,marriageGate,reunionGate,wantsDeparture,wantsWarning,leaveChance,pickYear,
- CONST:{MAX_ATTEMPTS,FAIL_COOLDOWN,MAX_PITY,PITY_STEP,CREW_LOCK_WIN,CREW_LOCK_LOSS,DBF_GAP,MIN_FAME,DRIFT_WARN,DRIFT_LEAVE,GRACE_YEARS,STALL_LIMIT,MAX_DEPARTURES}};
+ dbfRounds,dbfPlay,dbfPenalty,isCaptain,ensureBond,signalsOf,orbitTick,marriageGate,reunionGate,wantsDeparture,wantsWarning,promiseCheck,spouseGender,leaveChance,pickYear,
+ CONST:{MAX_ATTEMPTS,FAIL_COOLDOWN,MAX_PITY,PITY_STEP,CREW_LOCK_WIN,CREW_LOCK_LOSS,DBF_GAP,MIN_FAME,DRIFT_WARN,DRIFT_LEAVE,GRACE_YEARS,STALL_LIMIT,MAX_DEPARTURES,BROKEN_LEAVE}};
 if(typeof document==="undefined"){globalThis.NamedRecruitModel=model;if(typeof module!=="undefined")module.exports=model;return;}
 /* ── 브라우저 연결 ─────────────────────────────────────── */
 const cur=()=>typeof p==="undefined"?null:p;
@@ -328,7 +342,8 @@ function env(P){
  return {
   gov:s=>FE.governmentSide(s),opposed:(a,b)=>FE.opposed(a,b),
   news:id=>P.canonSeen?.[id]!==undefined,
-  has:c=>(P.npcs||[]).some(n=>n.namedRecruit===c.id&&n.alive!==false),
+  has:c=>(P.npcs||[]).some(n=>n.namedRecruit===c.id),
+  gone:c=>(P.npcs||[]).some(n=>n.namedRecruit===c.id&&n.alive===false),
   capacity:()=>!!P.story||(CM()?CM().canRecruit():true),
   rivalCrew:()=>!!window.CompanionDream?.member?.(P),
   stats:()=>({knowledge:P.knowledge,combat:P.combat,nav:typeof skv==="function"?skv("항해술"):0}),
@@ -342,6 +357,23 @@ let seq=0;
 const result=(title,body)=>({key:"nr_result_"+cur().age+"_"+(++seq),essential:true,title,body,choices:null,effect:()=>{},summary:null});
 const note=(n,line)=>{try{npcStory(n,line);}catch{}log(n.name+" · "+line);};
 const hash=s=>model.pickYear(s);
+
+/* ── 원래 조우로 돌아가기 ──
+ * 후보를 살펴보는 동안 원래 조우 장면의 복제본이 바로 뒤에 기다린다. 물러나거나 거절당하면 그 조우를 그대로 치르고,
+ * 영입에 성공하거나 데비백파이트를 치르면 조우가 대화로 끝난 것이므로 복제본을 뺀다.
+ * 복제본은 원래 장면과 키·제목이 같아 저장 복원 때 연간 장면 목록에서 그대로 다시 찾는다. */
+const backOf=P=>{const b=read(P)?.back;return b&&b.age===P.age?b:null;};
+function settle(){
+ const P=cur(),b=backOf(P);if(!b||typeof scenes==="undefined")return;
+ for(let i=scenes.length-1;i>sceneIndex;i--)if(String(sceneKey(scenes[i]||{}))===b.key&&scenes[i]?.title===b.title){scenes.splice(i,1);break;}
+ delete model.state(P).back;
+}
+function returnTo(s){
+ const P=cur();
+ const back={...s,choices:s.choices.filter(c=>c.title!==LIST_TITLE)};
+ model.state(P).back={age:P.age,key:String(sceneKey(s)),title:s.title};
+ queue(back);
+}
 
 /* 영입 성공: 새 동료를 만든다(이미 인연이 있던 인물은 만들지 않는다). */
 function join(c){
@@ -400,6 +432,7 @@ function recruit(c){
  if(res.ok){
   const n=join(c);
   if(n){
+   settle();
    P.happiness=clamp(num(P.happiness)+3,0,100);rep(P,2);
    note(n,"내 동료가 되어 달라는 청을 받아들임");
    queue(result("새 동료 영입",c.name+eun(c.name)+" 잠시 당신을 바라보다가 고개를 끄덕입니다. \"좋아, 네 배에 올라타지.\" 가진 이름값이 사람을 움직였습니다."));
@@ -428,6 +461,7 @@ function play(crewKey,c,stake){
  const P=cur(),E=env(P),crew=CREWS[crewKey];
  if(model.dbfLock(P,c,E))return;
  const out=model.dbfPlay(P,c,E);
+ settle();
  const text=out.rounds.map(r=>"· "+r.name+": "+(r.win?"승리":"패배")).join("\n");
  if(out.won){
   const n=join(c);
@@ -453,6 +487,12 @@ function play(crewKey,c,stake){
 }
 
 /* ── 조우 장면에 후보 선택지 붙이기 ── */
+/* 말을 걸 수 있는 후보가 한 명이라도 있어야 선택지를 붙인다(적대 세력·흩어진 세력과의 조우에서 공짜로 빠지는 길을 막음). */
+function approachable(P,crewKey){
+ const E=env(P);
+ if(model.playerGate(P,E))return false;
+ return model.memberOf(crewKey).some(c=>!model.lockReason(P,c,E)||!model.dbfLock(P,c,E));
+}
 const SKIP_KEY=/^(?:nr_|intervention_|saga_|companion_dream_|dialogue_|dream_|cm_)/;
 function decorate(s,force,label){
  const P=cur();
@@ -460,9 +500,12 @@ function decorate(s,force,label){
  if(!force&&(P.story||P.age<16||s.essential||SKIP_KEY.test(String(s.key||""))))return s;
  const crewKey=model.crewOfLabel(label||s.randomFoe||s.sdFoeName);
  if(!crewKey&&!force)return s;
+ const back=backOf(P);
+ if(!force&&back&&back.key===String(sceneKey(s))&&back.title===s.title)return s;
+ if(!force&&!approachable(P,crewKey))return s;
  s._nrDec=true;
  if(s.choices.some(c=>c.title===LIST_TITLE))return s;
- s.choices=[...s.choices,{title:LIST_TITLE,desc:"싸우지 않고 대화로 후보를 만난다",run:()=>{if(crewKey&&cur()===P&&!P.story)queue(listScene(crewKey));else log("이 조우에서는 말을 걸 만한 인물이 없음");}}];
+ s.choices=[...s.choices,{title:LIST_TITLE,desc:"말이 통하지 않으면 조우는 그대로 이어진다",run:()=>{if(crewKey&&cur()===P&&!P.story){returnTo(s);queue(listScene(crewKey));}else log("이 조우에서는 말을 걸 만한 인물이 없음");}}];
  return s;
 }
 const oldFit=fitScene;
@@ -493,7 +536,7 @@ function depart(P,n){
  n.role="동료";
  CM()?.model.detach(P,n,"former");
  n.mapFollow=false;n.rel=Math.max(0,num(n.rel)-8);
- b.state="departed";b.departedAge=P.age;b.departures+=1;b.okStreak=0;b.drift=0;b.warn=0;
+ b.state="departed";b.departedAge=P.age;b.departures+=1;b.okStreak=0;b.drift=0;b.warn=0;b.promiseBroken=false;delete b.promiseAge;
  note(n,wasMarried?"꿈의 길이 달라 결별하고 배에서 내림":"꿈의 길이 달라 배에서 내림");
 }
 function voyageScene(P,n){
@@ -533,11 +576,11 @@ function leaveScene(P,n){
  const turn=P.age,place=P.place?.name,b=n.nrBond,v=()=>ok(P,turn,place)&&model.wantsDeparture(b)&&here(P,n);
  const married=n.role==="배우자"&&P.spouseId===n.id;
  return {key:"nr_leave_"+n.id+"_"+turn,essential:true,major:true,minAge:16,title:married?"갈라서는 길":"떠나겠다는 말",
-  body:n.name+ga(n.name)+" 짐을 꾸려 갑판에 서 있습니다. 경고를 했을 때 이미 마음을 정했다고 합니다. 이 배는 더 이상 자신의 꿈이 닿는 곳이 아니라고 말합니다.",callbackValid:v,
+  body:n.name+ga(n.name)+" 짐을 꾸려 갑판에 서 있습니다. "+(b.promiseBroken?"꿈을 향해 다시 나아가겠다던 약속이 지켜지지 않았다고 합니다.":"경고를 했을 때 이미 마음을 정했다고 합니다.")+" 이 배는 더 이상 자신의 꿈이 닿는 곳이 아니라고 말합니다.",callbackValid:v,
   choices:[
    {title:"끝까지 붙잡는다",desc:"마음을 돌릴 수도, 상처만 남길 수도 있다",run:()=>{
      if(!v())return;
-     if(Math.random()<model.leaveChance(b,n)){b.drift=3;b.trust=clamp(b.trust-8,0,100);note(n,"붙잡는 말에 한 번 더 남기로 함");queue(result("마음을 돌리다",n.name+eun(n.name)+" 오래 침묵하다가 짐을 내려놓습니다. 이번이 마지막 기회라고 못을 박습니다."));}
+     if(Math.random()<model.leaveChance(b,n)){b.drift=3;b.promiseBroken=false;b.trust=clamp(b.trust-8,0,100);note(n,"붙잡는 말에 한 번 더 남기로 함");queue(result("마음을 돌리다",n.name+eun(n.name)+" 오래 침묵하다가 짐을 내려놓습니다. 이번이 마지막 기회라고 못을 박습니다."));}
      else{depart(P,n);queue(result("끝내 떠난 사람",n.name+eun(n.name)+" 붙잡는 손을 조용히 풀고 뭍으로 내려갑니다. 당신의 꿈이 제자리를 찾으면 다시 만날 날이 올지도 모릅니다."));}
    }},
    {title:"웃으며 보내 준다",desc:"서운하지만 재회의 길은 남는다",run:()=>{if(!v())return;depart(P,n);P.happiness=clamp(num(P.happiness)-4,0,100);queue(result("배웅",n.name+eul(n.name)+" 부두까지 배웅합니다. 꿈의 궤도로 돌아오면 다시 만나자는 약속이 남았습니다."));}}
@@ -545,7 +588,7 @@ function leaveScene(P,n){
 }
 function reunionScene(P,n,sig){
  const turn=P.age,place=P.place?.name,b=n.nrBond,v=()=>ok(P,turn,place)&&!model.reunionGate(P,n,dreamSignals(P))&&!!CM();
- const canRemarry=b.wasMarried&&!marriageBlock(P,n)&&n.gender==="여성";
+ const canRemarry=b.wasMarried&&!marriageBlock(P,n)&&n.gender===model.spouseGender(P)&&BYID_MARRY(n);
  return {key:"nr_reunion_"+n.id+"_"+turn,essential:true,major:true,minAge:16,title:n.name+"의 재회",
   body:"당신이 다시 꿈의 궤도로 돌아왔다는 소문을 들은 "+n.name+ga(n.name)+" 직접 찾아왔습니다. 처음 배를 떠날 때보다 표정이 한결 부드럽습니다.",callbackValid:v,
   choices:[
@@ -554,13 +597,14 @@ function reunionScene(P,n,sig){
    {title:"각자의 길을 응원한다",desc:"인연을 여기서 정리한다",run:()=>{if(!ok(P,turn,place))return;b.state="closed";note(n,"서로의 길을 응원하며 인연을 정리함");}}
   ]};
 }
+const BYID_MARRY=n=>model.BYID.get(n.namedRecruit)?.marry!==false;
 function returnAboard(P,n,remarry){
  const b=n.nrBond;
  n.home=P.place?.name;n.mapFollow=true;
  let back=!!CM()?.model.rejoin(P,n);
  if(!back&&CM()?.canRecruit()){n.role="동료";back=!!registerCompanionNpc(n,"재회",true);}
  if(!back){log(n.name+"의 합류를 미룸(정원 부족)");queue(result("재회 보류","다시 함께하고 싶어 하지만 배에 빈자리가 없습니다. 정원을 정리한 뒤 다시 찾아와 달라고 합니다."));return;}
- b.state="aboard";b.drift=0;b.warn=0;b.stall=0;b.okStreak=0;b.trust=Math.max(b.trust,50);b.graceUntil=P.age+GRACE_YEARS;n.rel=Math.max(num(n.rel),60);b.restored=num(b.restored)+1;
+ b.state="aboard";b.drift=0;b.warn=0;b.promiseBroken=false;delete b.promiseAge;b.stall=0;b.okStreak=0;b.trust=Math.max(b.trust,50);b.graceUntil=P.age+GRACE_YEARS;n.rel=Math.max(num(n.rel),60);b.restored=num(b.restored)+1;
  if(remarry){marry(n,{preserveIdentity:true});if(P.spouseId===n.id){b.marriedAge=P.age;P.happiness=clamp(num(P.happiness)+8,0,100);}}
  P.happiness=clamp(num(P.happiness)+4,0,100);
  note(n,remarry?"다시 결혼하며 승선함":"다시 배에 올라 함께하게 됨");
@@ -574,6 +618,7 @@ function annual(){
  for(const n of list)model.orbitTick(n.nrBond,sig,P.age);
  let pick=null;
  const present=list.filter(n=>n.nrBond.state==="aboard"&&here(P,n));
+ for(const n of present)model.promiseCheck(n.nrBond,hash(n.id+":promise:"+P.age));
  pick=present.find(n=>model.wantsDeparture(n.nrBond))&&{k:"leave",n:present.find(n=>model.wantsDeparture(n.nrBond))};
  pick=pick||(present.find(n=>model.wantsWarning(n.nrBond))&&{k:"warn",n:present.find(n=>model.wantsWarning(n.nrBond))});
  pick=pick||(list.find(n=>!model.reunionGate(P,n,sig))&&{k:"reunion",n:list.find(n=>!model.reunionGate(P,n,sig))});
@@ -602,6 +647,6 @@ function restore(d){
  }
  return null;
 }
-window.NamedRecruit={model,restore,annual,decorate,listScene,candScene,join,env,LIST_TITLE};
+window.NamedRecruit={model,restore,annual,decorate,listScene,candScene,join,env,settle,LIST_TITLE};
 
 })();
