@@ -23322,6 +23322,7 @@
             if(!x && d.key.startsWith("cp_dispatch_")) x=window.CipherPol?.restoreDispatch(d.key)||null;
             if(d.key==="fan_letter_sabaody") x=window.FanLetter?.restore(d.key)||null;
             if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
+            if(!x && d.key.startsWith("nr_")) x=window.NamedRecruit?.restore(d)||null;
             if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("dialogue_crocodile_")) x=window.CrocodileRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("dialogue_nami_")) x=window.NamiRoute?.restore(d.key)||null;
@@ -50768,6 +50769,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="story-mode.js?v=shanksFinale1" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=crewLife2" defer></script>
+    <script src="named-recruit.js?v=namedRecruit1" defer></script>
     <script src="toki-future.js?v=futureIslands1" defer></script>
     <script src="future-characters.js?v=marineford1" defer></script>
     <script src="future-special-islands.js?v=marineford1" defer></script>
