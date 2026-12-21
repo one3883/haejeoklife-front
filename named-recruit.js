@@ -222,7 +222,10 @@ function dbfRounds(P,c,e){
  ];
 }
 function dbfPlay(P,c,e,rng=Math.random){
- const rounds=dbfRounds(P,c,e).map(r=>({...r,win:rng()<r.chance}));
+ return dbfApply(P,c,dbfRounds(P,c,e).map(r=>({...r,win:rng()<r.chance})));
+}
+/* 판 결과(미니게임 또는 굴림)를 기록한다. 3판 2선승. */
+function dbfApply(P,c,rounds){
  const wins=rounds.filter(r=>r.win).length,won=wins>=2;
  const s=state(P);
  s.dbf.last=P.age;s.dbf[won?"wins":"losses"]=num(s.dbf[won?"wins":"losses"])+1;
@@ -325,7 +328,7 @@ function leaveChance(b,n){return clamp(.15+.004*b.trust+.003*num(n.rel),.1,.6);}
 /* 결정론적 선택(연간 장면을 만들 때는 Math.random을 쓰지 않는다 — 저장 복원이 같은 장면을 다시 만들어야 한다). */
 function pickYear(seed){let h=2166136261;for(const ch of String(seed)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return (h>>>0)/4294967296;}
 
-const model={POLICY_NAME,recruitPolicy,policyBonus,CREWS,ROSTER,BYID,memberOf,crewOfLabel,fame,state,read,attemptsThisYear,playerGate,lockReason,dbfLock,chanceParts,recruitChance,chanceWord,attempt,
+const model={dbfApply,POLICY_NAME,recruitPolicy,policyBonus,CREWS,ROSTER,BYID,memberOf,crewOfLabel,fame,state,read,attemptsThisYear,playerGate,lockReason,dbfLock,chanceParts,recruitChance,chanceWord,attempt,
  dbfRounds,dbfPlay,dbfPenalty,isCaptain,ensureBond,signalsOf,orbitTick,marriageGate,reunionGate,wantsDeparture,wantsWarning,promiseCheck,spouseGender,leaveChance,pickYear,
  CONST:{MAX_ATTEMPTS,FAIL_COOLDOWN,MAX_PITY,PITY_STEP,CREW_LOCK_WIN,CREW_LOCK_LOSS,DBF_GAP,MIN_FAME,DRIFT_WARN,DRIFT_LEAVE,GRACE_YEARS,STALL_LIMIT,MAX_DEPARTURES,BROKEN_LEAVE}};
 if(typeof document==="undefined"){globalThis.NamedRecruitModel=model;if(typeof module!=="undefined")module.exports=model;return;}
@@ -454,6 +457,16 @@ function recruit(c){
  log(c.name+"에게 동료 제안을 거절당함");
  queue(result("거절당한 제안",c.name+eun(c.name)+" 고개를 젓습니다. \"아직은 네 이름만 보고 따라갈 수 없어.\" 한동안 다시 권해도 소용이 없지만, 다음에는 마음이 조금 더 열릴 것입니다."));
 }
+/* 데비백파이트 미니게임(davy-back-fight.js)을 열고, 끝나면 결과를 반영한 뒤 다음 장면으로 넘어간다.
+ * 화면을 열 수 없으면(테스트·미니게임 파일 없음) 예전처럼 능력치 굴림으로 치른다. */
+function match(crewKey,c,stake,valid){
+ const P=cur(),done=()=>{if(typeof finishScene==="function")finishScene();};
+ if(!valid()){done();return;}
+ const rounds=model.dbfRounds(P,c,env(P));
+ const opened=window.DavyBackFight?.open({rounds,foe:c.name,crew:CREWS[crewKey].name,active:()=>cur()===P&&!P.story,
+  onFinish:r=>{if(cur()===P&&valid()&&window.DavyBackFight.validResult(r))play(crewKey,c,stake,r.rounds);done();}});
+ if(!opened){play(crewKey,c,stake);done();}
+}
 function stakeScene(crewKey,id){
  const P=cur(),c=model.BYID.get(id),crew=CREWS[crewKey];if(!P||!c||!crew)return null;
  const turn=P.age,place=P.place?.name,E=env(P);
@@ -463,17 +476,17 @@ function stakeScene(crewKey,id){
   body:"데비백파이트는 두 해적단이 깃발을 걸고 세 판을 겨루는 승부입니다. 이기면 "+c.name+eul(c.name)+" 데려오고, 지면 건 것을 잃습니다. 무엇을 걸지 정해야 합니다.",
   callbackValid:valid,
   choices:[
-   ...mates.map(n=>({title:n.name+eul(n.name)+" 걸고 겨룬다",desc:"지면 그 동료를 잃는다",run:()=>{if(valid())play(crewKey,c,n.id);}})),
-   {title:"해적단의 깃발을 걸고 겨룬다",desc:"지면 재산과 이름값을 잃는다",run:()=>{if(valid())play(crewKey,c,"flag");}},
+   ...mates.map(n=>({title:n.name+eul(n.name)+" 걸고 겨룬다",desc:"지면 그 동료를 잃는다 · 전용 화면에서 직접 겨룸",run:()=>{},after:()=>match(crewKey,c,n.id,valid)})),
+   {title:"해적단의 깃발을 걸고 겨룬다",desc:"지면 재산과 이름값을 잃는다 · 전용 화면에서 직접 겨룸",run:()=>{},after:()=>match(crewKey,c,"flag",valid)},
    {title:"신청을 거둔다",desc:"승부는 열리지 않는다",run:()=>{log("데비백파이트 신청을 거둠");}}
   ]};
 }
-function play(crewKey,c,stake){
+function play(crewKey,c,stake,rounds){
  const P=cur(),E=env(P),crew=CREWS[crewKey];
  if(model.dbfLock(P,c,E))return;
- const out=model.dbfPlay(P,c,E);
+ const out=rounds?model.dbfApply(P,c,rounds):model.dbfPlay(P,c,E);
  settle();
- const text=out.rounds.map(r=>"· "+r.name+": "+(r.win?"승리":"패배")).join("\n");
+ const text=out.rounds.map(r=>"· "+r.name+": "+(r.played===false?"치르지 않음":r.win?"승리":"패배")).join("\n");
  if(out.won){
   const n=join(c);
   rep(P,2+c.tier);P.happiness=clamp(num(P.happiness)+5,0,100);
