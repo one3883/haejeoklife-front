@@ -22,6 +22,8 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    };
    const withRandom=(v,f)=>{const r=Math.random;Math.random=()=>v;try{return f();}finally{Math.random=r;}};
    const titles=s=>s.choices.map(c=>c.title);
+   // 데비백파이트 선택지는 run 뒤 after가 미니게임을 연다. 여기서는 미니게임 없이 굴림으로 치른다(davy-back-fight는 test-davy-back-fight.cjs).
+   const dbf=c=>{const D=window.DavyBackFight,F=finishScene;window.DavyBackFight=undefined;finishScene=()=>{};try{c.run();c.after?.();}finally{window.DavyBackFight=D;finishScene=F;}};
    const step=s=>{scenes=[s];sceneIndex=0;return s;};
    // 1) 조우 장면에 후보 선택지가 붙고, 일반 장면에는 붙지 않는다
    setup();
@@ -53,14 +55,14 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    let stake=NamedRecruit.candScene("bigmom","cracker");scenes=[stake];sceneIndex=0;
    stake.choices.find(c=>c.title==="데비백파이트를 신청한다").run();
    const sk=scenes[1];sceneIndex=1;
-   withRandom(.0001,()=>sk.choices.find(c=>c.title==="해적단의 깃발을 걸고 겨룬다").run());
+   withRandom(.0001,()=>dbf(sk.choices.find(c=>c.title==="해적단의 깃발을 걸고 겨룬다")));
    log("dbfWin",[!!p.npcs.find(n=>n.namedRecruit==="cracker"),p.flags.namedRecruit.crewLock.bigmom-p.age,scenes[2]?.title]);
    log("dbfSameCrewLocked",!!NamedRecruit.candScene("bigmom","cracker").choices.find(c=>c.title==="데비백파이트를 신청한다")._lock());
    // 5) 데비백파이트: 패배(깃발) / 패배(동료)
    setup();
    let money0=p.money,bounty0=p.bounty,rep0=p.reputation;
    let cs=NamedRecruit.candScene("blackbeard","burgess");scenes=[cs];sceneIndex=0;cs.choices.find(c=>c.title==="데비백파이트를 신청한다").run();
-   let ss=scenes[1];sceneIndex=1;withRandom(.9999,()=>ss.choices.find(c=>c.title==="해적단의 깃발을 걸고 겨룬다").run());
+   let ss=scenes[1];sceneIndex=1;withRandom(.9999,()=>dbf(ss.choices.find(c=>c.title==="해적단의 깃발을 걸고 겨룬다")));
    log("dbfLoseFlag",[p.money<money0,p.bounty<bounty0,p.reputation<rep0,p.npcs.length,scenes[2]?.title]);
    setup();
    withRandom(.0001,()=>{const q=NamedRecruit.candScene("redhair","yasopp");scenes=[q];sceneIndex=0;q.choices.find(c=>c.title==="내 동료가 돼라고 말한다").run();});
@@ -68,7 +70,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    cs=NamedRecruit.candScene("blackbeard","lafitte");scenes=[cs];sceneIndex=0;cs.choices.find(c=>c.title==="데비백파이트를 신청한다").run();
    ss=scenes[1];sceneIndex=1;
    const stakeTitle=ss.choices.map(c=>c.title).find(t=>t.startsWith("야솝"));
-   withRandom(.9999,()=>ss.choices.find(c=>c.title===stakeTitle).run());
+   withRandom(.9999,()=>dbf(ss.choices.find(c=>c.title===stakeTitle)));
    log("dbfLoseCompanion",[stakeTitle,mate.isCrewCompanion,mate.lostToCrew,p.npcs.some(n=>n.namedRecruit==="lafitte")]);
    // 6) 결혼 해금과 실행
    setup();
