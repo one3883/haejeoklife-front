@@ -243,6 +243,8 @@ function updateBox(){
  box.append(dom("b","동료 관리"),dom("div","동행 중 "+c+" / "+limit(P)+"명"+(f?" · 원작 고정 "+f+"명":"")+(c>limit(P)?" · 정원 초과(신규 영입 제한)":""),"small"));
  if(P.vessel)box.append(dom("div","승선 인원 "+(P.vessel.crew||0)+" / "+P.vessel.cap+"명"+(shipFull(P)?" · 선박 정원 가득 참":""),"small"));
  if(a.length)box.append(dom("div",a.slice(0,4).map(n=>n.name).join(" · ")+(a.length>4?" 외 "+(a.length-4)+"명":""),"small"));
+ // '인재를 모으는 해적단' 방침이면 원작 인물 영입 방법을 늘 보여 준다.
+ if(globalThis.CrewPolicy?.recruiting?.()){const won=(P.npcs||[]).filter(n=>n.namedRecruit&&n.alive!==false&&active(P,n)).length;box.append(dom("div","원작 인물 영입 · 조우 장면의 '"+(globalThis.NamedRecruit?.LIST_TITLE||"원작 인물 영입을 시도한다")+"' 또는 올해의 초점 '"+CrewPolicy.policies.recruit.focus+"' · 영입한 원작 동료 "+won+"명","small"));}
  box.append(button("동료 목록 및 관리",open));
 }
 function refresh(){

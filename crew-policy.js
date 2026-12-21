@@ -5,7 +5,7 @@ const CrewPolicy = (() => {
     infamy: { name: "악명을 떨치는 해적단", focus: "강적에게 도전", desc: "강적에게 도전한다 · 추격 위험", title: "깃발을 건 결투" },
     family: { name: "가족을 꾸리는 해적단", focus: "새 식구·거점 돌보기", desc: "거점과 식구를 돌본다 · 유지비", title: "갈 곳 없는 식구" },
     // 네임드 조우 동료 영입(named-recruit.js)은 이 방침의 선장만 할 수 있다.
-    recruit: { name: "인재를 모으는 해적단", focus: "이름난 인물 수소문", desc: "인재의 소문을 모은다 · 정보비", title: "소문 속의 실력자" },
+    recruit: { name: "인재를 모으는 해적단", focus: "이름난 인물 수소문", desc: "원작 인물의 행방을 찾음 · 정보비", title: "소문 속의 실력자" },
   };
   // 이름난 인물 영입 확률 보너스(수소문·연줄). named-recruit.js가 읽는다.
   const scoutBonus = () => active() && state().id === "recruit" ? (state().scoutUntil > p.age ? .05 : 0) + (state().contacts ? .05 : 0) : 0;
@@ -57,7 +57,7 @@ const CrewPolicy = (() => {
       choice(policies.protect.name,"구조·호위 · 동료의 안전 우선",()=>select("protect")),
       choice(policies.infamy.name,"강적 도전 · 추격과 이탈 위험",()=>select("infamy")),
       choice(policies.family.name,"식구와 거점 · 보급과 돌봄",()=>select("family")),
-      choice(policies.recruit.name,"이름난 인물 영입 · 정보비와 실패 위험",()=>select("recruit"))
+      choice(policies.recruit.name,"원작 인물(흰수염·빅맘 해적단 등) 영입 · 정보비와 실패 위험",()=>select("recruit"))
     ],valid,{essential:true,major:true,minAge:16});
   };
   function select(id) {
@@ -66,6 +66,7 @@ const CrewPolicy = (() => {
     p.flags.crewPolicy = {v:1,id,crew:p.crew,chosenAt:p.age,repDone:false,crisisDone:false,rescued:[],departed:[],familyIds:[],base:null,route:null,heatUntil:0,record:"아직 방침을 실천할 기회를 만나지 못함"};
     delete p.flags.crewPolicyFounding;
     note(`${p.crew}의 방침을 '${policies[id].name}'으로 정함`);
+    if (id === "recruit") window.NamedRecruit?.queueGuide?.();
   }
   function queueSelection(founding=false) {
     if (!owns() || state()) return;
@@ -76,7 +77,7 @@ const CrewPolicy = (() => {
   function focusOptions() {
     if (!active()) return {};
     const s = state(), spec = policies[s.id];
-    return {[spec.focus]: {desc: s.repDone && s.crisisDone ? (s.id === "protect" ? "선원 보급에 비용 사용" : s.id === "infamy" ? "악명↑ · 추격 위험" : s.id === "recruit" ? "정보비 · 이름난 인물의 행방을 찾음" : "거점 유지비 · 현지 보급") : spec.desc, effect:()=>{
+    return {[spec.focus]: {desc: s.repDone && s.crisisDone ? (s.id === "protect" ? "선원 보급에 비용 사용" : s.id === "infamy" ? "악명↑ · 추격 위험" : s.id === "recruit" ? "정보비 · 원작 인물 한 명의 행방을 찾음" : "거점 유지비 · 현지 보급") : spec.desc, effect:()=>{
       if (!active()) return;
       const short = () => note(`돈이 모자라 올해 ${spec.focus}${eul(spec.focus)} 미룸`);
       if (s.id === "recruit") {
@@ -117,9 +118,12 @@ const CrewPolicy = (() => {
       ],valid);
     }
     if (id === "recruit") {
-      return scene("crew_policy_recruit",policies[id].title,"항구 술집에 다른 해적단을 떠나온 실력자가 머문다는 소문이 돕니다. 몸값을 치르면 당장 배에 태울 수 있지만, 그 돈으로 이 바다의 정보상들과 연줄을 맺어 둘 수도 있습니다.",[
-        Object.assign(choice("몸값을 치르고 데려온다","15만 베리 · 당장 쓸 실력자 영입",()=>{if(!valid()||shipCrewFull()||!(window.CompanionManagement?.canRecruit()??true))return;const n=addMember("검객","전투",42,"소문 속의 실력자");if(!n)return;cost(150000);n.rel=Math.min(100,n.rel+3);npcStory(n,"선장이 몸값을 치르고 데려옴");done(`소문 속의 실력자 ${n.name}${eul(n.name)} 몸값을 치르고 데려옴`);},{money:150000}),{_lock:()=>shipCrewFull()||!(window.CompanionManagement?.canRecruit()??true)?"배에 빈자리가 없습니다":null}),
-        choice("정보상과 연줄을 맺는다","8만 베리 · 이름난 인물 영입 가능성↑",()=>{if(!valid())return;cost(80000);s.contacts=true;done("정보상들과 연줄을 맺어 이름난 인물의 소문을 모음");})
+      // 이 방침은 원작 인물 영입 전용이다. 일반 실력자를 몸값으로 데려오는 길은 없앴다.
+      const who=window.NamedRecruit?.scoutTarget?.(p);
+      const lock=()=>window.NamedRecruit?.scoutTarget?.(p)?null:"지금 말을 걸 만한 원작 인물이 없습니다";
+      return scene("crew_policy_recruit",policies[id].title,(who?`항구 술집에 ${who.crew}의 ${who.job} ${who.name}${ga(who.name)} 근처 바다에 머문다는 소문이 돕니다. 지금 찾아가면 직접 동료로 권해 볼 수 있습니다. `:"항구 술집에 이름난 해적들의 소문이 돌지만, 지금 당신이 말을 붙일 만한 사람은 없어 보입니다. ")+"소문을 쫓는 대신 이 바다의 정보상들과 연줄을 맺어 두면 앞으로 원작 인물을 만날 때마다 설득이 조금 쉬워집니다.",[
+        Object.assign(choice(who?`${who.name}${eul(who.name)} 찾아간다`:"소문의 주인공을 찾아간다",who?`원작 인물 ${who.name}에게 바로 영입 제안`:"원작 인물에게 바로 영입 제안",()=>{if(!valid())return;const t=window.NamedRecruit?.scoutTarget?.(p);if(!t)return;done(`소문을 쫓아 ${t.name}${eul(t.name)} 찾아감`);window.NamedRecruit.queueCandidate(t);}),{_lock:lock}),
+        choice("정보상과 연줄을 맺는다","8만 베리 · 원작 인물 영입 가능성 계속↑",()=>{if(!valid())return;if(!pay(80000)){note("돈이 모자라 정보상과 연줄을 맺지 못함");return;}s.contacts=true;done("정보상들과 연줄을 맺어 원작 인물의 소문을 모음");})
       ],valid);
     }
     return scene("crew_policy_family",policies[id].title,"부두 한쪽의 낡은 창고에 집을 잃은 사람들이 머물고 있습니다. 그중 한 조선공은 바다에서 일할 곳을 찾고 있습니다. 당신의 깃발 아래 그들을 받아들일 자리를 마련할 수 있습니다.",[
@@ -155,8 +159,8 @@ const CrewPolicy = (() => {
     if (s.id==="recruit" || s.switchOffered || !s.repDone || p.age < (s.chosenAt??p.age)+2) return null;
     const valid=()=>active()&&state()===s&&s.id!=="recruit"&&!s.switchOffered;
     const old=policies[s.id].name;
-    return scene("crew_policy_switch","새 깃발의 갈림길",`술자리에서 한 선원이 다른 해적단의 이름난 인물들 이야기를 꺼냅니다. 그런 이들을 데려오려면 지금의 깃발 대신 인재를 모으는 깃발이 필요하다는 말에 갑판이 술렁입니다. '${old}'의 약속을 지켜 온 선원들은 당신의 대답을 기다립니다.`,[
-      choice("인재를 모으는 깃발로 바꾼다","이름난 인물 영입 가능 · 선원들의 실망",()=>{if(!valid())return;s.switchOffered=true;s.prev=s.id;s.id="recruit";s.switchedAt=p.age;s.repDone=false;s.crisisDone=false;s.heatUntil=0;s.careUntil=0;s.route=null;members().forEach(m=>{m.rel=Math.max(0,m.rel-5);});s.record=`'${old}'에서 '${policies.recruit.name}'으로 방침을 바꿈`;note(s.record);}),
+    return scene("crew_policy_switch","새 깃발의 갈림길",`술자리에서 한 선원이 흰수염·빅맘 같은 다른 해적단의 이름난 인물들 이야기를 꺼냅니다. 그런 이들을 데려오려면 지금의 깃발 대신 인재를 모으는 깃발이 필요하다는 말에 갑판이 술렁입니다. '${old}'의 약속을 지켜 온 선원들은 당신의 대답을 기다립니다.`,[
+      choice("인재를 모으는 깃발로 바꾼다","원작 인물 영입 가능 · 선원들의 실망",()=>{if(!valid())return;s.switchOffered=true;s.prev=s.id;s.id="recruit";s.switchedAt=p.age;s.repDone=false;s.crisisDone=false;s.heatUntil=0;s.careUntil=0;s.route=null;members().forEach(m=>{m.rel=Math.max(0,m.rel-5);});window.NamedRecruit?.queueGuide?.();s.record=`'${old}'에서 '${policies.recruit.name}'으로 방침을 바꿈`;note(s.record);}),
       choice("지금의 깃발을 지킨다","선원들의 신뢰 · 바꿀 기회는 다시 없음",()=>{if(!valid())return;s.switchOffered=true;members().forEach(m=>{m.rel=Math.min(100,m.rel+3);});note(`'${old}'의 깃발을 지키기로 함`);})
     ],valid,{essential:true,major:true});
   }

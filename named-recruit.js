@@ -335,7 +335,8 @@ if(typeof document==="undefined"){globalThis.NamedRecruitModel=model;if(typeof m
 /* ── 브라우저 연결 ─────────────────────────────────────── */
 const cur=()=>typeof p==="undefined"?null:p;
 const CM=()=>window.CompanionManagement;
-const LIST_TITLE="이 세력의 동료 후보를 살펴본다";
+const LIST_TITLE="원작 인물 영입을 시도한다";
+const OLD_LIST_TITLES=["이 세력의 동료 후보를 살펴본다"]; // 예전 저장의 선택지 제목
 const sideAff=P=>["해적","해군","혁명군","사이퍼 폴"].includes(P.status)?P.status:"민간인";
 const rep=(P,d)=>{P.reputation=clamp(num(P.reputation)+d,-50,50);};
 const stakeList=P=>(P.npcs||[]).filter(n=>n.alive!==false&&CM()?.model.active(P,n)&&!CM().model.fixed(n)&&!n.bloodRelative&&n.role==="동료"&&P.spouseId!==n.id&&P.saga?.loverId!==n.id);
@@ -529,14 +530,14 @@ function decorate(s,force,label){
  if(!force&&!approachable(P,crewKey))return s;
  s._nrDec=true;
  if(s.choices.some(c=>c.title===LIST_TITLE))return s;
- s.choices=[...s.choices,{title:LIST_TITLE,desc:"말이 통하지 않으면 조우는 그대로 이어진다",run:()=>{if(crewKey&&cur()===P&&!P.story){returnTo(s);queue(listScene(crewKey));}else log("이 조우에서는 말을 걸 만한 인물이 없음");}}];
+ s.choices=[...s.choices,{title:LIST_TITLE,desc:(crewKey?CREWS[crewKey].name+"의 ":"")+"원작 인물에게 동료를 권한다 · 안 되면 조우는 그대로",run:()=>{if(crewKey&&cur()===P&&!P.story){returnTo(s);queue(listScene(crewKey));}else log("이 조우에서는 말을 걸 만한 인물이 없음");}}];
  return s;
 }
 const oldFit=fitScene;
 fitScene=function(s){const x=oldFit.apply(this,arguments);return x?decorate(x):x;};
 const oldResume=resumeSceneFromDescriptor;
 resumeSceneFromDescriptor=function(x,d){
- if(x&&d&&Array.isArray(d.choices)&&d.choices.includes(LIST_TITLE))decorate(x,true,x.randomFoe||x.sdFoeName||d.randomFoe);
+ if(x&&d&&Array.isArray(d.choices)&&[LIST_TITLE,...OLD_LIST_TITLES].some(t=>d.choices.includes(t)))decorate(x,true,x.randomFoe||x.sdFoeName||d.randomFoe);
  return oldResume.apply(this,arguments);
 };
 
@@ -663,6 +664,21 @@ function scoutPick(P){
  if(!open.length)return null;
  return open[Math.floor(hash(P.name+":scout:"+P.age)*open.length)%open.length];
 }
+/* 방침 대표 사건(crew-policy.js '소문 속의 실력자')에서 바로 찾아갈 원작 인물. 지금 말을 걸 수 없으면 null. */
+function scoutTarget(P){
+ if(!P||P.story||model.playerGate(P,env(P)))return null;
+ const c=scoutPick(P);if(!c)return null;
+ return {id:c.id,crewKey:c.crew,name:c.name,job:c.job,crew:CREWS[c.crew].name};
+}
+const queueCandidate=t=>{if(t)queue(candScene(t.crewKey,t.id));};
+/* 방침을 고르면 원작 인물을 모으는 길을 한 번 알려 준다. */
+function guideScene(){
+ const P=cur();if(!P)return null;
+ return {key:"nr_guide",essential:true,minAge:16,title:"원작 인물을 모으는 길",
+  body:"이제 당신의 깃발은 흰수염·빅맘·붉은 머리 해적단, 해군, 사이퍼 폴 같은 원작 세력의 이름난 인물을 동료로 끌어들이는 깃발입니다.\n\n· 그런 세력과 마주치면 조우 장면에 '"+LIST_TITLE+"'가 붙습니다. 말로 설득하거나, 해적 세력이면 데비백파이트로 데려올 수 있습니다.\n· 올해의 초점 '"+(typeof CrewPolicy!=="undefined"?CrewPolicy.policies.recruit.focus:"이름난 인물 수소문")+"'을 고르면 그해에 원작 인물 한 명의 행방을 알아 와 바로 찾아갈 수 있습니다.\n· 명성이 높을수록, 실패를 거듭할수록 설득이 쉬워집니다.",
+  choices:null,effect:()=>{},summary:"원작 인물을 모으는 길을 알게 됨"};
+}
+const queueGuide=()=>{const s=guideScene();if(s)queue(s);};
 function scoutScene(P){
  if(!P||P.story||!scoutYear(P))return null;
  const turn=P.age,place=P.place?.name,c=scoutPick(P);
@@ -684,6 +700,7 @@ buildExtraScenes=function(){const r=oldExtra.apply(this,arguments);const P=cur()
 function restore(d){
  const P=cur(),key=String(d?.key||d||"");let m;
  if(!P)return null;
+ if(key==="nr_guide")return guideScene();
  if(key.startsWith("nr_result_"))return {key,title:d.title,body:d.body,choices:null,essential:true,effect:()=>{},summary:null};
  if((m=key.match(/^nr_scout_(\d+)$/)))return P.age===Number(m[1])?scoutScene(P):null;
  if((m=key.match(/^nr_list_([a-z]+)$/)))return listScene(m[1]);
@@ -696,6 +713,6 @@ function restore(d){
  }
  return null;
 }
-window.NamedRecruit={model,restore,annual,decorate,listScene,candScene,scoutScene,join,env,settle,LIST_TITLE};
+window.NamedRecruit={model,restore,annual,decorate,listScene,candScene,scoutScene,scoutTarget,queueCandidate,guideScene,queueGuide,join,env,settle,LIST_TITLE};
 
 })();
