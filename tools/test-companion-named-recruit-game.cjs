@@ -115,6 +115,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    log("otherPolicyUntouched",NamedRecruit.decorate(enc0).choices.length===1);
    delete p.flags.crewPolicy;p.flags.crewPolicyFounding=true;log("policyMenu",CrewPolicy.selection()?.choices.map(c=>c.title));delete p.flags.crewPolicyFounding;
    setup({policy:"infamy"});
+   log("switchBeforeRep",CrewPolicy.switchScene());p.flags.crewPolicy.repDone=true;
    const sw=CrewPolicy.switchScene();scenes=[sw];sceneIndex=0;sw.choices.find(c=>c.title==="인재를 모으는 깃발로 바꾼다").run();
    log("switched",[p.flags.crewPolicy.id,p.flags.crewPolicy.prev,p.flags.crewPolicy.switchOffered]);
    log("switchOnce",CrewPolicy.switchScene());
@@ -179,7 +180,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.deepEqual(R.reunited,["aboard",true,true,"배우자",1]);
  assert.equal(R.hostileUntouched,true,"no free escape from a hostile encounter");assert.equal(R.disbandedUntouched,true);assert.equal(R.navyBlocked,false,"non-pirates cannot recruit named figures");
  assert.equal(R.otherPolicyUntouched,true);assert.deepEqual(R.policyMenu.slice(-1),["인재를 모으는 해적단"]);
- assert.deepEqual(R.switched,["recruit","infamy",true]);assert.equal(R.switchOnce,null);assert.equal(R.switchDecorated,true);
+ assert.deepEqual(R.switched,["recruit","infamy",true]);assert.equal(R.switchOnce,null);assert.equal(R.switchBeforeRep,null,"switch waits for the representative scene");assert.equal(R.switchDecorated,true);
  assert.deepEqual(R.backOut,[["t_enc","nr_list_redhair","t_enc"],"붉은 머리 조우",["싸운다"],1]);
  assert.deepEqual(R.settled,[1,true,undefined]);
  assert.equal(R.refusedStillFights.length,2);assert.match(R.refusedStillFights[0],/^nr_result_/);assert.equal(R.refusedStillFights[1],"t_enc3","refusal: the encounter still follows");

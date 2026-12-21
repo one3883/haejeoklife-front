@@ -88,7 +88,8 @@ const CrewPolicy = (() => {
     }}};
   }
   function representative() {
-    if (!active() || !p.vessel || !safe() || state().repDone || p.focus !== policies[state().id].focus) return null;
+    // 방침을 정한 뒤 안전한 항구에 있으면 올해의 초점과 상관없이 나온다(초점을 몰라 영영 못 보는 일을 막음).
+    if (!active() || !p.vessel || !safe() || state().repDone) return null;
     const s=state(), id=s.id, port=p.place.name, target=nearby();
     const done = result => {s.repDone=true;s.repAt=p.age;s.record=result;note(result);};
     const valid=()=>validAt(id,port)&&!state().repDone&&(id!=="infamy"||!shipCrewFull()&&(window.CompanionManagement?.canRecruit()??true));
@@ -140,11 +141,11 @@ const CrewPolicy = (() => {
     else special=choice("주민과 함께 피난처를 마련한다","피난비 10만 베리 · 다음 해까지 먼 항해 제한",()=>{if(!valid())return;cost(100000);p.vessel.food=Math.max(0,p.vessel.food-30);s.base=s.base||port;s.route=null;s.careUntil=p.age+2;let m=(p.npcs||[]).find(x=>s.familyIds.includes(x.id)&&x.alive&&x.home===port);if(!m){m=makeNpc({role:"친구",title:"거점 식구",age:ri(20,45),aff:"민간인",job:"보급 담당",rel:75});m.home=port;m.mapFollow=false;s.familyIds.push(m.id);}npcStory(m,"봉쇄 때 해적단과 함께 주민들의 피난처를 마련함");done(`${m.name}${wa(m.name)} 주민을 지키고 ${s.base}의 보급 거점을 유지함`);},{money:100000});
     return scene("crew_policy_crisis","봉쇄된 항구",`경쟁 해적단의 배들이 ${port}의 출구를 가로막았습니다. 뒤처진 ${name}이 부두 쪽에 남아 있고 주민들도 피난처를 찾습니다. 화물과 사람, 깃발의 명성을 모두 지키기는 어렵습니다.`,[special,common,abandon],valid);
   }
-  /* 다른 방침을 고른 선장에게 '인재를 모으는 해적단'으로 바꿀 기회를 한 번 준다(방침을 정한 지 2년 뒤부터). */
+  /* 다른 방침을 고른 선장에게 '인재를 모으는 해적단'으로 바꿀 기회를 한 번 준다(방침을 정한 지 2년 뒤, 그 방침의 대표 사건을 겪은 뒤부터). */
   function switchScene() {
     if (!active()) return null;
     const s=state();
-    if (s.id==="recruit" || s.switchOffered || p.age < (s.chosenAt??p.age)+2) return null;
+    if (s.id==="recruit" || s.switchOffered || !s.repDone || p.age < (s.chosenAt??p.age)+2) return null;
     const valid=()=>active()&&state()===s&&s.id!=="recruit"&&!s.switchOffered;
     const old=policies[s.id].name;
     return scene("crew_policy_switch","새 깃발의 갈림길",`술자리에서 한 선원이 다른 해적단의 이름난 인물들 이야기를 꺼냅니다. 그런 이들을 데려오려면 지금의 깃발 대신 인재를 모으는 깃발이 필요하다는 말에 갑판이 술렁입니다. '${old}'의 약속을 지켜 온 선원들은 당신의 대답을 기다립니다.`,[
