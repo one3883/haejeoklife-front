@@ -19090,7 +19090,8 @@
       function shipCrewFull(P=p) {
         return !!P?.vessel && Number.isFinite(Number(P.vessel.cap)) && Number(P.vessel.cap)>0 && (Number(P.vessel.crew)||0)>=Number(P.vessel.cap);
       }
-      function canHireSailors() {return !window.CompanionDream.member(p)&&!!p.vessel && p.status==="해적" && !shipCrewFull();}
+      // 선박 정원(승선 인원)뿐 아니라 동행 정원(동료 관리)이 가득 차도 모집하지 않는다. 동행 정원이 차면 새 동료가 합류하지 못해 모집 장면이 헛걸음이 된다.
+      function canHireSailors() {return !window.CompanionDream.member(p)&&!!p.vessel && p.status==="해적" && !shipCrewFull() && (window.CompanionManagement?.canNameExisting?.() ?? true);}
       function crewRecruitmentScene(source = "위험한 사건에서 만난 인연") {
         if(!p.story&&shipCrewFull())return null;
         const id = `companion_offer_${p.age}_${(p.npcs || []).length}_${String(
