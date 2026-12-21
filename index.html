@@ -12937,6 +12937,8 @@
         scenes.push(...(window.CipherPol?.next() || []));
         const fanLetter=window.FanLetter?.offer();
         if(fanLetter) scenes.push(fanLetter);
+        const rankingLegend=window.RankingLegend?.offer();
+        if(rankingLegend) scenes.push(rankingLegend);
         const familyRoute = window.FamilyRoute?.next();
         if (familyRoute) scenes.push(familyRoute);
         const navyMission = navyWarshipMissions()?.offer();
@@ -23358,6 +23360,7 @@
             if(d.key==="cp_witness") x=window.CipherPol?.restoreWitness(d)||null;
             if(!x && d.key.startsWith("cp_dispatch_")) x=window.CipherPol?.restoreDispatch(d.key)||null;
             if(d.key==="fan_letter_sabaody") x=window.FanLetter?.restore(d.key)||null;
+            if(d.key==="ranking_legend") x=window.RankingLegend?.restore()||null;
             if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
             if(!x && d.key.startsWith("nr_")) x=window.NamedRecruit?.restore(d)||null;
             if(!x && d.key.startsWith("ff_")) x=window.FruitFinisher?.restore(d)||null;
@@ -50771,7 +50774,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="callback-events.js?v=20261126b" defer></script>
     <script src="seed-events.js?v=20261213removeOmatsuri" defer></script>
     <script src="seed-sequels.js?v=1" defer></script>
-    <script src="ranking.js?v=score3" defer></script>
+    <script src="ranking.js?v=legendTop1" defer></script>
+    <script src="ranking-legend.js?v=1" defer></script>
     <script src="collection.js?v=20261219meroS" defer></script>
     <script src="canon-sd.js?v=enemyIdentity1" defer></script>
     <script src="pixel-avatar.js?v=enemyIdentity1" defer></script>
