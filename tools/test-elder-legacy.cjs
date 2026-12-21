@@ -108,7 +108,7 @@ for(const name of ["검술 도장","술집","조선소","고아원","학교"]){
  h.choose(h.go(),"인연을 돌아본다");h.choose(h.follow(),"항구 C");h.choose(h.follow(),"편지로");assert.deepEqual(h.travel,["항구 B"]);assert.equal(h.P.place.name,"항구 B");
 }
 const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8");
-assert.ok(html.includes('elder-legacy.js?v=pupilPaths1'));assert.ok(html.includes('makePupil:(spec={})=>'));assert.ok(html.includes('elderLegacyAdapter.scene(p)'));assert.ok(html.includes('elderLegacyAdapter.tick(p)'));
+assert.ok(html.includes('elder-legacy.js?v=pupilShop1'));assert.ok(html.includes('makePupil:(spec={})=>'));assert.ok(html.includes('elderLegacyAdapter.scene(p)'));assert.ok(html.includes('elderLegacyAdapter.tick(p)'));
 assert.ok(!html.includes('discipleScenes(pool)'));assert.ok(!html.includes('heirScene(pool)'));assert.ok(!html.includes('heir: (title) =>'));assert.ok(html.includes('D.saga_disciple_indep = () => null'));
 for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(m[2].trim()&&!m[1].includes("ld+json"))new vm.Script(m[2]);
 console.log("Elder legacy: pupil, title loss/recovery, five businesses, crew succession/background reports, genuine revisit, save/reload and integration passed.");
