@@ -1,9 +1,0 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>샹크스 결투 연습장</title>
-<style>body{margin:0;background:#17202c;color:#f7ead6;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100dvh}main{width:min(90%,420px);text-align:center}h1{font-size:24px}button{display:block;width:100%;background:#34465c;border:1px solid #9b825b;color:#fff5df;padding:15px;border-radius:8px;font-size:16px;margin:9px 0}p{font-size:14px;line-height:1.6;color:#c1cbd3}</style></head>
-<body><main><h1>샹크스 결투 연습장</h1><p>플레이 결과는 실제 스토리 진행이나 저장 상태에 영향을 주지 않습니다.</p><button data-kind="first">첫 결투 · 3라운드</button><button data-kind="rival">라이벌 재대결</button><button data-kind="title">세계 최강의 검사</button><p id="result" role="status"></p></main>
-<script src="shanks-duel.js?v=2"></script><script>
-document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{
- const kind=b.dataset.kind;
- ShanksDuel.open({kind,oneArm:kind==='title',kamusari:kind==='title',sword:kind==='title'?88:60,combat:kind==='title'?90:65,haki:kind==='title'?85:45,health:95,onFinish(r){const w=r.rounds.filter(x=>x.winner==='player').length,l=r.rounds.filter(x=>x.winner==='enemy').length;document.querySelector('#result').textContent='결투 결과 · '+w+'승 '+l+'패 '+(r.rounds.length-w-l)+'무';}});
-});
-</script></body></html>
