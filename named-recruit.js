@@ -218,7 +218,7 @@ function dbfRounds(P,c,e){
  return [
   mk("사이코로 파이트",num(st.knowledge),Math.round(foe*.6+10)),
   mk("도넛 레이스",num(st.nav),Math.round(foe*.7)),
-  mk("쿠로 볼",num(st.combat),foe)
+  mk("주먹 승부",num(st.combat),foe)
  ];
 }
 function dbfPlay(P,c,e,rng=Math.random){
