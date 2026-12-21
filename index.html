@@ -4268,6 +4268,7 @@
         return next;
       }
       function setEvent(title, body, choices, phase = "일상", record = true, storyMeta = null, fruitAvatar = null, dreamReroll = null) {
+        const sourceChoices = choices;
         showFruitSceneAvatar(fruitAvatar);
         updateStoryMeta(storyMeta);
         const dialogue = phase === "인물 대화";
@@ -4345,6 +4346,26 @@
                 awaiting=false;scenes.splice(sceneIndex,1);showScene();return;
               }
               if (c.dialogue) return c.dialogue();
+              const romanceAsk = generalRomanceConfirm(c);
+              if (romanceAsk) {
+                const who = romanceAsk.npc?.name;
+                const act = romanceAsk.kind === "연인" ? "연인이 되면" : "결혼하면";
+                const interest = window.RomanceRoute?.interestName?.();
+                setEvent(
+                  "꿈 앞의 망설임",
+                  `당신은 지금 꿈 '뜨거운 사랑하기'를 좇고 있습니다. ${who ? `${who}${wa(who)} ` : "이 사람과 "}${act} ${interest ? `${interest}${wa(interest)}의` : "마음에 둔 사람과의"} 인연을 이어 가기 어려워지고, 꿈을 이루지 못할 수도 있습니다. 정말 이 길을 택할지 한 번 더 생각해 봅니다.`,
+                  [
+                    { ...c, desc: "꿈 '뜨거운 사랑하기'에서 멀어질 수 있다", _romanceConfirmed: true },
+                    {
+                      title: "다시 생각한다",
+                      desc: "방금 사건의 선택지로 돌아간다",
+                      dialogue: () => setEvent(title, body, sourceChoices, phase, false, storyMeta, fruitAvatar, dreamReroll),
+                    },
+                  ],
+                  phase, false, storyMeta, fruitAvatar,
+                );
+                return;
+              }
               awaiting = false;
               // v66 전략 전투: 선택 안에서 전투가 시작되면 턴제 전투를 먼저 치르고 같은 선택을 다시 실행한다
               const _proceed = () => {
@@ -8978,6 +8999,7 @@
             {
               title: "가족을 꾸리고 정착한다",
               desc: "관계와 생활의 기반을 만든다.",
+              _generalRomance: p.spouseId ? null : { kind: "결혼" },
               run: () => {
                 if (!p.spouseId)
                   marry(
@@ -17236,6 +17258,15 @@
             n.rel = Math.max(-100, n.rel - 1);
         }
       }
+      // 꿈 '뜨거운 사랑하기' 진행 중 일반 인물과의 연애·결혼 선택지는 한 번 되묻는다.
+      // 선택지에 _generalRomance: { npc: () => 상대(새 인물이면 null), kind: "연인"|"결혼" }을 단다.
+      function generalRomanceConfirm(c) {
+        if (!c?._generalRomance || c._romanceConfirmed) return null;
+        if (p?.dream?.id !== "romance" || p.dream.status !== "진행") return null;
+        const n = c._generalRomance.npc?.() || null;
+        if (n?.dialogueProfile) return null;
+        return { npc: n, kind: c._generalRomance.kind || "결혼" };
+      }
       function marry(n, { preserveIdentity = false } = {}) {
         const exclusive = window.NpcDialogue?.exclusiveLover();
         if (exclusive && (exclusive.id !== n?.id || !preserveIdentity)) return false;
@@ -18579,6 +18610,7 @@
                   (p.status === "해군" && f.aff === "해적"
                     ? " ⚠ 상대는 해적이다. 결혼하면 해군에서 제명된다."
                     : ""),
+                _generalRomance: { npc: () => f, kind: "결혼" },
                 run: () => {
                   marry(f);
                   p.happiness += 10;
@@ -18608,6 +18640,7 @@
             {
               title: "청혼한다",
               desc: "함께 인생을 걷는다.",
+              _generalRomance: { kind: "결혼" },
               run: () => {
                 marry(
                   makeNpc({
@@ -44405,6 +44438,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 {
                   title: "이번에는 놓치지 않는다",
                   desc: "다시 연인이 된다.",
+                  _generalRomance: { npc: () => n, kind: "연인" },
                   run: () => {
                     setRole(n, "연인", `${yrs}년 만에 다시 만나 연인이 됨`);
                     n.title = "연인";
@@ -45035,6 +45069,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                   {
                     title: "함께하자고 말한다",
                     desc: "연인이 되어 같은 길을 걷는다.",
+                    _generalRomance: { npc: () => fl, kind: "연인" },
                     run: () => {
                       setRole(fl, "연인", "어린 날의 사랑을 이어 가기로 함");
                       fl.title = "연인";
@@ -45135,6 +45170,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                     {
                       title: "연인이 되어 달라고 말한다",
                       desc: "관계가 연인으로 바뀐다.",
+                      _generalRomance: { npc: () => c, kind: "연인" },
                       run: () => {
                         if (chance(0.55 + c.rel / 300)) {
                           setRole(c, "연인", "친구에서 연인이 됨");
@@ -45191,6 +45227,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                     {
                       title: "청혼한다",
                       desc: "평생을 함께하기로 한다.",
+                      _generalRomance: { npc: () => lv, kind: "결혼" },
                       run: () => {
                         if (marry(lv) !== false) {
                           p.happiness += 12;
@@ -50759,7 +50796,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-ace.js?v=aceYearCap1" defer></script>
     <script src="npc-dialogue-nami.js?v=crewLife2" defer></script>
     <script src="npc-dialogue-crocodile.js?v=20261215marriedlife" defer></script>
-    <script src="romance-route.js?v=20261215crocodile" defer></script>
+    <script src="romance-route.js?v=20261221romanceask" defer></script>
     <script src="fan-letter.js?v=fanFrequency1" defer></script>
     <script src="family-route.js?v=20261215crocodile" defer></script>
     <script src="cipher-pol.js?v=witnessLocations1" defer></script>

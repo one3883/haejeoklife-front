@@ -112,5 +112,6 @@ function onCanonMilestone(id){
  const s=window.NpcDialogue?.encounter();
  if(s?.key==="dialogue_zoro_meeting"&&!scenes.slice(sceneIndex+1).some(x=>x?.key===s.key))scenes.splice(sceneIndex+1,0,s);
 }
-window.RomanceRoute={priorityProfile,destination,recommended,queueIntro,introScene,syncArrival,prepareMove,onCanonMilestone,training};
+const interestName=()=>interest()?names[interest()]:null;
+window.RomanceRoute={interestName,priorityProfile,destination,recommended,queueIntro,introScene,syncArrival,prepareMove,onCanonMilestone,training};
 })();
