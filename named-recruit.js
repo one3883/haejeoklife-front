@@ -109,6 +109,7 @@ function defaults(P){
   news:id=>P?.canonSeen?.[id]!==undefined,
   has:c=>(P?.npcs||[]).some(n=>n.namedRecruit===c.id),
   gone:c=>(P?.npcs||[]).some(n=>n.namedRecruit===c.id&&n.alive===false),
+  toy:c=>P?.flags?.fruitFinisher?.marks?.[c.id]?.kind==="toy",
   capacity:()=>true,
   policy:()=>recruitPolicy(P),
   rivalCrew:()=>false,
@@ -145,7 +146,7 @@ function eraReason(P,c,env){
  return null;
 }
 /* 한 번 인연을 맺은 인물은 살아 있든 세상을 떠났든 새로 만들지 않는다. */
-const knownLock=(c,env)=>env.has(c)?(env.gone(c)?"세상을 떠난 인물임":"이미 인연이 맺어진 인물임"):null;
+const knownLock=(c,env)=>env.toy?.(c)?"열매 능력으로 장난감이 된 인물임":env.has(c)?(env.gone(c)?"세상을 떠난 인물임":"이미 인연이 맺어진 인물임"):null;
 const baseLock=c=>c.lock==="captain"?"선장급 인물이라 데려올 수 없음":c.lock==="story"?"스토리 핵심 인물이라 데려올 수 없음":c.lock==="romance"?"전용 연애 루트가 있는 인물이라 데려올 수 없음":null;
 
 function lockReason(P,c,e){

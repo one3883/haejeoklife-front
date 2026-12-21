@@ -483,3 +483,14 @@ kid: {
 - 길은 `flags.elderLegacy.pupil.path`에 저장한다. 예전 저장의 제자(path 없음)는 해적의 길을 유지한다. 예전 방식의 제자에게 배우던 기예(`discArt`)가 있으면 민간의 길에서 그 기예를 잇는다.
 - 조사는 파일 안의 `eul()` `ga()` `eun()` `ro()`로 붙인다(괄호 조사 금지).
 - 검수 명령: `node tools/test-elder-legacy.cjs`.
+
+
+## 열매 막타 효과 (`fruit-finisher.js`)
+
+- 전략 전투에서 **열매 기술로 마지막 일격**을 넣어 이긴 경우에만 생긴다(`tacPlayerAct`가 `st.fruitFinish`에 그 기술의 열매를 기록 → `tacFinishUI` 결과의 `fruitFinish` → `battle()`이 `FruitFinisher.afterBattle`을 부름). 자동 굴림 전투·대련·검술 결투·스토리 모드에서는 생기지 않는다.
+- 대상 열매 5종: 하비하비(장난감), 나이나이(어린 모습), 수술수술(심장), 소울소울(수명), 호르몬호르몬(성별). 호르몬호르몬 열매는 이 기능과 함께 B급으로 추가했다(76종).
+- 대상 인물은 `CanonSD.encounterId`가 있는 이름난 인물 중 핵심 인물(`CORE`: 밀짚모자 일당·사황·삼대장·오로성·로저·드래곤·연애 루트 인물 등, `future_` 전부)과 이미 인연이 있는 인물(`canonId`/`namedRecruit` NPC)을 뺀 사람이다. 한 사람에게 한 번만.
+- 막타 장면(`ff_<id>_<나이>`)은 전투 결과 장면 바로 뒤에 온다. "능력을 쓴다"는 효과와 대가가 함께 있고(장난감 행복 -3, 어려짐 건강 -3, 심장 명성 -2·평판 +3, 수명 행복 -3, 호르몬 행복 +2·명성 -1), "능력을 거두고 물러난다"는 아무것도 남기지 않는다. 대기 상태는 `flags.fruitFinisher.pending`.
+- 이후 효과: 장난감은 조우 장면에서 사라지고 영입 후보에서 잠기며, 5년 간격으로 "선반 위의 ○○"(`ff_toy_`) 장면에서 되돌릴 수 있다. 어려짐 +12%·수명 +8%·심장 +10% 승률, 조우 장면 앞에 한 줄 문구. 심장은 "쥐고 있는 심장으로 물러나게 한다" 선택지(25% 확률로 심장을 도로 빼앗김). 수명은 5년씩 최대 20년, 60세 이후 `deathRiskBase`를 1년당 4% 낮춘다(최대 45%).
+- 저장: `flags.fruitFinisher = {marks:{id:{fruit,kind,age,name,lost}}, soulYears, pending, toyAge}`. 연간 장면은 해시로 고른다. 복원은 키 접두사 `ff_` 훅과 `resumeSceneFromDescriptor` 래핑(심장 선택지)이 맡는다.
+- 검수 명령: `node tools/test-fruit-finisher.cjs`(모델), `node tools/test-fruit-finisher-game.cjs`(실제 index.html).

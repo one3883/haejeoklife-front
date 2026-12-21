@@ -2460,11 +2460,11 @@
       </div>
     </div>
     <script src="event-text-polish.js?v=2"></script>
-    <script src="devil-fruits.js?v=20261220goyo"></script>
+    <script src="devil-fruits.js?v=20261221hormone"></script>
     <script src="elder-legacy.js?v=pupilPaths1"></script>
     <script src="faction-enemies.js?v=1"></script>
-    <script src="fruit-avatar.js?v=20261220goyo"></script>
-    <script src="fruit-utility.js?v=20261220goyo"></script>
+    <script src="fruit-avatar.js?v=20261221hormone"></script>
+    <script src="fruit-utility.js?v=20261221hormone"></script>
     <script src="life-score.js?v=3"></script>
     <script src="life-headline.js?v=2"></script>
     <script src="companion-growth.js?v=1"></script>
@@ -15341,6 +15341,8 @@
         crewCombat = false, crewGrowth = false,
       }) {
         if(!sparring&&window.CompanionDream.isCrewFoe(p,foe))return false;
+        // 열매 막타로 어려지게 하거나 수명·심장을 빼앗은 상대는 다시 만나도 약하다
+        if(!sparring&&!swordDuel&&!p.story)bonusChance+=window.FruitFinisher?.battleBonus?.(foe)||0;
         // 쿠마와의 전투에서는 져도 목숨을 잃지 않는다
         // v66 전략 전투: 다시 실행할 때는 턴제 전투를 치른 상대 이름을 그대로 쓴다
         // 같은 인생에서 루피를 실제로 이긴 적이 있으면 이후 전투는 자동 승리 처리한다.
@@ -15559,6 +15561,8 @@
             }
           }
         }
+        // 전략 전투에서 열매 기술로 마지막 일격을 넣었으면 막타 효과 장면이 결과 장면 바로 뒤에 온다
+        if(ok&&_tac&&!luffyRematch&&!p.story&&!swordDuel&&p.health>0)window.FruitFinisher?.afterBattle?.(foe,_tac);
         // Preserve the actual battle opponent in both modes, not the previous scene cast.
         const resultFoeSD = window.canonBattleVisualId?.(foe) || window.CanonSD?.resolve(foe);
         scenes.splice(sceneIndex + 1, 0, {
@@ -23323,6 +23327,7 @@
             if(d.key==="fan_letter_sabaody") x=window.FanLetter?.restore(d.key)||null;
             if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
             if(!x && d.key.startsWith("nr_")) x=window.NamedRecruit?.restore(d)||null;
+            if(!x && d.key.startsWith("ff_")) x=window.FruitFinisher?.restore(d)||null;
             if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("dialogue_crocodile_")) x=window.CrocodileRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("dialogue_nami_")) x=window.NamiRoute?.restore(d.key)||null;
@@ -40192,6 +40197,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         "가스가스 열매": ["가스가스 — 가스탄", "burn"],
         "대굴대굴 열매": ["대굴대굴 — 바퀴 돌진", "blast"],
         "고요고요 열매": ["고요고요 — 무음 기습", "evade"],
+        "호르몬호르몬 열매": ["호르몬호르몬 — 엠포리오 주사", "buff"],
         "소울소울 열매": ["소울소울 — 혼의 불꽃", "burn"],
         "나이나이 열매": ["나이나이 — 노화의 손길", "stun"],
         "흔들흔들 열매": ["진동 — 대지진의 일격", "blast"],
@@ -40267,6 +40273,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         "가스가스 열매": ["각성 가스가스 — 가스 지대", "burn"],
         "대굴대굴 열매": ["각성 대굴대굴 — 궤도 연격", "multi"],
         "고요고요 열매": ["각성 고요고요 — 적막 영역", "stun"],
+        "호르몬호르몬 열매": ["각성 호르몬호르몬 — 데스 윙크", "blast"],
         "소울소울 열매": ["각성 소울소울 — 영혼 군림", "drain"],
         "나이나이 열매": ["디스토션 퓨처 — 강인한 미래", "buff"],
         "흔들흔들 열매": ["각성 진동 — 단층 붕괴", "blast"],
@@ -41737,7 +41744,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if(a.critNext){if(st.critNext===true||a.critNext===true){st.critNext=true;st.critTurns=3;}else{st.critNext=Math.max(st.critNext||0,a.critNext);st.critTurns=3;}}
         if (a.block) st.fx.push("guard");
         if (a.cd) st.cd[a.id] = a.cd + 1; // 라운드 끝에 1 줄어 a.cd 턴 동안 잠긴다
-        tacCheckFoe(st);
+        if (tacCheckFoe(st) && st.won && a.group === "fruit" && hits.length) st.fruitFinish = a.fruit || p.fruit || null;
         return true;
       }
       // 적의 차례와 라운드 정리
@@ -42386,6 +42393,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             st.done({
               won: !!st.won,
               usedItem:st.usedItem||null,awakening:st.awakening||null,
+              fruitFinish: st.won ? st.fruitFinish || null : null,
               foe: st.foe,
               base: st.base,
               note: `[전략 전투] ${st.turn}턴 만에 ${st.won ? "승리" : "패배"} · 남은 전투 체력 ${Math.max(0, st.php)}/${st.pmax}`,
@@ -50771,7 +50779,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="story-mode.js?v=shanksFinale1" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=crewLife2" defer></script>
-    <script src="named-recruit.js?v=recruitPolicy1" defer></script>
+    <script src="named-recruit.js?v=fruitFinish1" defer></script>
+    <script src="fruit-finisher.js?v=1" defer></script>
     <script src="toki-future.js?v=futureIslands1" defer></script>
     <script src="future-characters.js?v=marineford1" defer></script>
     <script src="future-special-islands.js?v=marineford1" defer></script>

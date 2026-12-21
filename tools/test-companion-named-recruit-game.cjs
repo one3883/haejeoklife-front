@@ -113,7 +113,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    setup({policy:"infamy"});
    const enc0={key:"t_enc0",title:"붉은 머리 조우",body:"b",choices:[{title:"싸운다",run(){}}],randomFoe:"붉은 머리 해적단의 야솝"};
    log("otherPolicyUntouched",NamedRecruit.decorate(enc0).choices.length===1);
-   delete p.flags.crewPolicy;log("policyMenu",CrewPolicy.selection()?.choices.map(c=>c.title));
+   delete p.flags.crewPolicy;p.flags.crewPolicyFounding=true;log("policyMenu",CrewPolicy.selection()?.choices.map(c=>c.title));delete p.flags.crewPolicyFounding;
    setup({policy:"infamy"});
    const sw=CrewPolicy.switchScene();scenes=[sw];sceneIndex=0;sw.choices.find(c=>c.title==="인재를 모으는 깃발로 바꾼다").run();
    log("switched",[p.flags.crewPolicy.id,p.flags.crewPolicy.prev,p.flags.crewPolicy.switchOffered]);
