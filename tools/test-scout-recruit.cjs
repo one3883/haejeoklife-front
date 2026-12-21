@@ -44,6 +44,17 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    // 7) 지키는 해적단: 돈이 모자라면 돈도 식량도 그대로
    setup({money:3000});p.flags.crewPolicy.id="protect";CrewPolicy.focusOptions()["동료 구조·호위"].effect();
    out.protectShort=[p.money,p.vessel.food];
+   // 8) 대표 사건: 일반 인물(몸값 검객) 영입은 없고 원작 인물을 바로 찾아간다
+   setup({place:{...p.place,name:"워터 세븐",sea:"그랜드 라인"}});Object.assign(p.flags.crewPolicy,{repDone:false,chosenAt:p.age-1});try{setControl?.("워터 세븐","해적");}catch{}
+   const rep=CrewPolicy.representative();
+   out.rep=rep&&{key:rep.key,body:rep.body,titles:rep.choices.map(c=>c.title),descs:rep.choices.map(c=>c.desc)};
+   if(rep){const before=p.npcs.length;scenes=[rep];sceneIndex=0;rep.choices[0].run();out.repCand=[scenes[1]?.key?.startsWith("nr_cand_"),p.npcs.length===before];}
+   // 9) 방침 안내 장면과 조우 선택지 이름
+   const g=NamedRecruit.guideScene();out.guide=[g?.key,g?.title,/원작 인물 영입을 시도한다/.test(g?.body),/이름난 인물 수소문/.test(g?.body),NamedRecruit.restore({key:"nr_guide"})?.title];
+   out.listTitle=NamedRecruit.LIST_TITLE;
+   // 10) 동료 관리 상자에 영입 방법 줄
+   try{updateBox?.();}catch{}
+   out.box=document.body.innerText.includes("원작 인물 영입 ·");
   }catch(e){out.err=e.stack;}
   return out;
  });
@@ -58,6 +69,12 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  ok(!/\(을\)|\(를\)|\(이\)|\(가\)|undefined|NaN/.test(R.body),"본문 "+R.body);
  ok(R.same,"같은 해·복원은 같은 인물");ok(R.restoreOld,"지난해 키는 복원 안 함");
  ok(R.queued,"연간 장면에 들어감");
+ ok(R.rep&&R.rep.key==="crew_policy_recruit","대표 사건 "+JSON.stringify(R.rep));
+ ok(!/몸값|검객/.test(R.rep.titles.join()+R.rep.descs.join()+R.rep.body)&&/원작 인물/.test(R.rep.descs[0]),"일반 인물 영입 없음 "+JSON.stringify(R.rep));
+ ok(!/\(을\)|\(를\)|\(이\)|\(가\)|undefined|NaN/.test(R.rep.body),"대표 사건 본문 "+R.rep.body);
+ ok(R.repCand&&R.repCand[0]&&R.repCand[1],"찾아가면 원작 인물 영입 제안 "+JSON.stringify(R.repCand));
+ ok(R.guide[0]==="nr_guide"&&R.guide[2]&&R.guide[3]&&R.guide[4]===R.guide[1],"안내 장면 "+JSON.stringify(R.guide));
+ ok(R.listTitle==="원작 인물 영입을 시도한다","조우 선택지 이름");
  ok(R.cand[0],"영입 제안으로 이어짐 "+JSON.stringify(R.cand));
  ok(R.nextYear,"다음 해에는 없음");ok(R.otherPolicy,"다른 방침 제외");
  ok(R.protectShort[0]===3000&&R.protectShort[1]===50,"호위 비용 부족 "+JSON.stringify(R.protectShort));
