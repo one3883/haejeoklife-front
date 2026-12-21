@@ -18,6 +18,8 @@ const CrewPolicy = (() => {
   const nearby = () => travelPlaces().filter(d => d.name !== p.place.name && d.sea === p.sea && safe(d)).sort((a,b) => a.name.localeCompare(b.name,"ko"))[0];
   const members = () => (p.npcs || []).filter(n => n.alive && !n.dialogueCanonical && n.partyName === p.crew && (n.isCrewCompanion || (p.flags.crewCompanions || []).includes(n.id)) && n.role === "동료" && (!window.WorldMap || window.WorldMap.present(n)));
   const cost = n => { const paid = Math.min(Math.max(0,p.money || 0),n); p.money -= paid; return paid; };
+  // 올해의 초점 비용: 모자라면 한 푼도 가져가지 않는다(예전에는 있는 돈을 다 가져가고 효과는 없었음).
+  const pay = n => { if ((p.money || 0) < n) return false; p.money -= n; return true; };
   const note = s => log(s);
   const addMember = (job, focus, power, source, fromExisting = false) => {
     if (!p.vessel || (!fromExisting && (shipCrewFull() || !(window.CompanionManagement?.canRecruit()??true)))) return null;
@@ -74,16 +76,21 @@ const CrewPolicy = (() => {
   function focusOptions() {
     if (!active()) return {};
     const s = state(), spec = policies[s.id];
-    return {[spec.focus]: {desc: s.repDone && s.crisisDone ? (s.id === "protect" ? "선원 보급에 비용 사용" : s.id === "infamy" ? "악명↑ · 추격 위험" : s.id === "recruit" ? "정보비 · 올해 영입 가능성↑" : "거점 유지비 · 현지 보급") : spec.desc, effect:()=>{
-      if (!active() || !p.vessel) return;
+    return {[spec.focus]: {desc: s.repDone && s.crisisDone ? (s.id === "protect" ? "선원 보급에 비용 사용" : s.id === "infamy" ? "악명↑ · 추격 위험" : s.id === "recruit" ? "정보비 · 이름난 인물의 행방을 찾음" : "거점 유지비 · 현지 보급") : spec.desc, effect:()=>{
+      if (!active()) return;
+      const short = () => note(`돈이 모자라 올해 ${spec.focus}${eul(spec.focus)} 미룸`);
+      if (s.id === "recruit") {
+        // 수소문은 배가 없어도 항구에서 할 수 있다. 행방 장면은 named-recruit.js가 이번 해에 띄운다.
+        if (pay(20000)) { s.scoutUntil = p.age + 1; s.scoutAt = p.age; } else short();
+        return;
+      }
+      if (!p.vessel) { note(`배가 없어 올해 ${spec.focus}${eul(spec.focus)} 미룸`); return; }
       if (s.id === "protect") {
-        if (cost(15000) === 15000) p.vessel.food = Math.min(100,p.vessel.food+8);
+        if (pay(15000)) p.vessel.food = Math.min(100,p.vessel.food+8); else short();
       } else if (s.id === "infamy") {
         if (s.repDone) { gainStanding(1); s.heatUntil=Math.max(s.heatUntil,p.age+1); }
-      } else if (s.id === "recruit") {
-        if (cost(20000) === 20000) s.scoutUntil = p.age + 1;
       } else if (s.base && p.place.name === s.base) {
-        if (cost(20000) === 20000) p.vessel.food = Math.min(100,p.vessel.food+15);
+        if (pay(20000)) p.vessel.food = Math.min(100,p.vessel.food+15); else short();
       }
     }}};
   }

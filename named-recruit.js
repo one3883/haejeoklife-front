@@ -641,13 +641,38 @@ function annual(){
  if(!pick)return null;
  return {leave:leaveScene,warn:warnScene,reunion:reunionScene,proposal:proposalScene,voyage:voyageScene}[pick.k](P,pick.n,sig);
 }
+/* ── 이름난 인물 수소문: 정보비를 낸 해에 원작 인물 한 명의 행방을 알려 준다 ── */
+const scoutYear=P=>{const c=P?.flags?.crewPolicy;return recruitPolicy(P)&&num(c?.scoutAt)===P.age&&c.scoutAt!==undefined;};
+function scoutPick(P){
+ // 말을 걸 수 있는 후보가 있는 세력 중에서 해시로 하나 고른다(연도 큐 복원 때 같은 결과).
+ const E=env(P),open=[];
+ for(const key of Object.keys(CREWS))for(const c of model.memberOf(key))if(!model.lockReason(P,c,E))open.push(c);
+ if(!open.length)return null;
+ return open[Math.floor(hash(P.name+":scout:"+P.age)*open.length)%open.length];
+}
+function scoutScene(P){
+ if(!P||P.story||!scoutYear(P))return null;
+ const turn=P.age,place=P.place?.name,c=scoutPick(P);
+ const valid=()=>p===P&&P.age===turn&&P.place?.name===place&&!P.story;
+ if(!c)return {key:"nr_scout_"+turn,minAge:16,title:"헛걸음한 수소문",
+  body:"정보상들이 한 해 동안 이름난 인물들의 소문을 모아 왔습니다. 그러나 지금 당신에게 말을 붙여 볼 만한 사람은 없다고 합니다. 명성이 더 오르거나 세상이 바뀌면 다시 길이 열릴 것입니다.",
+  choices:null,effect:()=>{},summary:"수소문했지만 말을 걸 만한 인물을 찾지 못함"};
+ const crew=CREWS[c.crew],pct=Math.round(model.recruitChance(P,c)*100);
+ return {key:"nr_scout_"+turn,minAge:16,title:"소문 속 인물의 행방",callbackValid:valid,
+  body:"정보상이 쪽지 한 장을 건넵니다. "+crew.name+"의 "+c.job+" "+c.name+ga(c.name)+" 근처 바다에 머물고 있다는 소식입니다. 지금 찾아가면 직접 말을 붙여 볼 수 있습니다. 설득이 통할 가능성은 "+model.chanceWord(model.recruitChance(P,c))+"(약 "+pct+"%)입니다.",
+  choices:[
+   {title:"쪽지대로 찾아간다",desc:"직접 만나 동료로 권한다",run:()=>{if(valid()){log("수소문 끝에 "+c.name+eul(c.name)+" 찾아감");queue(candScene(c.crew,c.id));}}},
+   {title:"쪽지를 간직해 둔다",desc:"올해 조우에서 영입 가능성이 오른다",run:()=>{if(valid())log(c.name+"의 행방을 적어 두고 때를 기다림");}}
+  ]};
+}
 const oldExtra=buildExtraScenes;
-buildExtraScenes=function(){const r=oldExtra.apply(this,arguments);const s=annual();if(s)scenes.push(s);return r;};
+buildExtraScenes=function(){const r=oldExtra.apply(this,arguments);const P=cur();const sc=scoutScene(P);if(sc)scenes.push(sc);const s=annual();if(s)scenes.push(s);return r;};
 
 function restore(d){
  const P=cur(),key=String(d?.key||d||"");let m;
  if(!P)return null;
  if(key.startsWith("nr_result_"))return {key,title:d.title,body:d.body,choices:null,essential:true,effect:()=>{},summary:null};
+ if((m=key.match(/^nr_scout_(\d+)$/)))return P.age===Number(m[1])?scoutScene(P):null;
  if((m=key.match(/^nr_list_([a-z]+)$/)))return listScene(m[1]);
  if((m=key.match(/^nr_cand_([a-z]+)_([a-z0-9]+)$/)))return candScene(m[1],m[2]);
  if((m=key.match(/^nr_stake_([a-z]+)_([a-z0-9]+)$/)))return stakeScene(m[1],m[2]);
@@ -658,6 +683,6 @@ function restore(d){
  }
  return null;
 }
-window.NamedRecruit={model,restore,annual,decorate,listScene,candScene,join,env,settle,LIST_TITLE};
+window.NamedRecruit={model,restore,annual,decorate,listScene,candScene,scoutScene,join,env,settle,LIST_TITLE};
 
 })();

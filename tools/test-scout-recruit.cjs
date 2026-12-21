@@ -1,0 +1,67 @@
+/* node tools/test-scout-recruit.cjs
+ * '이름난 인물 수소문'(crew-policy.js 초점 → named-recruit.js 행방 장면)을 실제 index.html에서 확인한다.
+ * 돈이 모자라면 돈을 가져가지 않고, 정보비를 낸 해에는 원작 인물 한 명의 행방 장면이 나와 바로 영입 제안으로 이어진다. */
+"use strict";
+const assert=require("node:assert/strict"),path=require("node:path");
+let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: playwright is not installed");process.exit(0);}
+(async()=>{
+ let browser;try{browser=await chromium.launch();}catch(e){console.log("SKIP: no browser");process.exit(0);}
+ const page=await browser.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message));
+ await page.goto("file://"+path.resolve(__dirname,"../index.html"));await page.waitForTimeout(800);
+ const R=await page.evaluate(()=>{
+  const out={};
+  try{
+   window.gtag=()=>{};window.confirm=()=>true;window.alert=()=>{};
+   begin();try{setAutoPlay(false);}catch{}
+   const setup=(o={})=>{
+    p.npcs=[];p.flags.namedRecruit=undefined;
+    Object.assign(p,{age:30,gender:"남성",status:"해적",job:"해적",health:100,reputation:25,combat:70,bounty:400000000,money:2000000,vessel:{name:"테스트호",food:50},place:{...p.place},...o});
+    p.flags.ownCrew=true;p.canonSeen={oden:0};p.rankTitle="선장";p.crew=p.name+" 해적단";
+    p.flags.crewPolicy={v:1,id:"recruit",crew:p.crew,chosenAt:p.age-3,repDone:true,crisisDone:true,rescued:[],departed:[],familyIds:[],base:null,route:null,heatUntil:0,scoutUntil:0};
+    scenes=[];sceneIndex=0;
+   };
+   const focusRun=()=>{const o=CrewPolicy.focusOptions()["이름난 인물 수소문"];o.effect();return o;};
+   // 1) 돈이 모자라면 한 푼도 가져가지 않는다
+   setup({money:5000});focusRun();
+   out.short=[p.money,p.flags.crewPolicy.scoutAt===undefined,NamedRecruit.scoutScene(p)===null];
+   // 2) 배가 없어도 정보비를 내면 그해 행방 장면이 나온다
+   setup({vessel:null});const o=focusRun();
+   out.desc=o.desc;out.paid=[p.money,p.flags.crewPolicy.scoutAt===p.age,CrewPolicy.scoutBonus()];
+   const sc=NamedRecruit.scoutScene(p);
+   out.scene=[sc?.key,sc?.title,sc?.choices?.map(c=>c.title)];out.body=sc?.body;
+   // 같은 해에는 같은 인물(해시) · 저장 복원도 같은 장면
+   out.same=NamedRecruit.scoutScene(p).body===sc.body&&NamedRecruit.restore({key:sc.key}).body===sc.body;
+   out.restoreOld=NamedRecruit.restore({key:"nr_scout_"+(p.age-1)})===null;
+   // 3) buildExtraScenes가 그해 장면 목록에 넣는다
+   scenes=[];buildExtraScenes();out.queued=scenes.some(s=>s.key===sc.key);
+   // 4) 찾아가면 영입 제안 장면이 이어진다
+   scenes=[sc];sceneIndex=0;sc.choices[0].run();
+   out.cand=[scenes[1]?.key?.startsWith("nr_cand_"),scenes[1]?.title];
+   // 5) 다음 해에는 다시 내지 않으면 나오지 않는다
+   p.age++;out.nextYear=NamedRecruit.scoutScene(p)===null;
+   // 6) 다른 방침의 선장에게는 나오지 않는다
+   setup();focusRun();p.flags.crewPolicy.id="protect";out.otherPolicy=NamedRecruit.scoutScene(p)===null;
+   // 7) 지키는 해적단: 돈이 모자라면 돈도 식량도 그대로
+   setup({money:3000});p.flags.crewPolicy.id="protect";CrewPolicy.focusOptions()["동료 구조·호위"].effect();
+   out.protectShort=[p.money,p.vessel.food];
+  }catch(e){out.err=e.stack;}
+  return out;
+ });
+ await browser.close();
+ if(R.err)throw new Error(R.err);
+ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
+ ok(R.short[0]===5000&&R.short[1]&&R.short[2],"돈이 모자라면 가져가지 않음 "+JSON.stringify(R.short));
+ ok(/행방/.test(R.desc),"초점 설명 "+R.desc);
+ ok(R.paid[0]===2000000-20000&&R.paid[1]&&R.paid[2]>=.05,"정보비 "+JSON.stringify(R.paid));
+ ok(/^nr_scout_\d+$/.test(R.scene[0])&&R.scene[1]==="소문 속 인물의 행방","행방 장면 "+JSON.stringify(R.scene));
+ ok(JSON.stringify(R.scene[2])===JSON.stringify(["쪽지대로 찾아간다","쪽지를 간직해 둔다"]),"선택지");
+ ok(!/\(을\)|\(를\)|\(이\)|\(가\)|undefined|NaN/.test(R.body),"본문 "+R.body);
+ ok(R.same,"같은 해·복원은 같은 인물");ok(R.restoreOld,"지난해 키는 복원 안 함");
+ ok(R.queued,"연간 장면에 들어감");
+ ok(R.cand[0],"영입 제안으로 이어짐 "+JSON.stringify(R.cand));
+ ok(R.nextYear,"다음 해에는 없음");ok(R.otherPolicy,"다른 방침 제외");
+ ok(R.protectShort[0]===3000&&R.protectShort[1]===50,"호위 비용 부족 "+JSON.stringify(R.protectShort));
+ const bad=errors.filter(e=>!/kakao|gtag|Kakao|fetch|Failed to fetch|NetworkError/i.test(e));
+ ok(!bad.length,"페이지 오류 "+bad.join(" | "));
+ console.log("PASS: 이름난 인물 수소문 "+n+"개 — "+R.body.slice(0,80)+"…");
+})().catch(e=>{console.error(e);process.exit(1);});
