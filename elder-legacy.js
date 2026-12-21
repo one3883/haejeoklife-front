@@ -85,6 +85,54 @@ function craftPath(art,label){
   final:{title:"세계 제일이 된 제자의 방문",body:"세계 제일의 "+L+ga(L)+" 된 제자가 스승에게 마지막으로 솜씨를 겨뤄 보자고 청합니다.",done:"세계 제일의 "+L+"의 스승",
    win:"세계 제일이 된 제자와 솜씨를 겨뤄 이김",lose:"세계 제일이 된 제자의 솜씨를 인정함",cheer:"세계 제일이 된 제자와 재회함"}};
 }
+/* ── 제자의 첫 가게 ──
+ * 민간의 길에서 제자가 독립할 때 스승의 대표 솜씨를 물려줄지, 제자 자신의 것을 밀어줄지 고른다.
+ * 고른 방식은 pupil.legacy에 남고, 나중에 가게에 들르면 메뉴판과 손님 반응이 달라진다. */
+const SHOP={
+ 요리:{place:"가게",board:"메뉴판",item:"요리",guest:"손님",look:"맛보고",title:"첫 가게의 메뉴판",
+  sig:["해물 스튜","고기 덮밥","생선 조림","바다왕류 꼬치구이"],own:["불꽃 볶음밥","열대 과일 카레","얼음 과일 셔벗","구름 반죽 만두"]},
+ 의술:{place:"진료소",board:"진료 안내판",item:"처방",guest:"환자",title:"첫 진료소의 안내판",
+  sig:["약초 달임 탕약","뼈 붙이는 고약","해열 찜질법"],own:["바닷바람 호흡 치료","끓인 술 소독법","아이도 먹는 단맛 약"]},
+ 장사:{place:"상점",board:"진열대",item:"상품",guest:"손님",title:"첫 상점의 진열대",
+  sig:["정직한 저울의 곡물","오래 쓰는 생활 잡화","믿을 만한 소금"],own:["먼 섬의 진귀한 향신료","날씨 따라 바뀌는 특가 꾸러미","바다 건너 온 찻잎"]},
+ 제작:{place:"공방",board:"진열장",item:"물건",guest:"의뢰인",title:"첫 공방의 진열장",
+  sig:["튼튼한 무쇠 냄비","손에 붙는 연장","물 새지 않는 나무 통"],own:["접는 휴대 공구","조개껍데기 등불","태엽 장난감"]},
+ 항해술:{place:"해도 공방",board:"해도 진열대",item:"해도",guest:"선장",title:"첫 해도 공방의 진열대",
+  sig:["안전한 연안 항로도","조류 시간표"],own:["폭풍을 비켜 가는 새 항로도","별자리로 읽는 야간 항로도"]},
+ 학문:{place:"서당",board:"강의 시간표",item:"강의",guest:"학생",title:"첫 서당의 시간표",
+  sig:["바다의 역사 강의","글과 셈의 기초"],own:["옛 비문 읽기 강의","날씨를 맞히는 학문"]},
+ 검술:{place:"도장",board:"수련 시간표",item:"수련법",guest:"수련생",title:"첫 도장의 수련 시간표",
+  sig:["스승의 기본 자세","천 번 내려치기"],own:["물 위에서 하는 발놀림","눈을 감고 겨루는 수련"]},
+ 무투술:{place:"도장",board:"수련 시간표",item:"수련법",guest:"수련생",title:"첫 도장의 수련 시간표",
+  sig:["스승의 기본 품새","바위 밀기 단련"],own:["파도 타는 몸놀림","맨손 낙법 수련"]}
+};
+const shopOf=art=>SHOP[art]||{place:"일터",board:"간판",item:"솜씨",guest:"손님",title:"첫 일터의 간판",
+ sig:["스승에게 배운 솜씨","손에 익은 옛 방식"],own:["제자가 고안한 새 방식","젊은 감각의 새 솜씨"]};
+const pickBy=(arr,seed)=>arr[[...String(seed)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%arr.length];
+const q=w=>"'"+w+"'";
+/* 고른 방식에 따른 성공률 보정: 물려주면 초반에 유리, 밀어주면 이름이 난 뒤에 유리 */
+const legacyBonus=(x)=>!x?.legacy?0:x.legacy.style==="heir"?(x.rank<1?.10:x.rank>=2?-.05:0):(x.rank<1?-.08:x.rank>=2?.08:0);
+function shopBoard(x,n){
+ const L=x.legacy,V=shopOf(L.art),r=x.rank,lines=[];
+ if(L.style==="heir"){
+  lines.push("★ "+(r>=4?"원조 ":"")+"스승의 "+L.sig);
+  if(r>=2)lines.push("· 오늘의 특선 — "+L.own);
+ }else{
+  lines.push("★ "+L.own);
+  if(r>=3)lines.push("· 스승의 "+L.sig+" (한정)");
+ }
+ const tier=r>=4?2:r>=2?1:0;
+ const react=L.style==="heir"?[
+  "옛 단골들이 \"그 사람 솜씨 그대로네\" 하며 반깁니다. 다만 "+n.name+"의 이름을 기억하는 "+V.guest+"은 아직 드뭅니다.",
+  "먼 섬에서 온 "+V.guest+"들이 당신의 "+q(L.sig)+eul(L.sig)+" 찾아 줄을 섭니다. 젊은 "+V.guest+" 몇은 늘 같은 "+V.board+"라며 고개를 갸웃합니다.",
+  "세계 곳곳에서 온 "+V.guest+"들이 전설의 솜씨를 잇는 집이라며 찾아옵니다. 벽에는 젊은 날의 당신을 그린 그림이 걸려 있습니다."
+ ]:[
+  "낯선 "+V.item+" 이름 앞에서 망설이는 "+V.guest+"이 많습니다. 그래도 한 번 겪어 본 사람은 다시 찾아옵니다.",
+  "젊은 "+V.guest+"들이 "+q(L.own)+" 때문에 바다를 건너옵니다. 이 "+V.place+"에 당신의 솜씨가 배어 있다는 걸 아는 사람은 거의 없습니다.",
+  "바다 곳곳에 "+q(L.own)+eul(L.own)+" 흉내 낸 "+V.place+"들이 생겼습니다. "+n.name+eun(n.name)+" 손님들에게 \"처음 저를 믿어 준 분\"이라며 당신을 소개합니다."
+ ];
+ return {lines,react:react[tier],V};
+}
 /* 스승(플레이어)의 경력으로 제자의 길을 정한다. 현재 신분 → 은퇴 전 직업 → 가장 오래 걸은 경력 순서로 본다. */
 function careerOf(P){
  const st=P?.status,last=P?.flags?.retirementCareer?.job||"";
@@ -220,23 +268,46 @@ function createAdapter(A={}){
      choice("젊은이를 제자로 받아들인다","새로운 인연을 실제로 맺는다",()=>accept(null)),menu()]);
    }
    const x=s.pupil,n=pupil,W=pathOf(x);
-   const stats=n.name+" · "+(x.rank<0?"독립 전":W.tiers[x.rank])+"\n"+W.skill+" "+gauge(x.skill)+"\n"+W.haki+" "+gauge(x.haki)+(W.bounty?"\n현상금 "+cash(x.rank<0?0:bounty[x.rank]):"")+"\n도전 "+x.successes+"승 "+x.losses+"패";
+   const stats=n.name+" · "+(x.rank<0?"독립 전":W.tiers[x.rank])+(x.legacy?" · "+(x.legacy.style==="heir"?"스승의 솜씨를 잇는 ":"자기 솜씨로 선 ")+shopOf(x.legacy.art).place:"")+"\n"+W.skill+" "+gauge(x.skill)+"\n"+W.haki+" "+gauge(x.haki)+(W.bounty?"\n현상금 "+cash(x.rank<0?0:bounty[x.rank]):"")+"\n도전 "+x.successes+"승 "+x.losses+"패";
    const train=(type,gain)=>{const label=type==="haki"?W.haki:W.skill;x[type]=cap(x[type]+gain);n.rel=cap(num(n.rel)+3);updatePupil(P,x,n);say(P,s,n.name+"의 "+label+ga(label)+" 성장함");done("pupil",2)};
+   if(x.rank<0&&x.launching&&!W.combat){
+    const V=shopOf(W.art),sig=pickBy(V.sig,n.id+"s"),own=pickBy(V.own,n.id+"o");
+    const launch=(style)=>{
+     delete x.launching;x.rank=0;x.legacy={style,art:W.art,sig,own,age:P.age,seen:-1};
+     if(style==="heir"){P.happiness=cap(num(P.happiness)+3);x.haki=cap(x.haki+4);}
+     else{n.rel=cap(num(n.rel)+6);x.skill=cap(x.skill+4);P.happiness=cap(num(P.happiness)-2);}
+     updatePupil(P,x,n);if(W.launch.news)news(W.launch.news(n.name));
+     say(P,s,W.launch.log(n.name)+(style==="heir"?" · 스승의 "+sig+eul(sig)+" 물려줌":" · "+own+eul(own)+" 앞세움"));done("pupil",2);
+    };
+    return ev("pupil_launch",V.title,n.name+ga(n.name)+" 드디어 자신의 "+V.place+eul(V.place)+" 엽니다. 문을 열기 전날 밤, 빈 "+V.board+" 앞에서 제자가 묻습니다. \"첫 줄에는 무엇을 올릴까요?\" 당신의 대표 "+V.item+"인 "+q(sig)+eul(sig)+" 물려줄 수도, 제자가 몰래 다듬어 온 "+q(own)+eul(own)+" 밀어줄 수도 있습니다.",[
+     choice("대표 "+V.item+eul(V.item)+" 물려준다","첫 손님은 쉽게 모이지만 제자의 색은 옅어진다",()=>launch("heir")),
+     choice("제자의 "+V.item+eul(V.item)+" 밀어준다","처음엔 고전하지만 제자만의 이름이 생긴다",()=>launch("own"))],{dialogueNpcId:n.id});
+   }
+   if(x.visiting&&x.legacy&&x.rank>=0){
+    const {lines,react,V}=shopBoard(x,n);
+    const leave=(line)=>{delete x.visiting;x.legacy.seen=x.rank;say(P,s,line);done("pupil",1)};
+    return ev("pupil_shop_visit",n.name+"의 "+V.place,V.board+"\n"+lines.join("\n")+"\n\n"+react,[
+     choice("손님처럼 조용히 "+(V.look||"둘러보고")+" 간다","마음이 따뜻해지지만 제자는 몰래 다녀간 걸 서운해한다",()=>{P.happiness=cap(num(P.happiness)+5);n.rel=cap(num(n.rel)-1);leave(n.name+"의 "+V.place+"에 손님처럼 들렀다 감");}),
+     x.legacy.style==="heir"
+      ?choice("안쪽에 들어가 한 수 거든다","제자는 반기지만 노구가 고되다",()=>{x.skill=cap(x.skill+4);n.rel=cap(num(n.rel)+3);P.health=cap(num(P.health)-3);leave(n.name+"의 "+V.place+"에서 옛 솜씨를 한 수 거듦");})
+      :choice("제자의 "+V.item+"에 쓴소리를 남긴다","솜씨는 늘지만 제자가 서운해한다",()=>{x.skill=cap(x.skill+7);n.rel=cap(num(n.rel)-4);leave(n.name+"의 "+V.item+"에 쓴소리를 남김");})],{dialogueNpcId:n.id});
+   }
+   const visit=x.legacy&&x.rank>=0&&x.legacy.seen!==x.rank&&choice("제자의 "+shopOf(x.legacy.art).place+"에 들른다",shopOf(x.legacy.art).board+"과 "+shopOf(x.legacy.art).guest+"들의 반응을 본다",()=>{x.visiting=true;done("pupil",0);A.followUp?.(scene(P));});
    if(x.rank<0)return ev("pupil_train","제자의 독립 준비",stats+"\n\n"+W.prep,[
     choice(W.teach[0],W.skill+" +14",()=>train("skill",14)),
     choice(W.teach[1],W.haki+" +12",()=>train("haki",12)),
     !x.ship&&choice(W.gear.title,W.gear.desc,()=>{x.ship=true;say(P,s,W.gear.log(n.name));done("pupil",1)},300000),
-    x.skill>=35&&choice(W.launch.title,x.ship?W.launch.ready:W.launch.bare,()=>{x.rank=0;updatePupil(P,x,n);if(W.launch.news)news(W.launch.news(n.name));say(P,s,W.launch.log(n.name));done("pupil",2)}),menu()],{dialogueNpcId:n.id});
+    x.skill>=35&&choice(W.launch.title,x.ship?W.launch.ready:W.launch.bare,()=>{if(!W.combat){x.launching=true;done("pupil",0);A.followUp?.(scene(P));return;}x.rank=0;updatePupil(P,x,n);if(W.launch.news)news(W.launch.news(n.name));say(P,s,W.launch.log(n.name));done("pupil",2)}),menu()],{dialogueNpcId:n.id});
    if(x.rank===4){
     const F=W.final;
-    if(x.final)return ev("pupil_completed",F.done,stats+"\n\n이제 제자는 자신의 시대를 살아가고 있습니다.",[choice("제자의 방문을 반갑게 맞는다","행복 +6 · 관계 +6",()=>{P.happiness=cap(num(P.happiness)+6);n.rel=cap(num(n.rel)+6);done(null,4)}),menu()]);
+    if(x.final)return ev("pupil_completed",F.done,stats+"\n\n이제 제자는 자신의 시대를 살아가고 있습니다.",[choice("제자의 방문을 반갑게 맞는다","행복 +6 · 관계 +6",()=>{P.happiness=cap(num(P.happiness)+6);n.rel=cap(num(n.rel)+6);done(null,4)}),visit,menu()]);
     return ev("pupil_final",F.title,stats+"\n\n"+F.body,[
      W.combat?P.health>=30&&choice("마지막 대련을 받아들인다","비치명적 실전 전투",()=>{const win=A.battle?.(n.name+" (제자)",-.26,true);x.final=true;n.rel=cap(num(n.rel)+6);say(P,s,win?F.win:F.lose,"두 세대의 마지막 승부");done(null,3)})
       :choice("마지막 솜씨 겨루기를 받아들인다","지면 스승의 체면이 깎인다",()=>{const win=rand()<.35;x.final=true;n.rel=cap(num(n.rel)+6);if(!win)P.happiness=cap(num(P.happiness)-3);say(P,s,win?F.win:F.lose,"두 세대의 마지막 승부");done(null,3)}),
      choice("꿈을 이룬 제자를 축하한다","행복 +10 · 관계 +10",()=>{x.final=true;P.happiness=cap(num(P.happiness)+10);n.rel=cap(num(n.rel)+10);say(P,s,F.cheer);done(null,3)})],{dialogueNpcId:n.id});
    }
    const target=W.trials[x.rank],danger=x.failStreak>=2;
-   const chance=cap(28+x.skill*.42+x.haki*.25+(x.ship?10:0)-x.rank*13,93)/100;
+   const chance=Math.max(.05,cap(28+x.skill*.42+x.haki*.25+(x.ship?10:0)-x.rank*13,93)/100+legacyBonus(x));
    const attempt=(bonus=0,result=null)=>{
     const won=result===null?rand()<Math.min(.94,chance+bonus):result;
     x.attempts++;
@@ -249,7 +320,7 @@ function createAdapter(A={}){
      choice("추가 물자와 선원을 지원한다","성공률 +23%p · 20만 베리",()=>attempt(.23),200000),
      danger&&P.health>=30&&(W.help.foe?choice(W.help.title,"실제 비치명적 전투 · 승리 시 위기 극복",()=>attempt(0,!!A.battle?.(W.help.foe,-.18,false)))
       :choice(W.help.title,"성공률 +35%p · 몸이 고되다",()=>{P.health=cap(num(P.health)-6);attempt(.35);})),
-     choice("제자의 스스로의 도전을 믿는다","기본 성공률로 도전",()=>attempt()),menu()],{dialogueNpcId:n.id});
+     choice("제자의 스스로의 도전을 믿는다","기본 성공률로 도전",()=>attempt()),visit,menu()],{dialogueNpcId:n.id});
   }
   if(focus==="legend"){
    const keys=titleKeys(P),key=s.legendTarget&&keys.includes(s.legendTarget)?s.legendTarget:keys[0];
