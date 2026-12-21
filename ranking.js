@@ -109,6 +109,8 @@
       const version = key === 'today' ? '&scoreVersion=3' : '';
       const data = await request(`${API}/${key}?limit=30${version}`);
       if (generation !== generations[key]) return;
+      // 게임 속 '이런 사람이 있었다' 사건(ranking-legend.js)이 1~3위 기록을 쓴다.
+      (window.RankingTop ||= {})[key] = Array.isArray(data?.topRankings) ? data.topRankings.slice(0, 3) : [];
       panels.forEach(el => renderRanking(el, data));
     } catch (error) {
       if (generation !== generations[key]) return;

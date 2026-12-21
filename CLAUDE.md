@@ -497,3 +497,12 @@ kid: {
 - 이후 효과: 장난감은 조우 장면에서 사라지고 영입 후보에서 잠기며, 5년 간격으로 "선반 위의 ○○"(`ff_toy_`) 장면에서 되돌릴 수 있다. 어려짐 +12%·수명 +8%·심장 +10% 승률, 조우 장면 앞에 한 줄 문구. 심장은 "쥐고 있는 심장으로 물러나게 한다" 선택지(25% 확률로 심장을 도로 빼앗김). 수명은 5년씩 최대 20년, 60세 이후 `deathRiskBase`를 1년당 4% 낮춘다(최대 45%).
 - 저장: `flags.fruitFinisher = {marks:{id:{fruit,kind,age,name,lost}}, soulYears, pending, toyAge}`. 연간 장면은 해시로 고른다. 복원은 키 접두사 `ff_` 훅과 `resumeSceneFromDescriptor` 래핑(심장 선택지)이 맡는다.
 - 검수 명령: `node tools/test-fruit-finisher.cjs`(모델), `node tools/test-fruit-finisher-game.cjs`(실제 index.html).
+
+
+## 이런 사람이 있었다 (`ranking-legend.js`)
+
+- 랭킹 1~3위 중 한 명의 인생을 술집(항해 중이면 갑판)에서 옛이야기로 듣는 자동 사건(`ranking_legend`). 한 인생에 한 번, 16세 이상, 해마다 5%(해마다 한 번 굴린 값을 `flags.rankingLegendRoll`에 저장).
+- 목록은 랭킹 화면(`ranking.js`)이 이미 받아 온 기록을 `window.RankingTop`에 1~3위만 남겨 쓴다. 오늘 랭킹을 먼저 쓰고, 비어 있으면 역대 랭킹. 목록을 못 받았으면(오프라인 등) 나오지 않고 기회도 쓰지 않는다.
+- 고른 사람은 `flags.rankingLegend = {age, who, shown}`에 저장한다. 그해에 보여 주지 못하면 다음 해에 같은 사람으로 나오고, 저장 복원도 같은 사람이다. 보여 주면 지식 +1·행복 +2.
+- 본문은 닉네임·칭호·대표 경력(마지막 직급)·나이·사인·한 줄 인생(없으면 현상금)으로 만든다. 다른 사람이 쓴 글이라 길이를 자르고 `<` `>`·제어 문자를 뺀다. 스토리 모드·노예·수감 중에는 나오지 않는다.
+- 검수 명령: `node tools/test-ranking-legend.cjs`.
