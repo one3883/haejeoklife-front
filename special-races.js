@@ -44,9 +44,9 @@ function capture(text){const x=P(),s=state(x),lab=places.find(q=>q.name==="펑�
 function release(text){const x=P(),s=state(x),home=places.find(q=>q.name===s.lab?.home)||x.birthPlace||x.place;
  x.place=home;x.sea=home.sea;delete s.lab;s.labOut=x.age;if(text)log(text);}
 const late=x=>{const l=read(x).lab;return !!l&&(x.age-l.since>=3||x.age>=14);};
-function breakout(base,skill,win,failMem){const x=P();
+function breakout(base,skill,win,failMem,learned){const x=P();
  if(late(x)||Math.random()<chance(x,{base,skill})){apply(win);release("연구소를 빠져나와 은신처로 돌아옴");}
- else apply({h:-6,hp:-3,k:2,mem:failMem,log:"탈출하려다 붙잡혀 더 깊은 방으로 옮겨짐",f:"labFail"});}
+ else apply({h:-6,hp:-3,...learned,mem:failMem,log:"탈출하려다 붙잡혀 더 깊은 방으로 옮겨짐",f:"labFail"});}
 const friendNpc=o=>{const n=makeNpc({role:"친구",rel:62,...o});npcStory(n,o.story);return n;};
 const kingNpc=()=>{let n=(P().npcs||[]).find(q=>q.name==="킹");if(!n){n=makeNpc({role:"은인",name:"킹",gender:"남성",race:LUNA,age:Math.max(20,canonYear()-1477),aff:"해적",job:"백수 해적단 대간부",power:92,rel:55});n.canonId="king";npcStory(n,"같은 핏줄의 당신을 알아봄");}return n;};
 /* 어른이 된 뒤의 싸움. 지면 lose 장면이나 부상이 따른다. */
@@ -303,9 +303,9 @@ E("lab_kind",LUNA,6,15,"눈을 마주친 연구원","젊은 연구원 하나가 
  ["경비가 바뀌는 때를 묻는다","단서를 얻지만 의심받는다",{k:4,hp:-3,f:"labAlly",mem:"쪽지에 적힌 시각",log:"연구원에게 경비 시각을 알아냄",t:"신중"}],
  ["빵을 유리에 던져 버린다","꺾이지 않지만 배를 곯는다",{c:2,hp:2,h:-5,mem:"유리에 붙은 빵",log:"연구원의 친절을 거절함",t:"용기"}]],{lab:1}),
 E("lab_break",LUNA,6,15,"열린 환기구","밤중에 경보가 울리고 불이 꺼졌습니다. 천장의 환기구가 비스듬히 열려 있습니다. 복도에서는 발소리가 반대쪽으로 몰려갑니다. 지금이 아니면 다시는 오지 않을 기회일지도 모릅니다. 등의 불꽃이 조용히 타오릅니다.",[
- ["유리를 녹이고 뛰쳐나간다","무술이 좋을수록 쉽다",{run:()=>breakout(.5,"무투술",{c:4,h:-6,mem:"녹아내린 유리벽",log:"유리벽을 녹이고 연구소를 탈출함"},"다시 닫힌 유리벽")}],
- ["환기구로 숨어 기어 나간다","머릿속 지도가 있으면 쉽다",{run:()=>breakout(.55,"항해술",{k:4,hp:2,h:-3,mem:"환기구 끝의 별빛",log:"환기구를 기어 연구소를 탈출함"},"막혀 있던 환기구")}],
- ["갇힌 아이들과 함께 나간다","모두 살지만 훨씬 위험하다",{run:()=>breakout(read(P()).labAlly!=null?.6:.42,"무투술",{rel:7,r:3,h:-8,hp:3,mem:"손잡고 달린 복도",log:"갇힌 아이들을 데리고 연구소를 탈출함"},"놓쳐 버린 작은 손")}]],{lab:1,must:true}),
+ ["유리를 녹이고 뛰쳐나간다","무술이 좋을수록 쉽다",{run:()=>breakout(.5,"무투술",{c:4,h:-6,mem:"녹아내린 유리벽",log:"유리벽을 녹이고 연구소를 탈출함"},"다시 닫힌 유리벽",{c:2})}],
+ ["환기구로 숨어 기어 나간다","머릿속 지도가 있으면 쉽다",{run:()=>breakout(.55,"항해술",{k:4,hp:2,h:-3,mem:"환기구 끝의 별빛",log:"환기구를 기어 연구소를 탈출함"},"막혀 있던 환기구",{k:3})}],
+ ["갇힌 아이들과 함께 나간다","모두 살지만 훨씬 위험하다",{run:()=>breakout(read(P()).labAlly!=null?.6:.42,"무투술",{rel:7,r:3,h:-8,hp:3,mem:"손잡고 달린 복도",log:"갇힌 아이들을 데리고 연구소를 탈출함"},"놓쳐 버린 작은 손",{rel:4})}]],{lab:1,must:true}),
 E("lab_fire",LUNA,6,15,"무너지는 연구소","실험실 깊은 곳에서 큰 폭발이 일어났습니다. 독한 연기가 복도를 덮고, 연구원들은 서류만 안고 달아납니다. 당신의 몸은 불길 속에서도 타지 않습니다. 벽이 무너진 자리에 몇 해 만의 바다가 보입니다.",[
  ["불길을 뚫고 바다로 난다","곧장 벗어나지만 날개를 다친다",{run:()=>{apply({c:3,hp:3,h:-6,mem:"불길 끝의 바다",log:"무너지는 연구소에서 날아오름"});release("연구소를 빠져나와 은신처로 돌아옴");}}],
  ["실험 기록을 챙겨 나온다","증거를 얻지만 연기를 마신다",{run:()=>{apply({k:6,h:-6,f:"labNote",mem:"품에 안은 실험 기록",log:"연구소의 기록을 챙겨 탈출함"});release("연구소를 빠져나와 은신처로 돌아옴");}}],
