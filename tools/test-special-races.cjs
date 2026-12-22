@@ -123,7 +123,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.equal(R.lab[0],"펑크 해저드");assert.equal(R.lab[1],true);assert.ok(R.lab[2].length>0&&R.lab[2].every(x=>/^lab_/.test(x)));
  assert.equal(R.out[0],R.out[4]);assert.ok(OUTSIDE.includes(R.out[0]));assert.equal(R.out[2],false);assert.ok(R.out[1]===11);assert.ok(R.flow.some(x=>/lab_fire/.test(x)));assert.equal(R.out[3],true);
  assert.deepEqual(R.glass,["srace_lab_glass",true,true]);assert.deepEqual(R.flow.map(x=>x.replace(/^\d+/,"")),["lab_test","lab_child","lab_kind","lab_break","lab_fire"]);
- for(const [r,lab,t] of R.tags)assert.equal(t,r==="루나리아족"&&!lab?"Outskirts":"",r);
+ for(const [r,lab,t] of R.tags)assert.equal(t,r==="루나리아족"&&!lab?"Outskirts":r==="고대 거인족"?"Aurust Castle":"",r);
  assert.deepEqual(R.teen,[false,true]);
  for(const [r,a] of Object.entries(R.adult)){assert.ok(a[0].length>=6,r+a[0]);assert.equal(new Set(a[0]).size,a[0].length);assert.ok(a[1]>=2);assert.equal(a[2],r!=="고대 거인족",r+" 어른 기술");}
  assert.deepEqual(R.adultLab,["srace_l2_lab",true,true]);

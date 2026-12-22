@@ -11419,7 +11419,7 @@
         const newsText=canonNewsText(ev);
         return {
           essential:true, key:"canon_"+ev.id, _canonMilestone:ev.id, _canonReserved:true,
-          tags:ev.id==="marineford"||ev.id==="ace_exec"?(!p.story&&((p.dream?.id==="romance"&&p.dream.status!=="포기"&&p.flags?.romanceInterest==="ace")||window.NpcDialogue?.relationship("ace"))?["Ace Summit War","Summit War"]:["Summit War"]):ev.id==="reverie"?["Levely"]:undefined,
+          tags:ev.id==="marineford"||ev.id==="ace_exec"?(!p.story&&((p.dream?.id==="romance"&&p.dream.status!=="포기"&&p.flags?.romanceInterest==="ace")||window.NpcDialogue?.relationship("ace"))?["Ace Summit War","Summit War"]:["Summit War"]):ev.id==="reverie"?["Levely"]:ev.id==="newera"?["New Marineford"]:undefined,
           title:"세계의 소식 — "+newsText.title, body:newsText.body,
           choices:null, effect:()=>applyCanonMilestone(ev), summary:newsText.title,
         };
@@ -33811,6 +33811,9 @@
       const IMU_ART_DATA = "assets/imu.webp";
       const ART_LABEL = {
         outskirts: "외딴 외곽의 은신처",
+        "aurust castle": "아우르스트 성",
+        marineford: "마린포드",
+        "new marineford": "이전한 해군 본부",
         "treasure shanks": "보물상자 속의 아기",
         "whitebeard vs shanks": "흰수염에게 전할 경고",
         "child shanks": "어린 샹크스",
@@ -33885,6 +33888,10 @@
         "island_하치노스": "Hachinosu.jpg",
         Harald: "Harald.jpg",
         Outskirts: "Outskirts.webp",
+        "Aurust Castle": "Aurust%20Castle.webp",
+        Marineford: "Marineford.webp",
+        "New Marineford": "New%20Marineford.webp",
+        "island_마린포드": "Marineford.webp",
         Marijoa: "Marijoa.jpg",
         Levely: "Levely.webp",
         reverie: "Levely.webp",
@@ -33972,6 +33979,12 @@
         navy: "assets/scene-navy.webp",
         "island_델타 섬": "assets/scene-delta-island.webp",
       };
+      // 해군 본부 이전 소식(newera) 뒤에는 마린포드 그림만 New Marineford로 바뀐다(섬은 그대로).
+      function sceneArtKey(key) {
+        if (!/^(?:island_마린포드|marineford)$/i.test(key)) return key;
+        const era = window.Marineford?.phase(p);
+        return era === "post" || era === "future" ? "New Marineford" : key;
+      }
       function showArtFor(x, phase) {
         const box = $("sceneArt");
         if (!box) return;
@@ -34001,7 +34014,7 @@
               : undefined;
             const img = putArtImage(
               box,
-              CUSTOM_SCENE_ART[ck],
+              CUSTOM_SCENE_ART[sceneArtKey(ck)],
               `${ART_LABEL[ck.toLowerCase()] || ck} 장면`,
               retry,
             );
@@ -34023,7 +34036,7 @@
           box.innerHTML = a.svg;
           putArtImage(
             box,
-            CUSTOM_SCENE_ART[a.id],
+            CUSTOM_SCENE_ART[sceneArtKey(a.id)],
             `${ART_LABEL[a.id.toLowerCase()] || a.id} 장면`,
           );
           return;
@@ -51074,7 +51087,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="future-special-islands.js?v=marineford1" defer></script>
     <script src="future-event-filter.js?v=lord1" defer></script>
     <script src="beauty-hobby.js?v=3" defer></script>
-    <script src="special-races.js?v=1" defer></script>
+    <script src="special-races.js?v=2" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
