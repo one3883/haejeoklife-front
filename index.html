@@ -3520,6 +3520,12 @@
           Object.assign(p, { name: canonPick.name, gender: canonPick.gender, race: canonPick.race,
             place: cp, sea: cp.sea, birthPlace: cp, family: canonPick.family });
           p.parentProfile = makeParentProfile(canonPick.family);
+          // 무작위로 먼저 정해진 천룡인·노예 출생은 원작 인물의 출생으로 덮어쓴다.
+          if (p.status === "천룡인" || p.status === "천룡인 소유 노예") {
+            p.status = "민간인"; p.job = "영아"; p.parents = "부모와 함께";
+            if (p.assets?.house === 3) delete p.assets;
+            for (const k of ["slaveMark","capturedByNobles","slaveSince","slaveFrom"]) delete p.flags[k];
+          }
           p.money = p.wealth = wealthOf(canonPick.family) ?? p.money;
           p.birthYear = window.CanonLife.birthYear(canonPick);
           window.CanonLife.apply(p, canonPick);
@@ -50841,7 +50847,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="marineford.js?v=1" defer></script>
-    <script src="special-islands.js?v=marineford1" defer></script>
+    <script src="special-islands.js?v=canonMs2" defer></script>
     <script src="romance-conversations.js?v=20261215pacing" defer></script>
     <script src="npc-dialogue.js?v=canonLife1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -50873,7 +50879,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="companion-management.js?v=canon1" defer></script>
     <script src="davy-back-fight.js?v=box1" defer></script>
     <script src="named-recruit.js?v=canonLife1" defer></script>
-    <script src="canon-milestones.js?v=1" defer></script>
+    <script src="canon-milestones.js?v=2" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
     <script src="toki-future.js?v=futureIslands1" defer></script>
     <script src="future-characters.js?v=marineford1" defer></script>

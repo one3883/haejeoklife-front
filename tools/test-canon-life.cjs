@@ -15,7 +15,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    for(const c of CanonLife.CAST){
     start(c.id);
     out.lives.push({id:c.id,want:[c.name,c.gender,c.race,c.place,c.family],got:[p.name,p.gender,p.race,p.birthPlace?.name,p.family],
-     flag:p.flags.canonLife?.id,year:p.birthYear,body:CanonLife.birthLine(p).includes("원작 인물 '"+c.name+"'"),
+     flag:p.flags.canonLife?.id,status:p.status,year:p.birthYear,body:CanonLife.birthLine(p).includes("원작 인물 '"+c.name+"'"),
      self:CanonSD.canEncounter(p,c.name),other:CanonSD.canEncounter(p,c.id==="zoro"?"트라팔가 로":"롤로노아 조로"),
      recruit:NamedRecruit.model.BYID?.get?.(c.id)?NamedRecruit.model.lockReason(p,NamedRecruit.model.BYID.get(c.id)):"(명단 없음)"});
    }
@@ -49,7 +49,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.equal(R.lives.length,20);
  for(const L of R.lives){
   assert.deepEqual(L.got,L.want,L.id);
-  assert.equal(L.flag,L.id);assert(L.year>=1500&&L.year<=1510,L.id+" year");
+  assert.equal(L.flag,L.id);assert.equal(L.status,"민간인",L.id+" status");assert(L.year>=1500&&L.year<=1510,L.id+" year");
   assert.equal(L.body,true,L.id+" birth line");
   assert.equal(L.self,false,L.id+" 자기 자신과 조우");assert.equal(L.other,true,L.id+" 다른 인물 조우");
   assert(L.recruit==="(명단 없음)"||L.recruit==="바로 당신 자신임",L.id+" 영입 "+L.recruit);
