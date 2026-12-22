@@ -30,6 +30,13 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
     }
     out.cast[id]={r,summary:CanonMilestones.summary(p),log:(p.history||p.log||[]).length};
    }
+   // 에이스로 살면 처형·정상전쟁 소식이 그 인생에 맞게 바뀐다
+   start("ace");const E={id:"ace_exec",title:"원래 처형",body:"원래"},W={id:"marineford",title:"원래 전쟁",body:"원래"};
+   out.aceNews=[canonNewsText(E).title,canonNewsText(W).title];p.flags.cl_ace_captured=true;out.aceNews.push(canonNewsText(E).title,canonNewsText(W).title);
+   p.age=20;out.aceWar=marinefordScene();
+   // 쫓지 않았으면 바나로 섬 결투는 나오지 않는다
+   start("ace");p.flags.canonLife.ms={0:"canon",1:"canon",2:"canon",3:"canon",4:"if"};out.aceBanaro=yearAt(20).length;
+   start("zoro");out.zoroNews=canonNewsText(E).title;
    // A등급 엔딩: 조로로 원작대로만 고르면 원작 엔딩
    start("zoro");p.flags.canonLife.ms=Object.fromEntries(CanonMilestones.MS.zoro.map((_,i)=>[i,"canon"]));out.zoroEnd=CanonMilestones.ending(p);
    p.flags.canonLife.ms=Object.fromEntries(CanonMilestones.MS.zoro.map((_,i)=>[i,"if"]));out.zoroAlt=CanonMilestones.ending(p);
@@ -67,6 +74,8 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.equal(R.cast.zoro.r[0].kid,true);assert.equal(R.cast.zoro.r[1].kid,false);
  assert.equal(Object.keys(R.cast).length,27);assert.equal(R.kobyAlt,"해적");assert.doesNotMatch(R.usoppHint,/ — /);assert.equal(R.saboKid,"민간인");assert.equal(R.normal,0);assert.equal(R.late,0);
  assert.equal(R.panel,true,"꿈과 평판 표시");
+ assert.deepEqual(R.aceNews,["마린포드의 긴장 — 비어 있는 처형대","정상전쟁 발발 — 흰수염 사망","당신의 공개 처형 발표","정상전쟁 — 처형대에서 살아 나온 해적왕의 아들"]);
+ assert.equal(R.aceWar,null);assert.equal(R.aceBanaro,0);assert.equal(R.zoroNews,"원래 처형");
  assert.match(R.zoroEnd,/A등급[\s\S]*원작 엔딩: 세계 최강을 향해 걸은 삼도류 검사/);assert.match(R.zoroAlt,/원작 엔딩: 원작과 다른 검의 길/);assert.equal(R.record,true);
  assert.deepEqual(R.zoro14,["cl_zoro_2"]);assert.deepEqual(R.sanji,["A",true,"원작 이정표 0/8 · A등급"]);
  console.log("OK canon milestones",Object.keys(R.cast).length,"cast");

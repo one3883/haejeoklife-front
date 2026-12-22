@@ -365,6 +365,25 @@ const MS={
   m(17,"스페이드의 깃발","당신은 작은 배를 타고 바다로 나갈 준비를 마쳤습니다. 함께 가겠다는 친구들이 생겼고, 해적단의 깃발도 정해 두었습니다. 산적 일가는 조금만 더 있으라고 붙잡습니다.",
    ["해적단을 세우고 바다로 나간다","이름을 날리지만 수배된다",P=>{P.combat+=4;P.happiness+=4;},"스페이드 깃발의 해적단을 세워 바다로 나감","captain"],
    ["산적 일가 곁에 조금 더 남는다","가족을 지키지만 꿈은 미룬다",P=>{P.relationship+=4;P.happiness-=2;},"바다로 나가지 않고 산적 일가 곁에 남음"]),
+  // A등급(뒤에 붙임). when: 그때 조건이 맞아야 나온다(정상전쟁 소식이 먼저 지나갔으면 건너뜀).
+  m(12,"불타는 산의 형제","쓰레기 산이 불타던 날 이후, 형제 하나가 바다에서 돌아오지 않았다는 소식을 들었습니다. 남은 형제는 당신 옷자락을 붙잡고 울고 있습니다.",
+   ["형제 몫까지 살겠다고 맹세한다","마음을 다잡지만 슬픔이 남는다",P=>{P.relationship+=4;P.happiness-=4;mem("바다를 향해 외친 맹세");},"돌아오지 않은 형제 몫까지 살겠다고 맹세함"],
+   ["귀족 마을로 따지러 간다","분노를 풀지만 다친다",P=>{P.combat+=3;P.health-=6;},"형제를 잃은 분노로 귀족 마을에 쳐들어감"]),
+  m(18,"흰수염과의 결투","세계 최강이라 불리는 해적의 목을 노리고 몇 번이나 덤볐지만, 그는 매번 웃으며 당신을 아들이라 부릅니다. 그의 선원들도 당신을 가족처럼 대합니다.",
+   ["패배를 받아들이고 그의 아들이 된다","가족을 얻지만 야망을 접는다",P=>{P.relationship+=6;P.happiness+=4;mem("등에 새긴 커다란 표식");},"흰수염의 아들이 되어 그 해적단에 들어감","pirate"],
+   ["끝까지 그의 목을 노린다","자존심은 지키지만 다친다",P=>{P.combat+=4;P.health-=10;},"흰수염의 목을 끝까지 노리며 맞섬"]),
+  m(19,"동료를 죽인 배신자","당신이 이끄는 대의 선원 하나가 동료를 죽이고 배를 떠났습니다. 선장은 쫓지 말라고 합니다. 그를 놓아두면 당신 대장의 체면도, 죽은 동료의 원한도 남습니다.",
+   ["혼자 배신자를 쫓아 떠난다","책임을 다하지만 혼자가 된다",P=>{P.relationship-=3;P.combat+=2;P.flags.cl_ace_chase=true;},"선장의 만류를 뿌리치고 배신자를 쫓아 떠남"],
+   ["선장의 말을 따른다","배는 지키지만 원한이 남는다",P=>{P.relationship+=3;P.happiness-=4;},"선장의 말대로 배신자를 쫓지 않음"]),
+  m(20,"바나로 섬의 결투","마침내 배신자를 찾아냈습니다. 그는 어둠을 다루는 기묘한 힘을 손에 넣었고, 당신의 불꽃을 빨아들일 것 같습니다. 물러서면 다음 기회는 없을지도 모릅니다.",
+   ["물러서지 않고 맞붙는다","목숨을 건다. 붙잡힐 수 있다",P=>{P.health-=15;P.combat+=3;P.flags.cl_ace_captured=true;mem("어둠에 삼켜진 불꽃");},"배신자와 맞붙었다가 쓰러져 해군에 넘겨짐"],
+   ["결투를 피하고 몸을 숨긴다","살아남지만 원한은 남는다",P=>{P.happiness-=5;P.knowledge+=2;},"어둠의 힘 앞에서 결투를 피하고 몸을 숨김"]),
+  m(21,"처형대 위의 당신","당신은 해군 본부의 처형대 위에 묶여 있습니다. 아래에서는 당신을 구하러 온 해적들과 해군이 부딪치고, 사슬을 끊고 달려온 동생이 당신 앞에 섰습니다. 그때 해군 대장의 불타는 주먹이 동생을 향합니다.",
+   ["동생을 감싸 몸으로 막는다","동생을 지키지만 몸이 무너진다",P=>{P.health-=30;P.relationship+=8;P.flags.cl_ace_marineford=true;mem("동생을 감싸 안은 순간");},"처형장에서 동생을 감싸 대장의 주먹을 대신 맞음"],
+   ["동생을 끌고 함께 몸을 피한다","둘 다 살 수 있지만 등을 보인다",P=>{P.health-=10;P.happiness-=3;P.flags.cl_ace_marineford=true;},"처형장에서 동생을 끌고 함께 몸을 피함"]),
+  m(26,"살아남은 불꽃","전쟁이 끝난 뒤에도 당신은 살아 있습니다. 동생은 더 넓은 바다로 나아가고, 흰수염의 이름을 잇자는 옛 동료들이 당신을 찾아옵니다.",
+   ["동생의 항해를 뒤에서 지킨다","가족을 지키지만 이름은 숨긴다",P=>{P.relationship+=5;P.happiness+=3;},"이름을 숨기고 동생의 항해를 뒤에서 지킴"],
+   ["흰수염의 이름을 이은 해적단을 세운다","이름을 떨치지만 표적이 된다",P=>{P.combat+=5;P.reputation+=6;P.health-=5;},"흰수염의 이름을 이은 새 해적단을 세움"]),
  ],
  crocodile:[
   m(16,"모래 위의 출항","당신은 작은 해적단을 꾸려 바다로 나갈 생각입니다. 거친 바다에서 이름을 날리면 언젠가 바다의 정상에 설 수 있을 것입니다. 항구의 상인은 당신의 셈 솜씨를 사겠다고 합니다.",
@@ -375,6 +394,22 @@ const MS={
    ["진짜로 나라를 지킨다","존경받지만 야망을 접는다",P=>{P.reputation+=6;P.relationship+=4;P.happiness+=2;},"야망을 접고 사막 왕국을 진짜로 지킴"]),
  ],
 };
+// 조건부 이정표(when): 맞지 않으면 그해에는 나오지 않고, 나이 창이 지나면 '지나침'이 된다.
+const seen=id=>typeof seenCanon==="function"?seenCanon(id):false;
+MS.ace[5].when=P=>!!P.flags?.cl_ace_chase&&!seen("marineford");
+MS.ace[6].when=P=>!!P.flags?.cl_ace_captured&&!seen("marineford");
+// 에이스로 살 때 '에이스 처형'·'정상전쟁' 세계 소식을 그 인생에 맞게 바꾼다.
+function aceNews(P,id){
+ if(!CL()?.isSelf?.(P,"ace"))return null;
+ const f=P.flags||{};
+ if(id==="ace_exec")return f.cl_ace_captured
+  ?{title:"당신의 공개 처형 발표",body:"해군 본부가 흰수염 해적단의 대장인 당신의 공개 처형을 발표했습니다. 처형 장소는 해군 본부 마린포드. 세계정부는 당신이 해적왕 골 D. 로저의 아들이라는 사실까지 세상에 알렸습니다. 흰수염 해적단이 움직이기 시작했다는 소문이 퍼집니다."}
+  :{title:"마린포드의 긴장 — 비어 있는 처형대",body:"해군 본부가 흰수염 해적단을 겨냥한 대규모 작전을 준비한다는 소식이 돌고 있습니다. 원작이라면 이 무렵 처형대에 오를 사람은 당신이었지만, 당신의 인생은 다른 길을 걸었습니다."};
+ if(id==="marineford")return f.cl_ace_marineford||f.cl_ace_captured
+  ?{title:"정상전쟁 — 처형대에서 살아 나온 해적왕의 아들",body:"• 당신의 처형을 두고 흰수염 해적단과 해군 본부가 마린포드에서 정면으로 충돌했습니다.\n• 흰수염 에드워드 뉴게이트가 전장에서 숨을 거두었습니다.\n• 처형대에 올랐던 해적왕의 아들은 살아남았다는 소문이 바다에 퍼졌습니다."}
+  :{title:"정상전쟁 발발 — 흰수염 사망",body:"• 흰수염 해적단과 해군 본부가 마린포드에서 정면으로 충돌했습니다.\n• 흰수염 에드워드 뉴게이트가 전장에서 숨을 거두었습니다.\n• 원작이라면 이 전쟁의 한가운데 있었을 당신은 그 자리에 없었습니다."};
+ return null;
+}
 // 신분 변화: 16세 이상이고 이미 그 신분이 아닐 때만. 천룡인·노예·밀짚모자 동료 꿈 중에는 바꾸지 않는다.
 const TO={
  pirate:{status:"해적",go:()=>g("joinPirates")(),word:"해적이 된다",log:"해적이 됨"},
@@ -402,6 +437,7 @@ const ENDINGS={
  sanji:{canon:"바다의 모든 맛을 찾아 나선 요리사",alt:"원작과 다른 부엌을 연 요리사",mixed:"두 갈래 길 사이의 요리사"},
  garp:{canon:"주먹 하나로 바다를 지킨 영웅",alt:"원작과 다른 정의를 택한 해군",mixed:"두 갈래 길 사이의 해군"},
  koby:{canon:"겁쟁이에서 영웅이 된 해군",alt:"원작과 다른 길에서 정의를 찾은 해군",mixed:"두 갈래 길 사이의 젊은 해군"},
+ ace:{canon:"동생을 위해 불꽃을 태운 해적왕의 아들",alt:"원작과 다른 바다를 태운 불꽃",mixed:"두 갈래 길 사이의 불꽃"},
  mihawk:{canon:"세계 최강의 자리를 지킨 검사",alt:"원작과 다른 검을 휘두른 검호",mixed:"두 갈래 길 사이의 검호"},
  doflamingo:{canon:"하늘에서 떨어져 새장을 친 왕",alt:"원작과 다른 길을 고른 몰락한 천룡인",mixed:"두 갈래 길 사이의 몰락한 천룡인"},
  loki:{canon:"쇠사슬을 끊고 일어선 엘바프의 왕자",alt:"원작과 다른 운명을 고른 거인의 왕자",mixed:"두 갈래 길 사이의 거인 왕자"},
@@ -426,7 +462,7 @@ function due(P){
  if(blocked(P))return null;
  const L=list(P);if(!L)return null;const ms=state(P).ms||{};
  let best=-1;
- for(let i=0;i<L.length;i++){if(ms[i])continue;const a=L[i].age;if(P.age>=a&&P.age<=a+2&&(best<0||a<L[best].age))best=i;}
+ for(let i=0;i<L.length;i++){if(ms[i])continue;const a=L[i].age;if(P.age>=a&&P.age<=a+2&&L[i].when?.(P)!==false&&(best<0||a<L[best].age))best=i;}
  return best<0?null:build(P,best);
 }
 function restore(key){
@@ -457,7 +493,7 @@ if(typeof buildExtraScenes==="function"){
  const old=buildExtraScenes;
  buildExtraScenes=function(){const r=old.apply(this,arguments);try{const s=due(cur());if(s&&typeof scenes!=="undefined")scenes.push(s);}catch(e){}return r;};
 }
-const api={MS,TO,ENDINGS,grade,ending,canChange,due,build,restore,summary};
+const api={aceNews,MS,TO,ENDINGS,grade,ending,canChange,due,build,restore,summary};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 root.CanonMilestones=api;
 })(globalThis);
