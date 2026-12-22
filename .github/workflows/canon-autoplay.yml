@@ -1,4 +1,4 @@
-name: Canon autoplay 1000
+name: Canon autoplay 100
 on:
   push:
     branches: [integration/latest-game-updates]
