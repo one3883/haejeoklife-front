@@ -165,7 +165,7 @@ if (Q.keys && !Q.only) Q.only = Q.keys;
     }
     const rec = (r) => {
       const allNone = r.allNone >= 0.5; // 측정한 인생 절반 이상에서 모든 선택지가 효과 없음
-      if (allNone && r.count < 5) return ["삭제", "선택지가 모두 효과 없음, 1,000판에 " + r.count + "번"];
+      if (allNone && r.count < LIVES / 200) return ["삭제", "선택지가 모두 효과 없음, " + LIVES.toLocaleString() + "판에 " + r.count + "번"];
       if (r.twins) return ["합치기", "선택지가 같은 " + r.twins.length + "종(아래 ‘합치기 묶음’) → 한 틀로 합치거나 묶음별로 선택지를 다르게"];
       if (allNone || (r.same >= 0.5 && r.noPersist >= 0.5)) return ["자동 사건으로 바꾸기", "어느 쪽을 골라도 결과가 같음"];
       if (r.dom) return ["다시 쓰기", "‘" + r.dom.a + "’가 ‘" + r.dom.b + "’보다 모든 면에서 나음 → 우위 선택지에 대가 추가"];
@@ -231,9 +231,9 @@ if (Q.keys && !Q.only) Q.only = Q.keys;
     md.push("");
     md.push("## 우선순위 목록");
     md.push("");
-    md.push("우선순위 = 문제 점수 × 1,000판 등장 횟수. 등장 횟수가 많을수록 플레이어가 자주 보는 이벤트다.");
+    md.push("우선순위 = 문제 점수 × " + LIVES.toLocaleString() + "판 등장 횟수. 등장 횟수가 많을수록 플레이어가 자주 보는 이벤트다.");
     md.push("");
-    md.push("| 순위 | 이벤트 | 키 | 1,000판 등장 | 문제 | 점수 | 우선순위 | 성향 같음 | 추천 처리 | 근거 |");
+    md.push("| 순위 | 이벤트 | 키 | " + LIVES.toLocaleString() + "판 등장 | 문제 | 점수 | 우선순위 | 성향 같음 | 추천 처리 | 근거 |");
     md.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
     window.__all = flagged; flagged.slice(0, 120).forEach((r, i) => {
       const k = String(r.key || "").replace(/[0-9.]+$/, "#").replace(/\|/g, "/");
@@ -247,7 +247,7 @@ if (Q.keys && !Q.only) Q.only = Q.keys;
     md.push("");
     md.push(`어느 쪽을 골라도 결과가 같거나(후속 사건 포함) 모든 선택지가 효과 없는 이벤트 ${autos.length}종이다. 우선순위 순서다.`);
     md.push("");
-    md.push("| 순위 | 이벤트 | 키 | 1,000판 등장 | 문제 | 우선순위 |");
+    md.push("| 순위 | 이벤트 | 키 | " + LIVES.toLocaleString() + "판 등장 | 문제 | 우선순위 |");
     md.push("| --- | --- | --- | --- | --- | --- |");
     autos.forEach((r, i) => {
       const k = String(r.key || "").replace(/[0-9.]+$/, "#").replace(/\|/g, "/");
@@ -260,7 +260,7 @@ if (Q.keys && !Q.only) Q.only = Q.keys;
     md.push("");
     md.push(`선택지 제목이 똑같은 서로 다른 이벤트 묶음 ${groups.length}개다. 하나의 틀(제목·본문만 바뀌는 사건)로 합치거나, 묶음마다 선택지를 다르게 다시 쓴다. 등장 합계가 큰 순서다.`);
     md.push("");
-    md.push("| 묶음 | 이벤트 (1,000판 등장) | 등장 합계 | 공통 선택지 |");
+    md.push("| 묶음 | 이벤트 (" + LIVES.toLocaleString() + "판 등장) | 등장 합계 | 공통 선택지 |");
     md.push("| --- | --- | --- | --- |");
     groups.slice(0, 40).forEach((gr, i) => {
       const ev = gr.rs.slice(0, 6).map((r) => `${r.g.replace(/\|/g, "/")} (${r.count})`).join(", ") + (gr.rs.length > 6 ? ` 외 ${gr.rs.length - 6}종` : "");
@@ -274,7 +274,7 @@ if (Q.keys && !Q.only) Q.only = Q.keys;
     md.push("- 효과는 이벤트가 처음 나온 몇몇 인생에서만 쟀다. 신분·나이에 따라 결과가 크게 바뀌는 이벤트는 다른 상황에서 결과가 다를 수 있다.");
     md.push("- 전투가 걸린 선택지는 전략 전투를 끈 상태(즉시 판정)로 쟀다.");
     md.push("- 이름이 바뀌는 이벤트는 이름을 ○, 숫자를 #으로 바꿔 같은 이벤트로 묶었다.");
-    md.push("- 1,000판에 한 번도 안 나온 이벤트는 측정되지 않아 이 목록에 없다.");
+    md.push("- " + LIVES.toLocaleString() + "판에 한 번도 안 나온 이벤트는 측정되지 않아 이 목록에 없다.");
     document.getElementById("md").textContent = md.join("\n");
   } catch (e) { document.getElementById("md").textContent = "ERR " + e.stack; }
 })();

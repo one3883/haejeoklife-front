@@ -24,6 +24,15 @@ const L = new Promise((r) => fr.addEventListener("load", r, { once: true }));
     const w = fr.contentWindow, d = w.document, E = (s) => w.eval(s);
     w.addEventListener("error", (e) => R.errors.push(String(e.message).slice(0, 120)));
     w.gtag = () => {}; w.confirm = () => true; w.alert = () => {};
+    // 데비백파이트는 화면을 열지 못한 것으로 해 게임의 굴림 판정으로 치른다
+    if (w.DavyBackFight) w.DavyBackFight.open = () => false;
+    // 게임 진행(continueLife)을 막는 전체 화면 창을 플레이어처럼 닫는다
+    const closeOverlays = () => {
+      if (d.getElementById("islandActionsOverlay")) d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape" }));
+      const fan = d.getElementById("fanLetterOverlay");
+      if (fan) [...fan.querySelectorAll("button")].find((b) => b.textContent === "돌아가기")?.click();
+    };
+    const openOverlays = () => [...d.body.children].filter((e) => { const c = w.getComputedStyle(e); return c.position === "fixed" && c.display !== "none"; }).map((e) => e.id || e.className).filter(Boolean).join(", ");
     const STD = ["health", "happiness", "knowledge", "relationship", "combat", "reputation"];
     const snapM = () => {
       const p = E("p"), k = p.kid || {}, sk = k.skills || {};
@@ -73,7 +82,7 @@ const L = new Promise((r) => fr.addEventListener("load", r, { once: true }));
       w.begin(); await sleep(30);
       try { w.setAutoPlay(false); } catch (e) {}
       try { if (E("typeof tacOn") !== "undefined" && E("tacOn")) w.setTacOn(false); } catch (e) {}
-      let steps = 0, lastTitle = "", snapped = false;
+      let steps = 0, lastTitle = "", snapped = false, sig = "", same = 0;
       while (steps < 3000) {
         steps++;
         if (E("finished")) break;
@@ -87,6 +96,12 @@ const L = new Promise((r) => fr.addEventListener("load", r, { once: true }));
             fl: Object.keys(p.flags || {}).filter((f) => /^f_/.test(f) && p.flags[f]), mem: (k.memories || []).length });
         }
         const ov = d.querySelector(".setupWarnOv button"); if (ov) { ov.click(); continue; }
+        closeOverlays();
+        // 같은 화면에서 더 나아가지 못하면 남은 판을 빈 기록으로 채우지 않고 오류로 끝낸다(run.sh가 실패 처리)
+        const now = E("[p.age, sceneIndex, scenes.length, awaiting].join('|')") + "|" + d.getElementById("eventTitle").textContent;
+        same = now === sig ? same + 1 : 0; sig = now;
+        if (same > 5) await sleep(50);
+        if (same > 200) throw new Error("자동 플레이 멈춤: " + (E("p.age")) + "세 '" + d.getElementById("eventTitle").textContent + "' · 열린 창 " + (openOverlays() || "없음"));
         const titleEl = d.getElementById("eventTitle"), title = (titleEl.textContent || "").trim();
         if (title !== lastTitle) { lastTitle = title; R.scenesTotal++; }
         const btns = [...d.querySelectorAll("#choices button")];

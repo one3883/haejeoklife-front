@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 재미없는 선택 이벤트 감사 문서(docs/boring-events.md)를 main 1,000판 결과로 다시 만든다.
+# 재미없는 선택 이벤트 감사 문서(docs/boring-events.md)를 main 100판 결과로 다시 만든다.
 #
 #   tools/autoplay/report.sh [출력 파일=docs/boring-events.md]
 #
@@ -10,7 +10,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 . "$HERE/lib.sh"
 OUTFILE="${1:-$ROOT/docs/boring-events.md}"
-BASE="$("$HERE/baseline.sh" 1000 | tail -1)"
+BASE="$("$HERE/baseline.sh" 100 | tail -1)"
 PARTS=$(grep -o '"parts":[0-9]*' "$BASE/meta.json" | cut -d: -f2)
 COMMIT=$(grep -o '"commit":"[0-9a-f]*' "$BASE/meta.json" | cut -d'"' -f4)
 PROF="$(mktemp -d)"
