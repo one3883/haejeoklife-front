@@ -1547,6 +1547,18 @@
         border-inline-start: 3px solid var(--gold);
         padding-inline-start: 12px;
       }
+      /* 원작 인물로 살기 선택 화면 (canon-life.js) */
+      .canon-life-picker{position:fixed;inset:0;z-index:60;background:#0008;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+      .canon-life-picker[hidden]{display:none}
+      .canon-life-card{background:var(--panel,#13202c);color:var(--ink,#eee);border:1px solid var(--line,#345);border-radius:12px;max-width:760px;width:100%;padding:16px}
+      .canon-life-head{display:flex;justify-content:space-between;align-items:center;font-size:18px}
+      .canon-life-close{background:none;border:0;color:inherit;font-size:20px;cursor:pointer;padding:4px 8px}
+      .canon-life-card h3{margin:14px 0 6px;font-size:15px;color:var(--gold,#e8c35a)}
+      .canon-life-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+      .canon-life-pick{display:flex;flex-direction:column;gap:2px;text-align:left;background:#ffffff0d;color:inherit;border:1px solid var(--line,#345);border-radius:8px;padding:8px 10px;cursor:pointer}
+      .canon-life-pick:hover,.canon-life-pick:focus-visible{border-color:var(--gold,#e8c35a)}
+      .canon-life-pick span{font-size:12px;opacity:.8}
+      .canon-life-pick small{font-size:12px;opacity:.7;line-height:1.4}
     </style>
     <style>
       /* Cinematic animations: visual effects only; game rules are unchanged */
@@ -2008,8 +2020,9 @@
             <a id="storyModeLink" href="index.html?mode=story" style="background:var(--sea);color:#0c1721;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">루피 스토리 모드 · 해적왕</a>
             <a id="rocksModeLink" href="index.html?mode=rocks" style="background:#692e41;color:#fff;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">록스 D. 지벡 · 세계의 왕</a>
             <a href="index.html?mode=shanks" style="background:#902e28;color:white;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">샹크스 · 내일의 선장들</a>
+            <a id="canonLifeLink" href="index.html?mode=canon" style="background:#2f5d3a;color:#fff;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">원작 인물로 살기 · 20명</a>
           </div>
-          <div class="small muted" style="margin-top:6px">스토리 모드는 별도로 저장되며 자유 인생과 랭킹에 영향을 주지 않습니다.</div>
+          <div class="small muted" style="margin-top:6px">스토리 모드는 별도로 저장되며 자유 인생과 랭킹에 영향을 주지 않습니다. 원작 인물로 살기는 자유 인생과 같은 저장을 씁니다.</div>
         </nav>
         <h2 id="setupTitle">새로운 인생 — 출생 설정</h2>
         <p class="muted">
@@ -3368,7 +3381,7 @@
           fam = rand(["가난한 가정", "고아원"]);
         if (STORY_PAGE) { place=places.find(x=>x.name==="후샤 마을"); race="인간"; fam="평범한 가정"; }
         let parentProfile = makeParentProfile(fam);
-        let wealth = {
+        const wealthOf = f => ({
           "가난한 가정": 150,
           "평범한 가정": 650,
           "넉넉한 가정": 2800,
@@ -3379,7 +3392,8 @@
           "해적 가족": 700,
           고아원: 80,
           "천룡인 가문": 60000,
-        }[fam];
+        })[f];
+        let wealth = wealthOf(fam);
         p = {
           age: 0,
           name: chosenName() || rand(firstnames),
@@ -3499,6 +3513,17 @@
             ),
           };
         }
+        // 원작 인물로 살기(canon-life.js): 고른 인물의 이름·성별·종족·출생지·가정환경으로 태어난다.
+        const canonPick = !STORY_PAGE && !pendingLegacy ? window.CanonLife?.takePending?.() : null;
+        if (canonPick) {
+          const cp = places.find(x => x.name === canonPick.place) || p.place;
+          Object.assign(p, { name: canonPick.name, gender: canonPick.gender, race: canonPick.race,
+            place: cp, sea: cp.sea, birthPlace: cp, family: canonPick.family });
+          p.parentProfile = makeParentProfile(canonPick.family);
+          p.money = p.wealth = wealthOf(canonPick.family) ?? p.money;
+          p.birthYear = window.CanonLife.birthYear(canonPick);
+          window.CanonLife.apply(p, canonPick);
+        }
         if (STORY_PAGE) { NativeLuffyStory.initialize(p,true); p.flags.familyInit=true; }
         else if (pendingLegacy) {
           applyLegacy();
@@ -3525,7 +3550,7 @@
         render();
         setEvent(
           "당신의 탄생",
-          `당신은 ${p.place.country}의 ${p.place.name}에서 태어났습니다.\n출생 당시 가족 형편은 '${p.family}'이며, 부모의 재산 수준은 '${p.parentProfile.wealth}'입니다. 부모의 직업은 ${p.parentProfile.occupation}, 사회적 지위는 ${p.parentProfile.rank}입니다. ${p.parents}와 함께 살아갑니다. 이곳은 ${p.sea}에 속한 지역입니다.\n\n${placeInfo(p.place)}\n\n${eraLine()}\n\n이 세계에는 해적과 해군, 왕국과 세계정부가 존재합니다. 당신이 태어난 날에도 바다 어딘가에서는 누군가의 모험이 시작되고 있습니다.`,
+          `당신은 ${p.place.country}의 ${p.place.name}에서 태어났습니다.\n출생 당시 가족 형편은 '${p.family}'이며, 부모의 재산 수준은 '${p.parentProfile.wealth}'입니다. 부모의 직업은 ${p.parentProfile.occupation}, 사회적 지위는 ${p.parentProfile.rank}입니다. ${p.parents}와 함께 살아갑니다. 이곳은 ${p.sea}에 속한 지역입니다.\n\n${placeInfo(p.place)}\n\n${eraLine()}\n\n이 세계에는 해적과 해군, 왕국과 세계정부가 존재합니다. 당신이 태어난 날에도 바다 어딘가에서는 누군가의 모험이 시작되고 있습니다.${window.CanonLife?.birthLine?.(p) || ""}`,
           null,
           "출생 기록",
         );
@@ -10226,6 +10251,8 @@
         return n.includes(p.place.name);
       }
       function tragedyResolve(survive, type, detail, onSurvive) {
+        // 원작 인물로 살기: 원작에서 이 비극을 살아남은 인물(로빈·로)은 대부분 살아남는다.
+        if (window.CanonLife?.survivor?.(p, type)) survive = Math.max(survive, 0.9);
         if (Math.random() < survive) {
           onSurvive();
         } else {
@@ -11110,7 +11137,7 @@
                 inCountry("알라바스타 왕국"),
                 autoScene(
                   "국왕의 부고",
-                  "코브라 왕의 사망 소식에 알라바스타 전역이 상복을 입었습니다. 비비 공주의 행방도 알 수 없어 왕궁 앞 광장은 불안한 사람들로 가득했습니다.",
+                  window.CanonLife?.isSelf?.(p,"vivi") ? "코브라 왕의 사망 소식에 알라바스타 전역이 상복을 입었습니다. 왕궁 앞 광장에는 아버지를 잃은 당신의 얼굴을 보려는 사람들이 모여들었습니다." : "코브라 왕의 사망 소식에 알라바스타 전역이 상복을 입었습니다. 비비 공주의 행방도 알 수 없어 왕궁 앞 광장은 불안한 사람들로 가득했습니다.",
                   () => {
                     p.happiness -= 8;
                     shiftWorld("unrest", 1);
@@ -50799,8 +50826,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking-legend.js?v=1" defer></script>
     <script src="rumors.js?v=1" defer></script>
     <script src="collection.js?v=20261219meroS" defer></script>
-    <script src="canon-sd.js?v=enemyIdentity1" defer></script>
-    <script src="pixel-avatar.js?v=enemyIdentity1" defer></script>
+    <script src="canon-sd.js?v=canonLife1" defer></script>
+    <script src="canon-life.js?v=2" defer></script>
+    <script src="pixel-avatar.js?v=canonLife1" defer></script>
     <script src="companion-battle.js?v=finish1" defer></script>
     <script src="battle-visuals.js?v=20261215spouse" defer></script>
     <script src="canon-intervention.js?v=crewLife2" defer></script>
@@ -50814,7 +50842,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="marineford.js?v=1" defer></script>
     <script src="special-islands.js?v=marineford1" defer></script>
     <script src="romance-conversations.js?v=20261215pacing" defer></script>
-    <script src="npc-dialogue.js?v=yearMeetCap1" defer></script>
+    <script src="npc-dialogue.js?v=canonLife1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=dialogueRestore1" defer></script>
     <script src="npc-dialogue-law.js?v=dialogueRestore1" defer></script>
@@ -50822,7 +50850,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-ace.js?v=aceYearCap1" defer></script>
     <script src="npc-dialogue-nami.js?v=crewLife2" defer></script>
     <script src="npc-dialogue-crocodile.js?v=20261215marriedlife" defer></script>
-    <script src="romance-route.js?v=20261221romanceask" defer></script>
+    <script src="romance-route.js?v=canonLife1" defer></script>
     <script src="fan-letter.js?v=fanFrequency1" defer></script>
     <script src="family-route.js?v=20261215crocodile" defer></script>
     <script src="cipher-pol.js?v=witnessLocations1" defer></script>
@@ -50843,7 +50871,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=canon1" defer></script>
     <script src="davy-back-fight.js?v=box1" defer></script>
-    <script src="named-recruit.js?v=canon1" defer></script>
+    <script src="named-recruit.js?v=canonLife1" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
     <script src="toki-future.js?v=futureIslands1" defer></script>
     <script src="future-characters.js?v=marineford1" defer></script>

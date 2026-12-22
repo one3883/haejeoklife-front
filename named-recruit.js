@@ -150,6 +150,7 @@ const knownLock=(c,env)=>env.toy?.(c)?"열매 능력으로 장난감이 된 인�
 const baseLock=c=>c.lock==="captain"?"선장급 인물이라 데려올 수 없음":c.lock==="story"?"스토리 핵심 인물이라 데려올 수 없음":c.lock==="romance"?"전용 연애 루트가 있는 인물이라 데려올 수 없음":null;
 
 function lockReason(P,c,e){
+ if(globalThis.CanonLife?.isSelf?.(P,c.id))return "바로 당신 자신임";
  const env=envOf(P,e);
  const b=baseLock(c);if(b)return b;
  const k=knownLock(c,env);if(k)return k;
