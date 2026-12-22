@@ -23410,6 +23410,7 @@
             if(!x && d.key.startsWith("rumor_")) x=window.Rumors?.restore(d.key)||null;
             if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
             if(!x && d.key.startsWith("nr_")) x=window.NamedRecruit?.restore(d)||null;
+            if(!x && d.key.startsWith("cl_")) x=window.CanonMilestones?.restore(d.key)||null;
             if(!x && d.key.startsWith("ff_")) x=window.FruitFinisher?.restore(d)||null;
             if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("dialogue_crocodile_")) x=window.CrocodileRoute?.restore(d.key)||null;
@@ -23898,7 +23899,7 @@
             .filter(([k, v]) => v > 0)
             .map(([k, v]) => `${STANDING_NAME[k]} ${v}`)
             .join(" · ");
-          db.innerHTML = `<b>꿈과 평판</b><br>${civilianHint ? `<span class="small">${civilianHint}</span><br>` : ""}${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? `진행 ${pr}%` : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
+          db.innerHTML = `<b>꿈과 평판</b><br>${window.CanonMilestones?.summary?.(p) ? `<span class="small">${window.CanonMilestones.summary(p)}</span><br>` : ""}${civilianHint ? `<span class="small">${civilianHint}</span><br>` : ""}${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? `진행 ${pr}%` : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
             p.traits
               ? `<br><span class="small">성향: ${Object.entries(p.traits)
                   .map(([k, v]) => `${k} ${v}`)
@@ -50872,6 +50873,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="companion-management.js?v=canon1" defer></script>
     <script src="davy-back-fight.js?v=box1" defer></script>
     <script src="named-recruit.js?v=canonLife1" defer></script>
+    <script src="canon-milestones.js?v=1" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
     <script src="toki-future.js?v=futureIslands1" defer></script>
     <script src="future-characters.js?v=marineford1" defer></script>
