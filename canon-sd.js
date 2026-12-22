@@ -304,7 +304,7 @@ function defeatLedger(P){
  if(flags.namedEnemyDefeats&&typeof flags.namedEnemyDefeats==="object"&&!Array.isArray(flags.namedEnemyDefeats))return flags.namedEnemyDefeats;
  const ledger=flags.namedEnemyDefeats={};
  // Old saves contain actual victory logs, with race-scaled display ages.
- const scale=P.race==="거인족"?3:P.race==="소인족"?1.5:1;
+ const scale=P.race==="거인족"||P.race==="고대 거인족"?3:P.race==="소인족"?1.5:1;
  for(const line of P.history||[]){
   const m=String(line).match(/^(\d+)세 · (.+?)(?:와|과) 싸워 승리함 \(승률 \d+%\)$/);
   if(!m)continue;

@@ -2046,6 +2046,11 @@
               <option>장수족</option>
               <option>버커니어족</option>
               <option>스카이피안</option>
+              <optgroup label="특수 종족">
+                <option>고대 거인족</option>
+                <option>삼안족</option>
+                <option>루나리아족</option>
+              </optgroup>
             </select>
             <div id="raceBirthHint" class="small muted" style="margin-top:6px" aria-live="polite" hidden>특정 종족은 정해진 출생 지역에서만 태어납니다.</div>
           </div>
@@ -3194,8 +3199,8 @@
       }
       // 왕족이 태어날 수 있는 왕궁 소재지
       const ROYAL_SEATS = ["고아 왕국 중심가","이르시아 왕국","루브닐 왕국","토리노 왕국","소르베 왕국","브리스 왕국","드럼섬","알바나","어인섬","드레스로자 왕도","꽃의 도읍","엘바프","프로덴스 왕국","꽃의 나라","조우","그린 비트","엔젤 아일랜드"];
-      // 왕가의 종족: 어인섬은 어인·인어, 엘바프는 거인족, 조우는 밍크족, 그린 비트는 소인족, 엔젤 아일랜드는 스카이피안, 나머지는 인간
-      const ROYAL_RACE = {"어인섬":["어인","인어"],"엘바프":["거인족"],"조우":["밍크족"],"그린 비트":["소인족"],"엔젤 아일랜드":["스카이피안"]};
+      // 왕가의 종족: 어인섬은 어인·인어, 엘바프는 거인족·고대 거인족, 조우는 밍크족, 그린 비트는 소인족, 엔젤 아일랜드는 스카이피안, 나머지는 인간
+      const ROYAL_RACE = {"어인섬":["어인","인어"],"엘바프":["거인족","고대 거인족"],"조우":["밍크족"],"그린 비트":["소인족"],"엔젤 아일랜드":["스카이피안"]};
       const royalFits = (x, race) => !!x && ROYAL_SEATS.includes(x.name) && (ROYAL_RACE[x.name] || ["인간"]).includes(race);
       function birthAllowed(x) {
         return (
@@ -3222,13 +3227,20 @@
         }
         return list[list.length - 1];
       }
+      // 세계정부 비가맹국·정부가 손대지 못하는 땅. 루나리아족은 이런 곳의 외곽에 숨어 산다.
+      const LUNARIA_COUNTRIES = ["와노쿠니", "엘바프", "토트랜드"];
+      const LUNARIA_PLACES = ["엔젤 아일랜드", "조우", "뉴하프만 왕국", "바르티고", "메르베유", "쿠라이가나 섬"];
+      const outsideGovernment = (x) => !!x && !x.travelOnly && (LUNARIA_COUNTRIES.includes(x.country) || LUNARIA_PLACES.includes(x.name));
       function raceBirthHome(race) {
         return {스카이피안:"스카이피아", 어인:"어인섬", 인어:"어인섬",
-          밍크족:"조우", 거인족:"엘바프", 소인족:"그린 비트", 버커니어족:"성지 마리조아"}[race];
+          밍크족:"조우", 거인족:"엘바프", 소인족:"그린 비트", 버커니어족:"성지 마리조아", "고대 거인족":"엘바프", 루나리아족:"세계정부 비가맹국"}[race];
       }
       function raceBirthAllowed(place, race) {
         if (!place) return false;
         if (race === "버커니어족") return place.name === "성지 마리조아";
+        // 쿠라이가나 섬에서는 루나리아족만 태어난다(birthAllowed).
+        if (race === "루나리아족") return outsideGovernment(place);
+        if (race === "고대 거인족") return place.name === "엘바프"; // 왕궁이 있는 곳
         if (!birthAllowed(place) || place.name === "성지 마리조아") return false;
         const home = raceBirthHome(race);
         return !home || place.country === home || place.name === home;
@@ -3243,6 +3255,9 @@
       function randomBirthRace(sea, place) {
         // Keep the existing weights when all regions are available; filter, rather than
         // choosing an incompatible race and moving a manually selected birthplace.
+        // 특수 종족(special-races.js)은 종족마다 0.3%로만 나온다.
+        const rare=globalThis.SpecialRaces?.randomRace(race => place ? raceBirthAllowed(place,race) : raceBirthPlaces(race,sea).length>0);
+        if(rare)return rare;
         const pool=[...Array(7).fill("인간"),"어인","인어","밍크족","거인족","소인족","버커니어족","스카이피안"];
         return rand(pool.filter(race => place ? raceBirthAllowed(place,race) :
           race==="버커니어족" ? sea==="random" : raceBirthPlaces(race,sea).length>0));
@@ -3272,7 +3287,7 @@
         else if(seas.length===1)seaEl.value=seas[0];
         else if(seas.length&&!seas.includes(seaEl.value))seaEl.value="random";
         $("raceBirthHint").hidden=!home;
-        if(home)$("raceBirthHint").textContent=race+" 출생 가능 지역: "+home;
+        if(home)$("raceBirthHint").textContent=race+" 출생 가능 지역: "+home+({"고대 거인족":" · 가정은 왕족으로 정해짐",루나리아족:" · 가정은 숨어 사는 가정으로 정해짐"}[race]||"");
         seaEl.disabled=fixed||seas.length===1;
         birth.disabled=fixed;
         const list=fixed?[]:raceBirthPlaces(race,seaEl.value);
@@ -3440,7 +3455,7 @@
           knowledge: ri(5, 18),
           relationship: ri(35, 75),
           combat:
-            race === "거인족" ? ri(18, 28) : ["어인", "밍크족", "버커니어족"].includes(race) ? ri(12, 22) : race === "소인족" ? ri(8, 16) : ri(1, 10),
+            race === "고대 거인족" ? ri(24, 34) : race === "거인족" ? ri(18, 28) : race === "루나리아족" ? ri(14, 24) : ["어인", "밍크족", "버커니어족"].includes(race) ? ri(12, 22) : race === "소인족" ? ri(8, 16) : ri(1, 10),
           reputation: 0,
           job: "영아",
           status: "민간인",
@@ -3541,6 +3556,8 @@
             ),
           };
         }
+        // 특수 종족(special-races.js): 고대 거인족은 엘바프 왕가, 루나리아족은 숨어 사는 가정에서 태어난다.
+        if (!STORY_PAGE && !pendingLegacy) window.SpecialRaces?.birth(p, wealthOf("왕족"));
         // 원작 인물로 살기(canon-life.js): 고른 인물의 이름·성별·종족·출생지·가정환경으로 태어난다.
         const canonPick = !STORY_PAGE && !pendingLegacy ? window.CanonLife?.takePending?.() : null;
         if (canonPick) {
@@ -3569,6 +3586,7 @@
             p.family="노예 가정";p.parentProfile={occupation:"천룡인 소유 노예",rank:"노예",wealth:"빈곤"};
             p.money=0;p.wealth=0;
           }
+          window.SpecialRaces?.birth(p, wealthOf("왕족"), true);
         }
         ensureCanonTimeline(true);
         p = LifeScore.attach(p);
@@ -6705,7 +6723,10 @@
           return;
         }
         // 어린 시절(0~15세)은 나이 구간별 전용 사건 엔진으로 진행한다.
-        if (age === 1) {
+        if (age < 16 && p.status !== "천룡인" && window.SpecialRaces?.is(p)) {
+          // 특수 종족(special-races.js)은 전용 어린 시절 사건이 대부분이다.
+          scenes.push(...SpecialRaces.childhood(p, () => childhoodYear(age)));
+        } else if (age === 1) {
           scenes.push(
             autoScene(
               "첫돌",
@@ -7547,7 +7568,7 @@
           () => {
             shiftWorld("trade");
             p.knowledge += 2;
-            if (p.race === "거인족") p.reputation += 1;
+            if (["거인족","고대 거인족"].includes(p.race)) p.reputation += 1;
           },
           "거인족과 외부 국가의 외교 접촉이 진행됨",
         );
@@ -15310,13 +15331,13 @@
         return /^hz_|^voyage|^sea_battle/.test(key) || /어인섬|용궁/.test(p.place?.name || "");
       }
       function racePower() {
-        return ({어인: 3, 밍크족: 3, 거인족: 5, 소인족: 3, 버커니어족: 3}[p.race] || 0) + (p.race === "어인" && !p.fruit && raceSea() ? 5 : 0);
+        return ({어인: 3, 밍크족: 3, 거인족: 5, 소인족: 3, 버커니어족: 3}[p.race] || 0) + (p.race === "어인" && !p.fruit && raceSea() ? 5 : 0) + (window.SpecialRaces?.power(p) || 0);
       }
       function raceDamageFactor() {
-        return p.race === "버커니어족" ? 0.82 : p.race === "소인족" ? 0.90 : 1;
+        return p.race === "버커니어족" ? 0.82 : p.race === "소인족" ? 0.90 : window.SpecialRaces?.damage(p.race) ?? 1;
       }
       function raceGiantAlly() {
-        return (p.npcs || []).find(n => n.alive && n.role === "동료" && n.race === "거인족" && n.power >= 45);
+        return (p.npcs || []).find(n => n.alive && n.role === "동료" && ["거인족","고대 거인족"].includes(n.race) && n.power >= 45);
       }
       function raceSulong(foe, base) {
         // 달 위상 데이터 대신 보름달이 명시된 사건에서만 발동한다.
@@ -15349,7 +15370,7 @@
         if (r==="밍크족") return learn("electro","털끝에서 튀는 불꽃","밍크족 무술가가 전기를 주먹에 모으는 일렉트로를 가르칩니다.","일렉트로",25) ||
           learn("sulong","보름달을 바라보는 수련","보름달 아래 본능을 통제하는 훈련을 합니다. 통제하지 못하면 몸을 해칠 수 있습니다.","스론",65,"무투술",()=>ab.includes("일렉트로")) ||
           (ab.includes("스론") && p.health>=25 && p.age-(flags.raceSulongAge??-99)>=5 && Math.random()<0.25 ? scene("moon","보름달 아래의 습격","보름달이 떠오른 밤, 무장한 습격자가 나타납니다. 스론을 발동할 수 있습니다.",[c("스론으로 맞선다","승률 +10%p · 패배 시 반동으로 건강 -8",()=>battle({foe:"야간 습격자",base:-0.15,nonFatal:true})),c("달빛을 피해 숨는다","전투를 피한다",()=>{flags.raceSulongAge=p.age;})]) : null);
-        if (r==="거인족") return learn("ikoku","거인의 검기","거인족 전사가 거대한 무기로 바람을 가르는 위국의 자세를 보여 줍니다.","위국",45,"검술") ||
+        if (r==="거인족" || r==="고대 거인족") return learn("ikoku","거인의 검기","거인족 전사가 거대한 무기로 바람을 가르는 위국의 자세를 보여 줍니다.","위국",45,"검술") ||
           learn("hakoku","두 거인의 호흡","동료 거인과 나란히 서서 같은 순간 무기를 휘두르는 패국을 연습합니다.","패국",65,"검술",()=>ab.includes("위국")&&!!raceGiantAlly()) ||
           once("giant_rescue","무너진 창고","무너진 들보 아래 사람들이 갇혔습니다. 거대한 몸으로 들보를 들어 올릴 수 있습니다.",[c("들보를 들어 올린다","명성 +5 · 건강 -4",()=>{p.reputation+=5;p.health-=4;}),c("구조대를 돕는다","명성 +2",()=>p.reputation+=2)]) ||
           once("giant_ally","거인족 여행자","힘을 겨룰 상대를 찾아다니는 거인족 전사가 함께 여행하자고 제안합니다.",[c("동료로 맞이한다","거인족 동료 합류",()=>makeNpc({role:"동료",race:"거인족",power:50,rel:75,age:30})),c("작별한다","각자의 길을 간다",()=>{})],()=>p.combat>=45&&!raceGiantAlly());
@@ -15552,7 +15573,7 @@
           if (p.story && typeof NativeLuffyStory !== "undefined") {
             extra += "\n\n" + NativeLuffyStory.battleGrowth(p, fp);
           } else if (fp >= 60) {
-            const g = Math.max(1, Math.min(6, Math.round((fp - 45) / 20))) + (["어인","거인족","밍크족","소인족","버커니어족"].includes(p.race) && fp >= 100 && Math.random() < 0.25 ? 1 : 0);
+            const g = Math.max(1, Math.min(6, Math.round((fp - 45) / 20))) + (["어인","거인족","밍크족","소인족","버커니어족","고대 거인족","루나리아족"].includes(p.race) && fp >= 100 && Math.random() < 0.25 ? 1 : 0);
             p.combat = clamp(p.combat + g);
             let t = `전투력 +${g}`;
             if (p.fruit) {
@@ -23459,6 +23480,7 @@
             if(!x && d.key.startsWith("nobr_")) x=window.NobleRoyal?.restore(d.key)||null;
             if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
             if(!x && d.key.startsWith("csi_")) x=window.CrewStandIn?.restore(d.key)||null;
+            if(!x && d.key.startsWith("srace_")) x=window.SpecialRaces?.restore(d.key)||null;
             if(!x && d.key.startsWith("nr_")) x=window.NamedRecruit?.restore(d)||null;
             if(!x && d.key.startsWith("cl_")) x=window.CanonMilestones?.restore(d.key)||null;
             if(!x && d.key.startsWith("ff_")) x=window.FruitFinisher?.restore(d)||null;
@@ -31380,7 +31402,7 @@
       // 해원력은 턴마다 1년이며, 거인족과 소인족의 실제 나이에만 각각 3배와 1.5배를 적용한다.
       function lifeScale(race) {
         race = race || p.race;
-        return race === "거인족" ? 3 : race === "소인족" ? 1.5 : 1;
+        return race === "거인족" || race === "고대 거인족" ? 3 : race === "소인족" ? 1.5 : 1;
       }
       function realAge(a) {
         return Math.floor((a ?? p.age) * lifeScale());
@@ -31959,12 +31981,12 @@
           `<h2>게임 설명</h2><div class="small">ONE PIECE LIFE는 원피스 세계에서 한 사람의 일생을 사는 시뮬레이션입니다. 항목을 눌러 펼쳐 보세요.</div>` +
           sec(
             "진행 방식",
-            `• 모든 종족의 해원력은 한 턴에 1년씩 진행됩니다. 실제 나이와 수명에는 거인족 3배, 소인족 1.5배가 적용됩니다.<br>• 선택지가 있는 사건에서는 시간이 멈추고, 선택지 없는 사건은 잠시 뒤 저절로 넘어갑니다.<br>• <b>일시정지</b>는 다시 누를 때까지 유지됩니다. <b>자동 진행: 꺼짐</b>으로 두면 <b>다음 장면</b> 버튼으로만 진행합니다. 한 해가 끝난 화면에서 '다음 장면'을 누르면 바로 다음 해로 넘어갑니다.<br>• 한 해에 나오는 사건은 꼭 필요한 사건(원작 사건, 가족의 죽음 등)을 빼고 최대 4개, 사소한 선택지는 최대 1개, 선택지 없는 사건은 1~2개입니다. 같은 자동 사건은 다음 해에 다시 나오지 않습니다.<br>• <b>올해의 초점</b>은 매년 자동으로 적용되는 활동입니다(공부, 훈련, 열매 수련, 패기 수련 등). 언제든 바꿀 수 있습니다.<br>• <b>사건 다시 보기</b>로 지나간 사건의 본문·선택·결과를 다시 볼 수 있습니다.`,
+            `• 모든 종족의 해원력은 한 턴에 1년씩 진행됩니다. 실제 나이와 수명에는 거인족·고대 거인족 3배, 소인족 1.5배가 적용됩니다.<br>• 선택지가 있는 사건에서는 시간이 멈추고, 선택지 없는 사건은 잠시 뒤 저절로 넘어갑니다.<br>• <b>일시정지</b>는 다시 누를 때까지 유지됩니다. <b>자동 진행: 꺼짐</b>으로 두면 <b>다음 장면</b> 버튼으로만 진행합니다. 한 해가 끝난 화면에서 '다음 장면'을 누르면 바로 다음 해로 넘어갑니다.<br>• 한 해에 나오는 사건은 꼭 필요한 사건(원작 사건, 가족의 죽음 등)을 빼고 최대 4개, 사소한 선택지는 최대 1개, 선택지 없는 사건은 1~2개입니다. 같은 자동 사건은 다음 해에 다시 나오지 않습니다.<br>• <b>올해의 초점</b>은 매년 자동으로 적용되는 활동입니다(공부, 훈련, 열매 수련, 패기 수련 등). 언제든 바꿀 수 있습니다.<br>• <b>사건 다시 보기</b>로 지나간 사건의 본문·선택·결과를 다시 볼 수 있습니다.`,
             true,
           ) +
           sec(
             "종족 도감",
-            "인간·인어·스카이피안: 초기 전투력 1~10. 소인족 8~16, 어인·밍크족·버커니어족 12~22, 거인족 18~28.<br>종족별 수련·전투·생활 사건이 추가됩니다. 버커니어족은 노예 가정에서 시작하며 초기 건강 82~100.<br>어인·인어: 차별 관련 세계 소식에서 행복 +2. 거인족: 외교 소식에서 명성 +1. 스카이피안: 전용 사건 존재.",
+            "인간·인어·스카이피안: 초기 전투력 1~10. 소인족 8~16, 어인·밍크족·버커니어족 12~22, 거인족 18~28.<br>종족별 수련·전투·생활 사건이 추가됩니다. 버커니어족은 노예 가정에서 시작하며 초기 건강 82~100.<br>어인·인어: 차별 관련 세계 소식에서 행복 +2. 거인족: 외교 소식에서 명성 +1. 스카이피안: 전용 사건 존재.<br><b>특수 종족</b>(무작위 출생에서는 종족마다 0.3%, 직접 고를 수도 있음): 어린 시절이 대부분 전용 사건으로 채워집니다.<br>• 고대 거인족: 엘바프 왕족으로 태어남. 뿔과 넘치는 힘. 초기 전투력 24~34.<br>• 삼안족: 평범한 아이로 자라다 세 번째 눈이 뜨이면 포네그리프를 해석하고, 여러 집단의 표적이 됨.<br>• 루나리아족: 사람이 살지 않는 섬에 숨어 삶. 추격자에게 잡히면 연구소에 갇힘. 초기 전투력 14~24, 전투 피해 15% 감소.",
           ) +
           sec(
             "악마의 열매 도감",
@@ -32045,7 +32067,7 @@
           ) +
           sec(
             "종족·천룡인·노예",
-            `• 수명: 인간 100살, 거인족 300살, 소인족 150살. 어인·인어는 익사하지 않고 세계 침수에서도 살아남습니다.<br>• 버커니어족은 태어날 때부터 성지의 노예입니다. 노예는 탈출, 해방 작전, 피셔 타이거 습격 등으로 자유를 얻습니다.<br>• 천룡인은 신의 기사단 → 간부 → 오로성으로 오를 수 있습니다. 기사단 이상은 불사의 권능을 얻지만, 이무의 신임이 낮아지면 경고·특별 임무·심판을 받으며 지정된 결투에서도 사망할 수 있습니다.`,
+            `• 수명: 인간 100살, 거인족·고대 거인족 300살, 소인족 150살. 어인·인어는 익사하지 않고 세계 침수에서도 살아남습니다.<br>• 버커니어족은 태어날 때부터 성지의 노예입니다. 노예는 탈출, 해방 작전, 피셔 타이거 습격 등으로 자유를 얻습니다.<br>• 천룡인은 신의 기사단 → 간부 → 오로성으로 오를 수 있습니다. 기사단 이상은 불사의 권능을 얻지만, 이무의 신임이 낮아지면 경고·특별 임무·심판을 받으며 지정된 결투에서도 사망할 수 있습니다.`,
           ) +
           sec(
             "원작 연대기·세계 침수·이무",
@@ -33788,6 +33810,7 @@
       const LUFFY_ART_DATA = "assets/luffy.webp";
       const IMU_ART_DATA = "assets/imu.webp";
       const ART_LABEL = {
+        outskirts: "외딴 외곽의 은신처",
         "treasure shanks": "보물상자 속의 아기",
         "whitebeard vs shanks": "흰수염에게 전할 경고",
         "child shanks": "어린 샹크스",
@@ -33861,6 +33884,7 @@
         Hachinosu: "Hachinosu.jpg",
         "island_하치노스": "Hachinosu.jpg",
         Harald: "Harald.jpg",
+        Outskirts: "Outskirts.webp",
         Marijoa: "Marijoa.jpg",
         Levely: "Levely.webp",
         reverie: "Levely.webp",
@@ -33968,8 +33992,8 @@
           if (ck) {
             box.style.display = "";
             // 섬 파일이 실패하더라도 같은 섬의 SVG를 유지한다.
-            box.innerHTML = /^island_/i.test(ck)?islandSceneArt(ck.slice(7)).svg:artFor(x, phase).svg;
-            const retry = !/^island_/i.test(ck) && x?.tags?.includes(t)
+            box.innerHTML = /^island_/i.test(ck)?islandSceneArt(ck.slice(7)).svg:ck==="Outskirts"?ART.outskirts():artFor(x, phase).svg;
+            const retry = ck!=="Outskirts" && !/^island_/i.test(ck) && x?.tags?.includes(t)
               ? () => {
                   if (box.contains(img))
                     showArtFor({ ...x, tags: x.tags.filter((tag) => tag !== t) }, phase);
@@ -35670,6 +35694,21 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             `<path d="M80 40 L560 40" stroke="#ffe680" stroke-width="1" opacity=".3"/>` +
             stars(20, 31, 60),
         );
+      // 비가맹국 외곽의 무너진 성터(루나리아족의 어린 시절). Outskirts.webp가 있으면 그 그림이 위에 덮인다.
+      ART.outskirts = () =>
+        frame(
+          sky("#2b3350", "#b9785a", "g") +
+            `<circle cx="520" cy="46" r="17" fill="#f5e6c0" opacity=".9"/>` +
+            cloud(170, 42, 1.3, "#5b5672", 0.7) +
+            `<path d="M0 138 L90 84 L170 128 L270 70 L370 126 L470 88 L560 130 L640 98 L640 220 L0 220Z" fill="#4a4660"/>` +
+            `<path d="M0 158 Q160 132 330 152 T640 146 L640 220 L0 220Z" fill="#39403a"/>` +
+            `<g fill="#6a6670"><path d="M372 158 L372 92 L382 92 L382 100 L392 100 L392 92 L402 92 L402 100 L412 108 L412 158Z"/><path d="M412 158 L412 122 L436 118 L452 130 L476 126 L476 158Z"/><path d="M476 158 L476 76 L486 76 L486 84 L496 84 L496 76 L508 80 L512 158Z"/></g>` +
+            `<g fill="#2a2830"><path d="M386 118 h9 v16 h-9Z"/><path d="M488 102 h9 v15 h-9Z"/><path d="M432 158 v-15 q9 -9 18 0 v15Z"/></g>` +
+            `<path d="M436 158 v-12 q5 -6 10 0 v12Z" fill="#ff9d3c" opacity=".75"/>` +
+            `<g fill="#1f2a26"><path d="M560 172 l18 -62 l18 62Z"/><path d="M592 178 l20 -76 l20 76Z"/><path d="M30 176 l17 -58 l17 58Z"/><path d="M66 180 l14 -46 l14 46Z"/></g>` +
+            `<path d="M0 182 Q180 162 380 178 T640 172 L640 220 L0 220Z" fill="#26302a"/>` +
+            `<g stroke="#5b4a3a" stroke-width="4"><path d="M196 190 v-26 M226 192 v-24 M256 190 v-26"/><path d="M188 174 L264 178" stroke-width="3"/></g>`,
+        );
       ART.kingdom = () =>
         frame(
           sky("#8fc9ec", "#eef7fc") +
@@ -36834,6 +36873,21 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 cx + s * (h.hrx - 12),
                 h.hy + 44,
               ]); // 볼 털
+            break;
+          case "루나리아족":
+            h = bust(200, 150, py + 180, 80, 92);
+            for (const s of [-1, 1])
+              P([cx + s * 90, py + 330, cx + s * 330, py + 120, cx + s * 300, py + 260, cx + s * 320, py + 300, cx + s * 250, py + 380, cx + s * 110, py + 420]); // 검은 날개
+            P([cx - 46, h.top + 6, cx - 20, h.top - 70, cx, h.top - 24, cx + 18, h.top - 104, cx + 46, h.top + 6]); // 등의 불꽃
+            break;
+          case "삼안족":
+            h = bust(200, 150, py + 180, 80, 92);
+            g.save(); g.fillStyle = L; E(cx, h.hy - 42, 20, 9); g.restore(); // 이마의 눈
+            break;
+          case "고대 거인족":
+            h = bust(350, 250, py + 205, 128, 140);
+            for (const s of [-1, 1])
+              P([cx + s * 70, h.top + 40, cx + s * 118, h.top + 70, cx + s * 230, h.top - 20, cx + s * 196, h.top - 120, cx + s * 160, h.top - 14]); // 뿔
             break;
           case "거인족":
             h = bust(320, 230, py + 205, 124, 138);
@@ -40397,7 +40451,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           mastery: Number(p.fruitMastery) || 0,
           combat: Number(p.combat) || 0,
           health: Math.max(1, Number(p.health) || 1),
-          race: p.race, raceMoves: ab.filter(x => ["어인 가라테·오천장 기와정권","일렉트로","스론","위국","패국"].includes(x)), giantAlly: !!raceGiantAlly(), raceDamage: raceDamageFactor(),
+          race: p.race, raceMoves: ab.filter(x => ["어인 가라테·오천장 기와정권","일렉트로","스론","위국","패국"].includes(x) || window.SpecialRaces?.moveNames.includes(x)), giantAlly: !!raceGiantAlly(), raceDamage: raceDamageFactor(),
         };
       }
 
@@ -41411,8 +41465,13 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const racialMove = (id,name,dmg,cd,more={}) => out.push({id, name, group:"basic", icon:"⚡", dmg, cd, desc:"종족 전용 기술 · 재사용 "+cd+"턴", ...more});
         if (ab.race === "어인" && moves.includes("어인 가라테·오천장 기와정권")) racialMove("race_karate","오천장 기와정권",1.65,3,{pierce:true});
         if (ab.race === "밍크족" && moves.includes("일렉트로")) racialMove("race_electro","일렉트로",1.25,3,{weakenFoe:0.25});
-        if (ab.race === "거인족" && moves.includes("위국")) racialMove("race_ikoku","위국",1.85,4,{pierce:true});
-        if (ab.race === "거인족" && moves.includes("패국") && ab.giantAlly) racialMove("race_hakoku","패국 (합동)",2.15,5,{pierce:true});
+        const giantRace = ab.race === "거인족" || ab.race === "고대 거인족";
+        if (giantRace && moves.includes("위국")) racialMove("race_ikoku","위국",1.85,4,{pierce:true});
+        if (giantRace && moves.includes("패국") && ab.giantAlly) racialMove("race_hakoku","패국 (합동)",2.15,5,{pierce:true});
+        // 특수 종족(special-races.js)의 종족 기술
+        if (ab.race === "고대 거인족" && moves.includes("고대 거인의 힘")) racialMove("race_ancient","대지 뒤집기",1.7,4,{pierce:true,desc:"방어 무시 강타 · 재사용 4턴"});
+        if (ab.race === "삼안족" && moves.includes("세 번째 눈")) racialMove("race_eye","세 번째 눈의 간파",0.6,4,{evade:true,critNext:true,desc:"이번 턴 공격 회피 · 2턴 내 다음 공격 치명타 확정 · 재사용 4턴"});
+        if (ab.race === "루나리아족" && moves.includes("등불꽃")) racialMove("race_flame","등불꽃 방출",1.2,3,{burn:[0.3,3],desc:"불꽃 공격 · 3턴 지속 피해 · 재사용 3턴"});
         if (ab.race === "소인족") racialMove("race_dodge","고속 회피",0.55,3,{evade:true,desc:"이번 턴 공격 회피 · 재사용 3턴"});
         for (const a of out) {
           a.hits = a.hits || 1;
@@ -41556,7 +41615,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           ? tacSwordBonus(st.ab.swordSkill ?? st.ab.sword) : 0;
       }
       function tacOutMult(st, a) {
-        let m = st.ab.race === "거인족" ? 1.08 : 1;
+        let m = st.ab.race === "고대 거인족" ? 1.12 : st.ab.race === "거인족" ? 1.08 : 1;
         if (st.sulong) m *= 1.25;
         if (a.dmg >= 0.6) {
           if (st.focus) m *= st.focus;
@@ -50961,9 +51020,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="rumors.js?v=1" defer></script>
     <script src="noble-royal.js?v=3" defer></script>
     <script src="collection.js?v=20261219meroS" defer></script>
-    <script src="canon-sd.js?v=canonLife5" defer></script>
+    <script src="canon-sd.js?v=srace1" defer></script>
     <script src="canon-life.js?v=5" defer></script>
-    <script src="pixel-avatar.js?v=canonLife3" defer></script>
+    <script src="pixel-avatar.js?v=srace1" defer></script>
     <script src="companion-battle.js?v=finish1" defer></script>
     <script src="battle-visuals.js?v=20261215spouse" defer></script>
     <script src="canon-intervention.js?v=crewLife2" defer></script>
@@ -50975,7 +51034,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="marineford.js?v=1" defer></script>
-    <script src="special-islands.js?v=nobr1" defer></script>
+    <script src="special-islands.js?v=srace1" defer></script>
     <script src="romance-conversations.js?v=20261215pacing" defer></script>
     <script src="npc-dialogue.js?v=canonLife1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -50994,7 +51053,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="island-routes.js?v=marineford1" defer></script>
     <script src="visit-history.js?v=1"></script>
     <script src="world-map.js?v=marineford1" defer></script>
-    <script src="warlord.js?v=20261219pursuitOffer" defer></script>
+    <script src="warlord.js?v=srace1" defer></script>
     <script src="story-final-data.js?v=existingArt1" defer></script>
     <script src="dead-end-race.js?v=1" defer></script>
     <script src="gasparde-battle.js?v=1" defer></script>
@@ -51010,11 +51069,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="crew-stand-in.js?v=1" defer></script>
     <script src="canon-milestones.js?v=7" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
-    <script src="toki-future.js?v=futureIslands1" defer></script>
+    <script src="toki-future.js?v=srace1" defer></script>
     <script src="future-characters.js?v=marineford1" defer></script>
     <script src="future-special-islands.js?v=marineford1" defer></script>
     <script src="future-event-filter.js?v=lord1" defer></script>
     <script src="beauty-hobby.js?v=3" defer></script>
+    <script src="special-races.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

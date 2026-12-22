@@ -9,7 +9,7 @@ function runTests(html) {
   const api=new Function(src+"\nconst rand=a=>a[Math.floor(Math.random()*a.length)];const $=id=>els[id];let els;return {places,MARIJOA,raceBirthAllowed,raceBirthPlaces,randomBirthRace,resolveBirthPlace,recordedRaceBirthPlace,fixedBirthSetup,updatePlaceOptions,setEls:v=>els=v};")();
   const {places,MARIJOA,raceBirthAllowed,raceBirthPlaces,randomBirthRace,resolveBirthPlace,recordedRaceBirthPlace,fixedBirthSetup}=api;
   const expect=(yes,msg)=>{if(!yes)throw Error(msg);};
-  const homes={"거인족":["엘바프","엘바프 항구"],"소인족":["그린 비트"],"밍크족":["조우"],"어인":["어인섬"],"인어":["어인섬"],"스카이피안":["엔젤 아일랜드"],"버커니어족":["성지 마리조아"]};
+  const homes={"거인족":["엘바프","엘바프 항구"],"소인족":["그린 비트"],"밍크족":["조우"],"어인":["어인섬"],"인어":["어인섬"],"스카이피안":["엔젤 아일랜드"],"버커니어족":["성지 마리조아"],"고대 거인족":["엘바프"],"루나리아족":["꽃의 도읍","에비스 마을","쿠리","엘바프","엘바프 항구","홀케이크 아일랜드","엔젤 아일랜드","조우","뉴하프만 왕국","바르티고","메르베유","쿠라이가나 섬"]};
   const seas=["random","이스트 블루","웨스트 블루","노스 블루","사우스 블루","그랜드 라인 전반부","신세계"];
   let checks=0;
   function check(yes,msg){expect(yes,msg);checks++;}
@@ -21,6 +21,7 @@ function runTests(html) {
         for(const sea of seas){
           const place=resolveBirthPlace(sea,"random",race);
           check(names.includes(place?.name),race+" random invalid "+place?.name);
+          const near=names.map(n=>places.find(x=>x.name===n)).some(x=>x?.sea===sea);if(near)check(place.sea===sea,race+" left selected sea");
           const wrong=places.findIndex(x=>!names.includes(x.name)&&x.sea===sea);
           if(wrong>=0)check(names.includes(resolveBirthPlace(sea,String(wrong),race)?.name),race+" bypass");
         }
