@@ -77,7 +77,7 @@
       n.age=(Number(n.age)||0)+YEARS;
       const canonical=!!(n.dialogueCanonical||n.canonId||n.canonicalId||n.canonical);
       const brook=canonical&&/브룩/.test(n.name||"");
-      const giant=n.race==="거인족"||(canonical&&/도리|브로기|하이루딘|로키/.test(n.name||""));
+      const giant=n.race==="거인족"||n.race==="고대 거인족"||(canonical&&/도리|브로기|하이루딘|로키/.test(n.name||""));
       const scale=giant?Math.max(3,Number(n.scale)||1):Math.max(1,Number(n.scale)||1);
       if(giant)n.scale=scale;
       if(!brook && (n.age/scale>=90 || (canonical && scale<=1))){

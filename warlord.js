@@ -220,7 +220,7 @@ battle=function(o){
 // 일반 조우 전용 승리 기록과 실제 전투 승리 기록이 같은 나이에 모두 존재할 때만 복구한다.
 function recoverMissedLawOffer(){
  if(!canOffer()||p.story||p.flags.storyFinale?.completed||p.flags.pendingDeath||p.health<=0)return false;
- const scale=p.race==="거인족"?3:p.race==="소인족"?1.5:1;
+ const scale=p.race==="거인족"||p.race==="고대 거인족"?3:p.race==="소인족"?1.5:1;
  const ages=new Set([Math.floor(p.age*scale),Math.floor((p.age-1)*scale)]);
  const history=(p.history||[]).map(String);
  const won=history.some(line=>{

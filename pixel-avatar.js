@@ -51,12 +51,13 @@
   };
   const scaleOf = (race) => {
     try { if (typeof lifeScale === "function") return lifeScale(race) || 1; } catch (e) {}
-    return race === "거인족" ? 3 : race === "소인족" ? 1.5 : 1;
+    return race === "거인족" || race === "고대 거인족" ? 3 : race === "소인족" ? 1.5 : 1;
   };
 
   /* ---------------- 팔레트 ---------------- */
   const SKIN = ["#f3cfae", "#e9b48c", "#e9b48c", "#dca277", "#c4875a", "#9a643f", "#6f4529"];
   const SKIN_FISH = ["#6fa3c4", "#76b0a3", "#5b86b8", "#8aa9c0", "#c97a6a"];
+  const SKIN_LUNA = ["#7a4a2c", "#8a5533", "#6f4529"];
   const SKIN_BUCC = ["#c4875a", "#9a643f", "#6f4529", "#dca277"];
   const HAIR = ["#2b2420", "#2b2420", "#2b2420", "#3d2a1e", "#5a3a22", "#8a5a2b", "#c9a24a", "#e3c770", "#9c3b26",
     "#2b2420", "#3d2a1e", "#2f3f6b", "#3f6b3a", "#c25b8c", "#e8e8e8"];
@@ -71,7 +72,7 @@
 
   const APPEARANCE = {"hairStyle":["단정한 머리","삐죽머리","가르마","장발","단발","올림머리","포니테일","양갈래","곱슬머리","모히칸","삭발","반삭","옆으로 넘긴 머리","땋은 머리","앞머리"],"hairColor":[["흑색","#2b2420"],["짙은 갈색","#3d2a1e"],["갈색","#5a3a22"],["밝은 갈색","#8a5a2b"],["금발","#e3c770"],["황금색","#c9a24a"],["붉은색","#a53c30"],["주황색","#d67c36"],["분홍색","#c25b8c"],["보라색","#8755a3"],["남색","#2f3f6b"],["파란색","#4c83bd"],["녹색","#3f6b3a"],["민트색","#60a89a"],["회색","#9ea3a8"],["흰색","#e8e8e8"]],"eyeShape":["기본","둥근 눈","가느다란 눈","날카로운 눈","졸린 눈"],"casualStyle":["기본 티셔츠","줄무늬 셔츠","조끼","후드","코트","민소매","목도리","셔츠","멜빵","탐험가 복장"],"shirtColor":[["빨강","#b8443a"],["파랑","#3f78c0"],["노랑","#d9a832"],["초록","#5c9a52"],["보라","#8f58b8"],["주황","#d9762f"],["청록","#3c9a9a"],["분홍","#c25b7a"],["검정","#30323b"],["흰색","#e4e1d9"]],"scar":["없음","왼쪽 눈","오른쪽 눈","왼쪽 볼","오른쪽 볼","이마","턱"],"beard":["없음","콧수염","턱수염","구레나룻","짧은 수염","풍성한 수염","뾰족한 수염"],"accessory":["없음","둥근 안경","선글라스","왼쪽 귀걸이","양쪽 귀걸이","머리띠","목걸이","반다나","고글","안대","스카프"],"raceDetail":["기본","변형 A","변형 B"]};
   APPEARANCE.casualHat=["없음","밀짚모자","중절모","버킷햇","탐험가 모자","비니"];
-  const raceDetails={"밍크족":["기본 귀","뾰족한 귀","긴 귀"],"어인":["등지느러미","옆 지느러미","톱니 지느러미"],"인어":["기본 꼬리","넓은 꼬리","갈라진 꼬리"],"스카이피안":["기본 날개","큰 날개","작은 날개"]};
+  const raceDetails={"고대 거인족":["굽은 뿔","곧은 뿔","큰 뿔"],"삼안족":["뜬 눈","가는 눈","붉은 눈"],"루나리아족":["기본 날개","큰 날개","큰 불꽃"],"밍크족":["기본 귀","뾰족한 귀","긴 귀"],"어인":["등지느러미","옆 지느러미","톱니 지느러미"],"인어":["기본 꼬리","넓은 꼬리","갈라진 꼬리"],"스카이피안":["기본 날개","큰 날개","작은 날개"]};
   const safeIndex=(v,max)=>Number.isInteger(v)&&v>=0&&v<max?v:0;
   function sanitizeCustom(input,race){
     if(!input||typeof input!=="object")return null;
@@ -111,8 +112,9 @@
     };
     if (race === "어인") look.skin = pick(r, SKIN_FISH);
     if (race === "버커니어족") look.skin = pick(r, SKIN_BUCC);
+    if (race === "루나리아족") { look.skin = pick(r, SKIN_LUNA); look.hair = "#ecebe6"; }
     if (race === "밍크족") look.skin = look.fur;
-    if (look.hair === "#e8e8e8" && r() < 0.7) look.hair = "#2b2420"; // 젊은 흰머리는 드물게
+    if (race !== "루나리아족" && look.hair === "#e8e8e8" && r() < 0.7) look.hair = "#2b2420"; // 젊은 흰머리는 드물게
     return look;
   }
   // 플레이어 외형: 출생 정보로 시드를 정해 p.look에 담는다(저장·불러오기 후에도 동일)
@@ -552,6 +554,19 @@
       P(tx - d.aw - 3, wy + 1, 1, 1, "#cfd6de"); P(tx + d.tw + d.aw + 2, wy + 1, 1, 1, "#cfd6de");
       if(detail===1){P(tx-d.aw-4,wy-1,2,3,"#f6f6f6");P(tx+d.tw+d.aw+2,wy-1,2,3,"#f6f6f6");}if(detail===2){g.clearRect(tx-d.aw-3,wy,1,2);g.clearRect(tx+d.tw+d.aw+2,wy,1,2);}
     }
+    if (race === "루나리아족") {
+      // 검은 날개와 등의 불꽃(특수 종족)
+      const W = "#25242b", H = "#45424e", big = detail === 1 ? 1 : 0, small = a.stage === "infant" ? 1 : 0;
+      for (const s of [-1, 1]) {
+        const e = s < 0 ? tx - d.aw : tx + d.tw + d.aw, q = (x, y, w, h, c) => P(s < 0 ? e - x - w : e + x, y, w, h, c);
+        q(0, tTop, 2, 5 - small, W); q(2, tTop - 1 - big, 2, 7 - small + big, W); q(2, tTop - big, 1, 3, H);
+        if (!small) { q(4, tTop - 2 - big, 1 + big, 6 + big, W); q(4, tTop - 1 - big, 1, 2, H); }
+      }
+      const fl = detail === 2 ? 2 : 0, fy = ht - 2;
+      P(tx - 1, tTop - 3 - fl, 2, 4 + fl, "#e8752f"); P(tx + d.tw - 1, tTop - 3 - fl, 2, 4 + fl, "#e8752f");
+      P(hx - 2, fy + 3 - fl, 1, 4 + fl, "#f0a23c"); P(hx + d.hw + 1, fy + 2 - fl, 1, 5 + fl, "#f0a23c");
+      P(hx - 1, fy + 6, 1, 3, "#ffd76a"); P(hx + d.hw, fy + 6, 1, 3, "#ffd76a");
+    }
     if ((race === "소인족" || race === "밍크족") && !mermaidTail) {
       const tc = race === "소인족" ? shade(look.fur, 1.1) : look.fur;
       P(tx + d.tw, legTop - 2, 2, 2, tc); P(tx + d.tw + 1, legTop - 4, 2, 2, tc);
@@ -889,6 +904,22 @@
       P(hx, ht - 2, 1, 1, "#e9a3a3"); P(hx + d.hw - 1, ht - 2, 1, 1, "#e9a3a3");
       if(detail===1){P(hx-1,ht-4,1,2,look.fur);P(hx+d.hw,ht-4,1,2,look.fur);}
       if(detail===2){P(hx-1,ht-6,2,4,look.fur);P(hx+d.hw-1,ht-6,2,4,look.fur);}
+    } else if (race === "고대 거인족") {
+      // 머리 양쪽의 뿔
+      const C1 = "#d9c9a3", C2 = "#a8926a", y = ht + 1, up2 = a.stage === "infant" ? 0 : detail === 2 ? 3 : 2;
+      for (const s of [-1, 1]) {
+        const q = (x, yy, w, h, c) => P(s < 0 ? hx - x - w : hx + d.hw + x, yy, w, h, c);
+        q(0, y - 1, 2, 2, C2);
+        if (!up2) continue;
+        if (detail === 1) { q(1, y - 3, 1, 2, C1); q(2, y - 5, 1, 2, C1); }
+        else { q(2, y - 1 - up2, 2, up2 + 1, C1); q(1, y - 3 - up2, 2, 2, C1); }
+      }
+    } else if (race === "삼안족" && a.stage !== "infant") {
+      // 이마의 세 번째 눈(머리카락 위에 그려 언제나 보인다)
+      const ey = Math.max(ht + 1, eyeY - 2), col = detail === 2 ? "#c23b3b" : "#7a4bb8";
+      if (a.eyeShut) P(cx - 2, ey, 4, 1, shade(skin, 0.7));
+      else if (detail === 1) P(cx - 1, ey, 2, 1, col);
+      else { P(cx - 2, ey, 4, 1, "#fff"); P(cx - 1, ey, 2, 1, blink ? shade(skin, 0.72) : col); }
     } else if (race === "버커니어족" && a.stage !== "infant") {
       P(hx - 1, ht - 2, 1, 2, "#e9dfc8"); P(hx - 2, ht - 3, 1, 1, "#e9dfc8");
       P(hx + d.hw, ht - 2, 1, 2, "#e9dfc8"); P(hx + d.hw + 1, ht - 3, 1, 1, "#e9dfc8");
@@ -1067,8 +1098,8 @@
     }
     lootOutfit(a);
     if (a.stage === "elder" && (a.stageAge >= 75 || a.outfit.kind === "retiree" || a.outfit.kind === "casual")) a.cane = a.stageAge >= 70;
-    a.size = a.race === "거인족" ? 1.3 : a.race === "소인족" ? 0.55 : 1;
-    a.akey = hash(JSON.stringify([a.look, a.stage, a.gender, a.race, a.outfit, a.cane, a.stageAge >= 30, a.ageReal >= 80, a.weapon || null])).toString(36);
+    a.size = a.race === "고대 거인족" ? 1.4 : a.race === "거인족" ? 1.3 : a.race === "소인족" ? 0.55 : 1;
+    a.akey = hash(JSON.stringify([a.look, a.stage, a.gender, a.race, a.outfit, a.cane, a.stageAge >= 30, a.ageReal >= 80, a.weapon || null, ...(a.eyeShut ? ["eyeShut"] : [])])).toString(36);
     a.off = hash(a.id) % 997;
     return a;
   }
@@ -1090,6 +1121,7 @@
     let realA = P.age;
     try { if (typeof realAge === "function") realA = realAge(); } catch (e) {}
     const actor = makeActor({
+      eyeShut: P.race === "삼안족" && !P.flags?.srace?.eye, // 세 번째 눈이 뜨이기 전
       id: "player", look, race: P.race, gender: P.gender, stageAge: P.age, ageReal: realA,
       status: P.status, job: P.job, track: P.careerTrack, rank: P.rankTitle, tier: tierOf(job, lvl),
       captain: P.status === "해적" && (P.rankTitle === "선장" || !!(P.flags && (P.flags.ownCrew || P.flags.pirateKingAchieved))),
@@ -1121,11 +1153,11 @@
   }
   window.inheritChildLook = function(P,n,sp) {
     const race=n.race||P.race, seed=hash("npc|"+(n.id||n.name)), look=genLook(seed,race), a=playerLook(P), sr=sp.race||(rng(hash(sp.id||sp.name))()<0.6?P.race:"인간"), b=sp.look||genLook(hash("npc|"+(sp.id||sp.name)),sr);
-    const palette=race==="어인"?SKIN_FISH:race==="버커니어족"?SKIN_BUCC:race==="밍크족"?FUR:SKIN;
+    const palette=race==="어인"?SKIN_FISH:race==="버커니어족"?SKIN_BUCC:race==="루나리아족"?SKIN_LUNA:race==="밍크족"?FUR:SKIN;
     const choices=[a.skin,b.skin].filter(c=>palette.includes(c));
     if(choices.length) look.skin=choices[(seed>>>0)%choices.length];
     if(race==="밍크족") look.fur=look.skin;
-    look.hair=(seed&1)?a.hair:b.hair; n.look=look; return look;
+    look.hair=race==="루나리아족"?"#ecebe6":(seed&1)?a.hair:b.hair; n.look=look; return look;
   };
   function npcActor(P, n, pl, inheritHair) {
     const r = rng(hash(n.id || n.name));
