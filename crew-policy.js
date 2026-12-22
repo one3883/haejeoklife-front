@@ -122,7 +122,7 @@ const CrewPolicy = (() => {
       const who=window.NamedRecruit?.scoutTarget?.(p);
       const lock=()=>window.NamedRecruit?.scoutTarget?.(p)?null:"지금 말을 걸 만한 원작 인물이 없습니다";
       return scene("crew_policy_recruit",policies[id].title,(who?`항구 술집에 ${who.crew}의 ${who.job} ${who.name}${ga(who.name)} 근처 바다에 머문다는 소문이 돕니다. 지금 찾아가면 직접 동료로 권해 볼 수 있습니다. `:"항구 술집에 이름난 해적들의 소문이 돌지만, 지금 당신이 말을 붙일 만한 사람은 없어 보입니다. ")+"소문을 쫓는 대신 이 바다의 정보상들과 연줄을 맺어 두면 앞으로 원작 인물을 만날 때마다 설득이 조금 쉬워집니다.",[
-        Object.assign(choice(who?`${who.name}${eul(who.name)} 찾아간다`:"소문의 주인공을 찾아간다",who?`원작 인물 ${who.name}에게 바로 영입 제안`:"원작 인물에게 바로 영입 제안",()=>{if(!valid())return;const t=window.NamedRecruit?.scoutTarget?.(p);if(!t)return;done(`소문을 쫓아 ${t.name}${eul(t.name)} 찾아감`);window.NamedRecruit.queueCandidate(t);}),{_lock:lock}),
+        Object.assign(choice(who?`${who.name}${eul(who.name)} 찾아간다`:"소문의 주인공을 찾아간다","뱃삯 3만 베리 · 거친 뱃길 · 원작 인물 영입 제안",()=>{if(!valid())return;const t=window.NamedRecruit?.scoutTarget?.(p);if(!t)return;cost(30000);p.health=Math.max(1,p.health-4);done(`소문을 쫓아 ${t.name}${eul(t.name)} 찾아감`);window.NamedRecruit.queueCandidate(t);},{money:30000}),{_lock:lock}),
         choice("정보상과 연줄을 맺는다","8만 베리 · 원작 인물 영입 가능성 계속↑",()=>{if(!valid())return;if(!pay(80000)){note("돈이 모자라 정보상과 연줄을 맺지 못함");return;}s.contacts=true;done("정보상들과 연줄을 맺어 원작 인물의 소문을 모음");})
       ],valid);
     }

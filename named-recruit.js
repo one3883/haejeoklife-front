@@ -90,6 +90,10 @@ function state(P){
  s.dbf&&typeof s.dbf==="object"||(s.dbf={last:-99,wins:0,losses:0});
  return s;
 }
+/* 말을 거두고 물러난 인물: 이듬해부터 다음 권유 한 번에 +3%p. 그해에 바로 다시 권하면 붙지 않고, 여러 번 물러나도 쌓이지 않는다. */
+const COURT_BONUS=.03;
+const courtBonus=(P,c)=>{const a=read(P)?.courted?.[c.id];return a!==undefined&&num(a)<P.age?COURT_BONUS:0;};
+function withdraw(P,c){const s=state(P);s.courted&&typeof s.courted==="object"||(s.courted={});s.courted[c.id]??=P.age;P.reputation=clamp(num(P.reputation)-1,-50,50);}
 const attemptsThisYear=P=>{const a=read(P)?.attempts;return a?.age===P.age?num(a.count):0;};
 const MAX_ATTEMPTS=2,FAIL_COOLDOWN=3,MAX_PITY=.20,PITY_STEP=.05,CREW_LOCK_WIN=5,CREW_LOCK_LOSS=6,DBF_GAP=2;
 const MIN_FAME={1:0,2:30,3:50,4:70};
@@ -176,9 +180,9 @@ function chanceParts(P,c,known){
  const rel=known?clamp((num(known.rel)-50)/250,-.10,.12):0;
  const fails=num(read(P)?.fails?.[c.id]);
  const pity=Math.min(MAX_PITY,PITY_STEP*fails);
- const scout=policyBonus(P);
- const sum=fameBase-tierCost+gap+trait+rel+pity+scout;
- return {fame:fameBase,tier:-tierCost,gap,trait,rel,pity,scout,chance:clamp(sum,.03,.85)};
+ const scout=policyBonus(P),court=courtBonus(P,c);
+ const sum=fameBase-tierCost+gap+trait+rel+pity+scout+court;
+ return {fame:fameBase,tier:-tierCost,gap,trait,rel,pity,scout,court,chance:clamp(sum,.03,.85)};
 }
 const recruitChance=(P,c,known)=>chanceParts(P,c,known).chance;
 const chanceWord=x=>x>=.6?"높음":x>=.35?"보통":x>=.15?"낮음":"매우 낮음";
@@ -188,6 +192,7 @@ function attempt(P,c,e,rng=Math.random){
  if(reason)return {ok:false,blocked:true,reason};
  const s=state(P),known=(P.npcs||[]).find(n=>n.namedRecruit===c.id);
  const chance=recruitChance(P,c,known);
+ if(s.courted)delete s.courted[c.id];
  s.attempts=s.attempts.age===P.age?{age:P.age,count:num(s.attempts.count)+1}:{age:P.age,count:1};
  if(rng()<chance){delete s.fails[c.id];delete s.until[c.id];return {ok:true,chance};}
  s.fails[c.id]=num(s.fails[c.id])+1;s.until[c.id]=P.age+FAIL_COOLDOWN;
@@ -329,7 +334,7 @@ function leaveChance(b,n){return clamp(.15+.004*b.trust+.003*num(n.rel),.1,.6);}
 /* 결정론적 선택(연간 장면을 만들 때는 Math.random을 쓰지 않는다 — 저장 복원이 같은 장면을 다시 만들어야 한다). */
 function pickYear(seed){let h=2166136261;for(const ch of String(seed)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return (h>>>0)/4294967296;}
 
-const model={dbfApply,POLICY_NAME,recruitPolicy,policyBonus,CREWS,ROSTER,BYID,memberOf,crewOfLabel,fame,state,read,attemptsThisYear,playerGate,lockReason,dbfLock,chanceParts,recruitChance,chanceWord,attempt,
+const model={withdraw,dbfApply,POLICY_NAME,recruitPolicy,policyBonus,CREWS,ROSTER,BYID,memberOf,crewOfLabel,fame,state,read,attemptsThisYear,playerGate,lockReason,dbfLock,chanceParts,recruitChance,chanceWord,attempt,
  dbfRounds,dbfPlay,dbfPenalty,isCaptain,ensureBond,signalsOf,orbitTick,marriageGate,reunionGate,wantsDeparture,wantsWarning,promiseCheck,spouseGender,leaveChance,pickYear,
  CONST:{MAX_ATTEMPTS,FAIL_COOLDOWN,MAX_PITY,PITY_STEP,CREW_LOCK_WIN,CREW_LOCK_LOSS,DBF_GAP,MIN_FAME,DRIFT_WARN,DRIFT_LEAVE,GRACE_YEARS,STALL_LIMIT,MAX_DEPARTURES,BROKEN_LEAVE}};
 if(typeof document==="undefined"){globalThis.NamedRecruitModel=model;if(typeof module!=="undefined")module.exports=model;return;}
@@ -434,12 +439,12 @@ function candScene(crewKey,id){
  const dbfL=()=>model.dbfLock(P,c,E)||model.playerGate(P,E);
  const fails=num(model.read(P)?.fails?.[c.id]);
  return {key:"nr_cand_"+crewKey+"_"+id,essential:true,minAge:16,title:c.name+" 영입 제안",
-  body:c.name+eun(c.name)+" "+crew.name+"의 "+c.job+"입니다. 설득이 통할 가능성은 "+model.chanceWord(parts.chance)+"(약 "+pct+"%)입니다."+(fails?" 지난 거절 덕분에 마음이 조금 열려 있습니다.":"")+"\n\n정면으로 권해 볼지, 승부로 데려올지 정해야 합니다.",
+  body:c.name+eun(c.name)+" "+crew.name+"의 "+c.job+"입니다. 설득이 통할 가능성은 "+model.chanceWord(parts.chance)+"(약 "+pct+"%)입니다."+(fails?" 지난 거절 덕분에 마음이 조금 열려 있습니다.":"")+(parts.court?" 지난번에 말을 아끼고 물러난 당신을 기억하는 눈치입니다.":"")+"\n\n정면으로 권해 볼지, 승부로 데려올지 정해야 합니다.",
   callbackValid:valid,
   choices:[
    {title:"내 동료가 돼라고 말한다",desc:"명성과 인연에 따라 결과가 갈린다",_lock:talkLock,run:()=>{if(valid())recruit(c);}},
    {title:"데비백파이트를 신청한다",desc:"이기면 데려오고 지면 대가를 치른다",_lock:dbfL,run:()=>{if(valid()&&!dbfL())queue(stakeScene(crewKey,id));}},
-   {title:"말을 거두고 물러난다",desc:"아무 일도 일어나지 않는다",run:()=>{if(valid())log(c.name+"에게 말을 건네지 않고 물러남");}}
+   {title:"말을 거두고 물러난다",desc:"망설인 소문이 나지만 나를 기억한다",run:()=>{if(valid()){model.withdraw(P,c);log(c.name+"에게 눈인사만 건네고 물러남");}}}
   ]};
 }
 function recruit(c){
