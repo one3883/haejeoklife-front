@@ -1141,7 +1141,7 @@
       captain: n.aff === "해적" && /선장/.test(String(n.rank || "")),
     });
     const canonId = window.CanonSD?.npcId(n);
-    if (canonId) { a.canonId = canonId; a.canonVariant = window.CanonSD.variantFor(canonId, n.rank || n.name, n.age); a.size = ["loki","loki_nidhogg","tot_musica"].includes(canonId) ? 1.3 : ["magellan","katakuri","moria","oars","queen","shirahoshi","sbear","kaido_dragon","kaido_hybrid","chopper_monster","burgess","sentomaru"].includes(canonId) ? 1.12 : 1; a.stage = canonId==="uta_child"||canonId==="sugar"?"child":"adult"; }
+    if (canonId) { a.canonId = canonId; a.canonVariant = window.CanonSD.variantFor(canonId, n.rank || n.name, n.age); a.size = ["loki","loki_nidhogg","tot_musica"].includes(canonId) ? 1.3 : ["magellan","katakuri","moria","oars","queen","shirahoshi","sbear","kaido_dragon","kaido_hybrid","chopper_monster","burgess","sentomaru","inuarashi","nekomamushi"].includes(canonId) ? 1.12 : 1; a.stage = canonId==="uta_child"||canonId==="sugar"?"child":"adult"; }
     return a;
   }
   window.drawCompanionSD = function(n) {
