@@ -17042,7 +17042,7 @@
       function npcDesc(n) {
         const reunionHint = window.WorldMap?.hancockReunionHint?.(n);
         const relation = window.NpcDialogue?.relationshipInfo?.(n);
-        return `${n.job}${n.rank ? " · " + n.rank : ""}${n.bounty ? ` · 현상금 ${money(n.bounty)}` : ""}${relation ? " · " + relation.stage + " (호감 " + relation.rel + " / 신뢰 " + relation.trust + ")" : ""}${reunionHint ? " · " + reunionHint : ""}${CompanionGrowth.member(p,n)||n.companionGrowth ? CompanionGrowth.describe(n) : ""}`;
+        return `${n.job}${n.rank ? " · " + n.rank : ""}${n.bounty ? ` · 현상금 ${money(n.bounty)}` : ""}${relation ? " · " + relation.stage + " (호감 " + relation.rel + " / 신뢰 " + relation.trust + ")" : ""}${reunionHint ? " · " + reunionHint : ""}${CompanionGrowth.member(p,n)||n.companionGrowth ? CompanionGrowth.describe(n) : ""}${window.CrewStandIn?.injuredText?.(n) || ""}`;
       }
       function myAff() {
         return p.job === "현상금 사냥꾼"
@@ -23458,6 +23458,7 @@
             if(!x && d.key.startsWith("rumor_")) x=window.Rumors?.restore(d.key)||null;
             if(!x && d.key.startsWith("nobr_")) x=window.NobleRoyal?.restore(d.key)||null;
             if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
+            if(!x && d.key.startsWith("csi_")) x=window.CrewStandIn?.restore(d.key)||null;
             if(!x && d.key.startsWith("nr_")) x=window.NamedRecruit?.restore(d)||null;
             if(!x && d.key.startsWith("cl_")) x=window.CanonMilestones?.restore(d.key)||null;
             if(!x && d.key.startsWith("ff_")) x=window.FruitFinisher?.restore(d)||null;
@@ -51006,6 +51007,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="companion-management.js?v=canon1" defer></script>
     <script src="davy-back-fight.js?v=box1" defer></script>
     <script src="named-recruit.js?v=canonLife1" defer></script>
+    <script src="crew-stand-in.js?v=1" defer></script>
     <script src="canon-milestones.js?v=7" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
     <script src="toki-future.js?v=futureIslands1" defer></script>
