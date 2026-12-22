@@ -236,7 +236,7 @@ function fallenStage(x,r){
    {title:"무리와 협상해 내보낸다",desc:"아무도 안 다치지만 돈이 든다",run:()=>{if(!step(2))return;x.relationship+=4;x.money-=Math.min(x.money,Math.round(sal()*.6));x.happiness-=2;L("돈을 주고 왕궁을 차지한 무리를 내보냄");}}],{essential:true});
  if(r.stage===3)return sc("nobr_r_4","되찾은 왕궁",
   "왕궁의 먼지 쌓인 방에서 어린 날의 장난감을 찾았습니다. 신하들은 비어 있던 "+S+"를 닦아 놓고 당신을 기다립니다. "+(r.support>=3?"광장에서는 사람들이 옛 왕가의 노래를 부릅니다. ":"광장 사람들은 당신이 누구인지 아직 수군거립니다. ")+"그 자리에 앉으면 다시는 이름을 숨기고 떠날 수 없습니다.",
-  [{title:S+"에 앉는다",desc:"직업이 왕이 되고 나라를 다스린다",run:()=>crown(x,r)},
+  [{title:S+"에 앉는다",desc:"왕이 되지만 텅 빈 곳간을 떠안는다",run:()=>crown(x,r)},
    {title:"신하들에게 나라를 맡긴다",desc:"자유롭지만 그 자리는 끝이다",run:()=>{if(r.stage!==3)return;r.stage=4;r.renounced=true;x.happiness+=6;x.reputation-=3;M("되찾은 방의 낡은 장난감");L("되찾은 "+K+eul(K)+" 신하들에게 맡기고 떠남");}}],{essential:true,valid:()=>r.stage===3&&civ(x)&&!x.worldMap?.voyage});
  return null;
 }
@@ -285,7 +285,7 @@ function crown(x,r,quiet){
  if(!ok)return;
  r.stage=4;r.crowned=true;r.crownAge=x.age;
  const W=crownWord(r);
- if(!quiet){x.reputation+=8;x.happiness+=6;}
+ if(!quiet){x.reputation+=8;if(canon(x).fallen){x.happiness-=4;x.money-=Math.min(x.money,Math.round(sal()*.6));}else x.happiness+=6;}
  achieve(r.kingdom+"의 "+W+"이 됨");
  try{addNews(r.kingdom+"에 새 "+W+" 즉위 — "+x.name);}catch{}
  M("즉위식 날의 종소리");
@@ -306,8 +306,8 @@ const KING=[
  {key:"nobr_k_pirates",gap:3,title:"국경의 해적",
   body:(x,r)=>"해적단 하나가 "+r.kingdom+"의 항구 마을을 노리고 있다는 보고가 올라왔습니다. 해군 지부는 멀고, 왕국 병사들은 실전 경험이 적습니다. 대신들은 해적에게 돈을 주고 돌려보내자고 합니다.",
   choices:(x,r)=>[
-   {title:"직접 병사들을 이끌고 나간다",desc:"백성을 지키지만 다칠 수 있다",run:()=>{x.combat+=4;x.health-=10;x.reputation+=5;L("직접 병사들을 이끌고 해적을 몰아냄");}},
-   {title:"해적에게 돈을 주고 돌려보낸다",desc:"피는 막지만 얕보인다",run:()=>{x.money-=Math.min(x.money,Math.round(sal()*.5));x.reputation-=4;L("해적에게 돈을 주어 왕국에서 돌려보냄");}}]},
+   {title:"직접 병사들을 이끌고 나간다",desc:"백성을 지키지만 다칠 수 있다",run:()=>{x.combat+=4;x.health-=10;x.reputation+=5;M("항구 마을에 꽂은 왕국의 깃발");L("직접 병사들을 이끌고 해적을 몰아냄");}},
+   {title:"해적에게 돈을 주고 돌려보낸다",desc:"피는 막지만 얕보인다",run:()=>{x.money-=Math.min(x.money,Math.round(sal()*.5));x.reputation-=4;x.flags.f_king_paid_pirates=true;L("해적에게 돈을 주어 왕국에서 돌려보냄");}}]},
  {key:"nobr_k_heir",gap:3,min:45,title:"후계자 지명",
   body:(x,r)=>"왕관을 쓴 지 여러 해가 흘렀습니다. 대신들이 이제 후계자를 정해 두라고 조릅니다. "+((x.children||[]).length?"당신의 아이들 가운데 누구를 세울지, 아니면 나라를 가장 잘 이끌 사람을 따로 고를지 정해야 합니다.":"당신에게는 아이가 없어, 왕족 친척 가운데서 고르거나 나라를 가장 잘 이끌 사람을 세워야 합니다."),
   choices:(x,r)=>[
