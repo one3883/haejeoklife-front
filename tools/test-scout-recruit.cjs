@@ -48,7 +48,10 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    setup({place:{...p.place,name:"워터 세븐",sea:"그랜드 라인"}});Object.assign(p.flags.crewPolicy,{repDone:false,chosenAt:p.age-1});try{setControl?.("워터 세븐","해적");}catch{}
    const rep=CrewPolicy.representative();
    out.rep=rep&&{key:rep.key,body:rep.body,titles:rep.choices.map(c=>c.title),descs:rep.choices.map(c=>c.desc)};
-   if(rep){const before=p.npcs.length;scenes=[rep];sceneIndex=0;rep.choices[0].run();out.repCand=[scenes[1]?.key?.startsWith("nr_cand_"),p.npcs.length===before];}
+   if(rep){const before=p.npcs.length;scenes=[rep];sceneIndex=0;const m0=p.money,h0=p.health;rep.choices[0].run();out.repCost=[m0-p.money,h0-p.health];out.repCand=[scenes[1]?.key?.startsWith("nr_cand_"),p.npcs.length===before];}
+   // 8-1) 말을 거두면 명성 -1, 이듬해부터 다음 권유 한 번만 +3%p(쌓이지 않음)
+   setup();{const M=NamedRecruit.model,c=M.BYID.get("killer"),ch=()=>M.chanceParts(p,c).court,w=()=>NamedRecruit.candScene("kid","killer").choices.find(q=>q.title==="말을 거두고 물러난다").run();
+    const r0=p.reputation;w();const same=ch();p.age++;const next=ch();w();const again=ch(),r1=p.reputation;const body=NamedRecruit.candScene("kid","killer").body;const res=M.attempt(p,c,NamedRecruit.env(p),()=>.999);out.court=[r0-r1,same,next,again,/기억하는/.test(body),!!res.blocked,ch()];}
    // 9) 방침 안내 장면과 조우 선택지 이름
    const g=NamedRecruit.guideScene();out.guide=[g?.key,g?.title,/원작 인물 영입을 시도한다/.test(g?.body),/이름난 인물 수소문/.test(g?.body),NamedRecruit.restore({key:"nr_guide"})?.title];
    out.listTitle=NamedRecruit.LIST_TITLE;
@@ -62,6 +65,8 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  if(R.err)throw new Error(R.err);
  let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
  ok(R.short[0]===5000&&R.short[1]&&R.short[2],"돈이 모자라면 가져가지 않음 "+JSON.stringify(R.short));
+ ok(JSON.stringify(R.repCost)==="[30000,4]","찾아가는 대가 "+JSON.stringify(R.repCost));
+ ok(JSON.stringify(R.court)==="[2,0,0.03,0.03,true,false,0]","물러난 기억 "+JSON.stringify(R.court));
  ok(/행방/.test(R.desc),"초점 설명 "+R.desc);
  ok(R.paid[0]===2000000-20000&&R.paid[1]&&R.paid[2]>=.05,"정보비 "+JSON.stringify(R.paid));
  ok(/^nr_scout_\d+$/.test(R.scene[0])&&R.scene[1]==="소문 속 인물의 행방","행방 장면 "+JSON.stringify(R.scene));
