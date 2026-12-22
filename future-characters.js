@@ -27,6 +27,8 @@ const DREAM_IDS=["future_pirate","future_sword","future_blades","navy_hero","ric
 const SWORDS=["키코쿠","시구레","유바시리","명도•슈스이","화도 일문자","엔마","무라쿠모기리"];
 const PIRATE_STEPS=["vale","toto","beast","abyss","red"];
 const SWORD_STEPS=["steel","wander","storm","blade"];
+// 루나리아족은 해군이 될 수 없어 해군 영웅의 꿈도 고르지 못한다
+const openDream=id=>!dreamWasCompleted(id)&&!(id==="navy_hero"&&globalThis.SpecialRaces?.noGov(p));
 const api={CAST,byId,byName,DREAM_IDS,SWORDS,PIRATE_STEPS,SWORD_STEPS};
 if(typeof module!=="undefined"&&module.exports){module.exports=api;return;}
 root.FutureCharacters=api;
@@ -109,7 +111,7 @@ function finishPirate(){
 }
 function dreamOffer(){
  return scene("dream","새로운 시대의 꿈","과거의 꿈은 역사에 남았습니다. 이제 새로운 바다에서 당신의 꿈을 정할 수 있습니다.",[
-  ...DREAM_IDS.filter(id=>!dreamWasCompleted(id)).map(id=>choice(DREAMS[id].name,"미래 세계에서 도전",()=>setDream(id))),
+  ...DREAM_IDS.filter(openDream).map(id=>choice(DREAMS[id].name,"미래 세계에서 도전",()=>setDream(id))),
   choice("아직 정하지 않는다","2년 뒤 다시 선택",()=>{data().next.dream=p.age+2;})
  ]);
 }
@@ -199,7 +201,7 @@ DREAMS.future_blades={name:"100년 뒤의 명검 수집",eligible:()=>active(),p
 const oldSet=setDream;
 setDream=function(id){if(active()&&!DREAM_IDS.includes(id))return;if(!active()&&id.startsWith("future_"))return;return oldSet.apply(this,arguments);};
 const oldIds=adultDreamIds;
-adultDreamIds=function(){return active()?DREAM_IDS.filter(id=>!dreamWasCompleted(id)):oldIds.apply(this,arguments).filter(id=>!id.startsWith("future_"));};
+adultDreamIds=function(){return active()?DREAM_IDS.filter(openDream):oldIds.apply(this,arguments).filter(id=>!id.startsWith("future_"));};
 const oldGuide=dreamGuidance;
 dreamGuidance=function(){
  if(!active()||p.dream?.status!=="진행")return oldGuide.apply(this,arguments);
