@@ -1,0 +1,103 @@
+/* 원작 인물로 살기 — 1단계: 캐릭터 프로필로 일반 인생을 시작한다.
+ * 고른 인물의 이름·성별·종족·출생지·가정환경으로 태어나고, 어릴 때부터 그 인물다운 솜씨와 성향을 조금 갖고 시작한다.
+ * 모든 인물은 대해적시대(해원력 1500년 무렵)에 태어난다. 원작보다 나이가 많은 인물도 이 시대에 다시 태어난 것으로 본다.
+ * 내가 그 인물이면 그 인물은 조우·영입·연애 대화에 따로 나오지 않는다(isSelf).
+ * 저장: P.flags.canonLife = {v:1, id}. 없어도 동작한다. */
+(function(root){
+"use strict";
+// id는 CanonSD·영입 명단·대화 프로필과 같은 원작 인물 id다.
+const C=(id,name,group,gender,race,place,family,year,intro,skills,trait,extra={})=>({id,name,group,gender,race,place,family,year,intro,skills,trait,...extra});
+const CAST=[
+ C("zoro","롤로노아 조로","밀짚모자 일당","남성","인간","시모츠키 마을","고아원",1503,"도장에서 자라 세계 최강의 검사를 꿈꾸는 검객",{검술:5},"용기",{combat:3}),
+ C("nami","나미","밀짚모자 일당","여성","인간","코코야시 마을","가난한 가정",1504,"귤밭 마을에서 자란 항해사",{항해술:5,장사:2},"야심"),
+ C("usopp","우솝","밀짚모자 일당","남성","인간","시롭 마을","해적 가족",1505,"해적 아버지를 기다리며 자란 거짓말쟁이 저격수",{제작:5},"신중"),
+ C("robin","니코 로빈","밀짚모자 일당","여성","인간","오하라","평범한 가정",1500,"학자의 섬에서 자란 고고학자",{},"신중",{knowledge:5,survive:["오하라 버스터 콜"]}),
+ C("franky","프랑키","밀짚모자 일당","남성","인간","워터 세븐","고아원",1500,"조선소 거리에서 자란 배 목수",{제작:5},"용기"),
+ C("jinbe","징베","밀짚모자 일당","남성","어인","어인섬","가난한 가정",1500,"어인 거리에서 자란 어인 가라테의 달인",{무투술:4,항해술:2},"선량"),
+ C("sabo","사보","혁명군과 해적","남성","인간","고아 왕국 중심가","넉넉한 가정",1502,"귀족의 집을 뛰쳐나가고 싶은 소년",{무투술:4},"선량"),
+ C("law","트라팔가 로","혁명군과 해적","남성","인간","플레반스","넉넉한 가정",1500,"백색 도시 의사 집안의 아이",{의술:5,검술:2},"신중",{survive:["플레반스 멸망","백연병"]}),
+ C("bonney","쥬얼리 보니","혁명군과 해적","여성","인간","소르베 왕국","평범한 가정",1500,"남쪽 바다 왕국에서 자란 대식가",{무투술:3,요리:2},"용기"),
+ C("katakuri","샬롯 카타쿠리","혁명군과 해적","남성","인간","홀케이크 아일랜드","해적 가족",1500,"사황의 아들로 태어난 무인",{무투술:5},"신중",{combat:3}),
+ C("yamato","야마토","혁명군과 해적","여성","인간","꽃의 도읍","해적 가족",1500,"와노쿠니에서 자란 사황의 딸",{무투술:5},"용기",{combat:3}),
+ C("koby","코비","해군","남성","인간","시모츠키 마을","평범한 가정",1506,"겁 많지만 해군을 동경하는 소년",{무투술:3},"선량"),
+ C("smoker","스모커","해군","남성","인간","로그타운","평범한 가정",1500,"시작과 끝의 마을에서 자란 고집쟁이",{무투술:4},"신중"),
+ C("garp","몽키 D. 가프","해군","남성","인간","후샤 마을","평범한 가정",1500,"이스트 블루의 시골 마을에서 자란 장사",{무투술:5},"용기",{combat:3}),
+ C("vivi","네펠타리 비비","왕족과 섬사람","여성","인간","알바나","넉넉한 가정",1506,"사막 왕국의 공주",{장사:2},"선량",{knowledge:3}),
+ C("shirahoshi","시라호시","왕족과 섬사람","여성","인어","어인섬","넉넉한 가정",1508,"바다 밑 왕궁의 인어 공주",{미모:5},"선량"),
+ C("wapol","와포루","왕족과 섬사람","남성","인간","드럼섬","넉넉한 가정",1500,"눈 덮인 왕국의 철없는 왕자",{요리:3},"야심"),
+ C("uta","우타","왕족과 섬사람","여성","인간","에레지아","해적 가족",1503,"음악의 섬에서 노래하는 소녀",{미모:3},"선량"),
+ C("carrot","캐럿","왕족과 섬사람","여성","밍크족","조우","평범한 가정",1509,"코끼리 등 위의 숲에서 자란 토끼 밍크",{무투술:3},"용기"),
+ C("kinemon","킨에몬","왕족과 섬사람","남성","인간","꽃의 도읍","평범한 가정",1500,"와노쿠니의 사무라이 집안 아이",{검술:5},"용기",{combat:2}),
+];
+const BY=new Map(CAST.map(c=>[c.id,c]));
+const GROUPS=[...new Set(CAST.map(c=>c.group))];
+let pending=null;
+const flag=P=>P?.flags?.canonLife&&typeof P.flags.canonLife==="object"?P.flags.canonLife:null;
+const current=P=>{const f=flag(P);return f&&BY.has(f.id)?BY.get(f.id):null;};
+// 이름·칭호·변신 이름도 CanonSD가 같은 사람으로 묶어 준다.
+function idOf(x){
+ if(!x)return null;
+ const s=String(x);
+ if(BY.has(s))return s;
+ const sd=root.CanonSD;
+ return sd?.encounterId?.(s)||sd?.resolve?.(s)||s;
+}
+function isSelf(P,x){const c=current(P);return !!c&&!!x&&idOf(x)===c.id;}
+// 원작에서 살아남은 비극(tragedyResolve의 type)이면 true.
+function survivor(P,type){return !!current(P)?.survive?.includes(type);}
+function birthYear(c){return Math.max(1500,Math.min(1510,c.year));}
+function setPending(id){pending=BY.get(id)||null;return pending;}
+function takePending(){const c=pending;pending=null;return c;}
+// begin()이 출생지·가정환경을 바꾼 뒤 부른다. 어릴 때 솜씨와 성향은 조금만 준다(그 뒤는 평소 인생처럼 쌓는다).
+function apply(P,c){
+ if(!P||!c)return;
+ (P.flags||(P.flags={})).canonLife={v:1,id:c.id};
+ const k=P.kid;
+ if(k?.skills)for(const [s,v] of Object.entries(c.skills||{}))k.skills[s]=(k.skills[s]||0)+v;
+ const T=P.traits||(P.traits={용기:0,신중:0,선량:0,야심:0});
+ T[c.trait]=(T[c.trait]||0)+2;
+ if(c.combat)P.combat+=c.combat;
+ if(c.knowledge)P.knowledge+=c.knowledge;
+}
+function birthLine(P){
+ const c=current(P);if(!c)return "";
+ return "\n\n당신은 원작 인물 '"+c.name+"'의 인생을 삽니다. "+c.intro+"로 자라날 아이입니다. 앞으로의 인생은 당신이 정합니다.";
+}
+/* 선택 화면: 게임 모드 메뉴의 '원작 인물로 살기'가 연다. */
+function esc(s){return String(s).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));}
+function openPicker(){
+ const doc=root.document;if(!doc)return null;
+ let box=doc.getElementById("canonLifePicker");
+ if(!box){
+  box=doc.createElement("div");box.id="canonLifePicker";box.setAttribute("role","dialog");box.setAttribute("aria-label","원작 인물 고르기");
+  box.className="canon-life-picker";
+  box.innerHTML='<div class="canon-life-card"><div class="canon-life-head"><strong>원작 인물로 살기</strong><button type="button" class="canon-life-close" aria-label="닫기">✕</button></div>'+
+   '<p class="small muted">고른 인물로 태어나 처음부터 인생을 삽니다. 출생지·가정환경·성별·종족은 그 인물을 따르고, 어릴 때부터 그 인물다운 솜씨를 조금 갖고 시작합니다. 모든 인물은 대해적시대(해원력 1500년 무렵)에 태어나며, 원작대로 살지는 당신이 정합니다. 자유 인생과 같은 저장을 씁니다.</p>'+
+   GROUPS.map(g=>'<h3>'+esc(g)+'</h3><div class="canon-life-grid">'+CAST.filter(c=>c.group===g).map(c=>'<button type="button" class="canon-life-pick" data-id="'+c.id+'"><b>'+esc(c.name)+'</b><span>'+esc(c.place)+' · '+esc(c.race)+'</span><small>'+esc(c.intro)+'</small></button>').join("")+'</div>').join("")+
+   '</div>';
+  doc.body.appendChild(box);
+  box.addEventListener("click",e=>{
+   if(e.target===box||e.target.closest(".canon-life-close")){box.hidden=true;return;}
+   const b=e.target.closest(".canon-life-pick");if(!b)return;
+   const c=setPending(b.dataset.id);if(!c)return;
+   box.hidden=true;
+   if(typeof root.begin==="function")root.begin();
+   if(pending)pending=null; // 시작을 취소했으면 다음 일반 인생에 남지 않게
+  });
+ }
+ box.hidden=false;
+ return box;
+}
+// 게임 모드 메뉴의 버튼은 같은 화면에서 선택 창을 연다. 주소에 ?mode=canon이 있으면(다른 모드 화면에서 넘어옴) 불러온 뒤 연다.
+if(root.document&&root.addEventListener){
+ root.addEventListener("load",()=>{
+  const link=root.document.getElementById("canonLifeLink");
+  const story=/^(story|rocks|shanks)$/.test(new URLSearchParams(root.location.search).get("mode")||"");
+  if(link&&!story)link.addEventListener("click",e=>{e.preventDefault();openPicker();});
+  if(new URLSearchParams(root.location.search).get("mode")==="canon")openPicker();
+ });
+}
+const api={CAST,GROUPS,current,isSelf,survivor,idOf,birthYear,setPending,takePending,apply,birthLine,openPicker};
+if(typeof module!=="undefined"&&module.exports)module.exports=api;
+root.CanonLife=api;
+})(globalThis);

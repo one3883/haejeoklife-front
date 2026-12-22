@@ -1103,6 +1103,8 @@
     }
     else if(P.flags?.rocksStory){actor.canonId="rocks";actor.canonVariant=P.age<13?"child":P.story?.worldState?.events?.demon&&!P.story?.worldState?.events?.survived?"demon":"";actor.stage=P.age<13?"child":"adult";actor.weapon=null;}
     else if(storyLuffy(P)) { actor.canonId=(P.story?scenePlayerId:null)||"luffy"; actor.stage="adult"; if(!(P.story&&P.flags?.storySwordIF))actor.weapon=null; if(P.story?.prologueStep!==undefined){actor.canonId="luffy";actor.canonVariant=(P.age<13?"child":"teen")+(P.flags?.storyStrawHat?"":"-nohat");} }
+    // 원작 인물로 살기(canon-life.js): 16세부터 그 인물의 원작 그림으로 보인다.
+    else if(P.flags?.canonLife?.id&&P.age>=16&&globalThis.CanonSD?.resolve?.(P.flags.canonLife.id)===P.flags.canonLife.id){actor.canonId=P.flags.canonLife.id;actor.canonVariant="";actor.stage="adult";actor.weapon=null;}
     actor.awakeningCloud = awakeningCloud(P);
     const gashaForm = gashaPlayerForm(P);
     if (gashaForm) {

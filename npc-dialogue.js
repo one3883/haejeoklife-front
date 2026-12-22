@@ -234,6 +234,8 @@
 
   function available(profile, n) {
     if (!free()) return false;
+    // 원작 인물로 살기: 내가 그 인물이면 그 인물과의 대화·연애 장면은 없다.
+    if (window.CanonLife?.isSelf?.(p, profile?.id)) return false;
     if (profile?.relationship && window.FamilyRoute?.priority()===profile.id && !profile.visitLimit)
       return p.age-(n?.dialogue?.lastVisitAge??-Infinity)>=1;
     if (profile?.visitLimit) {

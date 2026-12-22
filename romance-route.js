@@ -5,7 +5,8 @@ const island="쿠라이가나 섬", names={hancock:"핸콕",zoro:"조로",law:"�
 const dream=()=>p?.dream?.id==="romance"&&p.dream.status==="진행";
 const free=()=>p&&p.age>=16&&p.status!=="천룡인"&&!["노예","수감자"].includes(p.job)&&!/수감/.test(p.job||"")&&!p.flags?.impelDown&&!p.flags?.pendingDeath&&p.health>0;
 const npc=id=>(p.npcs||[]).find(n=>n.dialogueProfile===id)||(p.npcs||[]).find(n=>n.name===({hancock:"보아 핸콕",zoro:"롤로노아 조로",law:"트라팔가 로",ace:"포트거스 D. 에이스",nami:"나미",crocodile:"크로커다일"}[id]));
-const alive=id=>id==="crocodile"?!!window.CrocodileRoute?.alive():id==="nami"?!!window.NamiRoute?.alive():id==="ace"?!!window.AceRoute?.alive():npc(id)?.alive!==false&&!p.flags?.[id+"Dead"];
+const self=id=>!!window.CanonLife?.isSelf?.(p,id);
+const alive=id=>!self(id)&&(id==="crocodile"?!!window.CrocodileRoute?.alive():id==="nami"?!!window.NamiRoute?.alive():id==="ace"?!!window.AceRoute?.alive():npc(id)?.alive!==false&&!p.flags?.[id+"Dead"]);
 const training=()=>canonNewsApplied("sabaody")&&!canonNewsApplied("return");
 const interest=()=>names[p.flags?.romanceInterest]?p.flags.romanceInterest:null;
 const chasingZoro=()=>dream()&&alive("zoro")&&(interest()==="zoro"||(!interest()&&!!npc("zoro")?.dialogue?.visits&&!npc("zoro")?.dialogue?.separated));
@@ -61,9 +62,9 @@ function introScene(){
  const ready=()=>p===P&&dream()&&P.flags.romanceIntroPending&&!P.flags.impelDown;
  const select=id=>{if(!ready())return;P.flags.romanceInterest=id;P.flags.romanceIntroPending=false;P.flags.romanceTravelPending=!!id;if(id){log(names[id]+"의 모습을 보고 연모하기로 함");syncArrival();}else log("정해진 상대 없이 사랑을 찾아가기로 함");};
  return {key:"dream_romance_interest",essential:true,major:true,minAge:13,title:"현상수배서에서 본 미인",body:"항구 게시판에 현상수배서와 바다의 유명 인물들이 소개된 낡은 사진들이 걸려 있습니다. 그중 한 사람의 모습에 시선이 오래 머뭅니다. 첫눈에 마음을 빼앗긴 듯합니다. 언젠가 직접 만나 이야기를 나누고 싶다는 생각이 듭니다.",callbackValid:ready,choices:[
-  {title:"핸콕을 연모하기",desc:"다음 섬 이동에서 아마존 릴리로 향할 배편을 찾는다.",run:()=>select("hancock")},
-  {title:"조로를 연모하기",desc:"원작 시대에 맞는 조로의 활동 지역으로 향한다.",run:()=>select("zoro")},
-  {title:"트라팔가 로를 연모하기",desc:"원작 시대에 맞는 하트 해적단의 정박지로 향한다.",run:()=>select("law")},
+  ...(self("hancock")?[]:[{title:"핸콕을 연모하기",desc:"다음 섬 이동에서 아마존 릴리로 향할 배편을 찾는다.",run:()=>select("hancock")}]),
+  ...(self("zoro")?[]:[{title:"조로를 연모하기",desc:"원작 시대에 맞는 조로의 활동 지역으로 향한다.",run:()=>select("zoro")}]),
+  ...(self("law")?[]:[{title:"트라팔가 로를 연모하기",desc:"원작 시대에 맞는 하트 해적단의 정박지로 향한다.",run:()=>select("law")}]),
   ...(alive("ace")?[{title:"에이스를 연모하기",desc:"원작 시대에 맞는 에이스의 활동 지역으로 향한다.",run:()=>select("ace")}]:[]),
   ...(alive("nami")?[{title:"나미를 연모하기",desc:"원작 시대에 맞는 나미의 활동 지역으로 향한다.",run:()=>select("nami")}]:[]),
   ...(alive("crocodile")?[{title:"크로커다일을 연모하기",desc:"알라바스타 또는 크로스 길드 활동 지역에서 만남을 찾는다.",run:()=>select("crocodile")}]:[]),
