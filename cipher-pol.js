@@ -6,7 +6,7 @@ const RULES=[null,[25,30,0,0,45,1],[40,45,20,3,50,2],[55,55,40,6,60,2],[70,65,60
 const p=api.player, f=()=>p().flags, rank=()=>p().rankLevel||0, cp=q=>q?.status===JOB&&q.job===JOB;
 const free=()=>!!p()&&!p().story&&!p().flags.storyFinale?.completed&&!p().flags.impelDown&&!p().flags.retired&&!p().flags.pendingDeath&&p().health>0&&!/노예|수감/.test(p().job||"")&&!api.freed();
 const active=()=>free()&&cp(p());
-const eligible=()=>free()&&["민간인","해군"].includes(p().status)&&!["왕","은퇴자"].includes(p().job)&&!p().bountyIssued&&!f().cpFormer;
+const eligible=()=>free()&&["민간인","해군"].includes(p().status)&&!["왕","영주","은퇴자"].includes(p().job)&&!p().bountyIssued&&!f().cpFormer;
 // Witnessing an agent is tied to populated ports and government activity.
  // These are candidate-event roll rates, not guaranteed annual appearance rates.
 const WITNESS_CHANCES=new Map([

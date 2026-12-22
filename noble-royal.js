@@ -1,10 +1,14 @@
-/* 귀족 가문·왕족 출신 성인 사건과 왕위 계승 루트.
- * - 귀족 가문(민간인): 17 사교계 데뷔·20 기울어진 가문 재정·23 영지의 청원·27 당주 자리·31 왕궁의 부름(당주일 때). 2년 간격.
+/* 귀족 가문·왕족 출신 성인 사건과 왕위·작위 계승 루트.
+ * - 귀족 가문(민간인): 17 사교계 데뷔·20 기울어진 가문 재정·23 영지의 청원·31 왕궁의 부름(당주일 때). 2년 간격.
+ * - 귀족 작위 계승 루트: 18 후계자 지명 → 21 영지를 맡은 한 해 → 24 두 장의 유언장 → 27 작위 수여식(직업 '영주', 직급 남작~공작).
+ *   영지 평판(support + 앞 사건의 플래그)으로 받는 작위가 정해지고, 영주가 된 뒤 공로 3마다 승작 칙서가 온다(4년 간격).
+ *   해군·몰래 편지를 주고받은 해적·혁명군에게는 "집사가 들고 온 반지"(돌아오면 루트로 복귀).
  * - 해적·혁명군이 된 귀족: "가문의 의절장". 바다로 나간 왕족: "고국에서 온 사절"(돌아오면 계승 루트로 복귀).
  * - 왕족(민간인) 계승 루트: 16 계승 서열 → 19 세계회의 수행 → 22 왕궁의 역모 → 25 선왕의 병상(즉위하면 직업 '왕').
  *   단계 사이 최소 2년. 왕관을 넘기거나 포기하면 루트가 끝난다(royal.renounced).
  * - 즉위한 왕: 3년마다 왕국 일(세계회의 초대장·국경의 해적·후계자 지명).
- * 상태: p.flags.nobleRoyal = {last, royal:{stage, next, kingdom, seat, crowned, renounced, support}}.
+ * 상태: p.flags.nobleRoyal = {last, royal:{stage, next, kingdom, seat, crowned, renounced, support},
+ *   title:{stage, next, seat, base, support, merit, head, invested, investAge, rose, renounced, content}}.
  * 난수를 쓰지 않는다(연도 복원 때 같은 장면). 장면 키 접두사 nobr_ 로 복원한다. */
 (function(root){
 "use strict";
@@ -52,22 +56,154 @@ const NOBLE=[
    {title:"소작료를 절반으로 줄인다",desc:"신망을 얻지만 가문 수입이 준다",req:{money:m},run:()=>{if(x.money<m)return;x.money-=m;x.relationship+=5;stand(5);x.flags.f_noble_kind_lord=true;L("흉작에 영지의 소작료를 절반으로 줄여 줌");}},
    {title:"직접 마을을 돌며 사정을 듣는다",desc:"사정은 알게 되지만 몸이 고되다",run:()=>{x.knowledge+=2;x.relationship+=3;x.health-=4;M("흙먼지 날리던 영지 마을");L("영지 마을을 돌며 농민들의 사정을 들음");}},
    {title:"청원을 물리친다",desc:"수입은 지키지만 불씨가 남는다",run:()=>{x.money+=Math.round(m/2);x.relationship-=4;if(x.flags.f_noble_taxed){x.health-=8;L("청원을 물리쳤다가 성난 농민들에게 돌을 맞음");}else L("영지 농민들의 청원을 물리침");}}];}},
- {key:"nobr_n_heir",age:27,title:"당주의 자리",
-  body:x=>"부모님이 기력이 쇠해 가문의 당주 자리를 물려주겠다고 합니다. 당주가 되면 영지와 재산을 다스리지만, 평생 가문의 이름에 묶이게 됩니다. 형제들은 저마다 그 자리를 탐내는 눈치입니다.",
-  choices:x=>[
-   {title:"당주 자리를 물려받는다",desc:"재산과 책임을 함께 진다",run:()=>{x.money+=Math.round(sal()*2);x.happiness-=4;stand(6);x.flags.nobleHead=true;achieve("가문의 당주가 됨");L("가문의 당주 자리를 물려받음");}},
-   {title:"형제에게 자리를 양보한다",desc:"자유롭지만 몫이 줄어든다",run:()=>{x.happiness+=6;x.relationship+=3;x.money+=Math.round(sal()*.3);L("가문의 당주 자리를 형제에게 양보함");}}]},
- {key:"nobr_n_court",age:31,need:x=>!!x.flags.nobleHead,title:"왕궁의 부름",
+ {key:"nobr_n_court",age:31,need:x=>!!x.flags.nobleHead&&x.age>=(st(x).title?.investAge??-99)+2,title:"왕궁의 부름",
   body:x=>"당주가 된 지 몇 해, 왕궁에서 사자가 찾아왔습니다. 왕이 당신을 대신으로 불러 나라 살림 한 자리를 맡기고 싶어 한다고 합니다. 왕궁 일은 명예롭지만 궁정 귀족들의 시기와 음모도 따라옵니다.",
   choices:x=>[
    {title:"대신 자리를 받아들인다",desc:"이름이 나지만 몸과 마음이 지친다",run:()=>{x.reputation+=6;x.knowledge+=3;x.health-=5;x.flags.f_noble_minister=true;achieve("왕궁의 대신이 됨");L("왕의 부름을 받아 왕궁의 대신이 됨");}},
    {title:"영지에 남겠다고 사양한다",desc:"영지는 지키지만 왕의 눈 밖에 난다",run:()=>{x.relationship+=3;x.reputation-=2;L("왕궁의 부름을 사양하고 영지에 남음");}}]},
 ];
+/* 작위 계승 루트가 생기기 전의 장면. 새로 나오지 않고 그 장면에서 멈춘 저장만 복원한다. */
+const OLD_HEIR={key:"nobr_n_heir",age:27,title:"당주의 자리",
+  body:x=>"부모님이 기력이 쇠해 가문의 당주 자리를 물려주겠다고 합니다. 당주가 되면 영지와 재산을 다스리지만, 평생 가문의 이름에 묶이게 됩니다. 형제들은 저마다 그 자리를 탐내는 눈치입니다.",
+  choices:x=>[
+   {title:"당주 자리를 물려받는다",desc:"재산과 책임을 함께 진다",run:()=>{x.money+=Math.round(sal()*2);x.happiness-=4;stand(6);x.flags.nobleHead=true;achieve("가문의 당주가 됨");L("가문의 당주 자리를 물려받음");}},
+   {title:"형제에게 자리를 양보한다",desc:"자유롭지만 몫이 줄어든다",run:()=>{x.happiness+=6;x.relationship+=3;x.money+=Math.round(sal()*.3);L("가문의 당주 자리를 형제에게 양보함");}}]};
 const NOBLE_OUT={key:"nobr_n_disown",title:"가문의 의절장",
  body:x=>"가문의 문장이 찍힌 편지가 당신을 찾아왔습니다. "+(x.status==="해적"?"해적이 된":"혁명군에 들어간")+" 자식을 더는 가문의 사람으로 둘 수 없다는 의절장입니다. 편지 끝에는 어머니의 떨리는 글씨로 한 줄이 덧붙어 있습니다.",
  choices:x=>[
   {title:"가문의 이름을 버린다",desc:"홀가분하지만 돌아갈 곳이 사라진다",run:()=>{x.happiness-=4;x.combat+=2;x.flags.f_noble_disowned=true;M("불 속에 던진 가문의 문장");L("가문의 의절장을 받고 가문의 이름을 버림");}},
   {title:"어머니에게 몰래 답장을 보낸다",desc:"끈은 남지만 들킬 수 있다",run:()=>{x.relationship+=4;x.money+=Math.round(sal()*.2);x.flags.f_noble_secret_letter=true;L("의절장을 받고도 어머니와 몰래 편지를 주고받음");}}]};
+
+/* ── 귀족 작위 계승 루트 ── */
+const RANKS=["남작","자작","백작","후작","공작"],LOST=["오하라","플레반스"],MERIT=3;
+const hash=t=>{let h=7;for(const c of String(t))h=(h*31+c.charCodeAt(0))>>>0;return h;};
+function title(x){
+ const s=st(x);
+ if(!s.title){
+  const b=x.birthPlace&&!LOST.includes(x.birthPlace.name)?x.birthPlace:x.place;
+  const head=!!x.flags.nobleHead; // 이 루트가 생기기 전에 당주가 된 저장은 수여식만 남는다
+  s.title={stage:head?3:0,next:head?x.age+1:18,seat:b?.name||null,base:hash(x.name+"|"+(b?.name||""))%3,support:0,merit:0};
+  if(head)s.title.head=true;
+  else if(seen(x,"nobr_n_heir"))s.title.renounced=true;
+ }
+ return s.title;
+}
+const lord=(x,t)=>!!t.invested&&x.job==="영주"&&x.status==="민간인";
+const land=t=>t.seat||"고향";
+function favor(x,t){const f=x.flags;return t.support+(f.f_noble_kind_lord?1:0)+(f.f_noble_network?1:0)+(f.f_noble_trader?1:0)-(f.f_noble_taxed?1:0);}
+function grantLevel(x,t){const v=favor(x,t);return Math.max(0,Math.min(RANKS.length-2,t.base+(v>=4?1:0)-(v<=0?1:0)));}
+function titleStage(x,t){
+ const D=land(t),R=RANKS[t.base],step=n=>{if(t.stage!==n)return false;t.stage=n+1;t.next=x.age+3;return true;};
+ if(t.stage===0)return sc("nobr_t_1","가문의 후계자 지명",
+  "늙은 당주가 친척들을 모두 불러 모았습니다. "+D+"의 영지와 "+R+" 작위를 누구에게 물려줄지 정하겠다고 합니다. 사촌은 이미 제 자리인 듯 앉아 있고, 숙부는 말없이 당신의 얼굴을 살핍니다.",
+  [{title:"후계자로 나서겠다고 말한다",desc:"길이 열리지만 친척과 멀어진다",run:()=>{if(!step(0))return;x.knowledge+=3;x.relationship-=3;L("가문의 "+R+" 작위를 이을 후계자로 나섬");}},
+   {title:"작위 없이 살겠다고 말한다",desc:"홀가분하지만 작위를 놓는다",run:()=>{if(t.stage!==0)return;t.renounced=true;x.happiness+=5;x.reputation-=2;M("문장 없는 새 외투");L("가문의 "+R+" 작위 계승을 사양함");}}],{essential:true});
+ if(t.stage===1)return sc("nobr_t_2","영지를 맡은 한 해",
+  "당주가 영지의 인장을 당신에게 맡겼습니다. 한 해 동안 "+D+"의 살림을 꾸려 보라는 시험입니다. 창고는 반쯤 비었고 둑은 금이 갔는데, 숙부가 보낸 서기가 당신의 모든 지출을 받아 적고 있습니다.",
+  [{title:"둑부터 고친다",desc:"주민이 반기지만 사비가 든다",req:{money:Math.round(sal()*.4)},run:()=>{const m=Math.round(sal()*.4);if(x.money<m||!step(1))return;x.money-=m;t.support+=2;x.relationship+=3;M("새 둑에 찍힌 내 손자국");L("사비를 들여 영지의 금 간 둑을 고침");}},
+   {title:"장부를 파고들어 새는 돈을 막는다",desc:"살림은 펴지만 원한을 산다",run:()=>{if(!step(1))return;t.support+=1;x.knowledge+=5;x.relationship-=4;x.flags.f_noble_uncle_grudge=true;L("영지 장부에서 숙부가 빼돌린 돈을 찾아냄");}},
+   {title:"창고의 곡식을 내다 판다",desc:"주머니는 차지만 민심을 잃는다",run:()=>{if(!step(1))return;t.support-=1;x.money+=Math.round(sal()*.6);x.reputation-=4;L("영지 창고의 곡식을 팔아 돈을 마련함");}}],{essential:true});
+ if(t.stage===2)return sc("nobr_t_3","두 장의 유언장",
+  "당주가 쓰러지자 숙부가 처음 보는 유언장을 내밀었습니다. "+R+" 작위를 자신에게 넘긴다는 내용입니다. "+(x.flags.f_noble_uncle_grudge?"장부 일로 앙심을 품은 숙부는 물러설 기색이 없습니다. ":"")+"인장은 진짜처럼 보이지만, 늙은 집사가 당신에게 조용히 고개를 젓습니다.",
+  [{title:"숙부에게 결투를 청한다",desc:"단번에 끝나지만 크게 다친다",run:()=>{if(!step(2))return;t.support+=1;x.combat+=5;x.health-=14;x.reputation+=4;M("새벽 안뜰의 칼 두 자루");L("작위를 걸고 숙부와 결투해 이김");}},
+   {title:"필체를 대조해 왕궁에 고발한다",desc:"떳떳하지만 집안 망신이 퍼진다",run:()=>{if(!step(2))return;t.support+=2;x.knowledge+=4;x.reputation-=5;x.flags.f_noble_uncle_jailed=true;L("위조된 유언장을 왕궁에 고발함");}},
+   {title:"땅을 떼어 주고 입을 막는다",desc:"조용하지만 영지가 줄어든다",run:()=>{if(!step(2))return;t.support-=1;x.money-=Math.min(x.money,Math.round(sal()*.5));x.relationship+=4;L("숙부에게 땅을 떼어 주고 유언장을 거두게 함");}}],{essential:true});
+ if(t.stage===3){
+  const v=favor(x,t),G=RANKS[grantLevel(x,t)];
+  return sc("nobr_t_4","작위 수여식",
+   (t.head?"당주가 된 당신에게 왕궁의 칙사가 찾아왔습니다. 미뤄 둔 작위를 이제 정식으로 내리겠다고 합니다. ":"늙은 당주가 당신의 손에 가문의 반지를 쥐여 주고, 왕궁의 칙사가 수여장을 펼칩니다. ")+
+   (v>=4?D+"의 주민들이 뜰을 메우고 당신의 이름을 외칩니다. ":v<=0?"칙사는 영지의 평판이 나쁘다며 못마땅한 얼굴입니다. ":"친척들은 숨을 죽이고 칙사의 입만 바라봅니다. ")+
+   "수여장에 적힌 작위는 "+G+"입니다. 받아들이면 평생 이 땅을 돌봐야 합니다.",
+   [{title:"무릎을 꿇고 작위를 받는다",desc:"직업이 영주가 되고 땅에 묶인다",run:()=>invest(x,t)},
+    {title:"반지를 사촌에게 건넨다",desc:"자유롭지만 작위는 끝이다",run:()=>{if(t.stage!==3)return;t.stage=4;t.renounced=true;delete x.flags.nobleHead;x.happiness+=5;x.relationship+=3;x.money+=Math.round(sal()*.3);M("사촌의 손에 끼워 준 반지");L("가문의 작위를 사촌에게 넘김");}}],{essential:true,valid:()=>t.stage===3&&civ(x)&&!x.worldMap?.voyage});
+ }
+ return null;
+}
+function invest(x,t){
+ if(t.stage!==3||t.renounced||!civ(x)||x.worldMap?.voyage)return;
+ const lv=grantLevel(x,t),pay=t.head?0:Math.round(sal());
+ t.investing=true;
+ let ok=false;try{ok=setCareer("영주","민간인",undefined,{fresh:true})!==false;}catch{}
+ delete t.investing;
+ if(!ok)return;
+ goHome(x,t);
+ minimumCareerRank(lv);
+ t.stage=4;t.invested=true;t.investAge=x.age;t.rose=x.age;x.flags.nobleHead=true;
+ x.money+=pay;x.reputation+=6;x.happiness-=4;stand(6);
+ achieve("가문의 작위를 계승함");
+ try{addNews(land(t)+"의 새 "+RANKS[lv]+" — "+x.name);}catch{}
+ M("가문의 반지가 끼워지던 날");
+ L("작위 수여식에서 "+RANKS[lv]+" 작위를 계승하고 영주가 됨");
+}
+function goHome(x,t){
+ if(x.worldMap?.voyage||x.place?.name===t.seat)return;
+ let list=[];try{list=travelPlaces();}catch{}
+ const seat=list.find(q=>q.name===t.seat);
+ if(seat){x.place=seat;x.sea=seat.sea;}
+}
+const TITLE_ENVOY=(x,t)=>sc("nobr_t_envoy","집사가 들고 온 반지",
+ "가문의 늙은 집사가 수소문 끝에 당신을 찾아왔습니다. 품에서 꺼낸 것은 당주의 반지입니다. "+(x.status==="해군"?"군복을 벗고 ":"의절장은 없던 일로 할 테니 ")+"집으로 돌아와 작위를 이을 준비를 해 달라고 합니다. 집사의 구두는 다 해져 있습니다.",
+ [{title:"집사와 함께 돌아간다",desc:"계승의 길이 열리지만 지금 길을 접는다",run:()=>{if(t.renounced||t.stage>=4||!["해적","혁명군","해군"].includes(x.status))return;try{setCareer("무직","민간인");}catch{}if(x.status!=="민간인")return;goHome(x,t);t.next=Math.max(t.next,x.age+1);x.happiness-=3;L("집사를 따라 "+land(t)+"의 저택으로 돌아감");}},
+  {title:"반지를 돌려보낸다",desc:"지금을 지키지만 작위를 놓는다",run:()=>{t.renounced=true;x.relationship-=3;x.combat+=2;M("집사의 해진 구두");L("집사를 돌려보내고 작위 계승을 포기함");}}],{essential:true});
+const merit=(t,n)=>{t.merit=(t.merit||0)+n;};
+/* 작위를 받은 뒤: 영지의 큰일(3년 간격)과 승작 */
+const LORD=[
+ {key:"nobr_l_levy",title:"왕궁의 소집령",
+  body:(x,t)=>"해적단이 해안을 휩쓸자 왕궁이 영주들에게 병사를 내라고 명합니다. "+land(t)+"에서 창을 쥘 만한 이들은 대부분 수확을 앞둔 농부입니다. 칙사는 사흘 안에 답을 달라며 대문 앞에 천막을 쳤습니다.",
+  choices:(x,t)=>[
+   {title:"직접 앞장서 싸우러 간다",desc:"큰 공을 세우지만 크게 다친다",run:()=>{merit(t,2);x.combat+=4;x.health-=12;M("해안에 꽂은 가문의 깃발");L("영지의 병사들을 이끌고 해안의 해적을 막음");}},
+   {title:"병사 대신 군자금을 낸다",desc:"농부는 지키지만 돈이 든다",req:{money:Math.round(sal()*.5)},run:()=>{const m=Math.round(sal()*.5);if(x.money<m)return;x.money-=m;merit(t,1);x.relationship+=4;L("소집령에 병사 대신 군자금을 냄");}},
+   {title:"수확이 끝날 때까지 버틴다",desc:"주민은 반기지만 왕궁이 노한다",run:()=>{x.relationship+=5;x.reputation-=5;x.flags.f_lord_defied_levy=true;L("수확을 이유로 왕궁의 소집령을 미룸");}}]},
+ {key:"nobr_l_border",title:"옮겨진 경계석",
+  body:(x,t)=>"밤사이 이웃 영주가 경계석을 숲 안쪽까지 옮겨 놓았습니다. 그 숲은 "+land(t)+" 주민들이 겨울 땔감을 줍는 곳입니다. 이웃 영주는 옛 지도를 흔들며 원래 자기 땅이었다고 우깁니다.",
+  choices:(x,t)=>[
+   {title:"밤에 경계석을 되돌려 놓는다",desc:"통쾌하지만 다툼이 길어진다",run:()=>{x.happiness+=5;x.health-=5;x.flags.f_lord_border_feud=true;M("한밤에 굴린 경계석");L("이웃 영주가 옮긴 경계석을 밤에 되돌려 놓음");}},
+   {title:"옛 문서를 뒤져 재판을 연다",desc:"공이 되지만 오래 시달린다",run:()=>{merit(t,1);x.knowledge+=4;x.happiness-=4;L("옛 문서를 찾아 숲의 소유권 재판에서 이김");}},
+   {title:"숲을 함께 쓰자고 제안한다",desc:"사이는 좋아지지만 얕보인다",run:()=>{x.relationship+=5;x.reputation-=3;L("이웃 영주와 숲을 함께 쓰기로 약속함");}}]},
+ {key:"nobr_l_school",title:"저택의 빈 별채",
+  body:(x,t)=>"저택 별채가 몇 해째 비어 있습니다. 마을 교사는 아이들 학교로 내어 달라 하고, 상인은 비싼 값에 빌려 창고로 쓰겠다고 합니다. 별채 벽에는 어린 당신이 키를 재던 금이 아직 남아 있습니다.",
+  choices:(x,t)=>[
+   {title:"아이들의 학교로 내준다",desc:"공이 되지만 고칠 돈이 든다",req:{money:Math.round(sal()*.4)},run:()=>{const m=Math.round(sal()*.4);if(x.money<m)return;x.money-=m;merit(t,1);x.relationship+=4;x.flags.f_lord_school=true;M("키를 재던 금 옆의 칠판");L("저택 별채를 고쳐 영지의 학교로 내줌");}},
+   {title:"상인에게 창고로 빌려준다",desc:"돈이 들어오지만 원망을 듣는다",run:()=>{x.money+=Math.round(sal()*.5);x.relationship-=4;L("저택 별채를 상인의 창고로 빌려줌");}},
+   {title:"추억의 방으로 남겨 둔다",desc:"마음은 놓이지만 인색해 보인다",run:()=>{x.happiness+=5;x.reputation-=3;M("별채 벽에 남은 키 재기 금");L("저택 별채를 어릴 때 모습 그대로 남겨 둠");}}]},
+ {key:"nobr_l_heir",min:45,title:"반지를 이을 사람",
+  body:(x,t)=>"가문의 반지가 손가락에서 자꾸 헐거워집니다. 친척들은 이제 다음 "+(x.rankTitle||"남작")+"을 정해 두라고 성화입니다. "+((x.children||[]).length?"당신의 아이는 영지 일보다 바깥세상에 더 눈을 빛냅니다.":"당신에게는 아이가 없어 먼 조카의 이름이 오르내립니다.")+" 영지를 가장 잘 아는 사람은 집사의 딸입니다.",
+  choices:(x,t)=>[
+   {title:"핏줄에게 물려주기로 한다",desc:"집안은 조용하지만 영지가 불안하다",run:()=>{x.happiness+=4;x.reputation-=3;x.flags.f_lord_heir="blood";L("핏줄에게 작위를 물려주기로 정함");}},
+   {title:"집사의 딸을 양녀로 들인다",desc:"영지는 든든하지만 친척이 등 돌린다",run:()=>{merit(t,1);x.reputation+=4;x.relationship-=5;x.flags.f_lord_heir="merit";L("집사의 딸을 양녀로 들여 후계자로 정함");}}]},
+];
+function riseScene(x,t){
+ const lv=Math.min(RANKS.length-1,(x.rankLevel||0)+1),N=RANKS[lv];
+ return sc("nobr_l_rise_"+lv,N+" 승작 칙서",
+  ["","영지를 돌본 공이 왕궁에까지 전해졌습니다. ","두 번째 금박 봉투가 저택에 도착했습니다. 왕이 당신의 공로를 직접 읽었다고 합니다. ","왕궁의 큰 문이 당신을 위해 열렸습니다. 이제 왕의 곁에 앉는 자리입니다. ","왕국에 몇 없는 가장 높은 작위가 당신 앞에 놓였습니다. "][lv]+
+  "왕은 당신을 "+N+"으로 올리겠다고 합니다. 작위가 오르면 영지의 수입이 늘지만 왕궁에 바칠 예물과 불려 다닐 일도 함께 늘어납니다.",
+  [{title:"예물을 갖춰 칙서를 받는다",desc:"작위가 오르지만 돈과 기력이 든다",run:()=>{if(!lord(x,t)||(x.rankLevel||0)!==lv-1||(t.merit||0)<MERIT)return;t.merit-=MERIT;t.rose=x.age;x.money-=Math.min(x.money,Math.round(sal()*.3));x.health-=3;x.reputation+=5;minimumCareerRank(lv);if(lv===RANKS.length-1){achieve("공작의 자리에 오름");try{addNews(land(t)+"의 영주 "+x.name+", 공작에 오르다");}catch{}}L("왕궁의 칙서를 받고 "+N+"으로 승작함");}},
+   {title:"지금 작위로 충분하다고 답한다",desc:"영지에 전념하지만 승작은 끝난다",run:()=>{t.content=true;x.relationship+=5;x.happiness+=3;M("돌려보낸 금박 칙서");L(N+" 승작을 사양하고 영지에 남음");}}],{valid:()=>lord(x,t)&&(x.rankLevel||0)===lv-1});
+}
+/* 영주의 평소 일: jobScene()이 부른다. 한 번씩만 나온다 */
+const LORD_JOB=[
+ {key:"nobr_j_court",title:"영주의 재판",
+  body:(x,t)=>"매달 첫날, 저택 마루는 재판정이 됩니다. 오늘은 빵을 훔친 소년과 도둑맞은 빵집 주인이 섰습니다. 소년은 동생들이 굶었다고 하고, 주인은 벌써 세 번째라고 합니다.",
+  choices:(x,t)=>[
+   {title:"빵값을 대신 치르고 돌려보낸다",desc:"마음은 편하지만 말이 나온다",run:()=>{x.money-=Math.min(x.money,Math.round(sal()*.03));x.happiness+=3;x.reputation-=2;L("빵을 훔친 소년의 빵값을 대신 치름");}},
+   {title:"빵집에서 일해 갚게 한다",desc:"공정하지만 품이 많이 든다",run:()=>{merit(t,1);x.knowledge+=2;x.health-=3;x.flags.f_lord_bread_boy=true;L("빵을 훔친 소년을 빵집에서 일하게 함");}}]},
+ {key:"nobr_j_tax",title:"세금 걷는 날",
+  body:(x,t)=>"세금을 걷는 날, "+land(t)+"의 주민들이 저택 앞에 줄을 섰습니다. 돈 대신 달걀과 털실을 든 이들도 많습니다. 세리는 물건은 받지 말자고 하고, 줄 끝의 노인은 빈손을 비비고 있습니다.",
+  choices:(x,t)=>[
+   {title:"달걀과 털실도 받아 준다",desc:"고맙단 말은 듣지만 수입이 준다",run:()=>{x.money-=Math.min(x.money,Math.round(sal()*.05));x.relationship+=4;M("세금으로 받은 달걀 바구니");L("세금 대신 달걀과 털실을 받아 줌");}},
+   {title:"정해진 돈만 받는다",desc:"곳간은 차지만 인심을 잃는다",run:()=>{x.money+=Math.round(sal()*.1);merit(t,1);x.relationship-=3;L("영지의 세금을 정해진 대로 걷음");}}]},
+ {key:"nobr_j_feast",title:"풍년제의 첫 잔",
+  body:(x,t)=>"풍년제의 밤, 첫 잔은 영주가 들어야 잔치가 시작됩니다. 그런데 하필 왕궁 관리가 장부를 보자며 찾아와 응접실에서 기다립니다. 창밖에서는 북소리가 벌써 울리기 시작했습니다.",
+  choices:(x,t)=>[
+   {title:"관리를 잔치 자리로 끌고 간다",desc:"신나지만 관리가 얼굴을 찌푸린다",run:()=>{x.happiness+=5;x.reputation-=3;M("북소리 속에 든 첫 잔");L("왕궁 관리를 풍년제 잔치에 끌고 감");}},
+   {title:"첫 잔만 들고 장부를 편다",desc:"일은 끝내지만 잔치를 놓친다",run:()=>{merit(t,1);x.knowledge+=2;x.happiness-=3;L("풍년제 첫 잔만 들고 밤새 장부를 맞춤");}}]},
+];
+function lordJobScene(){
+ const x=P();if(!x||!x.flags?.nobleRoyal?.title)return null;
+ const t=title(x);if(!lord(x,t))return null;
+ const e=LORD_JOB.find(e=>!seen(x,e.key));
+ return e?mk(x,e,t):null;
+}
 
 /* ── 왕족 계승 루트 ── */
 function royalStage(x,r){
@@ -135,7 +271,18 @@ function offer(){
  const s=st(x),fam=x.family;
  if(fam==="귀족 가문"){
   if(outlaw(x)&&x.age>=18&&!seen(x,NOBLE_OUT.key)&&!x.flags.f_noble_disowned)return mk(x,NOBLE_OUT);
+  const t=title(x);
+  if(!t.renounced&&t.stage<4){
+   if(x.flags.f_noble_disowned)t.renounced=true;
+   else if(civ(x)){if(x.age>=t.next&&!x.worldMap?.voyage)return titleStage(x,t);}
+   else if(x.age>=18&&x.age<=40&&!seen(x,"nobr_t_envoy")&&(x.status==="해군"||outlaw(x)&&x.flags.f_noble_secret_letter&&x.age-(x.seenScenes?.[NOBLE_OUT.key]??x.age)>=3))return TITLE_ENVOY(x,t);
+  }
+  if(lord(x,t)&&!t.content&&(t.merit||0)>=MERIT&&(x.rankLevel||0)<RANKS.length-1&&x.age-t.rose>=4)return riseScene(x,t);
   if(!civ(x)||x.age-s.last<2)return null;
+  if(lord(x,t)&&x.age-s.last>=3&&x.age>=t.investAge+2){
+   const e=LORD.find(e=>x.age>=(e.min||0)&&!seen(x,e.key));
+   if(e){s.last=x.age;return mk(x,e,t);}
+  }
   const e=NOBLE.find(e=>x.age>=e.age&&!seen(x,e.key)&&(!e.need||e.need(x)));
   if(!e)return null;s.last=x.age;return mk(x,e);
  }
@@ -159,15 +306,29 @@ function offer(){
 function mk(x,e,r){return sc(e.key,e.title,e.body(x,r),e.choices(x,r));}
 function restore(key){
  const x=P();if(!x||!/^nobr_/.test(String(key)))return null;
- const all=[...NOBLE,NOBLE_OUT,...KING].find(e=>e.key===key);
- if(all)return x.family==="왕족"?mk(x,all,royal(x)):mk(x,all);
+ const all=[...NOBLE,OLD_HEIR,NOBLE_OUT,...KING,...LORD,...LORD_JOB].find(e=>e.key===key);
+ if(all)return x.family==="왕족"?mk(x,all,royal(x)):/^nobr_[lj]_/.test(key)?mk(x,all,title(x)):mk(x,all);
+ if(x.family==="귀족 가문"){
+  const t=title(x);
+  if(key==="nobr_t_envoy")return t.renounced?null:TITLE_ENVOY(x,t);
+  const q=/^nobr_l_rise_/.test(key)?(lord(x,t)?riseScene(x,t):null):t.renounced?null:titleStage(x,t);
+  return q&&q.key===key?q:null;
+ }
  if(x.family!=="왕족")return null;
  const r=royal(x);
  if(key==="nobr_r_envoy")return r.renounced?null:ROYAL_OUT(x,r);
  const s=royalStage(x,r);return s&&s.key===key?s:null;
 }
 function summary(x){
- x=x||P();if(!x||x.family!=="왕족"||!x.flags?.nobleRoyal?.royal)return "";
+ x=x||P();
+ if(x?.family==="귀족 가문"&&x.flags?.nobleRoyal?.title){
+  const t=x.flags.nobleRoyal.title;
+  if(lord(x,t))return land(t)+"의 "+x.rankTitle+(t.content||(x.rankLevel||0)>=RANKS.length-1?"":" · 승작 공로 "+Math.min(MERIT,t.merit||0)+"/"+MERIT);
+  if(t.invested)return land(t)+"의 작위를 내려놓음";
+  if(t.renounced)return "가문의 작위 계승 포기";
+  return x.age<16?"":RANKS[t.base]+" 작위 계승 "+t.stage+"/4";
+ }
+ if(!x||x.family!=="왕족"||!x.flags?.nobleRoyal?.royal)return "";
  const r=x.flags.nobleRoyal.royal;
  if(r.crowned)return r.kingdom+"의 왕";
  if(r.renounced)return r.kingdom+" 왕위 계승 포기";
@@ -177,7 +338,7 @@ if(typeof buildExtraScenes==="function"){
  const old=buildExtraScenes;
  buildExtraScenes=function(){const res=old.apply(this,arguments);try{const s=offer();if(s&&typeof scenes!=="undefined"&&!scenes.some(q=>q?.key===s.key))scenes.push(s);}catch(e){}return res;};
 }
-const api={offer,restore,summary,crown,KINGDOM,NOBLE,KING};
+const api={offer,restore,summary,crown,invest,lordJobScene,KINGDOM,NOBLE,KING,RANKS,LORD,LORD_JOB};
 root.NobleRoyal=api;
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);
