@@ -4913,6 +4913,7 @@
           혁명군: 380000,
           천룡인: 6000000,
           왕: 3000000,
+          영주: 1250000,
         };
         let b = (base[job] ?? 650000) * 1.07;
         if(!p.story&&!p.flags?.tokiFuture&&!p.flags?.storyFinale?.completed)b*=window.IslandActions?.incomeFactor(p)||1;
@@ -8062,6 +8063,7 @@
       const careerLadders = {
         "사이퍼 폴": ["후보생","CP1~CP3","CP4~CP6","CP7~CP8","CP9","CP0","CP0 가면 요원"],
         왕: ["왕"],
+        영주: ["남작", "자작", "백작", "후작", "공작"],
         해군: [
           "신병",
           "이등병",
@@ -8159,6 +8161,7 @@
       };
       function setCareer(job, status = "민간인", foundingToken) {
         if (job === "왕" && (foundingToken !== NATION_FOUNDING_TOKEN || !((p.flags.nation && p.flags.nationStage === 1) || p.flags.nobleRoyal?.royal?.crowning))) return false;
+        if (job === "영주" && !p.flags.nobleRoyal?.title?.investing) return false; // 작위 수여식에서만
         const prevStatus = p.status;
         const leavingCanonCrew=window.CompanionDream.member(p)&&status!=="해적";
         const privateShip=leavingCanonCrew?p.flags.companionDreamPrivateShip:null;
@@ -8231,6 +8234,7 @@
       ];
       function promotionRequirements(player, ladder, merit) {
         if (player.status === "사이퍼 폴") return window.CipherPol?.requirements(player, merit) || null;
+        if (player.job === "영주") return null; // 승작은 noble-royal.js의 칙서로만
         const next = (player.rankLevel || 0) + 1;
         if (next >= ladder.length) return null;
         const navy = player.status === "해군";
@@ -8851,7 +8855,7 @@
         if(window.CompanionDream.member(p))return null;
         if (window.CipherPol?.spyActive?.()) return null;
         if (p.status === "사이퍼 폴") return null; // 탈퇴는 CP 전용 사건에서
-        if (p.job === "왕") return null;
+        if (p.job === "왕" || p.job === "영주") return null;
         if (p.status === "천룡인") return celestialMajorScene();
         const choices = [
           p.job === "은퇴자"
@@ -19032,6 +19036,7 @@
       }
       function jobScene() {
         if (p.job === "왕") return kingJobScene();
+        if (p.job === "영주") return window.NobleRoyal?.lordJobScene?.() || null;
         if (p.status === "천룡인") return celestialJobScene();
         if (p.job === "학자") return scholarJobScene();
         const st = p.status,
@@ -24101,7 +24106,7 @@
         return r;
       }
       function meetsJob(j) {
-        if (j === "왕") return false;
+        if (j === "왕" || j === "영주") return false;
         const r = jobReq(j);
         return (
           !(r.knowledge && p.knowledge < r.knowledge) &&
@@ -24189,6 +24194,7 @@
         "현상금 사냥꾼": ["민간인", [["tracking","수배범 추적 장비",650000,{skill:"검술",growth:2,merit:1}]]],
         "천룡인": ["천룡인", [["archive","가문 문서 및 외교 자료",1800000,{knowledge:1,merit:2}]]],
         "왕": ["민간인", [["admin","왕국 행정용 전보벌레망",2000000,{pay:0.05,merit:2}]]],
+        "영주": ["민간인", [["estate","영지 관리용 전보벌레",1200000,{pay:0.05,merit:1}]]],
       };
       function currentCareerGear(player = p) {
         if (!player || player.story || player.age < 16 || player.flags?.retired ||
@@ -34103,6 +34109,7 @@
         const _setCareer = setCareer;
         setCareer = function (job, status = "민간인", foundingToken, options = {}) {
           if (job === "왕" && (foundingToken !== NATION_FOUNDING_TOKEN || !((p.flags.nation && p.flags.nationStage === 1) || p.flags.nobleRoyal?.royal?.crowning))) return false;
+        if (job === "영주" && !p.flags.nobleRoyal?.title?.investing) return false; // 작위 수여식에서만
           const prev=p.careerTrack, key=trackKey(job), same=!!prev&&trackKey(prev)===key;
           const m=options.fresh?null:same?careerRecord():p.careerMemory?.[key];
           if(prev&&!same&&!options.skipRemember)rememberCareer();
@@ -50951,7 +50958,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking.js?v=notice0" defer></script>
     <script src="ranking-legend.js?v=1" defer></script>
     <script src="rumors.js?v=1" defer></script>
-    <script src="noble-royal.js?v=1" defer></script>
+    <script src="noble-royal.js?v=2" defer></script>
     <script src="collection.js?v=20261219meroS" defer></script>
     <script src="canon-sd.js?v=canonLife3" defer></script>
     <script src="canon-life.js?v=4" defer></script>
@@ -50980,7 +50987,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="romance-route.js?v=canonLife1" defer></script>
     <script src="fan-letter.js?v=fanFrequency1" defer></script>
     <script src="family-route.js?v=20261215crocodile" defer></script>
-    <script src="cipher-pol.js?v=witnessLocations1" defer></script>
+    <script src="cipher-pol.js?v=lord1" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="island-routes.js?v=marineford1" defer></script>
@@ -51004,7 +51011,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="toki-future.js?v=futureIslands1" defer></script>
     <script src="future-characters.js?v=marineford1" defer></script>
     <script src="future-special-islands.js?v=marineford1" defer></script>
-    <script src="future-event-filter.js?v=marineford1" defer></script>
+    <script src="future-event-filter.js?v=lord1" defer></script>
     <script src="beauty-hobby.js?v=3" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */

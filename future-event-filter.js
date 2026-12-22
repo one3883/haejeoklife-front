@@ -87,7 +87,7 @@ function jobChange(){
  const jobs=["요리사","의사 견습","조선공","상인","어부","목수","농부","광부","연구원","과학자","현상금 사냥꾼"].filter(j=>j!==p.job&&Object.hasOwn(careerLadders,j));
  return scene("career","새로운 직업을 찾아","이 시대의 일터에서는 누구나 자신의 능력에 맞는 길을 선택할 수 있습니다.",[
  ...jobs.map(j=>ch(j+"이(가) 된다","직업 변경",()=>{setCareer(j,"민간인");p.flags.retired=false;log("미래에서 "+j+" 일을 시작함");})),
- ch("현재 직업 유지","변경하지 않음",()=>{})],{callbackValid:()=>free()&&p.status==="민간인"&&p.job!=="왕"&&!p.flags.retired});
+ ch("현재 직업 유지","변경하지 않음",()=>{})],{callbackValid:()=>free()&&p.status==="민간인"&&!["왕","영주"].includes(p.job)&&!p.flags.retired});
 }
 function hunter(){
  const c=root.FutureCharacters?.CAST.filter(x=>x.role==="criminal"||x.role==="pirate").find(x=>!state().hunterWins?.[x.id]);
@@ -144,7 +144,7 @@ function general(){
  add(trade,()=>p.age>=18);add(trainSword,()=>!p.flags.retired);
  add(hakiLearnScene);add(hakiScene,()=>p.haki?.length>0);add(rokushikiTrainingScene);
  add(retirementScene,()=>p.age>=60&&!p.flags.retired);add(retirementIncomeScene,()=>retirementActive());
- add(jobChange,()=>p.status==="민간인"&&p.job!=="왕"&&!p.flags.retired);
+ add(jobChange,()=>p.status==="민간인"&&!["왕","영주"].includes(p.job)&&!p.flags.retired);
  add(()=>civilianCareerEvents()?.next(p.job),()=>p.status==="민간인"&&!p.flags.retired);
  add(kingJobScene,()=>p.job==="왕");add(recruitScene,()=>p.status==="해적"&&p.rankTitle==="선장"&&!!p.vessel);
  add(treasureScene,()=>p.status==="해적");add(navyTrainingScene,()=>p.status==="해군");
