@@ -78,8 +78,9 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
   born(L);p.age=8;p.flags.srace.done={};let s=S.scene(S.BY.l_lantern);scenes=[s];sceneIndex=0;rnd(.99,()=>s.choices[0].run());o.glass=[scenes[1]?.key,!!scenes[1]?.callbackValid(),!!S.restore("srace_lab_glass")];
   o.lab=[p.place.name,!!p.flags.srace.lab,S.kidPicks(p).map(e=>e.id)];
   const flow=[];while(p.flags.srace.lab&&p.age<16){p.age++;for(const e of S.kidPicks(p)){flow.push(p.age+e.id);const q=S.scene(e);scenes=[q];sceneIndex=0;rnd(.99,()=>q.choices[0].run());}}
-  o.flow=flow;o.out=[p.place.name,p.age,!!p.flags.srace.lab,S.kidPicks(p).map(e=>e.id).includes("l_home")];
-  born(L);p.age=13;s=S.scene(S.BY.l_dogs);scenes=[s];sceneIndex=0;rnd(.99,()=>s.choices[1].run());o.teen=[!!p.flags.srace.lab,p.place.name];
+  o.flow=flow;o.out=[p.place.name,p.age,!!p.flags.srace.lab,S.kidPicks(p).map(e=>e.id).includes("l_home"),p.birthPlace.name];
+  o.tags=S.EV.filter(e=>e.kid).map(e=>[e.race,e.lab!==undefined,(S.scene(e).tags||[]).join()]);
+  born(L);p.age=13;s=S.scene(S.BY.l_dogs);scenes=[s];sceneIndex=0;rnd(.99,()=>s.choices[1].run());o.teen=[!!p.flags.srace.lab,p.place.name===p.birthPlace.name];
   // 6) 어른 사건
   o.adult={};
   for(const r of S.RACES){
@@ -107,11 +108,12 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  }).catch(e=>({fatal:String(e)}));
  if(process.argv.includes("--dump"))console.log(JSON.stringify(R,null,1));
  assert.ok(!R.fatal,R.fatal);assert.deepEqual(errors,[]);assert.deepEqual(R.text,[]);assert.deepEqual(R.err,[]);
+ const OUTSIDE=["꽃의 도읍","에비스 마을","쿠리","엘바프","엘바프 항구","홀케이크 아일랜드","엔젤 아일랜드","조우","뉴하프만 왕국","바르티고","메르베유","쿠라이가나 섬"];
  for(const x of R.rate)assert.ok(x>.0015&&x<.005,"출생 확률 "+R.rate);
- assert.deepEqual(R.sea,[["삼안족"],["고대 거인족","삼안족"].sort()]);
+ assert.deepEqual(R.sea,[["삼안족"],["고대 거인족","루나리아족","삼안족"]]);
  for(const [r,a] of Object.entries(R.birth))for(const b of a){assert.equal(b[0],r);
   if(r==="고대 거인족"){assert.equal(b[1],"엘바프");assert.equal(b[2],"왕족");assert.ok(b[4]>=24&&b[4]<=34&&b[6]>20000);}
-  if(r==="루나리아족"){assert.equal(b[1],"쿠라이가나 섬");assert.equal(b[2],"숨어 사는 가정");assert.ok(b[4]>=14&&b[4]<=24&&b[5]>=82);}
+  if(r==="루나리아족"){assert.ok(OUTSIDE.includes(b[1]),b[1]);assert.equal(b[2],"숨어 사는 가정");assert.ok(b[4]>=14&&b[4]<=24&&b[5]>=82);}
   if(r==="삼안족")assert.ok(b[1]!=="쿠라이가나 섬"&&b[1]!=="성지 마리조아");}
  assert.deepEqual(R.scale,[3,1,1,30]);
  for(const [r,c] of Object.entries(R.child)){const min={"고대 거인족":.75,"삼안족":.6,"루나리아족":.75}[r];
@@ -119,14 +121,15 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
   assert.ok(c.own/c.all>=min,r+" 전용 비율 "+c.own/c.all);assert.deepEqual(c.restoreBad,[]);assert.ok(c.empty/c.lives<1.5,r+" 빈 해");assert.equal(c.labForeign,0);}
  assert.equal(R.child["삼안족"].opened,30);assert.ok(R.child["루나리아족"].labs>=3);assert.ok(R.child["루나리아족"].king>=20);assert.ok(R.child["고대 거인족"].moves>=25);
  assert.equal(R.lab[0],"펑크 해저드");assert.equal(R.lab[1],true);assert.ok(R.lab[2].length>0&&R.lab[2].every(x=>/^lab_/.test(x)));
- assert.equal(R.out[0],"쿠라이가나 섬");assert.equal(R.out[2],false);assert.ok(R.out[1]===11);assert.ok(R.flow.some(x=>/lab_fire/.test(x)));assert.equal(R.out[3],true);
+ assert.equal(R.out[0],R.out[4]);assert.ok(OUTSIDE.includes(R.out[0]));assert.equal(R.out[2],false);assert.ok(R.out[1]===11);assert.ok(R.flow.some(x=>/lab_fire/.test(x)));assert.equal(R.out[3],true);
  assert.deepEqual(R.glass,["srace_lab_glass",true,true]);assert.deepEqual(R.flow.map(x=>x.replace(/^\d+/,"")),["lab_test","lab_child","lab_kind","lab_break","lab_fire"]);
- assert.deepEqual(R.teen,[false,"쿠라이가나 섬"]);
+ for(const [r,lab,t] of R.tags)assert.equal(t,r==="루나리아족"&&!lab?"Outskirts":"",r);
+ assert.deepEqual(R.teen,[false,true]);
  for(const [r,a] of Object.entries(R.adult)){assert.ok(a[0].length>=6,r+a[0]);assert.equal(new Set(a[0]).size,a[0].length);assert.ok(a[1]>=2);assert.equal(a[2],r!=="고대 거인족",r+" 어른 기술");}
  assert.deepEqual(R.adultLab,["srace_l2_lab",true,true]);
  assert.equal(R.king[0],"king");assert.deepEqual(R.king[1],[["루나리아족",92,true]]);assert.equal(R.king[2],"king");
  assert.deepEqual(R.no,[null,null,null,null,null]);
- assert.deepEqual(R.legacy.map(a=>a[0]),["고대 거인족","삼안족","루나리아족"]);assert.deepEqual([R.legacy[0].slice(1),R.legacy[2].slice(1)],[["엘바프","왕족"],["쿠라이가나 섬","숨어 사는 가정"]]);
+ assert.deepEqual(R.legacy.map(a=>a[0]),["고대 거인족","삼안족","루나리아족"]);assert.deepEqual(R.legacy[0].slice(1),["엘바프","왕족"]);assert.ok(OUTSIDE.includes(R.legacy[2][1]));assert.equal(R.legacy[2][2],"숨어 사는 가정");
  assert.deepEqual(R.fight,[[7,2,.92],[1,3,1],[5,3,.85]]);
  console.log("PASS special races");await browser.close();
 })().catch(e=>{console.error(e.message||e);process.exit(1);});

@@ -3227,15 +3227,19 @@
         }
         return list[list.length - 1];
       }
+      // 세계정부 비가맹국·정부가 손대지 못하는 땅. 루나리아족은 이런 곳의 외곽에 숨어 산다.
+      const LUNARIA_COUNTRIES = ["와노쿠니", "엘바프", "토트랜드"];
+      const LUNARIA_PLACES = ["엔젤 아일랜드", "조우", "뉴하프만 왕국", "바르티고", "메르베유", "쿠라이가나 섬"];
+      const outsideGovernment = (x) => !!x && !x.travelOnly && (LUNARIA_COUNTRIES.includes(x.country) || LUNARIA_PLACES.includes(x.name));
       function raceBirthHome(race) {
         return {스카이피안:"스카이피아", 어인:"어인섬", 인어:"어인섬",
-          밍크족:"조우", 거인족:"엘바프", 소인족:"그린 비트", 버커니어족:"성지 마리조아", "고대 거인족":"엘바프", 루나리아족:"쿠라이가나 섬"}[race];
+          밍크족:"조우", 거인족:"엘바프", 소인족:"그린 비트", 버커니어족:"성지 마리조아", "고대 거인족":"엘바프", 루나리아족:"세계정부 비가맹국"}[race];
       }
       function raceBirthAllowed(place, race) {
         if (!place) return false;
         if (race === "버커니어족") return place.name === "성지 마리조아";
-        // 루나리아족은 사람이 살지 않는 폐허의 섬에 숨어 산다. 다른 종족은 이곳에서 태어나지 않는다.
-        if (race === "루나리아족") return place.name === "쿠라이가나 섬";
+        // 쿠라이가나 섬에서는 루나리아족만 태어난다(birthAllowed).
+        if (race === "루나리아족") return outsideGovernment(place);
         if (race === "고대 거인족") return place.name === "엘바프"; // 왕궁이 있는 곳
         if (!birthAllowed(place) || place.name === "성지 마리조아") return false;
         const home = raceBirthHome(race);
@@ -33806,6 +33810,7 @@
       const LUFFY_ART_DATA = "assets/luffy.webp";
       const IMU_ART_DATA = "assets/imu.webp";
       const ART_LABEL = {
+        outskirts: "외딴 외곽의 은신처",
         "treasure shanks": "보물상자 속의 아기",
         "whitebeard vs shanks": "흰수염에게 전할 경고",
         "child shanks": "어린 샹크스",
@@ -33879,6 +33884,7 @@
         Hachinosu: "Hachinosu.jpg",
         "island_하치노스": "Hachinosu.jpg",
         Harald: "Harald.jpg",
+        Outskirts: "Outskirts.webp",
         Marijoa: "Marijoa.jpg",
         Levely: "Levely.webp",
         reverie: "Levely.webp",
@@ -33986,8 +33992,8 @@
           if (ck) {
             box.style.display = "";
             // 섬 파일이 실패하더라도 같은 섬의 SVG를 유지한다.
-            box.innerHTML = /^island_/i.test(ck)?islandSceneArt(ck.slice(7)).svg:artFor(x, phase).svg;
-            const retry = !/^island_/i.test(ck) && x?.tags?.includes(t)
+            box.innerHTML = /^island_/i.test(ck)?islandSceneArt(ck.slice(7)).svg:ck==="Outskirts"?ART.outskirts():artFor(x, phase).svg;
+            const retry = ck!=="Outskirts" && !/^island_/i.test(ck) && x?.tags?.includes(t)
               ? () => {
                   if (box.contains(img))
                     showArtFor({ ...x, tags: x.tags.filter((tag) => tag !== t) }, phase);
@@ -35687,6 +35693,21 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               .join("") +
             `<path d="M80 40 L560 40" stroke="#ffe680" stroke-width="1" opacity=".3"/>` +
             stars(20, 31, 60),
+        );
+      // 비가맹국 외곽의 무너진 성터(루나리아족의 어린 시절). Outskirts.webp가 있으면 그 그림이 위에 덮인다.
+      ART.outskirts = () =>
+        frame(
+          sky("#2b3350", "#b9785a", "g") +
+            `<circle cx="520" cy="46" r="17" fill="#f5e6c0" opacity=".9"/>` +
+            cloud(170, 42, 1.3, "#5b5672", 0.7) +
+            `<path d="M0 138 L90 84 L170 128 L270 70 L370 126 L470 88 L560 130 L640 98 L640 220 L0 220Z" fill="#4a4660"/>` +
+            `<path d="M0 158 Q160 132 330 152 T640 146 L640 220 L0 220Z" fill="#39403a"/>` +
+            `<g fill="#6a6670"><path d="M372 158 L372 92 L382 92 L382 100 L392 100 L392 92 L402 92 L402 100 L412 108 L412 158Z"/><path d="M412 158 L412 122 L436 118 L452 130 L476 126 L476 158Z"/><path d="M476 158 L476 76 L486 76 L486 84 L496 84 L496 76 L508 80 L512 158Z"/></g>` +
+            `<g fill="#2a2830"><path d="M386 118 h9 v16 h-9Z"/><path d="M488 102 h9 v15 h-9Z"/><path d="M432 158 v-15 q9 -9 18 0 v15Z"/></g>` +
+            `<path d="M436 158 v-12 q5 -6 10 0 v12Z" fill="#ff9d3c" opacity=".75"/>` +
+            `<g fill="#1f2a26"><path d="M560 172 l18 -62 l18 62Z"/><path d="M592 178 l20 -76 l20 76Z"/><path d="M30 176 l17 -58 l17 58Z"/><path d="M66 180 l14 -46 l14 46Z"/></g>` +
+            `<path d="M0 182 Q180 162 380 178 T640 172 L640 220 L0 220Z" fill="#26302a"/>` +
+            `<g stroke="#5b4a3a" stroke-width="4"><path d="M196 190 v-26 M226 192 v-24 M256 190 v-26"/><path d="M188 174 L264 178" stroke-width="3"/></g>`,
         );
       ART.kingdom = () =>
         frame(
