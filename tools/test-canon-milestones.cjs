@@ -18,12 +18,12 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    for(const id of Object.keys(CanonMilestones.MS)){
     const L=CanonMilestones.MS[id],r=[];
     start(id);
-    for(let i=0;i<L.length;i++){
+    for(const i of L.map((_,k)=>k).sort((a,b)=>L[a].age-L[b].age||a-b)){
      const before=yearAt(L[i].age-1).length;
      const at=yearAt(L[i].age);
-     const s=at[0];if(!s){out.err="missing "+id+i+" "+JSON.stringify([p.status,p.job,p.health,p.flags.pendingDeath,p.flags.impelDown,p.story,before]);return out;}
+     const s=at[0];if(!s){out.err="missing "+id+i+" "+JSON.stringify([p.place?.name,scenes.map(x=>x?.title).join("/"),p.status,p.job,p.health,p.flags.pendingDeath,p.flags.impelDown,p.story,before]);return out;}
      const rest=s&&CanonMilestones.restore(s.key);
-     r.push({before,n:at.length,key:s?.key,title:s?.title,kid:!!s?.kid,choices:s?.choices?.length,restore:rest?.title===s?.title});
+     r[i]=({before,n:at.length,key:s?.key,title:s?.title,kid:!!s?.kid,choices:s?.choices?.length,restore:rest?.title===s?.title});
      const before2=[p.status,p.job];const want=L[i].canon[4];
      r[i].desc=s.choices[0].desc;s.choices[0].run();
      r[i].saved=p.flags.canonLife.ms?.[i];r[i].to=want||null;r[i].after=[p.status,p.job];r[i].before2=before2;r[i].again=yearAt(L[i].age+1).filter(x=>x.key===s.key).length;r[i].restoreAfter=CanonMilestones.restore(s.key);
@@ -36,8 +36,8 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    out.record=lifeRecord({type:"노환"}).includes("【원작 인물의 삶】");
    // 조로 이정표는 나이 순서로 나온다(14세 장면이 19세보다 먼저)
    start("zoro");p.flags.canonLife.ms={0:"canon"};out.zoro14=yearAt(14).map(x=>x.key);
-   // C등급: 이정표 없음, 그래도 엔딩 기록은 남는다
-   start("sanji");out.sanji=[CanonMilestones.grade("sanji"),CanonMilestones.ending(p).includes("C등급"),CanonMilestones.summary(p)];
+   // 상디는 A등급
+   start("sanji");out.sanji=[CanonMilestones.grade("sanji"),CanonMilestones.ending(p).includes("A등급"),CanonMilestones.summary(p)];
    // 다른 길: 코비가 해적선에 남으면 해적이 된다. 어릴 때 이정표는 신분을 바꾸지 않는다. 이미 해적이면 바뀌지 않는다.
    start("koby");p.flags.canonLife.ms={0:"canon"};let s=yearAt(16)[0];s.choices[1].run();out.kobyAlt=p.status;
    start("usopp");p.flags.canonLife.ms={0:"canon"};setCareer("해적","해적");s=yearAt(17)[0];out.usoppHint=s.choices[0].desc;
@@ -55,7 +55,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.deepEqual(errors,[]);
  for(const [id,c] of Object.entries(R.cast)){
   c.r.forEach((x,i)=>{
-   if(x.to){const st={pirate:"해적",captain:"해적",navy:"해군",revo:"혁명군"}[x.to],jb={hunter:"현상금 사냥꾼",shipwright:"조선공"}[x.to];
+   if(x.to){const st={pirate:"해적",captain:"해적",navy:"해군",revo:"혁명군"}[x.to],jb={hunter:"현상금 사냥꾼",shipwright:"조선공",cook:"요리사"}[x.to];
     if(st)assert.equal(x.after[0],st,id+i+" 신분");if(jb)assert.equal(x.after[1],jb,id+i+" 직업");assert.match(x.desc,/ — /,id+" 힌트");}
    else assert.equal(x.after[0],x.before2[0],id+i+" 신분 그대로");
    assert.equal(x.before,0,id+i+" 이전 해");assert.equal(x.n,1,id+i+" 그 해 "+JSON.stringify(x));
@@ -65,9 +65,9 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
   assert.match(c.summary,/원작 이정표 (\d+)\/\1( · A등급)? \(원작대로 \1 · 다른 길 0\)/);
  }
  assert.equal(R.cast.zoro.r[0].kid,true);assert.equal(R.cast.zoro.r[1].kid,false);
- assert.equal(Object.keys(R.cast).length,20);assert.equal(R.kobyAlt,"해적");assert.doesNotMatch(R.usoppHint,/ — /);assert.equal(R.saboKid,"민간인");assert.equal(R.normal,0);assert.equal(R.late,0);
+ assert.equal(Object.keys(R.cast).length,21);assert.equal(R.kobyAlt,"해적");assert.doesNotMatch(R.usoppHint,/ — /);assert.equal(R.saboKid,"민간인");assert.equal(R.normal,0);assert.equal(R.late,0);
  assert.equal(R.panel,true,"꿈과 평판 표시");
  assert.match(R.zoroEnd,/A등급[\s\S]*원작 엔딩: 세계 최강을 향해 걸은 삼도류 검사/);assert.match(R.zoroAlt,/원작 엔딩: 원작과 다른 검의 길/);assert.equal(R.record,true);
- assert.deepEqual(R.zoro14,["cl_zoro_2"]);assert.deepEqual(R.sanji,["C",true,""]);
+ assert.deepEqual(R.zoro14,["cl_zoro_2"]);assert.deepEqual(R.sanji,["A",true,"원작 이정표 0/8 · A등급"]);
  console.log("OK canon milestones",Object.keys(R.cast).length,"cast");
 })().catch(e=>{console.error(e);process.exit(1);});
