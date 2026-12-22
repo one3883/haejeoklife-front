@@ -300,9 +300,10 @@ function defeatLedger(P){
 }
 function canEncounter(P,name){
  if(!P||P.story)return true;
+ // 원작 인물로 살기: 내가 그 인물이면 따로 마주치지 않는다(CanonSD에 없는 인물은 이름으로).
+ if(globalThis.CanonLife?.isSelf?.(P,name))return false;
  const id=encounterId(name);
  if(!id)return true;
- // 원작 인물로 살기: 내가 그 인물이면 따로 마주치지 않는다.
  if(globalThis.CanonLife?.isSelf?.(P,id))return false;
  const age=defeatLedger(P)[id];
  return !Number.isFinite(age)||P.age-age>=DEFEAT_COOLDOWN;

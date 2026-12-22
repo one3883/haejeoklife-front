@@ -28,8 +28,31 @@ const CAST=[
  C("uta","우타","왕족과 섬사람","여성","인간","에레지아","해적 가족",1503,"음악의 섬에서 노래하는 소녀",{미모:3},"선량"),
  C("carrot","캐럿","왕족과 섬사람","여성","밍크족","조우","평범한 가정",1509,"코끼리 등 위의 숲에서 자란 토끼 밍크",{무투술:3},"용기"),
  C("kinemon","킨에몬","왕족과 섬사람","남성","인간","꽃의 도읍","평범한 가정",1500,"와노쿠니의 사무라이 집안 아이",{검술:5},"용기",{combat:2}),
+ // 3단계: C등급(프로필만) 20명
+ C("sanji","상디","밀짚모자 일당","남성","인간","오렌지 마을","평범한 가정",1503,"바다 위 식당의 요리사를 꿈꾸는 소년",{요리:5,무투술:2},"선량"),
+ C("tashigi","타시기","해군","여성","인간","시모츠키 마을","평범한 가정",1501,"명검을 모으는 검사",{검술:4},"신중"),
+ C("helmeppo","헬메포","해군","남성","인간","쉘즈 타운","해군 가족",1505,"해군 대령의 응석받이 아들",{검술:2},"야심"),
+ C("pudding","샬롯 푸딩","혁명군과 해적","여성","인간","홀케이크 아일랜드","해적 가족",1507,"세 번째 눈을 감춘 과자 장인",{요리:4},"야심"),
+ C("hachi","하치","혁명군과 해적","남성","어인","어인섬","가난한 가정",1500,"여섯 팔로 칼을 쓰는 문어 어인",{검술:3,요리:2},"선량"),
+ C("dadan","다단","혁명군과 해적","여성","인간","콜보산","가난한 가정",1500,"산속 산적 일가의 우두머리",{무투술:3},"야심"),
+ C("kaya","카야","왕족과 섬사람","여성","인간","시롭 마을","넉넉한 가정",1505,"병약하지만 의사를 꿈꾸는 저택의 아가씨",{의술:3},"선량",{knowledge:3}),
+ C("nojiko","노지코","왕족과 섬사람","여성","인간","코코야시 마을","가난한 가정",1502,"귤밭을 지키는 씩씩한 언니",{장사:2},"용기"),
+ C("makino","마키노","왕족과 섬사람","여성","인간","후샤 마을","평범한 가정",1500,"시골 마을 술집의 주인",{요리:3,장사:2},"선량"),
+ C("rebecca","레베카","왕족과 섬사람","여성","인간","드레스로자 왕도","넉넉한 가정",1508,"투기장에 선 몰락한 왕가의 딸",{검술:3},"용기"),
+ C("momonosuke","코즈키 모모노스케","왕족과 섬사람","남성","인간","꽃의 도읍","넉넉한 가정",1508,"와노쿠니 쇼군 가문의 후계자",{검술:2},"신중"),
+ C("hiyori","코즈키 히요리","왕족과 섬사람","여성","인간","꽃의 도읍","넉넉한 가정",1500,"숨어 사는 쇼군 가문의 딸",{미모:4},"신중"),
+ C("inuarashi","이누아라시","왕족과 섬사람","남성","밍크족","조우","평범한 가정",1500,"낮의 숲을 다스리는 개 밍크",{검술:4},"용기"),
+ C("nekomamushi","네코마무시","왕족과 섬사람","남성","밍크족","조우","평범한 가정",1500,"밤의 숲을 다스리는 고양이 밍크",{무투술:4},"용기"),
+ C("iceburg","아이스버그","왕족과 섬사람","남성","인간","워터 세븐","고아원",1500,"조선소 거리의 냉철한 일꾼",{제작:4},"신중",{knowledge:2}),
+ C("keimi","케이미","왕족과 섬사람","여성","인어","어인섬","평범한 가정",1506,"디자이너를 꿈꾸는 인어",{제작:2},"선량"),
+ C("dorry","도리","왕족과 섬사람","남성","거인족","엘바프","평범한 가정",1500,"전사의 나라에서 자란 거인 전사",{무투술:3},"용기",{combat:2}),
+ C("brogy","브로기","왕족과 섬사람","남성","거인족","엘바프","평범한 가정",1500,"도끼를 든 거인 전사",{무투술:3},"용기",{combat:2}),
+ C("pell","페르","왕족과 섬사람","남성","인간","알바나","평범한 가정",1500,"사막 왕국의 호위 무사",{무투술:3},"신중"),
+ C("conis","코니스","왕족과 섬사람","여성","인간","엔젤 아일랜드","평범한 가정",1504,"구름 위 섬에서 자란 소녀",{항해술:2},"선량"),
 ];
 const BY=new Map(CAST.map(c=>[c.id,c]));
+// 등급: A 이정표 8개 이상 + 전용 엔딩, B 이정표 2~3개, C 프로필만(canon-milestones.js가 이정표를 가진다)
+function grade(id){const n=root.CanonMilestones?.MS?.[id]?.length||0;return n>=8?"A":n>=2?"B":"C";}
 const GROUPS=[...new Set(CAST.map(c=>c.group))];
 let pending=null;
 const flag=P=>P?.flags?.canonLife&&typeof P.flags.canonLife==="object"?P.flags.canonLife:null;
@@ -39,6 +62,7 @@ function idOf(x){
  if(!x)return null;
  const s=String(x);
  if(BY.has(s))return s;
+ const byName=CAST.find(c=>c.name===s);if(byName)return byName.id;
  const sd=root.CanonSD;
  return sd?.encounterId?.(s)||sd?.resolve?.(s)||s;
 }
@@ -72,8 +96,8 @@ function openPicker(){
   box=doc.createElement("div");box.id="canonLifePicker";box.setAttribute("role","dialog");box.setAttribute("aria-label","원작 인물 고르기");
   box.className="canon-life-picker";
   box.innerHTML='<div class="canon-life-card"><div class="canon-life-head"><strong>원작 인물로 살기</strong><button type="button" class="canon-life-close" aria-label="닫기">✕</button></div>'+
-   '<p class="small muted">고른 인물로 태어나 처음부터 인생을 삽니다. 출생지·가정환경·성별·종족은 그 인물을 따르고, 어릴 때부터 그 인물다운 솜씨를 조금 갖고 시작합니다. 모든 인물은 대해적시대(해원력 1500년 무렵)에 태어나며, 원작대로 살지는 당신이 정합니다. 자유 인생과 같은 저장을 씁니다.</p>'+
-   GROUPS.map(g=>'<h3>'+esc(g)+'</h3><div class="canon-life-grid">'+CAST.filter(c=>c.group===g).map(c=>'<button type="button" class="canon-life-pick" data-id="'+c.id+'"><b>'+esc(c.name)+'</b><span>'+esc(c.place)+' · '+esc(c.race)+'</span><small>'+esc(c.intro)+'</small></button>').join("")+'</div>').join("")+
+   '<p class="small muted">고른 인물로 태어나 처음부터 인생을 삽니다. 출생지·가정환경·성별·종족은 그 인물을 따르고, 어릴 때부터 그 인물다운 솜씨를 조금 갖고 시작합니다. 모든 인물은 대해적시대(해원력 1500년 무렵)에 태어나며, 원작대로 살지는 당신이 정합니다. 자유 인생과 같은 저장을 씁니다.</p><p class="small muted">등급 — <b>A</b>: 원작 이정표 8개 이상과 전용 엔딩 · <b>B</b>: 원작 이정표 2개 · <b>C</b>: 그 인물의 조건으로 시작하는 자유 인생</p>'+
+   GROUPS.map(g=>'<h3>'+esc(g)+'</h3><div class="canon-life-grid">'+CAST.filter(c=>c.group===g).map(c=>'<button type="button" class="canon-life-pick" data-id="'+c.id+'"><b>'+esc(c.name)+' <em class="canon-life-grade g'+grade(c.id)+'">'+grade(c.id)+'</em></b><span>'+esc(c.place)+' · '+esc(c.race)+'</span><small>'+esc(c.intro)+'</small></button>').join("")+'</div>').join("")+
    '</div>';
   doc.body.appendChild(box);
   box.addEventListener("click",e=>{
@@ -97,7 +121,7 @@ if(root.document&&root.addEventListener){
   if(new URLSearchParams(root.location.search).get("mode")==="canon")openPicker();
  });
 }
-const api={CAST,GROUPS,current,isSelf,survivor,idOf,birthYear,setPending,takePending,apply,birthLine,openPicker};
+const api={grade,CAST,GROUPS,current,isSelf,survivor,idOf,birthYear,setPending,takePending,apply,birthLine,openPicker};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 root.CanonLife=api;
 })(globalThis);

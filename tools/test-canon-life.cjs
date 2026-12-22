@@ -1,5 +1,5 @@
 /* node tools/test-canon-life.cjs
- * 원작 인물로 살기(canon-life.js) 1단계: 20명 모두 그 인물의 출생 조건으로 태어나고, 내가 그 인물이면 조우·영입·연애 대상에서 빠진다. 선택 화면도 확인한다. */
+ * 원작 인물로 살기(canon-life.js) 40명 모두 그 인물의 출생 조건으로 태어나고, 내가 그 인물이면 조우·영입·연애 대상에서 빠진다. 선택 화면도 확인한다. */
 "use strict";
 const assert=require("node:assert/strict"),path=require("node:path");
 let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: playwright is not installed");process.exit(0);}
@@ -49,7 +49,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  const ui=await page.evaluate(()=>[p.name,p.birthPlace.name,document.getElementById("canonLifePicker").hidden,document.getElementById("setup").classList.contains("hidden")]);
  await browser.close();
  assert.deepEqual(errors,[]);
- assert.equal(R.lives.length,20);
+ assert.equal(R.lives.length,40);
  for(const L of R.lives){
   assert.deepEqual(L.got,L.want,L.id);
   assert.equal(L.flag,L.id);assert.equal(L.status,"민간인",L.id+" status");assert(L.year>=1500&&L.year<=1510,L.id+" year");
@@ -61,7 +61,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.deepEqual(R.normal,[false,true]);
  assert.deepEqual(R.infant,[false,0,true],"아기 때 사망 없음");
  assert.deepEqual(R.robin,[true,true],"로빈 오하라 생존");assert.deepEqual(R.zoroT,[false,false],"다른 인물은 원래 확률");
- assert.equal(cards,20);
+ assert.equal(cards,40);
  assert.deepEqual(ui,["우솝","시롭 마을",true,true]);
- console.log("PASS: 원작 인물로 살기 — 20명 출생 조건, 자기 자신 조우·영입·연애 제외, 선택 화면");
+ console.log("PASS: 원작 인물로 살기 — 40명 출생 조건, 자기 자신 조우·영입·연애 제외, 선택 화면");
 })().catch(e=>{console.error(e);process.exit(1);});

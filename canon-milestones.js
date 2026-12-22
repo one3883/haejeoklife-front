@@ -17,6 +17,25 @@ const MS={
   m(19,"검을 든 떠돌이","고향을 떠난 지 몇 해, 길을 잃고 헤매는 당신에게 현상금 사냥꾼 일이 들어옵니다. 해적을 베면 돈과 이름이 따라오지만, 몸에는 흉터가 늘어 갑니다. 사범님은 도장을 맡아 달라는 편지를 보냈습니다.",
    ["현상금 사냥꾼으로 바다를 떠돈다","강해지지만 몸이 상한다",P=>{P.combat+=6;P.health-=6;P.reputation+=4;P.money+=60000;},"현상금 사냥꾼으로 이름을 떨침","hunter"],
    ["고향 도장을 잇는다","평온하지만 바다는 멀어진다",P=>{P.relationship+=5;P.happiness+=4;sk("검술",3);},"바다 대신 고향 도장을 이음"]),
+  // 3단계: A등급 — 아래는 나이 순서가 아니라 추가한 순서다(번호를 바꾸지 않는다).
+  m(14,"세 번째 검","두 자루의 검으로는 사범님의 목검을 넘지 못했습니다. 밤마다 혼자 남은 도장에서, 당신은 친구가 남긴 검을 입에 물어 볼까 고민합니다. 사범님은 한 자루를 제대로 다루라고 했습니다.",
+   ["세 자루를 함께 쥐는 법을 연다","강해지지만 몸이 고되다",P=>{sk("검술",5);P.health-=3;mem("입에 문 하얀 칼자루");},"입에 검을 물고 세 자루로 싸우는 법을 익힘"],
+   ["한 자루의 길을 깊이 판다","깊어지지만 더디다",P=>{sk("검술",3);P.knowledge+=2;},"한 자루의 검을 깊이 익히기로 함"]),
+  m(21,"말뚝에 묶인 검사","해군 기지에서 시비를 건 당신은 마당 말뚝에 묶였습니다. 사흘째 되는 날, 밀짚모자를 쓴 낯선 소년이 당신의 검을 찾아 주겠다며 함께 바다로 가자고 합니다.",
+   ["그 소년의 첫 동료가 된다","꿈을 함께 좇지만 해적이 된다",P=>{P.relationship+=5;P.happiness+=4;mem("말뚝 아래의 밀짚모자");},"밀짚모자 소년의 첫 동료가 됨","pirate"],
+   ["스스로 풀려나 혼자 떠난다","자유롭지만 외롭다",P=>{P.combat+=2;P.happiness-=2;},"누구의 손도 빌리지 않고 기지를 빠져나감"]),
+  m(22,"바다 위의 검호","바다 위 식당 앞에서 세계 최강의 검사를 마주쳤습니다. 그는 작은 칼 한 자루로 당신을 상대하겠다고 합니다. 지금 덤비면 목숨이 위험하다는 것을 당신도 압니다.",
+   ["물러서지 않고 정면으로 받는다","목숨을 건다. 크게 다치지만 크게 배운다",P=>{P.health-=25;P.combat+=8;P.reputation+=6;mem("가슴에 남은 큰 흉터");},"세계 최강의 검사에게 정면으로 맞서 큰 흉터를 얻음"],
+   ["오늘은 결투를 미룬다","몸은 지키지만 마음이 꺾인다",P=>{P.happiness-=5;P.knowledge+=3;},"세계 최강의 검사와의 결투를 미룸"]),
+  m(24,"곰 앞의 결단","정부의 거인이 선장의 목숨을 내놓으라고 합니다. 대신 선장이 겪은 고통을 모두 짊어질 사람이 있다면 물러나겠다고 합니다. 동료들은 쓰러져 정신을 잃었습니다.",
+   ["선장의 고통을 대신 짊어진다","목숨을 건다. 몸이 크게 상한다",P=>{P.health-=22;P.relationship+=8;mem("피로 물든 섬의 오후");},"선장의 고통을 대신 짊어지고 버팀"],
+   ["쓰러진 동료들을 데리고 물러선다","살아남지만 선장을 맡긴다",P=>{P.relationship-=3;P.happiness-=4;P.knowledge+=2;},"선장을 남겨 두고 동료들을 데리고 물러섬"]),
+  m(25,"숙적에게 숙이는 머리","동료들과 흩어진 뒤 떨어진 섬에는 세계 최강의 검사가 살고 있었습니다. 다시 동료들을 지키려면 지금보다 훨씬 강해져야 합니다. 그에게 배우려면 자존심을 내려놓아야 합니다.",
+   ["무릎을 꿇고 가르침을 청한다","크게 강해지지만 자존심을 접는다",P=>{sk("검술",8);P.combat+=4;P.happiness-=6;},"숙적에게 머리를 숙여 2년의 수련을 청함"],
+   ["혼자 섬의 짐승들과 싸운다","자존심은 지키지만 더디다",P=>{sk("검술",4);P.combat+=2;P.happiness+=2;},"숙적에게 배우지 않고 혼자 수련함"]),
+  m(29,"기를 삼키는 명검","바다 건너 나라에서 전설의 장군이 쓰던 검을 손에 넣었습니다. 이 검은 쥐는 사람의 기운을 억지로 빨아들입니다. 다루면 큰 힘이 되지만, 다루지 못하면 팔이 마를 것입니다.",
+   ["명검을 끝까지 다룬다","강해지지만 몸이 상한다",P=>{P.combat+=8;sk("검술",4);P.health-=8;mem("손을 마르게 하던 검");},"기운을 삼키는 명검을 끝내 다룸"],
+   ["익숙한 검을 다시 쥔다","몸은 편하지만 한계가 남는다",P=>{sk("검술",2);P.health+=3;},"명검 대신 익숙한 검을 다시 쥠"]),
  ],
  nami:[
   m(10,"마을에 온 어인 해적단","어인 해적단이 마을을 차지하고 사람마다 목숨값을 매겼습니다. 당신을 키워 준 사람이 값을 치르지 못해 쓰러졌습니다. 해적단 선장은 바다를 그리는 당신의 솜씨를 눈여겨봅니다.",
@@ -188,6 +207,10 @@ function canChange(P,t){
  return P.status!==t.status;
 }
 function changeTo(P,kind){const t=TO[kind];if(!canChange(P,t))return false;t.go();return true;}
+// A등급 전용 엔딩: 원작대로 고른 수가 많으면 원작 엔딩, 다른 길이 많으면 IF 엔딩, 반반이면 두 갈래.
+const ENDINGS={
+ zoro:{canon:"세계 최강을 향해 걸은 삼도류 검사",alt:"원작과 다른 검의 길을 연 검사",mixed:"두 갈래 길 사이의 검사"},
+};
 const CL=()=>root.CanonLife;
 const cur=()=>typeof p!=="undefined"?p:root.p;
 function state(P){const f=P?.flags?.canonLife;if(!f||typeof f!=="object")return null;return f;}
@@ -206,8 +229,9 @@ function build(P,i){
 function due(P){
  if(blocked(P))return null;
  const L=list(P);if(!L)return null;const ms=state(P).ms||{};
- for(let i=0;i<L.length;i++){if(ms[i])continue;const a=L[i].age;if(P.age>=a&&P.age<=a+2)return build(P,i);if(P.age<a)return null;}
- return null;
+ let best=-1;
+ for(let i=0;i<L.length;i++){if(ms[i])continue;const a=L[i].age;if(P.age>=a&&P.age<=a+2&&(best<0||a<L[best].age))best=i;}
+ return best<0?null:build(P,best);
 }
 function restore(key){
  const P=cur(),f=state(P);if(!f)return null;
@@ -217,13 +241,27 @@ function restore(key){
 function summary(P){
  const L=list(P);if(!L)return "";const ms=state(P).ms||{};
  const done=Object.keys(ms).length,canon=Object.values(ms).filter(v=>v==="canon").length;
- return "원작 이정표 "+done+"/"+L.length+(done?" (원작대로 "+canon+" · 다른 길 "+(done-canon)+")":"");
+ return "원작 이정표 "+done+"/"+L.length+(grade(state(P).id)==="A"?" · A등급":"")+(done?" (원작대로 "+canon+" · 다른 길 "+(done-canon)+")":"");
+}
+function grade(id){const n=MS[id]?.length||0;return n>=8?"A":n>=2?"B":"C";}
+function ending(P){
+ const c=CL()?.current?.(P);if(!c)return "";
+ const L=MS[c.id]||[],ms=state(P).ms||{},vals=Object.values(ms),canon=vals.filter(v=>v==="canon").length,alt=vals.length-canon,g=grade(c.id);
+ let t="\n\n━━━━━━━━━━━━\n【원작 인물의 삶】 "+c.name+" ("+g+"등급)";
+ if(L.length)t+="\n원작 이정표 "+L.length+"개 중 원작대로 "+canon+" · 다른 길 "+alt+(L.length-vals.length?" · 지나침 "+(L.length-vals.length):"");
+ const E=ENDINGS[c.id];
+ if(E&&vals.length){const k=canon>=Math.ceil(L.length*.75)?"canon":alt>=Math.ceil(L.length*.75)?"alt":"mixed";t+="\n원작 엔딩: "+E[k];}
+ return t;
+}
+if(typeof lifeRecord==="function"){
+ const oldRecord=lifeRecord;
+ lifeRecord=function(){const r=oldRecord.apply(this,arguments);try{return r+ending(cur());}catch(e){return r;}};
 }
 if(typeof buildExtraScenes==="function"){
  const old=buildExtraScenes;
  buildExtraScenes=function(){const r=old.apply(this,arguments);try{const s=due(cur());if(s&&typeof scenes!=="undefined")scenes.push(s);}catch(e){}return r;};
 }
-const api={MS,TO,canChange,due,build,restore,summary};
+const api={MS,TO,ENDINGS,grade,ending,canChange,due,build,restore,summary};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 root.CanonMilestones=api;
 })(globalThis);

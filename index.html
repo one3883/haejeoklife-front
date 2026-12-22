@@ -1550,6 +1550,7 @@
       /* 원작 인물로 살기 선택 화면 (canon-life.js) */
       .canon-life-picker{position:fixed;inset:0;z-index:60;background:#0008;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
       .canon-life-picker[hidden]{display:none}
+      .canon-life-grade{font-style:normal;font-size:11px;padding:0 5px;border-radius:4px;margin-left:4px;vertical-align:1px}.canon-life-grade.gA{background:#c8962e;color:#111}.canon-life-grade.gB{background:#3d6e9e;color:#fff}.canon-life-grade.gC{background:#7a7a7a;color:#fff}
       .canon-life-card{background:var(--panel,#13202c);color:var(--ink,#eee);border:1px solid var(--line,#345);border-radius:12px;max-width:760px;width:100%;padding:16px}
       .canon-life-head{display:flex;justify-content:space-between;align-items:center;font-size:18px}
       .canon-life-close{background:none;border:0;color:inherit;font-size:20px;cursor:pointer;padding:4px 8px}
@@ -2020,7 +2021,7 @@
             <a id="storyModeLink" href="index.html?mode=story" style="background:var(--sea);color:#0c1721;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">루피 스토리 모드 · 해적왕</a>
             <a id="rocksModeLink" href="index.html?mode=rocks" style="background:#692e41;color:#fff;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">록스 D. 지벡 · 세계의 왕</a>
             <a href="index.html?mode=shanks" style="background:#902e28;color:white;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">샹크스 · 내일의 선장들</a>
-            <a id="canonLifeLink" href="index.html?mode=canon" style="background:#2f5d3a;color:#fff;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">원작 인물로 살기 · 20명</a>
+            <a id="canonLifeLink" href="index.html?mode=canon" style="background:#2f5d3a;color:#fff;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">원작 인물로 살기 · 40명</a>
           </div>
           <div class="small muted" style="margin-top:6px">스토리 모드는 별도로 저장되며 자유 인생과 랭킹에 영향을 주지 않습니다. 원작 인물로 살기는 자유 인생과 같은 저장을 씁니다.</div>
         </nav>
@@ -50835,8 +50836,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking-legend.js?v=1" defer></script>
     <script src="rumors.js?v=1" defer></script>
     <script src="collection.js?v=20261219meroS" defer></script>
-    <script src="canon-sd.js?v=canonLife1" defer></script>
-    <script src="canon-life.js?v=2" defer></script>
+    <script src="canon-sd.js?v=canonLife3" defer></script>
+    <script src="canon-life.js?v=3" defer></script>
     <script src="pixel-avatar.js?v=canonLife1" defer></script>
     <script src="companion-battle.js?v=finish1" defer></script>
     <script src="battle-visuals.js?v=20261215spouse" defer></script>
@@ -50881,7 +50882,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="companion-management.js?v=canon1" defer></script>
     <script src="davy-back-fight.js?v=box1" defer></script>
     <script src="named-recruit.js?v=canonLife1" defer></script>
-    <script src="canon-milestones.js?v=2" defer></script>
+    <script src="canon-milestones.js?v=3" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
     <script src="toki-future.js?v=futureIslands1" defer></script>
     <script src="future-characters.js?v=marineford1" defer></script>

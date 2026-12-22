@@ -26,10 +26,18 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
      r.push({before,n:at.length,key:s?.key,title:s?.title,kid:!!s?.kid,choices:s?.choices?.length,restore:rest?.title===s?.title});
      const before2=[p.status,p.job];const want=L[i].canon[4];
      r[i].desc=s.choices[0].desc;s.choices[0].run();
-     r[i].saved=p.flags.canonLife.ms?.[i];r[i].to=want||null;r[i].after=[p.status,p.job];r[i].before2=before2;r[i].again=yearAt(L[i].age+1).length;r[i].restoreAfter=CanonMilestones.restore(s.key);
+     r[i].saved=p.flags.canonLife.ms?.[i];r[i].to=want||null;r[i].after=[p.status,p.job];r[i].before2=before2;r[i].again=yearAt(L[i].age+1).filter(x=>x.key===s.key).length;r[i].restoreAfter=CanonMilestones.restore(s.key);
     }
     out.cast[id]={r,summary:CanonMilestones.summary(p),log:(p.history||p.log||[]).length};
    }
+   // A등급 엔딩: 조로로 원작대로만 고르면 원작 엔딩
+   start("zoro");p.flags.canonLife.ms=Object.fromEntries(CanonMilestones.MS.zoro.map((_,i)=>[i,"canon"]));out.zoroEnd=CanonMilestones.ending(p);
+   p.flags.canonLife.ms=Object.fromEntries(CanonMilestones.MS.zoro.map((_,i)=>[i,"if"]));out.zoroAlt=CanonMilestones.ending(p);
+   out.record=lifeRecord({type:"노환"}).includes("【원작 인물의 삶】");
+   // 조로 이정표는 나이 순서로 나온다(14세 장면이 19세보다 먼저)
+   start("zoro");p.flags.canonLife.ms={0:"canon"};out.zoro14=yearAt(14).map(x=>x.key);
+   // C등급: 이정표 없음, 그래도 엔딩 기록은 남는다
+   start("sanji");out.sanji=[CanonMilestones.grade("sanji"),CanonMilestones.ending(p).includes("C등급"),CanonMilestones.summary(p)];
    // 다른 길: 코비가 해적선에 남으면 해적이 된다. 어릴 때 이정표는 신분을 바꾸지 않는다. 이미 해적이면 바뀌지 않는다.
    start("koby");p.flags.canonLife.ms={0:"canon"};let s=yearAt(16)[0];s.choices[1].run();out.kobyAlt=p.status;
    start("usopp");p.flags.canonLife.ms={0:"canon"};setCareer("해적","해적");s=yearAt(17)[0];out.usoppHint=s.choices[0].desc;
@@ -54,10 +62,12 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    assert.equal(x.key,"cl_"+id+"_"+i);assert.equal(x.choices,2);assert.equal(x.restore,true,id+" restore");
    assert.equal(x.saved,"canon");assert.equal(x.again,0,id+" 다시 안 나옴");assert.equal(x.restoreAfter,null);
   });
-  assert.match(c.summary,/원작 이정표 2\/2 \(원작대로 2 · 다른 길 0\)/);
+  assert.match(c.summary,/원작 이정표 (\d+)\/\1( · A등급)? \(원작대로 \1 · 다른 길 0\)/);
  }
  assert.equal(R.cast.zoro.r[0].kid,true);assert.equal(R.cast.zoro.r[1].kid,false);
  assert.equal(Object.keys(R.cast).length,20);assert.equal(R.kobyAlt,"해적");assert.doesNotMatch(R.usoppHint,/ — /);assert.equal(R.saboKid,"민간인");assert.equal(R.normal,0);assert.equal(R.late,0);
  assert.equal(R.panel,true,"꿈과 평판 표시");
+ assert.match(R.zoroEnd,/A등급[\s\S]*원작 엔딩: 세계 최강을 향해 걸은 삼도류 검사/);assert.match(R.zoroAlt,/원작 엔딩: 원작과 다른 검의 길/);assert.equal(R.record,true);
+ assert.deepEqual(R.zoro14,["cl_zoro_2"]);assert.deepEqual(R.sanji,["C",true,""]);
  console.log("OK canon milestones",Object.keys(R.cast).length,"cast");
 })().catch(e=>{console.error(e);process.exit(1);});
