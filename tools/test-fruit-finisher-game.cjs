@@ -62,6 +62,13 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    setup("하비하비 열매");p.age=20;fight("화재의 킹",{fruitFinish:"하비하비 열매"});scenes.find(s=>/^ff_/.test(s.key)).choices[0].run();
    let t=null;for(let a=23;a<60&&!t;a++){p.age=a;const id=FruitFinisher.model.toyDue(p);if(id)t=FruitFinisher.toyScene(p,id);}
    log("toyScene",t?.title);t.choices[1].run();log("released",FruitFinisher.model.isToy(p,"king"));
+   // 9) 실제 종료 버튼(동료 지원 모듈이 덮어쓴 tacFinishUI)이 막타 열매를 넘긴다
+   {tacEnsureUI();const r0=tacRender;tacRender=()=>{};let got=null;
+    let btn=document.getElementById("tacDone");if(!btn){btn=document.createElement("button");btn.id="tacDone";document.body.append(btn);}
+    const st={won:true,fruitFinish:"하비하비 열매",foe:{name:"화재의 킹"},base:50,turn:3,php:5,pmax:10,done:r=>got=r};
+    try{tacFinishUI(st);document.getElementById("tacDone").onclick();}finally{tacRender=r0;}
+    let lost=null;const st2={...st,won:false,resolved:false,done:r=>lost=r};tacRender=()=>{};try{tacFinishUI(st2);document.getElementById("tacDone").onclick();}finally{tacRender=r0;}
+    log("button",[got?.fruitFinish,lost?.fruitFinish]);}
    // 새 열매가 등록되어 있고 전략 전투 기술이 있다
    log("hormoneFruit",[DevilFruits.gradeOf["호르몬호르몬 열매"],!!FruitAvatar.has("호르몬호르몬 열매")]);
   }catch(e){out.error=e.stack;}
@@ -83,5 +90,6 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.equal(R.hormoneCut,true);assert.equal(R.hormoneNote,true);
  assert.match(R.toyScene,/킹/);assert.equal(R.released,false);
  assert.deepEqual(R.hormoneFruit,["B",true]);
+ assert.deepEqual(R.button,["하비하비 열매",null],"종료 버튼이 막타 열매를 넘김");
  console.log("PASS: fruit finisher in game — tactical finisher scene, five fruits, core exclusion, later encounters, restore, toy release");
 })().catch(e=>{console.error(e);process.exit(1);});
