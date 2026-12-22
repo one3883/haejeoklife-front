@@ -22,6 +22,9 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    // 조로로 살면 연애 꿈의 대상 목록에 조로가 없다
    start("zoro");Object.assign(p,{age:20,gender:"여성",dream:{id:"romance",since:20,status:"진행"}});p.flags.romanceIntroPending=true;
    out.romance=RomanceRoute.introScene()?.choices.map(c=>c.title);
+   // 아기 때 죽지 않는다: 영아 사망 굴림이 걸려도 살고, 5세 미만 자연사 확률이 0이다
+   {const r0=Math.random;Math.random=()=>0;try{CanonLife.setPending("nami");begin();}finally{Math.random=r0;}try{setAutoPlay(false);}catch{}stopClock?.();
+    out.infant=[!!p.flags.deathCause,deathRisk()];p.age=6;out.infant.push(deathRisk()>0);}
    // 일반 인생은 그대로
    begin();try{setAutoPlay(false);}catch{}stopClock?.();
    out.normal=[!!p.flags.canonLife,CanonSD.canEncounter(p,"롤로노아 조로")];
@@ -56,6 +59,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  }
  assert(!R.romance.includes("조로를 연모하기")&&R.romance.includes("트라팔가 로를 연모하기"),JSON.stringify(R.romance));
  assert.deepEqual(R.normal,[false,true]);
+ assert.deepEqual(R.infant,[false,0,true],"아기 때 사망 없음");
  assert.deepEqual(R.robin,[true,true],"로빈 오하라 생존");assert.deepEqual(R.zoroT,[false,false],"다른 인물은 원래 확률");
  assert.equal(cards,20);
  assert.deepEqual(ui,["우솝","시롭 마을",true,true]);

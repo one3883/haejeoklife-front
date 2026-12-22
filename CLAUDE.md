@@ -527,6 +527,7 @@ kid: {
 - 내가 그 인물이면(`CanonLife.isSelf(P, id|이름)`): `CanonSD.canEncounter`가 false(조우 장면에서 빠짐), 영입 `lockReason`은 "바로 당신 자신임", `npc-dialogue.js`의 `available()`이 false(대화·연애 장면 없음), 연애 꿈 대상 목록에서 빠짐. 비비는 코브라 왕 부고 문장이 바뀐다.
 - 원작에서 살아남은 비극(`survive`: 로빈 오하라, 로 플레반스)은 `tragedyResolve` 생존 확률을 90%로 올린다.
 - 16세부터 그 인물의 원작 그림(`pixel-avatar.js`)으로 보인다.
+- 아기 때 죽지 않는다: 출생 직후 영아 사망(0.8%)과 5세 미만 연간 자연사 확률(`deathRisk`)이 0이다. 난수는 그대로 소모한다.
 - 무작위로 먼저 정해진 출생이 천룡인·노예였어도 원작 인물 출생으로 덮을 때 민간인으로 되돌린다.
 - 아직 안 한 것: 성인 시점 시작, 인물이 그 인물의 이름으로 나오는 다른 사건(회상·이름 고정 NPC 등) 정리, 인물 추가.
 - 검수 명령: `node tools/test-canon-life.cjs`.
