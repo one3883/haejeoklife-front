@@ -8158,7 +8158,7 @@
         ],
       };
       function setCareer(job, status = "민간인", foundingToken) {
-        if (job === "왕" && (foundingToken !== NATION_FOUNDING_TOKEN || !p.flags.nation || p.flags.nationStage !== 1)) return false;
+        if (job === "왕" && (foundingToken !== NATION_FOUNDING_TOKEN || !((p.flags.nation && p.flags.nationStage === 1) || p.flags.nobleRoyal?.royal?.crowning))) return false;
         const prevStatus = p.status;
         const leavingCanonCrew=window.CompanionDream.member(p)&&status!=="해적";
         const privateShip=leavingCanonCrew?p.flags.companionDreamPrivateShip:null;
@@ -23451,6 +23451,7 @@
             if(d.key==="fan_letter_sabaody") x=window.FanLetter?.restore(d.key)||null;
             if(d.key==="ranking_legend") x=window.RankingLegend?.restore()||null;
             if(!x && d.key.startsWith("rumor_")) x=window.Rumors?.restore(d.key)||null;
+            if(!x && d.key.startsWith("nobr_")) x=window.NobleRoyal?.restore(d.key)||null;
             if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
             if(!x && d.key.startsWith("nr_")) x=window.NamedRecruit?.restore(d)||null;
             if(!x && d.key.startsWith("cl_")) x=window.CanonMilestones?.restore(d.key)||null;
@@ -23942,7 +23943,7 @@
             .filter(([k, v]) => v > 0)
             .map(([k, v]) => `${STANDING_NAME[k]} ${v}`)
             .join(" · ");
-          db.innerHTML = `<b>꿈과 평판</b><br>${window.CanonMilestones?.summary?.(p) ? `<span class="small">${window.CanonMilestones.summary(p)}</span><br>` : ""}${civilianHint ? `<span class="small">${civilianHint}</span><br>` : ""}${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? `진행 ${pr}%` : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
+          db.innerHTML = `<b>꿈과 평판</b><br>${window.CanonMilestones?.summary?.(p) ? `<span class="small">${window.CanonMilestones.summary(p)}</span><br>` : ""}${window.NobleRoyal?.summary?.(p) ? `<span class="small">${window.NobleRoyal.summary(p)}</span><br>` : ""}${civilianHint ? `<span class="small">${civilianHint}</span><br>` : ""}${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? `진행 ${pr}%` : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
             p.traits
               ? `<br><span class="small">성향: ${Object.entries(p.traits)
                   .map(([k, v]) => `${k} ${v}`)
@@ -34101,7 +34102,7 @@
       {
         const _setCareer = setCareer;
         setCareer = function (job, status = "민간인", foundingToken, options = {}) {
-          if (job === "왕" && (foundingToken !== NATION_FOUNDING_TOKEN || !p.flags.nation || p.flags.nationStage !== 1)) return false;
+          if (job === "왕" && (foundingToken !== NATION_FOUNDING_TOKEN || !((p.flags.nation && p.flags.nationStage === 1) || p.flags.nobleRoyal?.royal?.crowning))) return false;
           const prev=p.careerTrack, key=trackKey(job), same=!!prev&&trackKey(prev)===key;
           const m=options.fresh?null:same?careerRecord():p.careerMemory?.[key];
           if(prev&&!same&&!options.skipRemember)rememberCareer();
@@ -36008,8 +36009,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
 
       // ── 나라 세우기 루트: 나라 → 세계회의 → 벽의 구멍 → 이무 목격 → 루피에게 도움 요청 ──
       function kingJobScene() {
-        if (p.job !== "왕" || !p.flags.nation) return null;
-        const name = p.flags.nation, valid = () => p.job === "왕" && p.flags.nation === name;
+        const name = p.flags.nation || p.flags.nobleRoyal?.royal?.kingdom; // 세운 나라 또는 물려받은 왕국
+        if (p.job !== "왕" || !name) return null;
+        const valid = () => p.job === "왕" && (p.flags.nation || p.flags.nobleRoyal?.royal?.kingdom) === name;
         const pool = [
           {key:"job_king_harvest", title:"흉작에 빠진 왕국", body:name+"의 농민들이 흉작으로 식량 지원을 요청합니다.", choices:[
             {title:"사비로 식량을 구입한다",desc:"50만 베리 지출 · 명성과 행복 상승",req:{money:500000},run:()=>{if(p.money<500000)return;p.money-=500000;p.reputation+=4;p.happiness+=3;log("왕국의 농민에게 사비로 식량을 지원함");}},
@@ -36029,7 +36031,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const gold = p.fruit === "골드골드 열매" || (p.extraFruits || []).includes("골드골드 열매");
         return p.age >= 18 && p.health > 0 && !p.flags.pendingDeath && !p.flags.impelDown &&
           p.job !== "노예" && p.status !== "천룡인" && p.status !== "천룡인 소유 노예" &&
-          !/수감/.test(p.job || "") && !p.flags.nation && (p.flags.nationStage ?? -1) === -1 &&
+          !/수감/.test(p.job || "") && !p.flags.nation && (p.flags.nationStage ?? -1) === -1 && p.job !== "왕" &&
           !p.flags.nationAsked && p.money >= NATION_FOUNDING_COST &&
           (gold || ((dreamWasCompleted("rich") || p.dream?.id==="rich") && ["상인", "과학자"].includes(p.job)));
       }
@@ -50949,6 +50951,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking.js?v=notice0" defer></script>
     <script src="ranking-legend.js?v=1" defer></script>
     <script src="rumors.js?v=1" defer></script>
+    <script src="noble-royal.js?v=1" defer></script>
     <script src="collection.js?v=20261219meroS" defer></script>
     <script src="canon-sd.js?v=canonLife3" defer></script>
     <script src="canon-life.js?v=4" defer></script>
@@ -50964,7 +50967,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="marineford.js?v=1" defer></script>
-    <script src="special-islands.js?v=canonMs2" defer></script>
+    <script src="special-islands.js?v=nobr1" defer></script>
     <script src="romance-conversations.js?v=20261215pacing" defer></script>
     <script src="npc-dialogue.js?v=canonLife1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
