@@ -973,7 +973,7 @@
   function cloudAnchor(a, breath) {
     const up = breath ? 1 : 0;
     if (a.canonId) {
-      if (a.canonId==="luffy" && /^child/.test(a.canonVariant||"")) return 30-up;
+      if (a.canonId==="luffy" && /^child/.test(a.canonVariant||"") || a.canonVariant==="kid") return 30-up;
       const canonY={luffy_gear2:24,luffy_gear3:22,luffy_boundman:19,luffy_snakeman:21,luffy_gear5:22};
       return (canonY[a.canonId]||25)-up;
     }
@@ -1105,6 +1105,8 @@
     else if(storyLuffy(P)) { actor.canonId=(P.story?scenePlayerId:null)||"luffy"; actor.stage="adult"; if(!(P.story&&P.flags?.storySwordIF))actor.weapon=null; if(P.story?.prologueStep!==undefined){actor.canonId="luffy";actor.canonVariant=(P.age<13?"child":"teen")+(P.flags?.storyStrawHat?"":"-nohat");} }
     // 원작 인물로 살기(canon-life.js): 16세부터 그 인물의 원작 그림으로 보인다.
     else if(P.flags?.canonLife?.id&&P.age>=16&&globalThis.CanonSD?.resolve?.(P.flags.canonLife.id)===P.flags.canonLife.id){actor.canonId=P.flags.canonLife.id;actor.canonVariant="";actor.stage="adult";actor.weapon=null;}
+    // 4~15세는 그 인물의 어린 시절 그림(0~3세는 보통 아기).
+    else if(P.flags?.canonLife?.id&&P.age>=4&&P.age<16){const kid=globalThis.CanonSD?.kidForm?.(P.flags.canonLife.id);if(kid){actor.canonId=kid.id;actor.canonVariant=kid.variant;actor.stage="child";actor.weapon=null;}}
     actor.awakeningCloud = awakeningCloud(P);
     const gashaForm = gashaPlayerForm(P);
     if (gashaForm) {
