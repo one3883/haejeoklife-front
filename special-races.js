@@ -428,12 +428,13 @@ function scene(e,chained=false){
  const base={key:"srace_"+e.id,title:e.title,body:e.body,major:true,cooldown:99,minAge:0,keep:true,callbackValid:valid,_srace:true};
  if(e.kid)base.kid=true;
  if(e.kid&&e.race===LUNA&&e.lab===undefined)base.tags=["Outskirts"];
+ if(e.kid&&e.race===GIANT)base.tags=["Aurust Castle"];
  if(!e.kid||e.must)base.essential=true;
  if(e.sd)base.sdId=e.sd;
  if(!Array.isArray(e.choices))return {...base,choices:null,summary:e.choices.log,effect:()=>{finish();const {log:_,...f}=e.choices;apply(f);}};
  base.choices=e.choices.map(([title,desc,f])=>{
   const c={title,desc,run:()=>{finish();if(f.chase)chase(f.chase);else if(f.run)f.run();else apply(f);}};
-  if(f.chase)c.desc=desc.replace(/ 쉽다$/," 쉽다")+" ("+word(chance(x,f.chase))+")";
+  if(f.chase)c.desc=desc+" ("+word(chance(x,f.chase))+")";
   if(f.odds)c.desc=desc+oddsText(f.odds[0],{foe:f.odds[1]});
   if(f.t)c._pe={traits:[f.t]};
   return c;});
