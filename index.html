@@ -3561,7 +3561,8 @@
           "출생 기록",
         );
         paused = false;
-        if (Math.random() < 0.008) {
+        // 원작 인물로 살기에서는 아기 때 죽지 않는다(영아 사망 없음).
+        if (Math.random() < 0.008 && !window.CanonLife?.current?.(p)) {
           p.flags.deathCause = {
             type: "영아 사망",
             detail:
@@ -4917,6 +4918,7 @@
       }
       function deathRisk() {
         if (isHighNoble()) return 0;
+        if (p.age < 5 && window.CanonLife?.current?.(p)) return 0; // 원작 인물로 살기: 아기 때 자연사 없음
         return Math.min(0.55, deathRiskBase() * diff().death);
       }
       function deathRiskBase() {
