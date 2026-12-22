@@ -26,8 +26,7 @@
   const boardNames = {today: '오늘', 'all-time': '역대'};
   for (const container of document.querySelectorAll('.ranking-boards')) {
     container.dataset.active = 'today';
-    // 랭킹 서버 문제를 고치는 동안 보여 주는 안내. 다 고치면 이 줄을 지운다.
-    container.innerHTML = `<p class="ranking-notice" role="status">🔧 지금 랭킹에 문제가 있어 고치는 중입니다. 기록이 안 보여도 저장된 인생과 게임 진행에는 영향이 없습니다.</p><div class="ranking-switch" role="group" aria-label="랭킹 기간">
+    container.innerHTML = `<div class="ranking-switch" role="group" aria-label="랭킹 기간">
       ${boards.map(key => `<button type="button" class="btn secondary" data-period="${key}" aria-pressed="${key === 'today'}">${boardNames[key]}</button>`).join('')}
       </div><div class="ranking-columns">${boards.map(key => `<section data-board="${key}">
       <h3>${boardNames[key]} 랭킹</h3><p class="ranking-total" aria-live="polite"></p>
