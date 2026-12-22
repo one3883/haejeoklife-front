@@ -99,5 +99,5 @@ tacRender=function(st){oldRender(st);init(st);const acts=document.getElementById
  }
  }supportUI(st);};
 tacClick=function(st,id){if(st===tacCur&&!st.busy&&!st.over&&!st.acted){init(st);st.menu=null;}return oldClick(st,id);};
-tacFinishUI=function(st){oldFinish(st);const b=document.getElementById("tacDone");if(b)b.onclick=()=>{if(st.resolved)return;st.resolved=true;st.done({won:!!st.won,foe:st.foe,base:st.base,usedItem:st.usedItem||null,awakening:st.awakening||null,note:"[전략 전투] "+st.turn+"턴 · "+(st.won?"승리":"패배")+(st.support?.logs.length?"\n"+st.support.logs.join("\n"):"")});};};
+tacFinishUI=function(st){oldFinish(st);const b=document.getElementById("tacDone");if(b)b.onclick=()=>{if(st.resolved)return;st.resolved=true;st.done({won:!!st.won,foe:st.foe,base:st.base,usedItem:st.usedItem||null,awakening:st.awakening||null,fruitFinish:st.won?st.fruitFinish||null:null,note:"[전략 전투] "+st.turn+"턴 · "+(st.won?"승리":"패배")+(st.support?.logs.length?"\n"+st.support.logs.join("\n"):"")});};};
 })();
