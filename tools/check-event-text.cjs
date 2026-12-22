@@ -37,7 +37,7 @@ const index=fs.readFileSync(path.join(root,"index.html"),"utf8");
 assert.ok(index.includes('src="event-text-polish.js?v=2"'));
 assert.ok(index.includes("EventTextPolish.plain"));
 assert.ok(index.includes("EventTextPolish.html"));
-assert.ok(index.includes('src="shanks-story.js?v=nativeText2"'));
+assert.ok(index.includes('src="shanks-story.js?v=shanksAges1"'));
 assert.ok(index.includes('$("storyIFHistory").textContent = EventTextPolish.plain(meta.ifSummary || "");'));
 
 const {detect,extract,localScripts,audit}=require("./event-text-audit.cjs");
