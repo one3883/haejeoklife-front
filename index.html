@@ -2021,7 +2021,7 @@
             <a id="storyModeLink" href="index.html?mode=story" style="background:var(--sea);color:#0c1721;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">루피 스토리 모드 · 해적왕</a>
             <a id="rocksModeLink" href="index.html?mode=rocks" style="background:#692e41;color:#fff;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">록스 D. 지벡 · 세계의 왕</a>
             <a href="index.html?mode=shanks" style="background:#902e28;color:white;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">샹크스 · 내일의 선장들</a>
-            <a id="canonLifeLink" href="index.html?mode=canon" style="background:#2f5d3a;color:#fff;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">원작 인물로 살기 · 40명</a>
+            <a id="canonLifeLink" href="index.html?mode=canon" style="background:#2f5d3a;color:#fff;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">원작 인물로 살기 · 46명</a>
           </div>
           <div class="small muted" style="margin-top:6px">스토리 모드는 별도로 저장되며 자유 인생과 랭킹에 영향을 주지 않습니다. 원작 인물로 살기는 자유 인생과 같은 저장을 씁니다.</div>
         </nav>
@@ -3517,12 +3517,16 @@
         // 원작 인물로 살기(canon-life.js): 고른 인물의 이름·성별·종족·출생지·가정환경으로 태어난다.
         const canonPick = !STORY_PAGE && !pendingLegacy ? window.CanonLife?.takePending?.() : null;
         if (canonPick) {
-          const cp = places.find(x => x.name === canonPick.place) || p.place;
+          const noble = canonPick.family === "천룡인 가문";
+          const cp = noble ? MARIJOA : places.find(x => x.name === canonPick.place) || p.place;
           Object.assign(p, { name: canonPick.name, gender: canonPick.gender, race: canonPick.race,
             place: cp, sea: cp.sea, birthPlace: cp, family: canonPick.family });
           p.parentProfile = makeParentProfile(canonPick.family);
           // 무작위로 먼저 정해진 천룡인·노예 출생은 원작 인물의 출생으로 덮어쓴다.
-          if (p.status === "천룡인" || p.status === "천룡인 소유 노예") {
+          if (noble) { // 천룡인으로 태어나는 원작 인물(도플라밍고)
+            p.status = "천룡인"; p.job = "영아"; p.parents = "부모와 함께"; p.assets = { house: 3 };
+            for (const k of ["slaveMark","capturedByNobles","slaveSince","slaveFrom"]) delete p.flags[k];
+          } else if (p.status === "천룡인" || p.status === "천룡인 소유 노예") {
             p.status = "민간인"; p.job = "영아"; p.parents = "부모와 함께";
             if (p.assets?.house === 3) delete p.assets;
             for (const k of ["slaveMark","capturedByNobles","slaveSince","slaveFrom"]) delete p.flags[k];
@@ -50837,7 +50841,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="rumors.js?v=1" defer></script>
     <script src="collection.js?v=20261219meroS" defer></script>
     <script src="canon-sd.js?v=canonLife3" defer></script>
-    <script src="canon-life.js?v=3" defer></script>
+    <script src="canon-life.js?v=4" defer></script>
     <script src="pixel-avatar.js?v=canonLife1" defer></script>
     <script src="companion-battle.js?v=finish1" defer></script>
     <script src="battle-visuals.js?v=20261215spouse" defer></script>
@@ -50882,7 +50886,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="companion-management.js?v=canon1" defer></script>
     <script src="davy-back-fight.js?v=box1" defer></script>
     <script src="named-recruit.js?v=canonLife1" defer></script>
-    <script src="canon-milestones.js?v=4" defer></script>
+    <script src="canon-milestones.js?v=5" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
     <script src="toki-future.js?v=futureIslands1" defer></script>
     <script src="future-characters.js?v=marineford1" defer></script>

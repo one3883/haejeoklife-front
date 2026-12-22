@@ -15,7 +15,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    for(const c of CanonLife.CAST){
     CanonLife.setPending(c.id);begin();try{setAutoPlay(false);}catch{}stopClock?.();
     const got=[p.name,p.birthPlace?.name,p.race,p.status];
-    if(got.join()!==[c.name,c.place,c.race,"민간인"].join())out.bad.push(c.id+" birth "+got.join());
+    if(got.join()!==[c.name,c.place,c.race,c.family==="천룡인 가문"?"천룡인":"민간인"].join())out.bad.push(c.id+" birth "+got.join());
     if(!CanonLife.isSelf(p,c.name))out.bad.push(c.id+" isSelf");
     let empty=0;for(let a=1;a<=17;a++){p.age=a;p.job=a<6?"어린이":a<16?"학생":"선원";buildYearScenes();if(!scenes.filter(Boolean).length){empty++;if(a===1)out.bad.push(c.id+" empty first year @"+p.place?.name);}}if(empty>4)out.bad.push(c.id+" empty years "+empty);
    }
@@ -33,8 +33,8 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  await browser.close();
  assert.deepEqual(errors,[]);
  assert.deepEqual(R.bad,[]);
- assert.equal(R.count,40);assert.deepEqual(R.grades,{A:5,B:16,C:19});
- assert.equal(badges.length,40);assert.equal(badges.filter(x=>x==="A").length,5);
- assert.match(link,/40명/);
- console.log("PASS: 원작 인물 40명 — 출생·민간인 시작·해마다 사건·등급 표시",JSON.stringify(R.grades));
+ assert.equal(R.count,46);assert.deepEqual(R.grades,{A:8,B:19,C:19});
+ assert.equal(badges.length,46);assert.equal(badges.filter(x=>x==="A").length,8);
+ assert.match(link,/46명/);
+ console.log("PASS: 원작 인물 46명 — 출생·민간인 시작·해마다 사건·등급 표시",JSON.stringify(R.grades));
 })().catch(e=>{console.error(e);process.exit(1);});
