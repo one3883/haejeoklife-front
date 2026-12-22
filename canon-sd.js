@@ -1085,7 +1085,167 @@ function renderRocksEra(id,blink,breath,variant){
  if(demon){p(11,head-8,2,5,"#2b2038");p(20,head-8,2,5,"#2b2038");}
  const result={c,headTop:Math.max(1,head-8),hw:12,tw:14,aw:4};if(cache.size>=256)cache.clear();cache.set(key,result);return result;
 }
+// 원작 인물로 살기 어린이(4~15세) 도트 42명. render(id,…,"kid")로 부르고, 에이스·사보·우타·로키는 원래 있던 어린 시절 그림을 쓴다.
+const KID_OLD={ace:"ace_child",sabo:"sabo_child",uta:"uta_child",loki:"loki_child"};
+const KIDS=new Set("zoro nami usopp robin franky jinbe law bonney katakuri yamato koby smoker garp vivi shirahoshi wapol carrot kinemon sanji tashigi helmeppo pudding hachi dadan kaya nojiko makino rebecca momonosuke hiyori inuarashi nekomamushi iceburg keimi dorry brogy pell conis mihawk doflamingo akainu crocodile".split(" "));
+function kidForm(id){return KID_OLD[id]?{id:KID_OLD[id],variant:""}:KIDS.has(id)?{id,variant:"kid"}:null;}
+function renderKid(id,blink=false,breath=false){
+ const c=document.createElement("canvas");c.width=32;c.height=44;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
+ const I="#202027",B="#34323d",F="#f3eee0",S="#f0c29b",D="#b0765a",G="#dfae4c",M="#b9c7cd",R0="#c0474a",W="#77543c";
+ let skinNow=S;
+ const P=(x,y,w,h,col)=>{if(w<=0||h<=0)return;if(![x,y,w,h].every(Number.isInteger)||x<1||y<2||x+w>31||y+h>43||!col)throw Error(id+" kid bounds "+[x,y,w,h,col]);g.fillStyle=col;g.fillRect(x,y-(breath?1:0),w,h);};
+ const Q=(x,y,w,h,col)=>{P(x,y,w,h,col);P(32-x-w,y,w,h,col);}; // 좌우 대칭
+ const R=(x,y,w,h,col,edge=I)=>{P(x,y,w,h,edge);if(w>2&&h>2)P(x+1,y+1,w-2,h-2,col);};
+ const RQ=(x,y,w,h,col)=>{R(x,y,w,h,col);R(32-x-w,y,w,h,col);};
+ const L=(x,y,x2,y2,col,w=1)=>{let dx=Math.abs(x2-x),dy=-Math.abs(y2-y),sx=x<x2?1:-1,sy=y<y2?1:-1,e=dx+dy;for(;;){P(x,y,w,w,col);if(x===x2&&y===y2)break;const v=2*e;if(v>=dy){e+=dy;x+=sx;}if(v<=dx){e+=dx;y+=sy;}}};
+ const E=(x,y,rx,ry,col)=>{for(let j=-ry;j<=ry;j++){const a=Math.floor(rx*Math.sqrt(Math.max(0,1-j*j/(ry*ry))));P(x-a,y+j,a*2+1,1,col);}};
+ // 뒷머리(몸보다 먼저): 길이 end까지
+ const back=(h,end,x=7)=>{P(x,21,32-2*x,end-21,I);P(x+1,21,30-2*x,end-22,h);};
+ const body=(shirt,pants,skin=S,sleeve=shirt)=>{RQ(11,37,5,5,pants);RQ(8,32,3,6,sleeve);Q(8,36,2,2,skin);R(11,32,10,6,shirt);};
+ const dress=(col,trim,skin=S)=>{Q(12,40,3,2,I);Q(13,39,2,2,skin);RQ(8,32,3,6,col);Q(8,36,2,2,skin);P(11,32,10,3,I);P(10,35,12,2,I);P(9,37,14,4,I);P(12,32,8,3,col);P(11,35,10,2,col);P(10,37,12,3,col);P(10,39,12,1,trim);};
+ const face=(skin=S,eye=I)=>{P(10,22,12,10,I);P(9,23,14,8,I);P(10,23,12,8,skin);Q(12,26,2,blink?1:2,eye);if(blink)Q(12,27,2,1,skin);P(15,29,2,1,D);};
+ const blush=(col="#eb9c86")=>Q(10,28,2,1,col);
+ const smile=(col="#a8534a")=>{P(14,29,4,1,col);};
+ // 앞머리와 윗머리
+ const cap=(h,hi,top=18)=>{P(11,top-1,10,1,I);P(9,top,14,2,I);P(8,top+1,16,7,I);P(11,top,10,1,h);P(9,top+1,14,22-top,h);Q(9,23,1,3,h);P(11,top+1,6,1,hi);if(top<18)P(9,top+3,14,2,h);P(10,23,12,8,skinNow);P(10,22,12,1,h);};
+ const bangs=(h,k)=>{if(k==="part"){P(10,23,5,1,h);P(10,24,2,1,h);P(18,23,4,1,h);P(20,24,2,1,h);}else if(k==="full"){P(10,23,12,2,h);}else if(k==="side"){P(10,23,8,1,h);P(10,24,5,1,h);P(10,25,2,1,h);}else if(k==="jag"){for(const x of [10,13,16,19])P(x,23,2,2,h);P(20,23,2,1,h);}};
+ const bob=(h,end=30)=>{Q(7,21,3,end-20,I);Q(8,21,2,end-21,h);};
+ const spikes=(pts,h)=>{for(const [x,y,w] of pts){P(x-1,y-1,w+2,20-y,I);}for(const [x,y,w] of pts)P(x,y,w,21-y,h);};
+ const head=(h,hi,k,skin=S,eye=I)=>{skinNow=skin;face(skin,eye);cap(h,hi);P(10,23,12,3,skin);Q(12,26,2,blink?1:2,eye);if(k)bangs(h,k);};
+ const glasses=(col=I,lens="#cfe3e6")=>{Q(9,24,6,5,col);Q(10,25,4,3,lens);P(15,26,2,1,col);Q(12,26,2,blink?1:2,I);};
+ const wood=(x,y,x2,y2,col="#c08d54")=>{L(x,y,x2,y2,I,3);L(x,y,x2,y2,col,2);};
+ switch(id){
+ case "zoro": // 흰 도장 옷과 목검 두 자루
+  body(F,"#3b4a52");head("#5fa562","#93cf8c","jag");spikes([[11,16,2],[15,15,2],[19,16,2]],"#5fa562");P(9,19,14,3,"#5fa562");P(11,19,6,1,"#93cf8c");
+  Q(12,24,2,1,"#3c6b41");L(13,33,16,36,"#b9b4a4");L(18,33,16,35,"#b9b4a4");P(11,36,10,1,"#4f8a56");
+  wood(5,38,3,20);wood(26,38,28,20);P(4,34,4,1,W);P(25,34,4,1,W);break;
+ case "nami": // 주황 단발·물방울 원피스·귤
+  bob("#e58a3c",30);dress("#6fb5cf","#f3eee0");head("#e58a3c","#f8b877","side");bob("#e58a3c",30);blush();smile();
+  for(const [x,y] of [[13,33],[17,34],[12,37],[16,38],[19,36]])P(x,y,1,1,F);E(25,35,3,3,I);E(25,35,2,2,"#f0963a");P(24,34,1,1,"#ffd08a");P(25,32,2,1,"#5f9a4a");break;
+ case "usopp": // 곱슬머리·긴 코·새총
+  {const sk="#c08a5e";body("#8d6b48","#c9a868",sk,sk);head(B,"#5b5360",null,sk);for(const [x,y] of [[10,18],[14,16],[18,16],[22,18],[8,22],[24,22]]){E(x,y,2,2,I);}for(const [x,y] of [[10,18],[14,16],[18,16],[22,18],[8,22],[24,22]])E(x,y,1,1,"#4a4150");
+  P(9,20,14,3,"#d8c270");P(10,20,12,1,"#f0e09a");P(15,27,2,2,sk);P(15,28,7,1,"#e0ad7d");P(21,27,2,2,"#e0ad7d");P(13,30,5,1,"#7a3f36");L(12,33,19,37,"#e8d9a8");
+  P(25,32,2,7,W);P(23,28,2,5,W);P(28,28,2,5,W);P(24,32,5,1,W);P(24,28,5,1,"#e9dcc2");break;}
+ case "robin": // 검은 단발·보라 원피스·두꺼운 책
+  bob(B,31);dress("#7a5a94","#c9b2d6");head(B,"#5e5a70","full");bob(B,31);P(14,29,3,1,"#a55b55");
+  P(14,33,4,1,F);R(11,33,10,7,"#a6533f");P(13,35,6,1,G);P(13,37,6,1,G);P(12,34,1,5,"#d3806a");Q(10,35,2,2,S);break;
+ case "franky": // 파란 뻗친 머리·꽃무늬 셔츠·렌치
+  body("#d9594b","#3f6fa8");head("#58b4d8","#a4dff0",null);spikes([[13,12,2],[16,10,3],[20,14,2]],"#58b4d8");P(9,19,14,3,"#58b4d8");P(16,12,1,6,"#a4dff0");
+  RQ(10,20,5,4,"#33323f");P(12,21,1,1,M);P(18,21,1,1,M);smile();for(const [x,y] of [[12,33],[18,34],[13,36]])P(x,y,2,1,"#f6d66b");P(15,32,2,5,S);
+  P(26,24,2,14,I);P(27,25,1,12,M);R(24,20,6,5,M);P(26,20,2,2,I);break;
+ case "jinbe": // 푸른 살결 어인·작은 엄니·도복
+  {const sk="#6f9fca";body("#c98a43","#3b3f55",sk);head(B,"#575267",null,sk);E(16,15,4,3,I);E(16,15,3,2,B);P(15,18,2,2,G);P(10,23,3,1,G);P(19,23,3,1,G);P(13,29,6,1,I);P(12,28,1,2,F);P(19,28,1,2,F);Q(6,25,3,3,I);Q(7,25,2,2,"#a4c9e4");
+  L(13,32,16,35,F);L(18,32,16,34,F);P(11,36,10,1,"#5b3a33");for(const x of [12,18])P(x,34,1,1,"#f0c77d");break;}
+ case "law": // 흰 점박이 털모자·노란 셔츠
+  body("#efc64d","#4a5a7a");head(B,"#524e5e","part");P(9,15,14,7,I);P(10,14,12,2,I);P(10,15,12,5,F);P(7,20,18,3,I);P(8,20,16,2,"#ddd6c6");for(const [x,y] of [[11,16],[15,18],[19,16],[13,20],[18,20],[21,18]])P(x,y,2,1,"#6b5a50");
+  Q(12,28,2,1,"#c3937c");P(11,33,10,1,"#4c4640");E(16,35,1,1,"#4c4640");R(23,31,6,8,F);P(25,34,2,3,R0);P(24,35,4,1,R0);break;
+ case "bonney": // 분홍 머리·모자·피자 조각
+  back("#e88aa9",36);dress("#f0e4d2","#d15a63");head("#e88aa9","#fbc0d0","side");bob("#e88aa9",33);P(9,16,14,5,I);P(10,16,12,4,"#6aa26a");P(7,20,18,2,I);P(8,20,16,1,"#8cc387");blush();P(12,27,1,1,"#8c5bb0");smile();
+  P(11,34,10,1,"#d15a63");P(23,31,8,2,I);P(24,31,6,1,W);P(24,32,6,2,"#f1c65a");P(25,34,4,2,"#f1c65a");P(26,36,2,2,"#f1c65a");P(25,33,1,1,R0);P(27,34,1,1,R0);break;
+ case "katakuri": // 큰 입을 감춘 목도리·도넛
+  body("#4a4354","#33323d",S,S);head("#a83a4c","#d5697a",null);spikes([[10,16,2],[14,14,2],[18,15,2],[21,17,1]],"#a83a4c");P(9,19,14,3,"#a83a4c");P(11,19,5,1,"#d5697a");
+  P(8,28,16,5,I);P(9,28,14,4,F);P(9,30,14,1,"#cfc7b8");P(20,32,4,6,I);P(21,32,2,5,F);Q(12,25,2,1,"#7c2c3b");E(6,35,3,3,I);E(6,35,2,2,"#d78aa0");P(6,35,1,1,I);P(5,33,2,1,F);break;
+ case "yamato": // 흰 머리에 청록 끝·붉은 뿔·수갑
+  back("#e9ecec",37);P(8,33,16,3,"#7cc7c4");body(F,R0);head("#eef0ee","#ffffff","jag");bob("#eef0ee",32);Q(8,29,2,2,"#7cc7c4");
+  L(10,18,6,11,I,3);L(21,18,24,11,I,3);L(10,18,7,12,"#d5533f",2);L(21,18,24,12,"#d5533f",2);smile();P(12,34,8,1,R0);P(11,36,10,1,"#7cc7c4");Q(8,35,3,2,"#83878f");P(6,38,2,1,"#83878f");P(24,38,2,1,"#83878f");break;
+ case "koby": // 분홍 머리·동그란 안경·청소 솔
+  body(F,"#5a7fa5");head("#ef9cb4","#fbc9d4","part");glasses("#5b4a4a");P(14,30,4,1,"#a8534a");P(13,32,6,2,"#5a90bb");P(15,34,2,2,"#5a90bb");
+  L(26,23,26,36,I,3);L(27,24,27,36,W);R(23,36,8,4,"#d9b56a");for(const x of [24,26,28])P(x,38,1,4,"#d9b56a");break;
+ case "smoker": // 흰 짧은 머리·막대 사탕·십수
+  body("#7e93a8","#46506b");head("#d9e0dd","#ffffff",null);spikes([[11,17,3],[16,16,3],[20,17,2]],"#d9e0dd");P(9,19,14,3,"#d9e0dd");Q(12,24,2,1,"#8e9793");P(14,29,4,1,"#a5614f");P(15,32,2,6,F);
+  P(26,20,2,18,I);P(26,21,1,12,M);P(28,26,2,5,I);P(28,27,1,3,M);P(25,33,3,5,"#3f5c80");break;
+ case "garp": // 검은 뻗친 머리·반창고·큰 주먹
+  body("#e6dcc0","#54708d",S,S);head(B,"#5b5868","jag");spikes([[10,17,2],[14,15,3],[19,16,2]],B);P(9,19,14,3,B);P(11,19,5,1,"#5b5868");P(13,29,6,2,I);P(14,29,4,1,F);P(18,28,3,1,"#efe0bd");Q(12,24,2,1,B);
+  RQ(4,33,6,6,S);Q(5,36,4,1,D);P(12,34,8,1,"#54708d");break;
+ case "vivi": // 하늘색 묶은 머리·왕국 옷
+  dress("#f1ead9",G);head("#6fc3e2","#b7e8f6","part");E(22,15,4,3,I);E(22,15,3,2,"#6fc3e2");P(24,16,4,14,I);P(25,16,2,13,"#6fc3e2");P(25,17,1,9,"#b7e8f6");P(20,17,3,2,G);
+  blush();smile();P(12,32,8,1,G);P(15,33,2,2,"#4aa5a0");P(11,35,10,1,"#5a8fb8");P(13,22,6,1,G);P(15,22,2,2,"#d1574e");break;
+ case "shirahoshi": // 분홍 긴 머리 인어 공주
+  back("#f2a0bd",38,6);P(10,32,12,6,I);P(11,37,13,5,I);P(22,33,3,7,I);P(25,30,5,5,I);P(20,30,4,4,I);RQ(8,32,3,6,S);P(11,32,10,3,"#8cc6d8");P(12,35,8,3,"#ef8b7c");P(12,38,11,3,"#ef8b7c");P(22,35,2,4,"#ef8b7c");P(21,31,3,3,"#f7b6a6");P(25,31,4,3,"#f7b6a6");for(const [x,y] of [[13,36],[17,37],[15,39],[19,39]])P(x,y,2,1,"#f7b6a6");
+  head("#f2a0bd","#ffd0de","part");bob("#f2a0bd",34);P(12,15,8,3,I);P(12,14,1,3,G);P(15,13,2,4,G);P(19,14,1,3,G);P(12,16,8,1,G);blush();smile();P(11,28,1,1,"#8ed0ea");break;
+ case "wapol": // 통통한 왕자·털 망토·양철 턱
+  Q(5,31,5,9,I);Q(6,32,4,7,"#7a5d94");Q(5,30,6,3,F);body("#d9c14e","#5d5870");E(16,35,6,3,I);E(16,35,5,2,"#d9c14e");P(15,33,2,4,"#a5852f");
+  head("#6a5a70","#94829c",null);R(10,27,12,5,M);P(12,29,8,1,I);for(const x of [12,15,18])P(x,29,1,1,F);P(10,17,12,4,I);P(11,17,10,3,G);for(const x of [11,15,19]){P(x-1,13,4,4,I);P(x,14,2,4,G);}P(15,18,2,1,R0);break;
+ case "carrot": // 토끼 밍크·긴 귀·당근
+  Q(9,4,6,16,I);Q(10,5,4,15,F);Q(11,7,2,11,"#f0b0b0");dress("#8cba62","#f0d56a",F);head("#f0d076","#fbeaae","part",F);blush("#f0b0a8");P(15,28,2,1,"#d27f7f");P(14,29,4,1,B);P(15,30,2,1,F);E(8,38,2,2,F);
+  P(24,30,5,3,I);P(25,31,3,3,"#ea8a3c");P(24,33,5,4,I);P(25,33,3,3,"#ea8a3c");P(25,36,3,4,I);P(26,36,1,3,"#ea8a3c");P(25,27,1,4,"#5f9a4a");P(27,28,2,3,"#5f9a4a");break;
+ case "kinemon": // 상투·남색 하오리·목도
+  body("#b45a3f","#3f4560");head(B,"#57525f",null);P(14,12,4,7,I);P(15,13,2,6,B);P(14,17,4,1,F);P(12,21,8,3,S);Q(12,24,3,1,I);P(15,30,2,1,D);L(13,32,16,35,F);L(18,32,16,34,F);Q(11,33,1,4,"#e0a34d");P(11,36,10,1,"#e8dcc0");wood(26,39,28,21);P(25,34,5,1,G);break;
+ case "sanji": // 한쪽 눈을 덮은 금발·말린 눈썹·앞치마와 냄비
+  body("#6f93bd","#3c4256");head("#edcb5f","#fbe9a4","side");P(17,23,5,1,"#edcb5f");P(18,24,4,4,"#edcb5f");P(20,28,2,2,"#edcb5f");P(12,24,3,1,"#9b7430");P(14,23,1,1,"#9b7430");smile();P(12,33,8,5,F);P(14,32,1,2,F);P(17,32,1,2,F);P(14,35,4,1,"#cfc6b0");
+  R(23,32,7,5,"#8d98a0");P(23,31,7,1,I);P(24,33,1,2,F);P(25,28,1,2,F);P(27,26,1,3,F);break;
+ case "tashigi": // 남색 단발·붉은 안경·끌어안은 검
+  bob("#34435f",30);body("#d98aa0","#4f5f86");head("#34435f","#5f7599","full");bob("#34435f",30);glasses(R0,"#e4f1f0");P(14,30,4,1,"#a8534a");
+  L(8,39,24,29,I,3);L(8,39,24,29,"#53659a",2);P(21,29,3,4,G);P(24,28,3,2,F);P(11,35,2,2,S);P(18,34,2,2,S);break;
+ case "helmeppo": // 버섯 머리·보라 정장·나비넥타이
+  bob("#ecd06c",27);body("#8b6bb0","#5e4a7c");head("#ecd06c","#fbeeb0","full");P(8,18,16,6,"#ecd06c");P(10,18,8,1,"#fbeeb0");P(7,19,1,5,I);P(24,19,1,5,I);Q(12,25,2,1,"#a7822f");P(13,29,5,1,"#a8534a");P(15,30,2,1,D);
+  P(14,32,4,5,F);P(12,32,3,2,R0);P(17,32,3,2,R0);P(15,32,2,2,"#e88078");P(12,35,1,1,G);P(19,35,1,1,G);break;
+ case "pudding": // 갈색 양갈래·가린 이마·초콜릿
+  {const h="#70453a";for(const x of [6,25]){E(x,23,3,3,I);E(x,28,3,3,I);E(x,23,2,2,h);E(x,28,2,2,h);P(x-1,22,1,1,"#9a6a58");}dress("#f2a5bc","#fbe3e8");head(h,"#9a6a58","full");P(14,23,4,2,"#70453a");P(15,24,2,1,"#c98aa8");Q(8,18,4,3,"#dd5f83");blush();smile();
+  P(13,33,6,1,F);R(22,32,7,7,"#6a3d2e");P(25,33,1,5,"#8f5a44");P(23,35,5,1,"#8f5a44");P(22,36,7,3,"#e8c35a");break;}
+ case "hachi": // 여섯 팔 문어 어인·타코야키
+  {const sk="#ee9d96";for(const [x,y] of [[4,30],[3,34],[5,38]]){Q(x,y,6,3,I);Q(x+1,y+1,5,1,sk);Q(x,y-1,2,2,I);}body("#5a8abd","#d6c386",sk,sk);head("#ccd2dc","#ffffff",null,sk);spikes([[10,15,2],[15,13,2],[20,15,2]],"#ccd2dc");P(9,19,14,3,"#ccd2dc");P(15,23,2,2,R0);P(14,24,4,1,R0);P(13,28,6,3,"#d9746f");P(14,28,4,1,"#f7bdb6");P(14,29,4,1,I);P(15,32,2,5,sk);
+  P(1,22,7,7,I);P(2,23,5,5,"#c47a3a");P(2,23,3,1,"#e8a860");P(3,25,3,1,"#6b3b22");P(4,24,1,1,"#6fa55a");break;}
+ case "dadan": // 부풀린 주황 곱슬·체크 셔츠·막대기
+  {const h="#e0833f",a=[[8,22],[24,22],[9,17],[23,17],[13,14],[19,14],[7,27],[25,27]];for(const [x,y] of a)E(x,y,4,4,I);for(const [x,y] of a){E(x,y,3,3,h);P(x-1,y-2,2,1,"#f4b077");}body("#c4574c","#5f7d68");skinNow=S;face();P(10,18,12,5,h);P(10,23,3,1,h);P(16,23,4,1,h);Q(12,25,2,1,"#8e4b22");P(13,29,6,1,"#a34743");P(17,28,1,1,D);Q(10,28,1,1,D);
+  for(const x of [13,17])P(x,32,1,5,"#f0c9a0");P(12,34,8,1,"#f0c9a0");wood(26,39,27,28,W);break;}
+ case "kaya": // 옅은 금발·잠옷 원피스·꽃
+  bob("#f0da8f",30);dress("#dfead8","#a9c8a4","#f8dcc4");head("#f0da8f","#fff3c6","part","#f8dcc4");bob("#f0da8f",30);blush("#f1b3a2");P(14,29,3,1,"#c27c6c");P(14,32,4,2,"#8fb59b");P(15,34,2,1,"#8fb59b");
+  P(25,33,1,6,"#5f9a4a");P(24,29,3,3,"#fbfbf0");P(23,30,5,1,"#fbfbf0");P(25,30,1,1,G);P(26,36,2,1,"#5f9a4a");break;
+ case "nojiko": // 푸른 머리·머리띠·그을린 살결·귤 상자
+  {const sk="#d49a6b";bob("#9dbfe0",29);body("#f0d98a","#6f86a8",sk,sk);head("#9dbfe0","#d3e6f5","side",sk);bob("#9dbfe0",29);P(9,20,14,2,R0);P(10,20,12,1,"#e57c74");smile();
+  R(9,34,14,7,"#a9783f");P(10,37,12,1,"#d2a35d");for(const x of [11,15,19]){P(x,32,3,3,"#f0963a");P(x+1,32,1,1,"#ffd08a");}Q(8,36,2,2,sk);break;}
+ case "makino": // 짙은 녹색 머리·노란 두건·쟁반
+  bob("#355446",29);dress("#d98d6a",F);P(12,34,8,6,F);head("#355446","#5f8a76","part");bob("#355446",29);P(10,17,12,1,I);P(9,18,14,3,"#eac05a");P(10,18,8,1,"#fbe19a");P(23,19,3,4,I);P(23,20,2,2,"#eac05a");blush();smile();
+  P(21,33,9,2,I);P(22,33,7,1,W);R(23,28,5,5,"#e6a944");P(24,28,3,1,F);break;
+ case "rebecca": // 분홍 땋은 머리·장난감 병정
+  dress("#f5efe4","#e3b64c");head("#f0a6bd","#ffd2de","full");for(const y of [27,31,35]){Q(6,y,4,4,I);Q(7,y,2,3,"#f0a6bd");Q(7,y,1,1,"#ffd2de");}Q(7,38,2,2,R0);blush();smile();P(11,35,10,1,"#c96a55");
+  P(13,33,6,8,I);P(14,33,4,1,B);P(14,34,4,2,F);P(14,34,1,1,I);P(17,34,1,1,I);P(14,36,4,4,R0);P(15,36,2,3,G);Q(10,36,3,1,S);break;
+ case "momonosuke": // 앞머리를 민 상투·분홍 기모노
+  body("#ef9db0","#ef9db0");P(10,37,12,4,I);P(11,37,10,3,"#ef9db0");head(B,"#57525f",null);P(12,20,8,4,S);P(14,13,4,8,I);P(15,14,2,7,B);P(14,18,4,1,"#d9677f");Q(12,24,2,1,I);blush();P(15,29,2,1,"#a8534a");L(13,32,16,35,F);L(18,32,16,34,F);P(11,36,10,2,"#b8486c");P(12,39,2,1,F);P(18,39,2,1,F);
+  P(3,29,5,5,I);P(4,30,3,3,"#74b28a");P(2,33,2,5,I);P(3,31,1,1,F);P(4,34,2,4,"#74b28a");break;
+ case "hiyori": // 옥빛 단발·꽃 비녀·꽃무늬 기모노
+  bob("#7accc4",31);dress("#f6e6ef","#c77ba6");head("#7accc4","#c0f0e6","full");bob("#7accc4",31);E(9,19,2,2,"#ea6f8e");P(9,19,1,1,"#fbe08d");P(20,17,5,1,G);P(24,17,1,4,G);blush();P(15,29,2,1,R0);
+  P(11,35,10,2,"#93528c");P(14,35,4,1,G);L(13,32,16,34,"#c77ba6");L(18,32,16,34,"#c77ba6");for(const [x,y] of [[11,38],[19,38],[15,37]])P(x,y,2,1,"#ea6f8e");RQ(6,32,4,7,"#f6e6ef");Q(7,37,2,1,"#ea6f8e");break;
+ case "inuarashi": // 강아지 밍크·늘어진 귀·파란 망토
+  {const f="#ecd9b0",d="#b38d5f";body("#4f70ab","#e6dcc4",f);Q(7,31,3,8,"#38517f");skinNow=f;face(f);P(11,18,10,1,I);P(9,19,14,4,I);P(10,19,12,4,f);Q(6,19,4,12,I);Q(7,20,2,10,d);P(9,23,3,1,f);P(11,20,4,1,"#fbf0d4");P(19,23,3,6,"#d5b483");Q(12,26,2,blink?1:2,I);P(13,27,6,4,F);P(15,27,2,2,I);P(13,30,6,1,I);P(15,30,2,2,"#dd7d78");P(13,32,6,2,F);P(15,34,2,1,F);wood(26,39,28,25);break;}
+ case "nekomamushi": // 새끼 고양이 밍크·줄무늬·생선
+  {const f="#eeb05e",d="#ad6034";L(7,39,3,31,I,3);L(7,39,3,31,f,2);body("#a03c46","#46507a",f);P(14,32,4,5,"#f8e6bf");skinNow=f;face(f,"#5b8a3a");P(9,19,14,4,I);P(10,19,12,4,f);Q(9,13,2,7,I);Q(11,14,1,5,I);Q(12,15,1,4,I);Q(13,17,1,2,I);Q(10,15,1,5,f);Q(11,16,1,4,"#efa9a0");Q(12,18,1,2,f);for(const x of [13,15,17,19])P(x-1,19,1,3,d);Q(10,27,2,1,d);P(13,28,6,3,F);P(15,28,2,1,"#c65f5f");P(13,30,6,1,I);L(8,28,4,27,F);L(23,28,27,27,F);
+  P(24,31,6,4,I);P(25,32,4,2,"#8fb7cc");P(26,35,3,3,I);P(27,34,1,3,"#8fb7cc");P(26,32,1,1,I);break;}
+ case "iceburg": // 푸른 머리·멜빵 작업복·망치와 생쥐
+  body(F,"#5a6a94");head("#6b7db5","#a5b4dd","side");P(11,17,9,2,"#6b7db5");P(11,16,9,1,I);Q(12,24,2,1,"#46558a");P(14,29,4,1,"#7a86b8");Q(12,32,2,6,"#5a6a94");P(12,35,8,3,"#5a6a94");P(17,33,3,2,F);P(17,33,1,1,I);P(19,33,1,1,I);
+  P(26,28,2,11,I);P(26,29,1,9,"#b78a55");R(23,24,8,5,"#8d98a0");P(24,25,5,1,F);break;
+ case "keimi": // 녹색 단발 인어·불가사리 머리핀
+  bob("#6cc074",30);P(10,32,12,6,I);P(11,37,13,5,I);P(22,33,3,7,I);P(25,30,5,5,I);P(20,30,4,4,I);RQ(8,32,3,6,S);P(11,32,10,3,"#f4c957");P(12,35,8,3,"#f09ab0");P(12,38,11,3,"#f09ab0");P(22,35,2,4,"#f09ab0");P(21,31,3,3,"#fbc9d3");P(25,31,4,3,"#fbc9d3");for(const [x,y] of [[13,37],[17,36],[15,39],[19,39]])P(x,y,2,1,"#fbc9d3");
+  head("#6cc074","#aee6a6","full");bob("#6cc074",30);blush();P(13,29,6,1,"#a8534a");P(14,30,4,1,"#e98582");P(20,17,1,5,"#ee8b3e");P(18,19,5,1,"#ee8b3e");P(19,20,3,1,"#ee8b3e");break;
+ case "dorry": // 뿔투구 거인 아이·갈색 머리·나무 칼
+  bob("#8a5636",31);body("#547ea0","#6a5642");Q(7,31,4,3,"#a8895f");head("#8a5636","#b98460","part");bob("#8a5636",31);P(9,16,14,5,I);P(10,15,12,2,I);P(10,16,12,4,M);P(15,16,2,5,"#7e8b92");P(8,20,16,2,I);P(9,20,14,1,G);Q(5,11,3,8,I);Q(6,17,4,3,I);Q(6,12,1,6,F);Q(7,17,3,1,F);smile();P(11,36,10,1,"#4a3529");
+  wood(26,39,27,22);P(24,34,6,1,W);break;
+ case "brogy": // 뿔투구 거인 아이·노란 머리·나무 도끼
+  bob("#e2b154",31);body("#b35241","#6a5642");Q(7,31,4,3,"#a8895f");head("#e2b154","#f8dc96","jag");bob("#e2b154",31);P(10,14,12,2,I);P(9,15,14,6,I);P(10,15,12,5,"#a9b4ba");P(11,15,5,1,F);P(8,20,16,2,I);P(9,20,14,1,"#8a6a45");Q(4,14,5,3,I);Q(4,11,3,4,I);Q(5,12,1,4,F);Q(5,15,4,1,F);P(13,29,6,2,I);P(14,29,4,1,F);P(11,36,10,1,"#4a3529");
+  P(26,24,2,16,I);P(27,25,1,14,W);P(23,21,8,8,I);P(24,22,6,6,M);P(24,22,1,6,F);break;
+ case "pell": // 흰 두건·눈가 문양·작은 매 날개
+  {const sk="#dba980";for(const [x,y,h] of [[2,28,7],[4,27,10],[6,29,8]]){Q(x,y,3,h,I);Q(x,y+1,2,h-2,"#8f6543");Q(x,y+h-3,2,1,"#e7d2a3");}body(F,F,sk);skinNow=sk;face(sk);P(10,16,12,1,I);P(8,17,16,6,I);P(9,17,14,6,"#f8f4e6");Q(7,22,3,11,I);Q(8,22,2,10,"#f8f4e6");P(9,21,14,2,"#8565a5");P(15,20,2,3,G);Q(12,28,1,2,"#8565a5");P(15,29,2,1,"#8d5a43");P(11,36,10,1,G);L(12,33,18,35,"#8565a5");break;}
+ case "conis": // 더듬이 땋은 머리·작은 흰 날개·하프
+  {const h="#f0d47c";Q(3,30,6,5,F);Q(2,28,5,4,F);Q(3,34,4,1,"#cfd8e0");dress("#f7bcc4","#fff1ef");head(h,"#fff0bd","part");Q(11,12,2,7,h);Q(8,11,4,2,h);Q(7,12,2,3,"#fff0bd");Q(7,25,3,8,I);Q(8,25,2,7,h);Q(8,31,2,1,"#d9728a");blush();smile();
+  P(22,31,2,8,I);P(23,31,1,7,G);P(23,37,6,2,G);L(23,31,29,33,G);P(28,33,2,5,G);for(const x of [25,27])P(x,33,1,4,F);break;}
+ case "mihawk": // 날카로운 노란 눈·깃 모자·작은 십자 목걸이
+  body("#7a2f3d",B);head(B,"#524e5e","part",S,"#d8a928");Q(13,26,1,blink?1:2,I);Q(11,25,3,1,I);P(10,14,12,6,I);P(11,14,10,5,"#33303c");P(6,19,20,3,I);P(7,20,18,1,"#4a4555");P(11,18,10,1,"#7a2f3d");P(21,11,3,5,F);P(23,9,3,4,F);P(23,13,1,2,"#cfc9ba");P(15,30,2,1,D);P(14,32,4,3,F);P(15,33,2,4,G);P(14,34,4,1,G);
+  wood(26,39,28,22,"#4b4556");P(24,34,6,1,G);break;
+ case "doflamingo": // 짧은 금발·뾰족한 색안경·흰 셔츠
+  body(F,"#7f8fa8");head("#efd06a","#fdedaa",null);spikes([[11,16,2],[14,15,2],[17,15,2],[20,16,2]],"#efd06a");P(9,19,14,3,"#efd06a");P(11,19,6,1,"#fdedaa");P(9,25,14,1,I);Q(10,25,5,4,I);Q(11,26,3,2,"#b8465c");Q(11,26,1,1,"#f0a0a8");P(13,30,6,1,"#8a3f3f");P(15,32,2,5,"#d9d0bf");Q(8,33,2,1,"#f2a3bb");P(14,32,4,1,"#f2a3bb");L(22,37,29,31,"#ffffff");L(22,38,29,36,"#ffffff");break;
+ case "akainu": // 검은 짧은 머리·굳은 눈썹·붉은 셔츠와 모자
+  body(R0,"#5f5a52");head(B,"#57525f",null);P(10,16,12,4,I);P(11,15,10,2,I);P(11,16,10,3,F);P(8,19,16,3,I);P(9,20,15,1,"#d9d3c4");P(11,19,10,1,"#3f5c80");L(11,24,14,25,I);L(20,24,17,25,I);P(14,30,4,1,I);Q(12,32,2,5,"#dc6a5c");P(15,32,2,3,S);for(const x of [12,18])P(x,35,2,1,F);E(26,37,2,2,"#6f6a66");P(25,36,2,1,"#a19a92");break;
+ case "crocodile": // 뒤로 넘긴 검은 머리·조끼와 스카프·새끼 악어
+  body("#e8a64a","#43424f",S,F);head(B,"#5f5b6b",null);P(9,18,14,3,B);for(const x of [11,14,17,20])P(x,18,1,4,"#5f5b6b");Q(9,22,1,7,B);Q(12,24,2,1,I);P(13,29,5,1,"#8d5a43");P(13,32,6,2,"#4f8f8a");P(15,34,2,2,"#4f8f8a");Q(12,35,1,2,"#a9682e");
+  P(22,35,9,5,I);P(24,33,3,3,I);P(23,36,7,2,"#6f9f58");P(24,34,2,2,"#6f9f58");P(25,34,1,1,I);P(23,38,6,1,F);P(28,36,1,1,"#4d7a3e");break;
+ }
+ const img=g.getImageData(0,0,32,44),d=img.data,solid=(x,y)=>x>=0&&x<32&&y>=0&&y<44&&d[(y*32+x)*4+3]>200,mark=[];let headTop=43;
+ for(let y=0;y<44;y++)for(let x=0;x<32;x++){if(solid(x,y))headTop=Math.min(headTop,y);else if(solid(x-1,y)||solid(x+1,y)||solid(x,y-1)||solid(x,y+1))mark.push((y*32+x)*4);}
+ for(const i of mark){d[i]=18;d[i+1]=20;d[i+2]=28;d[i+3]=110;}g.putImageData(img,0,0);return {c,headTop,hw:7,tw:14,aw:3};
+}
 function render(id,blink=false,breath=false,variant=""){
+ if(variant==="kid"){if(!KIDS.has(id))return null;const key=[id,+blink,+breath,variant].join("|");if(cache.has(key))return cache.get(key);const result=renderKid(id,blink,breath);if(cache.size>=128)cache.clear();cache.set(key,result);return result;}
  if(["harald","shiki","ochoku","john","silveraxe","eris"].includes(id))return renderRocksEra(id,blink,breath,variant);
  if(FUTURE_ART[id])return renderFuture(id,blink,breath);
  if(!ids.has(id))return null;
@@ -1458,5 +1618,5 @@ function playEffect(host,type,dir=1){
 }
 function transformationFor(id,effect){const map={lucci:{leopard:"leopard"},ryokugyu:{vines:"forest"},magellan:{hydra:"hydra",venom:"venom"},enel:{amaru:"amaru"},moria:{asgard:"asgard"},wani:{hydra:"poison",poison:"poison"},katakuri:{mochi:"mochi"}};return map[id]?.[effect]||null;}
 function seaVariant(){const a=new Uint32Array(1);if(globalThis.crypto?.getRandomValues)globalThis.crypto.getRandomValues(a);else a[0]=Date.now()>>>0;return seaForms[a[0]%seaForms.length];}
-globalThis.CanonSD=Object.freeze({list:Object.freeze([...ids.values()]),resolve,isCollective,combatName,encounterId,canEncounter,recordDefeat,DEFEAT_COOLDOWN,npcId,shanksPlayerId,render,copy,variantFor,variants,seaForms,seaVariant,transformationFor,effectFor,moves,paintEffect,playEffect,width:W,height:H});
+globalThis.CanonSD=Object.freeze({list:Object.freeze([...ids.values()]),resolve,isCollective,combatName,encounterId,canEncounter,recordDefeat,DEFEAT_COOLDOWN,npcId,shanksPlayerId,kidForm,render,copy,variantFor,variants,seaForms,seaVariant,transformationFor,effectFor,moves,paintEffect,playEffect,width:W,height:H});
 })();
