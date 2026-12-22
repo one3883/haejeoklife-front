@@ -1112,6 +1112,8 @@
     if ((P.extraFruits || []).includes("찰강찰강 열매")) return "bullet_armor";
     return null;
   }
+  // 원작 인물의 어린이 도트(키 약 25칸)를 보통 아이(18칸)·청소년(23칸) 키에 맞춘다. 종족 크기와 곱한다.
+  const canonKidSize = age => age < 13 ? 0.72 : 0.9;
   function playerActor(P) {
     const look = playerLook(P);
     const L = G("careerLadders");
@@ -1138,7 +1140,7 @@
     // 원작 인물로 살기(canon-life.js): 16세부터 그 인물의 원작 그림으로 보인다.
     else if(P.flags?.canonLife?.id&&P.age>=16&&globalThis.CanonSD?.resolve?.(P.flags.canonLife.id)===P.flags.canonLife.id){actor.canonId=P.flags.canonLife.id;actor.canonVariant="";actor.stage="adult";actor.weapon=null;}
     // 4~15세는 그 인물의 어린 시절 그림(0~3세는 보통 아기).
-    else if(P.flags?.canonLife?.id&&P.age>=4&&P.age<16){const kid=globalThis.CanonSD?.kidForm?.(P.flags.canonLife.id);if(kid){actor.canonId=kid.id;actor.canonVariant=kid.variant;actor.stage="child";actor.weapon=null;}}
+    else if(P.flags?.canonLife?.id&&P.age>=4&&P.age<16){const kid=globalThis.CanonSD?.kidForm?.(P.flags.canonLife.id);if(kid){actor.canonId=kid.id;actor.canonVariant=kid.variant;actor.stage="child";actor.weapon=null;actor.size*=canonKidSize(P.age);}}
     actor.awakeningCloud = awakeningCloud(P);
     const gashaForm = gashaPlayerForm(P);
     if (gashaForm) {
@@ -1176,6 +1178,7 @@
     });
     const canonId = window.CanonSD?.npcId(n);
     if (canonId) { a.canonId = canonId; a.canonVariant = window.CanonSD.variantFor(canonId, n.rank || n.name, n.age); a.size = ["loki","loki_nidhogg","tot_musica"].includes(canonId) ? 1.3 : ["magellan","katakuri","moria","oars","queen","shirahoshi","sbear","kaido_dragon","kaido_hybrid","chopper_monster","burgess","sentomaru","inuarashi","nekomamushi"].includes(canonId) ? 1.12 : 1; a.stage = canonId==="uta_child"||canonId==="sugar"?"child":"adult"; }
+    if (canonId && /_child$/.test(canonId) && P.flags?.canonLife?.id) a.size *= canonKidSize(stageAge);
     return a;
   }
   window.drawCompanionSD = function(n) {
