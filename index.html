@@ -22129,7 +22129,7 @@
         const kd = KID_DREAMS[p.kid?.dream]?.adult;
         const priority = [kd, p.status==="해적"?"pirate_king":p.status==="해군"?"navy_hero":null,
           p.kid?.dream==="검사"?"blades":null,"someone_else"];
-        const available = Object.keys(DREAMS).filter(id => !dreamWasCompleted(id) &&
+        const available = Object.keys(DREAMS).filter(id => !dreamWasCompleted(id) && !(id === "navy_hero" && window.SpecialRaces?.noGov(p)) &&
           (GENERAL_DREAM_IDS.includes(id) || DREAMS[id].eligible()) && (id !== "hometown" || DREAMS.hometown.eligible()));
         return [...new Set([...priority.filter(id=>available.includes(id)), ...GENERAL_DREAM_IDS.filter(id=>available.includes(id)), ...available])];
       }
@@ -22796,6 +22796,7 @@
           });
         if (
           pol === "draft" &&
+          !window.SpecialRaces?.noGov(p) &&
           p.status === "민간인" &&
           p.age >= 16 &&
           p.age <= 30
@@ -28048,6 +28049,7 @@
           ids.add("해군");
         if (p.knowledge >= 30) ids.add("학자");
         for (const id of Object.keys(KID_DREAMS)) ids.add(id);
+        if (window.SpecialRaces?.noGov(p)) ids.delete("해군"); // 루나리아족은 해군이 될 수 없다
         return {
           essential: true,
           major: true,
@@ -29802,7 +29804,7 @@
             setCareer("모험가", "민간인");
             travelToRandom();
           });
-        if (p.flags.contactNavy && d !== "해군" && p.status !== "해군")
+        if (p.flags.contactNavy && !window.SpecialRaces?.noGov(p) && d !== "해군" && p.status !== "해군")
           o.push({
             title: "추천서를 들고 해군에 입대한다",
             desc: "모병관의 추천서로 한 계급 높게 시작한다.",
@@ -51060,7 +51062,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="romance-route.js?v=canonLife1" defer></script>
     <script src="fan-letter.js?v=fanFrequency1" defer></script>
     <script src="family-route.js?v=20261215crocodile" defer></script>
-    <script src="cipher-pol.js?v=lord1" defer></script>
+    <script src="cipher-pol.js?v=luna1" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="island-routes.js?v=marineford1" defer></script>
@@ -51083,11 +51085,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="canon-milestones.js?v=7" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
     <script src="toki-future.js?v=srace1" defer></script>
-    <script src="future-characters.js?v=marineford1" defer></script>
+    <script src="future-characters.js?v=luna1" defer></script>
     <script src="future-special-islands.js?v=marineford1" defer></script>
     <script src="future-event-filter.js?v=lord1" defer></script>
     <script src="beauty-hobby.js?v=3" defer></script>
-    <script src="special-races.js?v=2" defer></script>
+    <script src="special-races.js?v=3" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

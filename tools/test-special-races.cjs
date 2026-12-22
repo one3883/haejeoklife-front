@@ -33,6 +33,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    if(e.body.length<100||e.body.length>200)bad(e,"본문 "+e.body.length);
    if(!/(니다|니까)[.?]?$/.test(e.body))bad(e,"본문 끝");
    if(eul.test(e.body))bad(e,"괄호 조사");
+   if(e.alt&&(e.alt[1].length<100||e.alt[1].length>200||!/(니다|니까)[.?]?$/.test(e.alt[1])||eul.test(e.alt[1])))bad(e,"바꾼 본문 "+e.alt[1].length);
    const effs=f=>{let r=[];if(f.chase)r=[f.chase.win];else if(f.odds){const b=battle;battle=()=>true;battle=b;}else if(f.run){}else r=[f];return r;};
    const list=Array.isArray(e.choices)?e.choices:[["","",e.choices]];
    for(const [t,d,f] of list){
@@ -103,6 +104,23 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    for(let i=0;i<10;i++){pendingLegacy=JSON.parse(JSON.stringify(L2));begin();if(!p.flags.deathCause)break;}stopClock?.();o.legacy.push([p.race,p.place.name,p.family]);}
   // 9) 전투와 외형
   o.fight=S.RACES.map(r=>{born(r);const a=racePower(),d=raceDamageFactor();addAbility(S.ABILITY[r]);return [a,racePower()-a,d];});
+  // 10) 루나리아족은 해군·사이퍼 폴이 될 수 없다(다른 종족은 그대로)
+  const grown=(r,f)=>{born(r);p.flags.srace.done={};p.age=30;p.job="상인";p.status="민간인";p.combat=60;p.knowledge=60;f?.();};
+  const place=n=>{p.place=places.find(x=>x.name===n);p.sea=p.place.sea;};
+  const locked=t=>/해군이 될 수 없음/.test(lockReason({title:t})||"");
+  o.gov={};for(const r of [L,T]){const a=o.gov[r]=[];grown(r);
+   a.push(["해군에 지원한다","해군에 입대한다","해군에 들어간다 (소령)","해군 학교에 지원한다","독립 해군에 지원한다","추천서를 들고 해군에 입대한다","어릴 적 꿈대로 해군 학교에 간다"].every(locked),["해적단에 합류한다","해군에 신고한다"].some(locked));
+   a.push(adultDreamIds().includes("navy_hero"));p.age=12;a.push(kidDreamScene().choices.some(c=>/해군/.test(c.title)));
+   grown(r);setCareer("해군","해군");a.push(p.status);grown(r);setCareer("사이퍼 폴","사이퍼 폴");a.push(p.status);grown(r);setCareer("의사","민간인");a.push(p.job);}
+  // 11) 사는 곳·겪은 일·신분에 맞는 사건과 글
+  const can=id=>S.ok(S.BY[id],p),body=id=>S.scene(S.BY[id],true).body;o.fit={};
+  grown(L);o.fit.lab=[/^다시/.test(body("l2_lab")),(p.flags.srace.labbed=9,/^다시/.test(body("l2_lab")))];
+  grown(L,()=>place("꽃의 도읍"));o.fit.report=[/드나들지 못하는/.test(body("l2_report"))];place("로그타운");o.fit.report.push(/드나들지 못하는/.test(body("l2_report")));p.status="해군";o.fit.report.push(can("l2_report"));
+  grown(G);o.fit.pier=[/엘바프/.test(body("a2_pier")),can("a2_pier")];place("유바");o.fit.pier.push(can("a2_pier"));place("로그타운");p.status="해군";o.fit.pier.push(can("a2_blood"));
+  grown(G);p.age=7;S.BY.a_break.choices[0][2].fn();o.fit.friend=p.npcs.filter(n=>n.role==="친구").pop().age===realAge();
+  grown(T,()=>place("로그타운"));p.flags.srace.eye=12;p.age=50;o.fit.eye=[can("t2_stone")];p.flags.srace.eyeShut=50;o.fit.eye.push(can("t2_stone"),can("t2_captain"),can("t2_gov"),can("t2_late"));
+  grown(T);p.age=11;p.flags.srace.eye=11;o.fit.after=[can("t_scrawl"),can("t_awake")];
+  {const w=worldFreed;try{worldFreed=()=>true;grown(T);p.flags.srace.eye=12;o.fit.freed=[can("t2_auction")];p.age=14;o.fit.freed.push(can("t_suits"));grown(L);p.age=10;o.fit.freed.push(can("l_ship"),can("l_lantern"));}finally{worldFreed=w;}}
   }catch(e){o.fatal=e.stack;}
   return o;
  }).catch(e=>({fatal:String(e)}));
@@ -131,5 +149,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.deepEqual(R.no,[null,null,null,null,null]);
  assert.deepEqual(R.legacy.map(a=>a[0]),["고대 거인족","삼안족","루나리아족"]);assert.deepEqual(R.legacy[0].slice(1),["엘바프","왕족"]);assert.ok(OUTSIDE.includes(R.legacy[2][1]));assert.equal(R.legacy[2][2],"숨어 사는 가정");
  assert.deepEqual(R.fight,[[7,2,.92],[1,3,1],[5,3,.85]]);
+ assert.deepEqual(R.gov,{"루나리아족":[true,false,false,false,"민간인","민간인","의사"],"삼안족":[false,false,true,true,"해군","사이퍼 폴","의사"]});
+ assert.deepEqual(R.fit,{lab:[false,true],report:[true,false,false],pier:[true,true,false,false],friend:true,eye:[true,false,false,false,false],after:[false,false],freed:[false,false,false,false]});
  console.log("PASS special races");await browser.close();
 })().catch(e=>{console.error(e.message||e);process.exit(1);});
