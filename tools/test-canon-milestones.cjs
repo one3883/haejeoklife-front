@@ -62,7 +62,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.deepEqual(errors,[]);
  for(const [id,c] of Object.entries(R.cast)){
   c.r.forEach((x,i)=>{
-   if(x.to){const st={pirate:"해적",captain:"해적",navy:"해군",revo:"혁명군",fall:"민간인"}[x.to],jb={hunter:"현상금 사냥꾼",shipwright:"조선공",cook:"요리사"}[x.to];
+   if(x.to){const st={pirate:"해적",captain:"해적",navy:"해군",revo:"혁명군",fall:"민간인"}[x.to],jb={hunter:"현상금 사냥꾼",shipwright:"조선공",cook:"요리사",throne:"왕"}[x.to];
     if(st)assert.equal(x.after[0],st,id+i+" 신분");if(jb)assert.equal(x.after[1],jb,id+i+" 직업");if(!(st&&x.before2[0]===st&&x.to!=="captain"))assert.match(x.desc,/ — /,id+i+" 힌트");else assert.doesNotMatch(x.desc,/ — /,id+i+" 이미 그 신분");}
    else assert.equal(x.after[0],x.before2[0],id+i+" 신분 그대로");
    assert.equal(x.before,0,id+i+" 이전 해");assert.equal(x.n,1,id+i+" 그 해 "+JSON.stringify(x));

@@ -28583,7 +28583,7 @@
               ],
             ),
           );
-        if (f === "귀족 가문")
+        if (f === "귀족 가문" && window.NobleRoyal?.palaceChild?.(p) !== false)
           pool.push(
             K(
               "f_noble",
@@ -28613,7 +28613,7 @@
               ],
             ),
           );
-        if (f === "왕족")
+        if (f === "왕족" && window.NobleRoyal?.palaceChild?.(p) !== false)
           pool.push(
             K(
               "f_royal",
@@ -50958,10 +50958,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking.js?v=notice0" defer></script>
     <script src="ranking-legend.js?v=1" defer></script>
     <script src="rumors.js?v=1" defer></script>
-    <script src="noble-royal.js?v=2" defer></script>
+    <script src="noble-royal.js?v=3" defer></script>
     <script src="collection.js?v=20261219meroS" defer></script>
     <script src="canon-sd.js?v=canonLife3" defer></script>
-    <script src="canon-life.js?v=4" defer></script>
+    <script src="canon-life.js?v=5" defer></script>
     <script src="pixel-avatar.js?v=canonLife1" defer></script>
     <script src="companion-battle.js?v=finish1" defer></script>
     <script src="battle-visuals.js?v=20261215spouse" defer></script>
@@ -51006,7 +51006,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="companion-management.js?v=canon1" defer></script>
     <script src="davy-back-fight.js?v=box1" defer></script>
     <script src="named-recruit.js?v=canonLife1" defer></script>
-    <script src="canon-milestones.js?v=6" defer></script>
+    <script src="canon-milestones.js?v=7" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
     <script src="toki-future.js?v=futureIslands1" defer></script>
     <script src="future-characters.js?v=marineford1" defer></script>

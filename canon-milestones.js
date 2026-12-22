@@ -245,8 +245,8 @@ const MS={
    ["더 많이 내놓으라고 떼쓴다","배는 부르지만 미움받는다",P=>{P.happiness+=3;P.relationship-=4;mem("철판까지 씹어 먹던 식탁");},"백성의 곡식을 탐내며 떼를 씀"],
    ["곡식 나누는 일을 거든다","칭찬받지만 배는 고프다",P=>{P.relationship+=4;P.happiness-=2;},"아버지를 따라 곡식을 나눔"]),
   m(20,"의사 사냥","왕좌에 오른 당신에게 신하들이 나라의 의사를 모두 왕궁에 묶어 두자고 권합니다. 그러면 왕가는 안전하지만 백성은 아파도 의사를 볼 수 없습니다.",
-   ["의사들을 왕궁에 묶어 둔다","돈과 힘을 얻지만 원망받는다",P=>{P.money+=200000;P.reputation-=8;P.relationship-=4;},"나라의 의사를 왕궁에 묶어 둠"],
-   ["의사들을 마을로 돌려보낸다","존경받지만 권력은 준다",P=>{P.reputation+=5;P.happiness-=2;},"의사들을 백성 곁으로 돌려보냄"]),
+   ["의사들을 왕궁에 묶어 둔다","돈과 힘을 얻지만 원망받는다",P=>{P.money+=200000;P.reputation-=8;P.relationship-=4;},"나라의 의사를 왕궁에 묶어 둠","throne"],
+   ["의사들을 마을로 돌려보낸다","존경받지만 권력은 준다",P=>{P.reputation+=5;P.happiness-=2;},"의사들을 백성 곁으로 돌려보냄","throne"]),
  ],
  uta:[
   m(9,"남겨진 섬","당신을 키워 준 해적단이 음악의 섬을 떠납니다. 섬의 왕은 당신이 이곳에서 노래를 배워야 한다고 말합니다. 항구에는 아직 그 배의 돛이 보입니다.",
@@ -347,7 +347,7 @@ const MS={
    ["사슬을 끊고 나라를 위해 싸운다","나라를 지키지만 크게 다친다",P=>{P.combat+=6;P.health-=12;P.reputation+=6;},"사슬을 끊고 나라를 노리는 군대와 싸움"],
    ["믿어 줄 때까지 기다린다","오해는 풀리지만 늦을 수 있다",P=>{P.relationship+=4;P.happiness-=4;},"사람들이 믿어 줄 때까지 싸움을 미룸"]),
   m(30,"거인들의 왕좌","전쟁이 끝난 뒤, 사람들은 당신을 왕으로 세울지 의논합니다. 당신이 아버지를 죽였다는 소문은 아직 완전히 사라지지 않았습니다.",
-   ["왕좌에 올라 나라를 이끈다","나라를 얻지만 소문을 안고 간다",P=>{P.reputation+=6;P.money+=500000;P.happiness-=2;},"소문을 안은 채 거인들의 왕좌에 오름"],
+   ["왕좌에 올라 나라를 이끈다","나라를 얻지만 소문을 안고 간다",P=>{P.reputation+=6;P.money+=500000;P.happiness-=2;},"소문을 안은 채 거인들의 왕좌에 오름","throne"],
    ["왕좌를 사양하고 바다로 나간다","자유롭지만 나라를 남긴다",P=>{P.happiness+=5;P.relationship-=2;},"왕좌를 사양하고 바다로 나감"]),
  ],
  akainu:[
@@ -410,6 +410,8 @@ function aceNews(P,id){
   :{title:"정상전쟁 발발 — 흰수염 사망",body:"• 흰수염 해적단과 해군 본부가 마린포드에서 정면으로 충돌했습니다.\n• 흰수염 에드워드 뉴게이트가 전장에서 숨을 거두었습니다.\n• 원작이라면 이 전쟁의 한가운데 있었을 당신은 그 자리에 없었습니다."};
  return null;
 }
+// 왕위를 사양한 와포루에게는 '왕좌에 오른 당신' 이정표가 나오지 않는다.
+MS.wapol[1].when=P=>!P.flags?.nobleRoyal?.royal?.renounced;
 // 신분 변화: 16세 이상이고 이미 그 신분이 아닐 때만. 천룡인·노예·밀짚모자 동료 꿈 중에는 바꾸지 않는다.
 const TO={
  pirate:{status:"해적",go:()=>g("joinPirates")(),word:"해적이 된다",log:"해적이 됨"},
@@ -419,6 +421,8 @@ const TO={
  hunter:{job:"현상금 사냥꾼",go:()=>g("setCareer")("현상금 사냥꾼","민간인"),word:"현상금 사냥꾼이 된다",log:"현상금 사냥꾼이 됨"},
  // 천룡인 신분을 버리고 하계로 내려간다(나이 제한 없음). 도플라밍고.
  fall:{fall:true,go:P=>{const pl=typeof places!=="undefined"?places.find(x=>x.name==="스파이더 마일즈"):null;P.status="민간인";P.job=P.age<6?"어린이":P.age<16?"학생":"무직";if(P.assets?.house===3)delete P.assets;if(pl){P.place=pl;P.sea=pl.sea;}P.flags.cl_fallenNoble=true;},word:"천룡인 신분을 잃는다",log:"천룡인 신분을 잃고 하계로 내려감"},
+ // 왕좌에 오른다(와포루·로키): 계승 단계를 건너뛰고 noble-royal.js의 즉위를 부른다.
+ throne:{throne:true,go:P=>root.NobleRoyal?.ascend?.(P),word:"왕이 된다",log:"왕좌에 오름"},
  cook:{job:"요리사",go:()=>g("setCareer")("요리사","민간인"),word:"요리사가 된다",log:"요리사가 됨"},
  shipwright:{job:"조선공",go:()=>g("setCareer")("조선공","민간인"),word:"조선공이 된다",log:"조선공이 됨"},
 };
@@ -426,6 +430,7 @@ function canChange(P,t){
  if(t?.fall)return !!P&&P.status==="천룡인";
  if(!t||!P||P.age<16||P.status==="천룡인"||/노예|수감/.test(P.job||""))return false;
  if(root.CompanionDream?.member?.(P))return false;
+ if(t.throne)return !!root.NobleRoyal?.canAscend?.(P);
  if(t.job)return P.job!==t.job;
  if(t.captain)return !(P.status==="해적"&&P.flags?.ownCrew);
  return P.status!==t.status;
