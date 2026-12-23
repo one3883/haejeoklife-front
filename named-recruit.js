@@ -155,6 +155,7 @@ const baseLock=c=>c.lock==="captain"?"선장급 인물이라 데려올 수 없�
 
 function lockReason(P,c,e){
  if(globalThis.CanonLife?.isSelf?.(P,c.id))return "바로 당신 자신임";
+ if(globalThis.CharlotteFamily?.is?.(P)&&/샬롯/.test(c.name))return "당신의 가족이라 영입할 수 없음";
  const env=envOf(P,e);
  const b=baseLock(c);if(b)return b;
  const k=knownLock(c,env);if(k)return k;

@@ -317,6 +317,8 @@ function canEncounter(P,name){
  if(!P||P.story)return true;
  // 원작 인물로 살기: 내가 그 인물이면 따로 마주치지 않는다(CanonSD에 없는 인물은 이름으로).
  if(globalThis.CanonLife?.isSelf?.(P,name))return false;
+ // 샬롯 패밀리로 태어났으면 어머니와 형제들을 적으로 만나지 않는다.
+ if(globalThis.CharlotteFamily?.hostile?.(P,name))return false;
  const id=encounterId(name);
  if(!id)return true;
  if(globalThis.CanonLife?.isSelf?.(P,id))return false;
