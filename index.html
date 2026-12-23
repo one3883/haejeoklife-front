@@ -1134,6 +1134,16 @@
       .ranking-head h2 {
         margin: 0;
       }
+      .ranking-maintenance {
+        display: grid;
+        gap: 4px;
+        margin: 12px 0;
+        padding: 14px 16px;
+        border: 2px dashed var(--sea);
+        border-radius: 12px;
+        text-align: center;
+      }
+      .ranking-maintenance[hidden], .ranking-boards[hidden] { display: none; }
       .ranking-total {
         color: var(--muted);
         font-size: 13px;
@@ -51083,7 +51093,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="callback-events.js?v=trade1" defer></script>
     <script src="seed-events.js?v=20261213removeOmatsuri" defer></script>
     <script src="seed-sequels.js?v=1" defer></script>
-    <script src="ranking.js?v=notice0" defer></script>
+    <script src="ranking.js?v=notice1" defer></script>
     <script src="ranking-legend.js?v=1" defer></script>
     <script src="rumors.js?v=1" defer></script>
     <script src="noble-royal.js?v=4" defer></script>
