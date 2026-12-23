@@ -5,7 +5,7 @@ const ID="someone_else",rawState=P=>P?.flags?.companionDream||null;
 const news=(P,id)=>P.canonSeen?.[id]!==undefined;
 // 받침에 맞는 조사(ㄹ 받침은 "로")
 const tail=w=>{const c=String(w).slice(-1).charCodeAt(0)-0xac00;return c>=0&&c<11172?c%28:0;};
-const ro=w=>w+(tail(w)&&tail(w)!==8?"으로":"로"),wa=w=>w+(tail(w)?"과":"와"),eul=w=>w+(tail(w)?"을":"를"),eun=w=>w+(tail(w)?"은":"는");
+const ro=w=>w+(tail(w)&&tail(w)!==8?"으로":"로"),wa=w=>w+(tail(w)?"과":"와"),eul=w=>w+(tail(w)?"을":"를"),eun=w=>w+(tail(w)?"은":"는"),iga=w=>w+(tail(w)?"이":"가");
 const clip=n=>Math.max(0,Math.min(100,n));
 const active=P=>!P?.story&&!P?.flags?.storyMode&&P?.dream?.id===ID&&P.dream.status==="진행";
 const baseEligible=P=>!!P&&!P.story&&!P.flags?.storyMode&&!P.flags?.tokiFuture&&!P.flags?.storyFinale?.completed;
@@ -70,7 +70,7 @@ function define(profileId,build,{legacy=false}={}){
  function roster(P){
   if(!member(P))return [];
   const apart=separated(P);
-  return C.crewDefs.filter(([id,name,job,age,power,gate])=>(!gate||news(P,gate)||C.rosterGate?.(P,id))&&!P.flags?.[id+"Dead"]&&!(P.npcs||[]).some(n=>n.alive===false&&(n.canonId===id||n.dialogueProfile===id||n.name===name))).map(([id,name,job,age,power])=>({id:profileId+"_crew_"+id,canonId:id,canonCrewFixed:true,name,job,role:"동료",aff:"해적",partyName:C.crew,age:age-(C.ageOffset?.(P)||0),power,rel:state(P)?.trust||25,alive:true,mapFollow:!apart,storyAway:apart,home:apart?null:P.place?.name}));
+  return C.crewDefs.filter(([id,name,job,age,power,gate])=>(!gate||news(P,gate)||C.rosterGate?.(P,id))&&P.flags?.canonLife?.id!==id&&!P.flags?.[id+"Dead"]&&!(P.npcs||[]).some(n=>n.alive===false&&(n.canonId===id||n.dialogueProfile===id||n.name===name))).map(([id,name,job,age,power])=>({id:profileId+"_crew_"+id,canonId:id,canonCrewFixed:true,name,job,role:"동료",aff:"해적",partyName:C.crew,age:age-(C.ageOffset?.(P)||0),power,rel:state(P)?.trust||25,alive:true,mapFollow:!apart,storyAway:apart,home:apart?null:P.place?.name}));
  }
  function sceneAllowed(P,key){return !member(P)||!(commonBlocked.test(String(key))||C.blockedScenes?.test(String(key)));}
  function isCrewFoe(P,foe){return member(P)&&!!C.isCrewFoe(P,foe);}
@@ -78,7 +78,8 @@ function define(profileId,build,{legacy=false}={}){
   const P=()=>A.player();
   const selected=p=>!rawState(p)||!!state(p);
   const canJoin=p=>selected(p)&&living(p)&&active(p)&&readyWorld(p)&&!done(p)&&!member(p)&&!independent(p)&&!p.worldMap?.voyage&&!A.blockedTravel?.()&&p.age>=(state(p)?.nextAge||0);
-  const canStep=(p,step)=>living(p)&&active(p)&&member(p)&&readyWorld(p)&&!done(p)&&state(p).step===step&&p.age>=(state(p).nextAge||0)&&!p.worldMap?.voyage&&(!C.gates[step]||news(p,C.gates[step]));
+  const ready=p=>living(p)&&active(p)&&member(p)&&readyWorld(p)&&!done(p)&&p.age>=(state(p).nextAge||0)&&!p.worldMap?.voyage;
+  const canStep=(p,step)=>ready(p)&&state(p).step===step&&(!C.gates[step]||news(p,C.gates[step]));
   const guarded=(valid,fn)=>()=>{const p=P();if(valid(p))return fn(p);};
   const ensure=p=>{const s=state(p)||{routeId:profileId,step:0,trust:0,stones:[]};p.flags.companionDream=s;s.routeId=profileId;return s;};
   const delay=p=>{ensure(p).nextAge=p.age+1;};
@@ -134,22 +135,24 @@ function define(profileId,build,{legacy=false}={}){
   function training(){
    const p=P(),s=state(p),valid=q=>living(q)&&separated(q)&&state(q)?.separated&&state(q).trainingLastAge!==q.age&&(state(q).trainingTurns||0)<(C.trainingLimit??2);
    if(!s||!valid(p))return null;
-   const train=(q,c,k)=>{const x=state(q);x.trainingLastAge=q.age;x.trainingTurns=(x.trainingTurns||0)+1;reward(q,0,c,k);A.log("일당의 재집결을 기다리며 수련함 ("+x.trainingTurns+"/"+(C.trainingLimit??2)+")");};
-   const t=C.trainingScene||{title:"흩어진 일당 — 재집결을 위한 수련",body:"동료들과 떨어졌다. 다시 만날 날까지 자신을 단련한다."};
+   const train=(q,c,k)=>{const x=state(q);x.trainingLastAge=q.age;x.trainingTurns=(x.trainingTurns||0)+1;const part=x.trainingTurns>2?.5:1;reward(q,0,c*part,k*part);if(c)q.health=Math.max(1,(q.health||0)-4);else q.happiness=clip((q.happiness||0)-6);A.log("일당의 재집결을 기다리며 수련함 ("+x.trainingTurns+"번째)");};
+   const t=(typeof C.trainingScene==="function"?C.trainingScene(p,s):C.trainingScene)||{title:"흩어진 일당 — 재집결을 위한 수련",body:"동료들과 떨어졌다. 다시 만날 날까지 자신을 단련한다."};
    return {key:"companion_dream_training",essential:true,...t,callbackValid:()=>valid(P()),choices:[
-    choice("전투 기술을 단련한다","전투력 +6",guarded(valid,q=>train(q,6,0))),
-    choice("항해와 생존 지식을 익힌다","지식 +6",guarded(valid,q=>train(q,0,6)))]};
+    choice("전투 기술을 단련한다","강해지지만 몸을 혹사한다",guarded(valid,q=>train(q,6,0))),
+    choice("항해와 생존 지식을 익힌다","배움이 크지만 외로움이 깊다",guarded(valid,q=>train(q,0,6)))]};
   }
   function scene(){
    const p=P();if(member(p)&&separated(p))return training();
    if(!active(p)||!living(p)||done(p))return null;
    if(!member(p))return joinScene(p);
-   const s=state(p),step=s.step,valid=q=>canStep(q,step);
+   // extraScene: 단계와 상관없이 원작 소식에 맞춰 한 번 나오는 장면의 id (없으면 null)
+   const s=state(p),step=s.step,extra=ready(p)&&C.extraScene?.(p)||null;
+   const valid=extra?q=>ready(q)&&C.extraScene(q)===extra:q=>canStep(q,step);
    if(!valid(p))return null;
-   const make=(title,body,id,choices,artTags=[id])=>({key:"companion_dream_"+step,essential:true,tags:artTags,sdId:id,title,body:body+"\n\n"+(C.statusText?.(s)||"선장의 신뢰 "+s.trust+"/100"),choices,callbackValid:()=>valid(P())});
-   const later=choice("다음 기회까지 수련한다","올해 임무는 미룬다.",guarded(valid,q=>{reward(q,0,2,2);delay(q);}));
+   const make=(title,body,id,choices,artTags=[id])=>({key:"companion_dream_"+(extra?"tale_"+extra:step),essential:true,tags:artTags,sdId:id,title,body:body+"\n\n"+(C.statusText?.(s)||"선장의 신뢰 "+s.trust+"/100"),choices,callbackValid:()=>valid(P())});
+   const later=choice("다음 기회까지 수련한다","힘은 붙지만 한 해가 늦어진다",guarded(valid,q=>{reward(q,0,2,2);delay(q);}));
    const task=(title,desc,fn)=>choice(title,desc,guarded(valid,fn));
-   return C.stepScene({p,s,step,make,later,task,reward,advance,delay,complete,A});
+   return C.stepScene({p,s,step,extra,make,later,task,reward,advance,delay,complete,A});
   }
   function daily(){
    const p=P(),s=state(p),valid=q=>living(q)&&member(q)&&readyWorld(q)&&!q.worldMap?.voyage&&q.age>=(state(q).lastDutyAge??-99)+(C.dutyCooldown??3);
@@ -196,5 +199,5 @@ function createRegistry(routes){
  }
  return Object.freeze({ID,CREW:legacy.crew,routeId,crewName,endingTitle,eligible,active,member:dispatch("member",false),done:dispatch("done",false),progress:dispatch("progress",0),guidance,ship:dispatch("ship",null),separated:dispatch("separated",false),roster:dispatch("roster",[]),supportReady:dispatch("supportReady",false),isCrewFoe:dispatch("isCrewFoe",false),sceneAllowed:dispatch("sceneAllowed",true),createAdapter});
 }
-return Object.freeze({define,createRegistry,news,ro,wa,eul,eun});
+return Object.freeze({define,createRegistry,news,ro,wa,eul,eun,iga});
 });

@@ -536,6 +536,15 @@ kid: {
 - 검수: `node tools/test-charlotte-family.cjs`.
 
 
+## 다른 누군가의 꿈: 밀짚모자 해적단 (`companion-dream-strawhat.js`)
+
+- 8단계에 더해, 배에 타고 있을 때 나온 원작 소식마다 한 번씩 겪는 장면 `TALES`(알바나·에니에스 로비·재집결·드레스로자)가 있다. 다음 소식이 나오면 지나간 것으로 보고, 원작 개입으로 이미 겪은 싸움(`canonIntervention.done`)은 빼며, 결말은 원작대로라 져도 되풀이하지 않는다. 공통 엔진의 `extraScene`이 장면을 고르고 키는 `companion_dream_tale_<소식>`이다.
+- `known`은 합류할 때 이미 나온 소식이다. 그 뒤 소식만 직접 겪고(`aboard`), 탁본 단계도 제때면 그 섬의 사건으로, 늦었으면 "지난 항해가 남긴 탁본"으로 한꺼번에 받는다. 예전 저장은 `onYear`가 `known`을 채운다.
+- 글과 선택지에 나오는 동료는 반드시 `mates(P)`로 고른다. 나 자신·죽은 동료·아직 타지 않은 동료가 빠진다. 공통 명단(`roster`)도 나 자신을 뺀다.
+- 흩어져 있는 동안의 수련은 8번까지이고 세 번째부터는 절반만 늘어난다.
+- 검수: `node tools/test-companion-dream-strawhat.cjs`.
+
+
 ## 다른 누군가의 꿈: 키드 해적단 (`companion-dream-kid.js`)
 
 - 10단계이고 5단계는 셋으로 나뉜다: 토트랜드 소식 뒤 키드 구출(`rescue`) → 와노쿠니 소식 뒤 빅맘 결전(`bigmom`) → 탁본 정리. 와노쿠니 소식 뒤에 합류한 선원(`late`)은 앞의 둘을 치르지 않는다. 기다릴 소식은 `gates`가 아니라 `stepMissing`이 알려 준다.
