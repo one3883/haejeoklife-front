@@ -2510,7 +2510,7 @@
     <script src="sky-island-flight.js?v=1"></script>
     <script src="island-actions.js?v=skyIsland1"></script>
     <script src="wealth-investments.js?v=3goaltrials"></script>
-    <script src="family-economy.js?v=1"></script>
+    <script src="family-economy.js?v=uta1"></script>
     <script src="companion-dream-core.js?v=josa4"></script>
     <script src="companion-dream-strawhat.js?v=3"></script>
     <script src="companion-dream-kid.js?v=2"></script>
@@ -18360,6 +18360,7 @@
       function spouseNearby(n) {
         if (!n?.alive) return false;
         if (n.dialogueProfile === "crocodile") return !!window.CrocodileRoute?.spouseNearby(n);
+        if (n.dialogueProfile === "uta") return !!window.UtaRoute?.spouseNearby(n);
         if (n.dialogueProfile === "nami") return !!window.NamiRoute?.spouseNearby(n);
         if (n.dialogueProfile === "zoro") return !!window.ZoroRoute?.spouseNearby(n);
         if (n.dialogueProfile === "ace" && window.AceRoute) return window.AceRoute.spouseNearby(n);
@@ -23604,9 +23605,10 @@
             if(!x && d.key.startsWith("ff_")) x=window.FruitFinisher?.restore(d)||null;
             if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("dialogue_crocodile_")) x=window.CrocodileRoute?.restore(d.key)||null;
+            if(!x && d.key.startsWith("dialogue_uta_")) x=window.UtaRoute?.restore(d.key)||null;
             if(!x && d.key.startsWith("dialogue_nami_")) x=window.NamiRoute?.restore(d.key)||null;
-            if(!x && /^dialogue_(hancock|zoro|law|ace|nami|crocodile)_/.test(d.key)) {
-              const id=d.key.match(/^dialogue_(hancock|zoro|law|ace|nami|crocodile)_/)[1];
+            if(!x && /^dialogue_(hancock|zoro|law|ace|nami|crocodile|uta)_/.test(d.key)) {
+              const id=d.key.match(/^dialogue_(hancock|zoro|law|ace|nami|crocodile|uta)_/)[1];
               const candidate=window.NpcDialogue?.encounterFor(id);
               if(candidate?.key===d.key) x=candidate;
             }
@@ -51220,7 +51222,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="marineford.js?v=2" defer></script>
     <script src="special-islands.js?v=admiral1" defer></script>
-    <script src="romance-conversations.js?v=20261215pacing" defer></script>
+    <script src="romance-conversations.js?v=uta1" defer></script>
     <script src="npc-dialogue.js?v=canonLife1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=dialogueRestore1" defer></script>
@@ -51229,9 +51231,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-ace.js?v=aceYearCap1" defer></script>
     <script src="npc-dialogue-nami.js?v=crewLife2" defer></script>
     <script src="npc-dialogue-crocodile.js?v=20261215marriedlife" defer></script>
-    <script src="romance-route.js?v=canonLife1" defer></script>
+    <script src="npc-dialogue-uta.js?v=1" defer></script>
+    <script src="romance-route.js?v=uta1" defer></script>
     <script src="fan-letter.js?v=fanFrequency1" defer></script>
-    <script src="family-route.js?v=20261215crocodile" defer></script>
+    <script src="family-route.js?v=uta1" defer></script>
     <script src="cipher-pol.js?v=luna1" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>

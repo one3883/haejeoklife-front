@@ -32,7 +32,7 @@
       return {보통:20000,넉넉:70000,부유:180000}[tier];
     return 0;
   }
-  const canonPay={hancock:300000,law:180000,zoro:120000,ace:150000};
+  const canonPay={hancock:300000,law:180000,zoro:120000,ace:150000,uta:150000};
   function spouseSupport(p,age){
     if(age<18)return 0;
     const n=(p.npcs||[]).find(n=>n.id===p.spouseId&&n.role==="배우자");
