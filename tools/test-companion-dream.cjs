@@ -186,3 +186,9 @@ assert(g.missing.includes("로드 포네그리프 0/4"));
 assert(g.missing.includes("선장의 신뢰 25/65"));
 assert(g.routeGuides[0].warnings.some(t=>t.includes("고무고무")));
 console.log("PASS: common and profile-specific dream guidance, actual blockers, cutoff, selected profile, final missing clues and safe read-only guidance");
+
+/* 지명·해적단 이름 뒤의 조사 */
+{const C=require("../companion-dream-core.js");
+assert.deepEqual(["모크 타운","워터 세븐","어인섬","조우","엘바프"].map(C.ro),["모크 타운으로","워터 세븐으로","어인섬으로","조우로","엘바프로"]);
+assert.equal(C.wa("키드 해적단"),"키드 해적단과");
+console.log("PASS: particles after place and crew names");}

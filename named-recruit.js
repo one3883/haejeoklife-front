@@ -440,7 +440,7 @@ function candScene(crewKey,id){
  const dbfL=()=>model.dbfLock(P,c,E)||model.playerGate(P,E);
  const fails=num(model.read(P)?.fails?.[c.id]);
  return {key:"nr_cand_"+crewKey+"_"+id,essential:true,minAge:16,title:c.name+" 영입 제안",
-  body:c.name+eun(c.name)+" "+crew.name+"의 "+c.job+"입니다. 설득이 통할 가능성은 "+model.chanceWord(parts.chance)+"(약 "+pct+"%)입니다."+(fails?" 지난 거절 덕분에 마음이 조금 열려 있습니다.":"")+(parts.court?" 지난번에 말을 아끼고 물러난 당신을 기억하는 눈치입니다.":"")+"\n\n정면으로 권해 볼지, 승부로 데려올지 정해야 합니다.",
+  body:c.name+eun(c.name)+" "+(c.job.startsWith(crew.name)?"":crew.name+"의 ")+c.job.replace(/^CP /,"")+"입니다. 설득이 통할 가능성은 "+model.chanceWord(parts.chance)+"(약 "+pct+"%)입니다."+(fails?" 지난 거절 덕분에 마음이 조금 열려 있습니다.":"")+(parts.court?" 지난번에 말을 아끼고 물러난 당신을 기억하는 눈치입니다.":"")+"\n\n정면으로 권해 볼지, 승부로 데려올지 정해야 합니다.",
   callbackValid:valid,
   choices:[
    {title:"내 동료가 돼라고 말한다",desc:"명성과 인연에 따라 결과가 갈린다",_lock:talkLock,run:()=>{if(valid())recruit(c);}},
@@ -621,7 +621,7 @@ function leaveScene(P,n){
 function reunionScene(P,n,sig){
  const turn=P.age,place=P.place?.name,b=n.nrBond,v=()=>ok(P,turn,place)&&!model.reunionGate(P,n,dreamSignals(P))&&!!CM();
  const canRemarry=b.wasMarried&&!marriageBlock(P,n)&&n.gender===model.spouseGender(P)&&BYID_MARRY(n);
- return {key:"nr_reunion_"+n.id+"_"+turn,essential:true,major:true,minAge:16,title:n.name+"의 재회",
+ return {key:"nr_reunion_"+n.id+"_"+turn,essential:true,major:true,minAge:16,title:n.name+wa(n.name)+"의 재회",
   body:"당신이 다시 꿈의 궤도로 돌아왔다는 소문을 들은 "+n.name+ga(n.name)+" 직접 찾아왔습니다. 처음 배를 떠날 때보다 표정이 한결 부드럽습니다.",callbackValid:v,
   choices:[
    {title:"다시 동료로 맞이한다",desc:"예전처럼 한 배를 탄다",run:()=>{if(v())returnAboard(P,n,false);}},

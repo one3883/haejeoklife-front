@@ -83,11 +83,11 @@ return Core.define("blackbeard",({state,news,clip})=>{
   requirements:["루피 출항 이후 합류. 원작 소식에 맞춰 임펠다운·정상전쟁·하치노스로 이어집니다.","최종: 전투력 또는 지식 80 이상 · 신뢰 75 이상 · 빼앗은 열매 3개 · 하치노스 발전 3 · 최종전 승리."],
   selectionHint:"악역 루트 · 어둠어둠·흔들흔들 열매 금지",
   livingHint:"생존한 티치·겹치지 않는 열매",worldHint:()=>"밀짚모자 루피의 출항 소식",
-  joinHint:P=>"전용 합류 사건에서 "+port(P)+"로 가세요.",
+  joinHint:P=>"전용 합류 사건에서 "+Core.ro(port(P))+" 가세요.",
   statusText:status,guidanceStatus:status,
   joinScene:(p,dest,at)=>({tags:["Teach"],sdId:"teach",title:"다른 누군가의 꿈 — 검은수염",
    body:(at?"술집 구석에서 체리파이를 씹던 거구의 사내가 당신을 보고 이를 드러내며 웃습니다. ":dest+"에 검은수염이라 불리는 사내가 머문다는 소문을 들었습니다. ")+"마샬 D. 티치는 흰수염의 배를 등지고 나와 세계를 통째로 삼키겠다고 떠듭니다. 허풍 같지만 눈은 웃지 않습니다. 이 배에 오르면 떳떳한 이름은 버려야 합니다.",
-   accept:at?"티치의 야망에 건다":dest+"로 가서 티치를 만난다",desc:"지금 소속을 떠나 악명의 길을 걷는다",decline:"이번에는 돌아선다",log:"마샬 D. 티치의 동료가 됨 — 검은수염 해적단"}),
+   accept:at?"티치의 야망에 건다":Core.ro(dest)+" 가서 티치를 만난다",desc:"지금 소속을 떠나 악명의 길을 걷는다",decline:"이번에는 돌아선다",log:"마샬 D. 티치의 동료가 됨 — 검은수염 해적단"}),
   stepScene({p,s,step,make,later,task,reward,advance,delay,complete,A}){
    const practice=task("바제스와 몸을 단련한다","올해는 힘을 키우며 때를 본다",q=>{reward(q,3,4,3);delay(q);});
    const wise=(title,desc,need,fn)=>({...task(title,desc,q=>{if((q.knowledge||0)<need){reward(q,0,0,4);delay(q);return;}fn(q);}),req:{knowledge:need}});
@@ -144,7 +144,7 @@ return Core.define("blackbeard",({state,news,clip})=>{
     const law=p.flags?.canonLife?.id==="law"||p.flags?.lawDead||npc(p,"law",/^트라팔가(?:르)? (?:D\. ?워터 ?)?로$/).length>0;
     const foe=law?"신세계의 신예 해적단":"하트 해적단";
     const heart=q=>{q.happiness-=5;A.log(foe+"의 항해 기록과 탁본을 빼앗음");};
-    return make("위너 섬의 습격","위너 섬 앞바다에서 티치의 배가 "+foe+"의 앞길을 막습니다. 노리는 것은 그들이 와노쿠니에서 얻은 붉은 돌의 탁본입니다. 얻은 힘을 시험하려는 동료들이 벌써 바다로 뛰어듭니다.","teach",[
+    return make("위너 섬의 습격","위너 섬 앞바다에서 티치의 배가 "+foe+"의 앞길을 막습니다. 노리는 것은 그들이 와노쿠니에서 얻은 붉은 돌의 탁본입니다. 얻은 힘을 시험하려는 동료들이 벌써 뱃머리로 몰려듭니다.","teach",[
      task("동료들과 정면으로 부딪친다","탁본은 얻지만 피를 본다",q=>{if(win(q,foe,-.16,12,"heart"))heart(q);}),
      {...wise("배의 퇴로를 끊어 탁본만 뺏는다","목숨은 남기고 신뢰는 덜 산다",65,q=>{if(advance(q,step,6,"heart")){state(q).spared=true;heart(q);}})},practice],["Teach","teach"]);
    }
