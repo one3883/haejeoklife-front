@@ -2501,10 +2501,11 @@
     <script src="island-actions.js?v=skyIsland1"></script>
     <script src="wealth-investments.js?v=3goaltrials"></script>
     <script src="family-economy.js?v=1"></script>
-    <script src="companion-dream-core.js?v=crewArt1"></script>
+    <script src="companion-dream-core.js?v=teach1"></script>
     <script src="companion-dream-strawhat.js?v=crewGuide2"></script>
     <script src="companion-dream-kid.js?v=crewArt1"></script>
-    <script src="companion-dream.js?v=kidDream1"></script>
+    <script src="companion-dream-blackbeard.js?v=1"></script>
+    <script src="companion-dream.js?v=teach1"></script>
     <script>
       const ROCKS_PAGE = new URLSearchParams(location.search).get("mode") === "rocks";
       const SHANKS_PAGE = new URLSearchParams(location.search).get("mode")==="shanks";
@@ -21981,11 +21982,11 @@
       // Dedicated crew dream: preserve the ordinary canonical crew recruitment exclusions.
       const companionDreamRoute=window.CompanionDream.createAdapter({
         player:()=>p, blockedTravel:()=>!!window.WorldMap?.isSettled?.(),
-        hasPlace:name=>places.some(x=>x.name===name),
+        hasPlace:name=>name==="하치노스"||places.some(x=>x.name===name),
         ensureShip:name=>{if(!p.vessel||p.vessel.name!==name)p.vessel=makeVessel("캐러벨",name);p.vessel.crew=p.vessel.cap=1+window.CompanionDream.roster(p).length;p.ship=name;if(p.worldMap)p.worldMap.settlementLocked=false;},
         suspendShip:()=>{p.vessel=null;p.ship=null;if(p.worldMap){p.worldMap.voyage=null;p.worldMap.settlementLocked=false;}},
         captainRank:()=>careerLadders["해적"].indexOf("선장"),
-        arrive:name=>{const dest=name==="라프텔"?RAFTEL:places.find(x=>x.name===name);if(!dest||p.health<=0||p.flags.pendingDeath)return false;arrive(dest);return p.place?.name===name;},
+        arrive:name=>{const dest=name==="라프텔"?RAFTEL:name==="하치노스"?HACHINOSU:places.find(x=>x.name===name);if(!dest||p.health<=0||p.flags.pendingDeath)return false;arrive(dest);return p.place?.name===name;},
         join:(name,crew)=>{if(!crew||p.flags.ownCrew||p.flags.emperor||p.flags.warlord||p.flags.yonkoUnder)return false;setCareer("해적","해적");p.crew=crew;p.flags.ownCrew=false;p.flags.alliance=false;p.rankLevel=1;p.rankTitle=careerLadders["해적"][1];
           // A captain-owned ship is represented for travel, not purchased or counted as a personal achievement.
           p.flags.companionDreamPrivateShip=p.vessel?{vessel:p.vessel,ship:p.ship}:null;p.vessel=makeVessel("캐러벨",name);p.vessel.crew=p.vessel.cap;p.ship=name;return true;},
@@ -36615,6 +36616,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         canon: "본편",
         w: 0,
       };
+      // 검은수염 해적단의 본거지. 일반 항로에는 없고 다른 누군가의 꿈(검은수염)에서만 간다.
+      const HACHINOSU = {sea:"신세계",country:"하치노스",name:"하치노스",canon:"본편",w:0,travelOnly:true};
+      PLACE_INFO["하치노스"] =
+        "하치노스는 거대한 해골 바위가 솟은 신세계의 해적섬입니다. 법이 닿지 않아 오래전부터 갈 곳 없는 해적들이 모여들었고, 한때 록스 해적단이 이곳에서 뭉쳤다고 전해집니다.";
       PLACE_INFO["라프텔"] =
         "라프텔은 해적왕 골 D. 로저가 마지막으로 닿았던 섬입니다. 네 개의 로드 포네그리프가 가리키는 곳에만 모습을 드러내며, 이곳에 세계의 진실과 '원피스'가 잠들어 있다고 전해집니다.";
       ISLAND_ART["라프텔"] = () =>

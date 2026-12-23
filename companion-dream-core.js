@@ -97,7 +97,8 @@ function define(profileId,build,{legacy=false}={}){
   }
   function syncWorld({annual=false}={}){
    const p=P();if(!member(p)||!living(p)||done(p))return false;
-   const s=ensure(p);
+   const s=ensure(p),joinedNow=C.onYear?.(p);
+   if(joinedNow)A.log(joinedNow);
    if(separated(p)){
     if(!s.separated){
      const candidates=C.trainingPlaces||[],available=candidates.filter(n=>!A.hasPlace||A.hasPlace(n));
@@ -147,7 +148,7 @@ function define(profileId,build,{legacy=false}={}){
    const finish=(q,trust,c,k)=>{state(q).lastDutyAge=q.age;reward(q,trust,c,k);};
    const d=C.dailyScene(p);
    return {key:"companion_dream_daily",title:d.title,body:d.body,tags:d.tags,sdId:d.sdId,callbackValid:()=>valid(P()),choices:[
-    ...C.duties({p,finish,choice,guarded,valid}),
+    ...C.duties({p,finish,choice,guarded,valid,A}),
     {...choice("일당과 작별하고 내 길을 걷는다","해적단에서 탈퇴한다. 미완료 목표는 다시 가입하기 전까지 중단된다.",guarded(valid,q=>{state(q).lastDutyAge=q.age;A.leave?.();delay(q);A.log(C.crew+"에서 떠남");})),_routePriority:true}]};
   }
   return {scene,daily,syncWorld,training,canJoin,restore:key=>{const x=key==="companion_dream_daily"?daily():key==="companion_dream_training"?training():scene();return x?.key===key?x:null;}};

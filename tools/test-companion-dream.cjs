@@ -92,7 +92,7 @@ function kidFixture(overrides={}){
  const route=Live.createAdapter({player:()=>p,blockedTravel:()=>false,captainRank:()=>5,hasPlace:()=>true,ensureShip:name=>{p.ship=name;},arrive:name=>{moves.push(name);p.place={name};return true;},join:(ship,crew,id)=>{p.crew=crew;p.status="해적";p.rankTitle="선원";p.rankLevel=1;p.ship=ship;return true;},leave:()=>{p.status="민간인";p.crew=null;},battle:(foe,base)=>{fights.push(foe);return won;},standing:()=>{},log:()=>{},achievement:x=>awards.push(x),news:x=>news.push(x)});
  return {get p(){return p;},route,awards,news,moves,fights,loss:()=>won=false,win:()=>won=true,year:()=>{p.age++;route.syncWorld({annual:true});},save:()=>{p=JSON.parse(JSON.stringify(p));return p;},select:()=>route.scene().choices.find(c=>c.title==="키드 해적단").run()};
 }
-const k=kidFixture();assert.equal(k.route.scene().choices.length,2);k.select();assert.equal(Live.routeId(k.p),"kid");assert.equal(k.route.scene().sdId,"kid");assert.equal(k.route.scene().tags[0],"Kid");
+const k=kidFixture();assert.equal(k.route.scene().choices.length,3);k.select();assert.equal(Live.routeId(k.p),"kid");assert.equal(k.route.scene().sdId,"kid");assert.equal(k.route.scene().tags[0],"Kid");
 k.route.scene().choices[0].run();assert(Live.member(k.p));assert.equal(k.p.crew,"키드 해적단");assert.equal(k.p.ship,"빅토리아 펑크호");assert.equal(Live.roster(k.p).length,4);
 assert(Live.roster(k.p).every(n=>n.partyName==="키드 해적단"));assert(Live.isCrewFoe(k.p,"'캡틴' 유스타스 키드"));assert(Live.isCrewFoe(k.p,"킬러"));assert(!Live.isCrewFoe(k.p,"루피"));assert(!k.p.flags.knewLuffy);assert(!Live.sceneAllowed(k.p,"intervention_dress"));
 k.route.daily().choices[0].run();assert.equal(k.p.combat,78);assert.equal(k.route.daily(),null);
@@ -116,7 +116,7 @@ console.log("PASS: live Kid selection, crew and support roster, chronological ga
  * and explains the same gates the real scene uses without modifying saves. */
 const guide=kidFixture();
 let g=Live.guidance(guide.p);
-assert.equal(g.routeGuides.length,2);
+assert.equal(g.routeGuides.length,3);
 assert(g.warnings.some(x=>x.includes("독립 선장")));
 assert(g.warnings.some(x=>x.includes("미래")));
 assert(g.warnings.some(x=>x.includes("해군")));
@@ -149,9 +149,9 @@ const restricted=kidFixture({extraFruits:["고무고무 열매"],abilities:["자
 g=Live.guidance(restricted.p);
 assert(g.routeGuides[0].missing.includes("고무고무 열매 능력 미보유"));
 assert(g.routeGuides[1].missing.includes("자기자기 열매 능력 미보유"));
-assert.equal(restricted.route.scene(),null);
+assert.deepEqual(restricted.route.scene().choices.map(c=>c.title),["검은수염 해적단"]);
 const deadGuide=kidFixture({flags:{luffyDead:true,kidDead:true}});
-assert(Live.guidance(deadGuide.p).routeGuides.every(r=>r.missing.some(t=>t.includes("사망"))));
+assert(Live.guidance(deadGuide.p).routeGuides.slice(0,2).every(r=>r.missing.some(t=>t.includes("사망"))));
 const lateGuide=kidFixture({canonSeen:{luffy_departure:19,egghead:19}});
 assert(Live.guidance(lateGuide.p).routeGuides[1].missing.some(t=>t.includes("신규 선택 불가")));
 assert(!lateGuide.route.scene().choices.some(c=>c.title==="키드 해적단"));
