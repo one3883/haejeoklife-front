@@ -2059,7 +2059,7 @@
               <optgroup label="특수 종족">
                 <option>고대 거인족</option>
                 <option>삼안족</option>
-                <option>루나리아족</option>
+                <option value="루나리아족">루나리아족</option>
               </optgroup>
             </select>
             <div id="raceBirthHint" class="small muted" style="margin-top:6px" aria-live="polite" hidden>특정 종족은 정해진 출생 지역에서만 태어납니다.</div>
@@ -3000,7 +3000,7 @@
         finished = false,
         autoEvent = false;
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null, islandAccessLegacyReplay=false;
-      const shopTimePaused = () => !!window.IslandActions?.isOpen() || !!document.getElementById("companionManagementOverlay") || !!document.getElementById("shopOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
+      const shopTimePaused = () => !!document.getElementById("dailyRewardOverlay") || !!window.IslandActions?.isOpen() || !!document.getElementById("companionManagementOverlay") || !!document.getElementById("shopOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
       const surnames = [
         "몽키",
         "롤로노아",
@@ -51209,7 +51209,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="canon-sd.js?v=teachCrew1" defer></script>
     <script src="beast-sd.js?v=1" defer></script>
     <script src="canon-life.js?v=charlotte1" defer></script>
-    <script src="pixel-avatar.js?v=beast1" defer></script>
+    <script src="pixel-avatar.js?v=daily1" defer></script>
     <script src="companion-battle.js?v=finish1" defer></script>
     <script src="battle-visuals.js?v=beast1" defer></script>
     <script src="canon-intervention.js?v=crewLife2" defer></script>
@@ -51231,10 +51231,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-ace.js?v=aceYearCap1" defer></script>
     <script src="npc-dialogue-nami.js?v=crewLife2" defer></script>
     <script src="npc-dialogue-crocodile.js?v=20261215marriedlife" defer></script>
-    <script src="npc-dialogue-uta.js?v=1" defer></script>
-    <script src="romance-route.js?v=uta1" defer></script>
+    <script src="npc-dialogue-uta.js?v=2" defer></script>
+    <script src="romance-route.js?v=daily1" defer></script>
     <script src="fan-letter.js?v=fanFrequency1" defer></script>
-    <script src="family-route.js?v=uta1" defer></script>
+    <script src="family-route.js?v=daily1" defer></script>
     <script src="cipher-pol.js?v=luna1" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
@@ -51267,6 +51267,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="admiral-events.js?v=1" defer></script>
     <script src="family-trade.js?v=2" defer></script>
     <script src="coming-of-age.js?v=2" defer></script>
+    <script src="daily-reward.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

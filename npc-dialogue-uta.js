@@ -10,6 +10,8 @@ const npc=()=>(p.npcs||[]).find(n=>n.dialogueProfile==="uta"||n.canonId==="uta"|
 const outcome=()=>p.flags?.utaOutcome||null;
 const saved=()=>outcome()==="saved";
 const alive=()=>!p.flags?.utaDead&&npc()?.alive!==false;
+// 출석 7일차 보상으로 열린다. 이미 우타를 만났거나 고른 인생은 그대로 이어 간다.
+const open=()=>!window.DailyReward||window.DailyReward.has("uta")||!!npc()?.dialogue?.visits||p.flags?.romanceInterest==="uta"||p.flags?.familyInterest==="uta";
 const famous=()=>news("newera");
 const bonded=(n,P=p)=>!!n?.alive&&(n.role==="연인"&&P.saga?.loverId===n.id||n.role==="배우자"&&P.spouseId===n.id);
 const married=(n,P=p)=>bonded(n,P)&&n.role==="배우자";
@@ -21,7 +23,7 @@ function routePlaces(){
  return [...new Set(list)];
 }
 const free=P=>!!P&&!P.story&&P.age>=18&&age()>=18&&P.health>0&&P.status!=="천룡인"&&!/노예|수감/.test(P.job||"")&&!P.flags?.impelDown&&!P.flags?.pendingDeath&&!P.flags?.tokiFuture&&!P.flags?.storyFinale?.completed;
-const present=({p:P,n})=>free(P)&&alive()&&n?.alive!==false&&!P.worldMap?.voyage&&routePlaces().includes(P.place?.name);
+const present=({p:P,n})=>free(P)&&alive()&&open()&&n?.alive!==false&&!P.worldMap?.voyage&&routePlaces().includes(P.place?.name);
 // 샹크스 본인이나 그 가족은 우타와도 가족이라 연애 대상이 될 수 없다.
 const kin=P=>P.flags?.canonLife?.id==="shanks"||(P.npcs||[]).some(x=>(x.canonId==="shanks"||/^(?:붉은 머리 |빨간 머리 )?샹크스$/.test(x.name||""))&&/아버지|부모|배우자|연인|형제|친척|가족/.test(x.role||""));
 const eligible=({p:P,n})=>present({p:P,n})&&!kin(P)&&(!n||!isBloodRelative(n)&&(!n.spouse||n.spouse===P.name));
@@ -186,5 +188,5 @@ NpcDialogue.register({id:"uta",name,scenes:[meeting],exclusiveRomance:true,age,p
   affection:{label:"우타와 애정 표현을 나눈다",when:({n})=>bonded(n),options:[{label:"손을 잡는다",rel:3,trust:2,reply:"따뜻하다. 이건 꿈이 아니네."},{label:"포옹한다",rel:4,trust:2,reply:"조금만 더. 심장 소리가 박자 같아서 좋아."},{label:"입맞춘다",rel:4,trust:2,reply:"…방금 그건 방송에 안 나가서 다행이다."}]}},
  encounter,extraEncounter
 });
-window.UtaRoute={npc,age,alive,saved,outcome,routePlaces,present,bonded,restore,liveScene,spouseNearby:n=>married(n)&&present({p,n})};
+window.UtaRoute={npc,age,alive,open,saved,outcome,routePlaces,present,bonded,restore,liveScene,spouseNearby:n=>married(n)&&present({p,n})};
 })();

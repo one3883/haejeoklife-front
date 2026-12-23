@@ -8,6 +8,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  const g=await b.newPage(),errs=[];g.on("pageerror",e=>errs.push(e.message));
  await g.route(/^https?:/,r=>r.abort());await g.goto("file://"+path.resolve(__dirname,"../index.html"));
  const r=await g.evaluate(async()=>{
+  localStorage.setItem("haejeoklife_daily_v1",JSON.stringify({days:7})); // 출석 7일차로 우타 루트를 연 상태
   const o={text:[],err:[],seen:[],flow:{}},U=UtaRoute,real=seenCanon,el=travelPlaces().find(x=>x.name==="에레지아");
   const old=new Set(["roger","ohara","oden","flevance","tiger","shanks_foosha","gray","arlong","dressrosa_rule","alabasta_drought","nami_pre_departure","luffy_departure","crocodile","enies","sabaody"]);
   const era=(...more)=>{const all=new Set([...old,...more]);seenCanon=id=>all.has(id);};
