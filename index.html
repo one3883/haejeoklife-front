@@ -8659,7 +8659,7 @@
         return Math.random() < 0.3;
       }
       function comingOfAge() {
-        return {
+        const scene = {
           title: "어른이 되기 전",
           essential: true, // 진로는 한 번뿐이라 한 해 사건 수 제한에 밀리지 않게 한다
           body: `이제 곧 본격적인 진로를 정해야 합니다. 당신이 살아온 환경과 배운 기술에 따라 길이 달라집니다.${p.kid && p.kid.dream ? `\n어릴 적 장래희망은 '${KID_DREAMS[p.kid.dream].name}'이었습니다.` : ""}`,
@@ -8669,16 +8669,17 @@
             ...scholarOption(),
             {
               title: "기술을 배우며 취업을 준비한다",
-              desc: "조선공, 요리사, 상인 등 민간 직업의 길. 지식에 따라 직업이 정해진다.",
-              req: { knowledge: 15 },
+              _path: "job",
+              desc: "가게나 공방에서 일을 배운다. 솜씨와 지식에 따라 직업이 정해진다.",
               run: () => {
-                setCareer(firstCivilJob(), "민간인");
+                setCareer(window.ComingOfAge?.skillJob()?.[2] || firstCivilJob(), "민간인");
                 p.knowledge += 5;
                 log("직업 기술을 배우기 시작함");
               },
             },
             {
               title: "먼 나라로 유학을 떠난다",
+              _path: "study",
               desc: "넉넉한 집안과 기본 학력이 필요하다. 지식이 크게 오른다.",
               req: { wealth: 2, knowledge: 30, money: 0 },
               run: () => {
@@ -8690,6 +8691,7 @@
             },
             {
               title: "해군 학교에 지원한다",
+              _path: "navy",
               desc: "군인으로서 훈련을 받는다.",
               req: { knowledge: 15, combat: 15 },
               run: () => {
@@ -8701,6 +8703,7 @@
             },
             {
               title: "배를 타고 바다로 나간다",
+              _path: "sailor",
               desc: "상선 선원 또는 모험가의 길. 체력이 필요하다.",
               req: { health: 45 },
               run: () => {
@@ -8711,11 +8714,20 @@
             },
             {
               title: "해적단에 들어간다",
+              _path: "pirate",
               desc: "위험하지만 자유로운 삶을 택한다.",
               run: () => joinPirates(),
             },
           ],
         };
+        // 지금 할 수 있고 어린 시절과 이어진 길만 3~4개 남긴다(coming-of-age.js)
+        const all = scene.choices;
+        if (window.ComingOfAge) {
+          if (ComingOfAge.dreamShort(all)) scene.body += "\n그 꿈을 바로 좇기에는 아직 솜씨가 모자랍니다.";
+          scene._allChoices = all;
+          scene.choices = ComingOfAge.pick(all);
+        }
+        return scene;
       }
 
       // 수배 여부는 직업과 독립적이다. 칠무해 동결 및 수감 중에는 기존 규칙대로 현상금이 표시되지 않는다.
@@ -11695,6 +11707,7 @@
         return [
           {
             title: "학자의 길을 걷는다",
+            _path: "scholar",
             req: { knowledge: 50 },
             desc: `연구 조수부터 시작해 역사와 학문을 탐구한다. 예상 연봉: ${annualSalary("학자", 0).toLocaleString()} 베리 / 년`,
             run: () => {
@@ -23384,7 +23397,7 @@
         if (choices===null) x.choices=null;
         else {
           if (!Array.isArray(x.choices)) return null;
-          const options=choices.map(title=>x.choices.find(c=>c.title===title));
+          const options=choices.map(title=>x.choices.find(c=>c.title===title)||x._allChoices?.find(c=>c.title===title));
           if (options.some(c=>!c)) return null;
           x.choices=options;
         }
@@ -35808,6 +35821,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         return [
           {
             title: "과학자의 길을 걷는다",
+            _path: "scientist",
             req: { knowledge: 50 },
             desc: `연구소에 들어가 발명과 실험에 몰두한다. 예상 연봉: ${annualSalary("과학자", 0).toLocaleString()} 베리 / 년`,
             run: () => {
@@ -51117,7 +51131,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="beauty-hobby.js?v=3" defer></script>
     <script src="special-races.js?v=4" defer></script>
     <script src="charlotte-family.js?v=1" defer></script>
-    <script src="family-trade.js?v=1" defer></script>
+    <script src="family-trade.js?v=2" defer></script>
+    <script src="coming-of-age.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

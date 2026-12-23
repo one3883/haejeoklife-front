@@ -60,7 +60,7 @@ function inherit(id){
 function options(){
  const x=P(),id=free(x)&&!x.flags.familyTrade?kind(x):null;if(!id)return [];
  const t=T[id];
- return [{title:t.title,desc:t.desc,_pe:{traits:["선량"]},run:()=>inherit(id)}];
+ return [{_trade:id,title:t.title,desc:t.desc,_pe:{traits:["선량"]},run:()=>inherit(id)}];
 }
 
 /* ── 5년 뒤: 가업의 갈림길 ── */
