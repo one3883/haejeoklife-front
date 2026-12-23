@@ -42985,6 +42985,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
 .focusMini .fm-chip:disabled{opacity:.55;cursor:default}
 .focusMini .fm-chip.active{background:var(--sea);border-color:var(--sea);color:#fff;font-weight:700}
 @media (max-width:760px){body.in-game #focusMiniPc{display:none}}
+/* 컴퓨터 화면: 창이 넓을수록 게임과 전투 창을 함께 키우고, 플레이 중에는 위쪽 소개 그림을 접는다(휴대폰과 같다) */
+@media (min-width:761px){body.in-game .hero{display:none}body.in-game #game{margin-top:14px}}
+@media (min-width:1280px){.wrap,.tac-ov{zoom:1.1}}
+@media (min-width:1440px) and (min-height:700px){.wrap,.tac-ov{zoom:1.2}}
+@media (min-width:1680px) and (min-height:800px){.wrap,.tac-ov{zoom:1.35}}
+@media (min-width:2300px) and (min-height:1100px){.wrap,.tac-ov{zoom:1.7}}
 </style>`,
         );
         const box = document.createElement("section");
