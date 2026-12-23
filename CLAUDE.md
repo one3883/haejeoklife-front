@@ -511,6 +511,8 @@ kid: {
 - 창 폭 1280px부터 `.wrap`과 전투 창 `.tac-ov`를 `zoom` 1.1~1.7로 함께 키운다(`#focusMiniPc` 스타일 아래의 미디어 쿼리). 761px 이상에서도 플레이 중에는 `.hero`를 숨긴다. 휴대폰 화면은 바뀌지 않는다.
 - `.wrap` 안에 `vh`·`vw`로 높이를 정한 창을 새로 넣으면 배율만큼 커지므로 넘치지 않는지 넓은 화면에서 본다.
 
+- 전투 그림(`#tacArt`)은 `battle-visuals.js`가 그린다. `drawBattleSD`가 오류를 내면 기본 정보만으로 다시 그려 캐릭터가 빠지지 않게 한다. 검수: `node tools/test-battle-sd.cjs`.
+
 ## 마린포드 그림
 
 - 마린포드 장면(`island_마린포드`·태그 `Marineford`)은 `Marineford.webp`를 쓴다. 세계의 소식 "해군 본부 이전"(`newera`)이 나온 뒤와 백 년 뒤 미래(`Marineford.phase`가 `post`·`future`)에는 `sceneArtKey()`가 `New Marineford.webp`로 바꾼다. 섬은 하나이고 그림만 바뀐다. 이전 소식 장면에는 태그 `New Marineford`가 붙는다.

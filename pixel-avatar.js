@@ -1406,9 +1406,16 @@
     if(A?.isCollective?.(name))return A.resolve(name);
     return sceneFoeName===name&&sceneFoeId?sceneFoeId:A?.resolve(name);
   };
+  // 외형 기록이 깨졌거나 전용 도트를 못 그려도 전투 화면이 비지 않게, 기본 정보만으로 다시 그린다
   window.drawBattleSD = function(name, player, variant) {
-    const P=G("p");let a;
-    if (!player) {
+    const P=G("p");
+    try{const c=battleSD(P,name,player,variant);if(c||!P)return c;}catch(e){console.warn("Battle SD",e);}
+    const plain={name:P.name||"",age:Number.isFinite(P.age)?P.age:30,gender:P.gender,race:"인간",status:P.status,job:P.job,flags:{},npcs:[]};
+    return battleSD(plain,name,player,null,true);
+  };
+  function battleSD(P, name, player, variant, plain) {
+    let a;
+    if (!player && !plain) {
       const id=window.canonBattleVisualId(name);
       if(id)return window.CanonSD.copy(id,variant || window.CanonSD.variantFor(id,name));
     }
@@ -1420,7 +1427,7 @@
       a=npcActor(P,n,playerActor(P),false);
     }
     const sp=sprite(a,false,0),c=document.createElement("canvas");c.width=GW;c.height=GH;c.getContext("2d").drawImage(sp.c,0,0);return c;
-  };
+  }
   function buildCast(P, ctx, maxC) {
     const pl = playerActor(P);
     if (["battle", "encounter", "sea", "crisis", "work"].includes(ctx) && !sceneCanonId) return { list: [pl], pl };
