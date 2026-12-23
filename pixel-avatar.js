@@ -1419,6 +1419,7 @@
       const id=window.canonBattleVisualId(name);
       if(id)return window.CanonSD.copy(id,variant || window.CanonSD.variantFor(id,name));
     }
+    if(!player){const beast=window.BeastSD?.draw(name);if(beast)return beast;}
     if(!P)return null;
     if(player) a=playerActor(P);
     else {
