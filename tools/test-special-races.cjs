@@ -116,6 +116,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
   const can=id=>S.ok(S.BY[id],p),body=id=>S.scene(S.BY[id],true).body;o.fit={};
   grown(L);o.fit.lab=[/^다시/.test(body("l2_lab")),(p.flags.srace.labbed=9,/^다시/.test(body("l2_lab")))];
   grown(L,()=>place("꽃의 도읍"));o.fit.report=[/드나들지 못하는/.test(body("l2_report"))];place("로그타운");o.fit.report.push(/드나들지 못하는/.test(body("l2_report")));p.status="해군";o.fit.report.push(can("l2_report"));
+  o.fit.ape=["쿠라이가나 섬","꽃의 도읍","엔젤 아일랜드"].map(n=>{grown(L);p.age=7;place(n);return [can("l_ape"),can("l_sword")];});
   grown(G);o.fit.pier=[/엘바프/.test(body("a2_pier")),can("a2_pier")];place("유바");o.fit.pier.push(can("a2_pier"));place("로그타운");p.status="해군";o.fit.pier.push(can("a2_blood"));
   grown(G);p.age=7;S.BY.a_break.choices[0][2].fn();o.fit.friend=p.npcs.filter(n=>n.role==="친구").pop().age===realAge();
   grown(T,()=>place("로그타운"));p.flags.srace.eye=12;p.age=50;o.fit.eye=[can("t2_stone")];p.flags.srace.eyeShut=50;o.fit.eye.push(can("t2_stone"),can("t2_captain"),can("t2_gov"),can("t2_late"));
@@ -150,6 +151,6 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.deepEqual(R.legacy.map(a=>a[0]),["고대 거인족","삼안족","루나리아족"]);assert.deepEqual(R.legacy[0].slice(1),["엘바프","왕족"]);assert.ok(OUTSIDE.includes(R.legacy[2][1]));assert.equal(R.legacy[2][2],"숨어 사는 가정");
  assert.deepEqual(R.fight,[[7,2,.92],[1,3,1],[5,3,.85]]);
  assert.deepEqual(R.gov,{"루나리아족":[true,false,false,false,"민간인","민간인","의사"],"삼안족":[false,false,true,true,"해군","사이퍼 폴","의사"]});
- assert.deepEqual(R.fit,{lab:[false,true],report:[true,false,false],pier:[true,true,false,false],friend:true,eye:[true,false,false,false,false],after:[false,false],freed:[false,false,false,false]});
+ assert.deepEqual(R.fit,{lab:[false,true],report:[true,false,false],ape:[[true,false],[false,true],[false,true]],pier:[true,true,false,false],friend:true,eye:[true,false,false,false,false],after:[false,false],freed:[false,false,false,false]});
  console.log("PASS special races");await browser.close();
 })().catch(e=>{console.error(e.message||e);process.exit(1);});
