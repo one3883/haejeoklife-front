@@ -537,6 +537,14 @@ kid: {
 - 검수: `node tools/test-charlotte-family.cjs`.
 
 
+## 해군 대장·원수 (`admiral-events.js`)
+
+- 대장·원수(`isAdmiral()`)는 명령을 받는 쪽이 아니라 내리는 쪽이다. 해군 사건을 새로 쓸 때 "상관", 승진 유혹, 품삯 일, 신병 훈련 받기가 들어가면 대장·원수용 글을 따로 쓰거나 막는다.
+- 전용 사건 `EV`(키 `adm_`, 복원 훅, `LIFE_KEYS`): 11개, 한 인생에 한 번씩 2년 이상 간격. `appoint`·`appointed`는 원수만, `flag`는 세계정부가 무너진 뒤(`worldFreed()`), 오로성·천상금·버스터 콜은 그 전, 칠무해는 `reverie` 소식 전에만 나온다. 뒷이야기는 `survivor`(버스터 콜 승인)와 `appointed`(고른 대장)이다. 상태는 `p.flags.admiralEvents`. 장면을 고를 때 난수를 쓰지 않는다. `convoy`에서 이기면 지휘 실적이 쌓인다.
+- 막는 사건: 섬의 품팔이·장사·모집(`PLACE`), 일반 병사용 해군 근무 사건 `pe_pNN_d`(`DUTY`), 윗사람이 있는 해군판 `cmp_a_*`·`cmp_w_*`(`SOLDIER`). 섬 사건을 새로 만들면 `PLACE`에 넣을지 살핀다.
+- 글만 바꾸는 사건: 지부장의 비밀 거래, 해적선 나포, 합동 훈련, 대규모 소탕 작전, 파벌, 마린포드(`rows.admiral`). 열매 루트의 해군 임관 제안(`navyOffer`)은 그 단계만 건너뛴다.
+- 검수: `node tools/test-admiral-events.cjs`.
+
 ## 다른 누군가의 꿈: 밀짚모자 해적단 (`companion-dream-strawhat.js`)
 
 - 8단계에 더해, 배에 타고 있을 때 나온 원작 소식마다 한 번씩 겪는 장면 `TALES`(알바나·에니에스 로비·재집결·드레스로자)가 있다. 다음 소식이 나오면 지나간 것으로 보고, 원작 개입으로 이미 겪은 싸움(`canonIntervention.done`)은 빼며, 결말은 원작대로라 져도 되풀이하지 않는다. 공통 엔진의 `extraScene`이 장면을 고르고 키는 `companion_dream_tale_<소식>`이다.
