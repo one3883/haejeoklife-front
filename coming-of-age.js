@@ -35,7 +35,7 @@ function rate(c,x){
  if(!path)return {c,group:/해군/.test(c.title)?"navy":/사냥꾼/.test(c.title)?"hunter":"pirate",score:100+(/해군/.test(c.title)?2:/사냥꾼/.test(c.title)?1:0)}; // 추천서·조수·스카우트
  const why=reason(path,x),j=path==="job"?skillJob(x):null;
  const group=j?j[3]:path==="scientist"?"scholar":path;
- return why?{c:{...c,desc:(j?"배운 솜씨를 살려 "+j[2]+"의 길을 걷는다.":c.desc)+" · "+why[1]},group,score:why[0]}:{c,group,score:FILL[path]??0,weak:true};
+ return why?{c:{...c,desc:(j?"배운 솜씨를 살려 "+j[2]+"의 길을 걷는다":String(c.desc||"").replace(/\.$/,""))+" · "+why[1]},group,score:why[0]}:{c,group,score:FILL[path]??0,weak:true};
 }
 function pick(all,x=P()){
  if(!x||!Array.isArray(all))return all;

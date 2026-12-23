@@ -3,6 +3,9 @@
 "use strict";
 const ID="someone_else",rawState=P=>P?.flags?.companionDream||null;
 const news=(P,id)=>P.canonSeen?.[id]!==undefined;
+// 받침에 맞는 조사(ㄹ 받침은 "로")
+const tail=w=>{const c=String(w).slice(-1).charCodeAt(0)-0xac00;return c>=0&&c<11172?c%28:0;};
+const ro=w=>w+(tail(w)&&tail(w)!==8?"으로":"로"),wa=w=>w+(tail(w)?"과":"와");
 const clip=n=>Math.max(0,Math.min(100,n));
 const active=P=>!P?.story&&!P?.flags?.storyMode&&P?.dream?.id===ID&&P.dream.status==="진행";
 const baseEligible=P=>!!P&&!P.story&&!P.flags?.storyMode&&!P.flags?.tokiFuture&&!P.flags?.storyFinale?.completed;
@@ -105,7 +108,7 @@ function define(profileId,build,{legacy=false}={}){
      const dest=available.length?available[Math.abs(Math.floor(p.age))%available.length]:C.trainingFallback;
      if(!dest||!A.arrive(dest))return false;
      A.suspendShip?.();s.separated=true;s.trainingTurns=0;s.trainingLastAge=-1;s.routePort=dest;
-     A.log(C.separationLog?.(dest)||C.crew+"와 흩어짐 — "+dest+"에서 재집결을 준비한다");
+     A.log(C.separationLog?.(dest)||wa(C.crew)+" 흩어짐 — "+dest+"에서 재집결을 준비한다");
     }
     A.suspendShip?.();return true;
    }
@@ -113,12 +116,12 @@ function define(profileId,build,{legacy=false}={}){
    let dest=s.routePort;
    if(s.separated||oldPhase!==era||!route.includes(dest)){
     dest=port(p);if(p.place?.name!==dest&&!A.arrive(dest))return false;
-    if(s.separated){A.log(C.reunionLog||C.crew+"와 다시 합류");s.separated=false;}
-    else if(s.routePort!==dest)A.log(C.travelLog?.(dest,false)||C.crew+"와 "+dest+"로 항해함");
+    if(s.separated){A.log(C.reunionLog||wa(C.crew)+" 다시 합류");s.separated=false;}
+    else if(s.routePort!==dest)A.log(C.travelLog?.(dest,false)||wa(C.crew)+" "+ro(dest)+" 항해함");
     s.routePort=dest;s.routePhase=era;s.nextTravelAge=p.age+1;
    }else if(annual&&p.age>=(s.nextTravelAge??p.age+1)){
     const next=route.slice(route.indexOf(dest)+1).find(n=>!A.hasPlace||A.hasPlace(n));
-    if(next&&A.arrive(next)){s.routePort=next;s.nextTravelAge=p.age+1;A.log(C.travelLog?.(next,true)||C.crew+"와 "+next+"에 기항함");}
+    if(next&&A.arrive(next)){s.routePort=next;s.nextTravelAge=p.age+1;A.log(C.travelLog?.(next,true)||wa(C.crew)+" "+next+"에 기항함");}
    }
    A.ensureShip?.(ship(p));return true;
   }
@@ -187,5 +190,5 @@ function createRegistry(routes){
  }
  return Object.freeze({ID,CREW:legacy.crew,routeId,crewName,endingTitle,eligible,active,member:dispatch("member",false),done:dispatch("done",false),progress:dispatch("progress",0),guidance,ship:dispatch("ship",null),separated:dispatch("separated",false),roster:dispatch("roster",[]),supportReady:dispatch("supportReady",false),isCrewFoe:dispatch("isCrewFoe",false),sceneAllowed:dispatch("sceneAllowed",true),createAdapter});
 }
-return Object.freeze({define,createRegistry,news});
+return Object.freeze({define,createRegistry,news,ro,wa});
 });

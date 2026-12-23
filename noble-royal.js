@@ -246,7 +246,7 @@ function royalStage(x,r){
  if(canon(x).fallen)return fallenStage(x,r);
  const K=r.kingdom;
  if(r.stage===0)return sc("nobr_r_1","왕위 계승 서열",
-  "열여섯 생일 밤, 왕이 당신을 집무실로 불렀습니다. "+K+"의 다음 왕관을 누구에게 물려줄지 슬슬 정해야 한다고 합니다. 계승 서열을 두고 친척들이 벌써 대신들을 줄 세우고 있습니다.",
+  (x.age<=16?"열여섯 생일 밤":"어느 늦은 밤")+", 왕이 당신을 집무실로 불렀습니다. "+K+"의 다음 왕관을 누구에게 물려줄지 슬슬 정해야 한다고 합니다. 계승 서열을 두고 친척들이 벌써 대신들을 줄 세우고 있습니다.",
   [{title:"계승자로 나서겠다고 답한다",desc:"길이 열리지만 견제가 시작된다",run:()=>{if(r.stage!==0)return;r.stage=1;r.next=x.age+3;x.knowledge+=3;x.happiness-=2;L(K+"의 왕위 계승자로 나서겠다고 답함");}},
    {title:"왕관 대신 넓은 세상을 원한다",desc:"자유롭지만 왕위를 놓는다",run:()=>{if(r.stage!==0)return;r.renounced=true;x.happiness+=6;x.relationship-=3;M("집무실 창밖의 수평선");L(K+"의 왕위 계승을 사양함");}}],{essential:true});
  if(r.stage===1)return sc("nobr_r_2","세계회의 수행",

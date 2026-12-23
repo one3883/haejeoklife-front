@@ -48,10 +48,10 @@ return Core.define("kid",({state,news,clip})=>{
   selectionHint:"키드 생존 · 자기자기 열매 금지 · 에그헤드 소식 전 선택",
   livingHint:"자유로운 신분·생존한 키드·원래 시대·키드의 능력과 중복되지 않음",
   worldHint:P=>news(P,"egghead")&&!state(P)?"에그헤드 소식 이후 신규 선택 불가":"밀짚모자 루피의 출항 소식",
-  joinHint:P=>"전용 합류 사건에서 "+port(P)+"로 가세요.",
+  joinHint:P=>"전용 합류 사건에서 "+Core.ro(port(P))+" 가세요.",
   statusText:s=>"선장의 신뢰 "+s.trust+"/100 · 로드 포네그리프 "+clues(s).length+"/4",
   guidanceStatus:s=>"선장의 신뢰 "+s.trust+"/100 · 항로 단서 "+clues(s).length+"/4",
-  joinScene:(p,dest,at)=>({tags:["Kid","Eustass Kid"],sdId:"kid",title:"다른 누군가의 꿈 — 캡틴 키드",body:(at?"붉은 머리의 청년이 철조각을 끌어당기며 당신을 바라봅니다. ":""+dest+"에 악명 높은 신예 해적 키드가 정박했다는 소식을 들었습니다. ")+'“해적왕이 될 건 나다. 그 꿈을 비웃지 않을 녀석이라면 내 배에 타도 좋다!”',accept:at?"키드의 동료가 된다":dest+"로 가서 키드의 동료가 된다",log:"유스타스 키드의 동료가 됨 — 키드 해적단"}),
+  joinScene:(p,dest,at)=>({tags:["Kid","Eustass Kid"],sdId:"kid",title:"다른 누군가의 꿈 — 캡틴 키드",body:(at?"붉은 머리의 청년이 철조각을 끌어당기며 당신을 바라봅니다. ":""+dest+"에 악명 높은 신예 해적 키드가 정박했다는 소식을 들었습니다. ")+'“해적왕이 될 건 나다. 그 꿈을 비웃지 않을 녀석이라면 내 배에 타도 좋다!”',accept:at?"키드의 동료가 된다":Core.ro(dest)+" 가서 키드의 동료가 된다",log:"유스타스 키드의 동료가 됨 — 키드 해적단"}),
   stepScene({p,s,step,make,later,task,reward,advance,delay,complete,A}){
    const practice=task("킬러와 전력을 다져 둔다","전투력 +4 · 지식 +3 · 신뢰 +4",q=>{reward(q,4,4,3);delay(q);});
    const win=(q,foe,base,trust,token)=>{if(!A.battle(foe,base)){delay(q);return false;}advance(q,step,trust,token);A.standing(4);return true;};
