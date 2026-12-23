@@ -3964,6 +3964,7 @@
               effect: () => {
                 p.relationship = clamp(p.relationship + 2);
                 if(window.FamilyEconomy.allowanceEligible(p))p.money += 20;
+                p.flags.familyHelpYears = (p.flags.familyHelpYears || 0) + 1;
               },
             },
             운동: {
@@ -4009,6 +4010,7 @@
               effect: () => {
                 p.relationship = clamp(p.relationship + 2);
                 p.money += ri(22, 76);
+                p.flags.familyHelpYears = (p.flags.familyHelpYears || 0) + 1;
               },
             },
             "취미·특기 개발": {
@@ -8306,6 +8308,7 @@
         return { next, name: ladder[next], missing, senior: navy ? next >= 9 : next === ladder.length - 1 };
       }
       function currentPromotionRequirements() {
+        if (window.FamilyTrade?.capped()) return null; // 빅맘 해적단은 간부까지
         const q = promotionRequirements(p, careerLadder(), standing());
         if (q?.name === "원수" && !seenCanon("newera")) q.missing.push("신시대의 시작 소식 이후");
         return q;
@@ -8658,9 +8661,11 @@
       function comingOfAge() {
         return {
           title: "어른이 되기 전",
+          essential: true, // 진로는 한 번뿐이라 한 해 사건 수 제한에 밀리지 않게 한다
           body: `이제 곧 본격적인 진로를 정해야 합니다. 당신이 살아온 환경과 배운 기술에 따라 길이 달라집니다.${p.kid && p.kid.dream ? `\n어릴 적 장래희망은 '${KID_DREAMS[p.kid.dream].name}'이었습니다.` : ""}`,
           choices: [
             ...kidFutureOptions(),
+            ...(window.FamilyTrade?.options() || []),
             ...scholarOption(),
             {
               title: "기술을 배우며 취업을 준비한다",
@@ -23500,6 +23505,7 @@
             if(!x && d.key.startsWith("nobr_")) x=window.NobleRoyal?.restore(d.key)||null;
             if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
             if(!x && d.key.startsWith("csi_")) x=window.CrewStandIn?.restore(d.key)||null;
+            if(!x && d.key.startsWith("ftr_")) x=window.FamilyTrade?.restore(d.key)||null;
             if(!x && d.key.startsWith("cft_")) x=window.CharlotteFamily?.restore(d.key)||null;
             if(!x && d.key.startsWith("srace_")) x=window.SpecialRaces?.restore(d.key)||null;
             if(!x && d.key.startsWith("nr_")) x=window.NamedRecruit?.restore(d)||null;
@@ -51047,7 +51053,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     </script>
     <script src="place-events.js?v=20261213removeOmatsuri" defer></script>
     <!-- 회수 사건: 어린 시절 선택이 남긴 플래그(f_*)가 몇 년 뒤 돌아온다. place-events.js의 CB()를 쓰므로 그 뒤에 불러온다 -->
-    <script src="callback-events.js?v=marijoa1" defer></script>
+    <script src="callback-events.js?v=trade1" defer></script>
     <script src="seed-events.js?v=20261213removeOmatsuri" defer></script>
     <script src="seed-sequels.js?v=1" defer></script>
     <script src="ranking.js?v=notice0" defer></script>
@@ -51069,7 +51075,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="marineford.js?v=1" defer></script>
-    <script src="special-islands.js?v=charlotte1" defer></script>
+    <script src="special-islands.js?v=trade1" defer></script>
     <script src="romance-conversations.js?v=20261215pacing" defer></script>
     <script src="npc-dialogue.js?v=canonLife1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -51111,6 +51117,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="beauty-hobby.js?v=3" defer></script>
     <script src="special-races.js?v=4" defer></script>
     <script src="charlotte-family.js?v=1" defer></script>
+    <script src="family-trade.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
