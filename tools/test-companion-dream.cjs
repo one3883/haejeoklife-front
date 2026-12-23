@@ -17,7 +17,7 @@ f.year();const task=f.route.scene();f.loss();task.choices[0].run();assert.equal(
 f.year();f.win();f.route.scene().choices[0].run();assert.equal(p.flags.companionDream.step,3);
 f.year();assert.equal(f.route.scene(),null);assert(D.guidance(p).missing.includes("드레스로자 세계의 소식"));
 Object.assign(p.canonSeen,allNews);
-for(let step=3;step<=5;step++){const x=f.route.scene();assert.equal(x.key,"companion_dream_"+step);x.choices[0].run();x.choices[0].run();f.year();}
+{const x=f.route.scene();assert.equal(x.key,"companion_dream_3");x.choices[0].run();x.choices[0].run();f.year();assert.equal(p.flags.companionDream.step,6);}
 assert.equal(p.flags.companionDream.stones.length,3);
 assert.equal(D.ship(p),"사우전드 써니호");
 p=f.save();assert.equal(f.route.restore("companion_dream_6").key,"companion_dream_6");
@@ -41,15 +41,15 @@ for(const key of ["canon_sabaody","companion_dream_2","companion_dream_training"
 assert(D.sceneAllowed(fixture().p,"voyage"));assert(!D.isCrewFoe(fixture().p,"루피"));
 journey.year();assert(journey.route.syncWorld({annual:true}));assert.equal(journey.p.place.name,"리버스 마운틴");
 journey.route.syncWorld({annual:true});assert.equal(journey.p.place.name,"리버스 마운틴");
-journey.p.canonSeen.crocodile=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"모크 타운");assert.equal(D.roster(journey.p).length,7);
-journey.p.canonSeen.enies=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.ship,"사우전드 써니호");assert.equal(D.roster(journey.p).length,8);
+journey.p.canonSeen.crocodile=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"알바나");assert.equal(D.roster(journey.p).length,7);journey.p.flags.companionDream.tales={crocodile:"won"};journey.route.syncWorld();assert.equal(journey.p.place.name,"모크 타운");
+journey.p.canonSeen.enies=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"에니에스 로비");assert.equal(journey.p.ship,"고잉 메리호");journey.p.flags.companionDream.tales.enies="won";journey.route.syncWorld();assert.equal(journey.p.place.name,"워터 세븐");assert.equal(journey.p.ship,"사우전드 써니호");assert.equal(D.roster(journey.p).length,8);
 journey.p.canonSeen.sabaody=journey.p.age;journey.route.syncWorld();assert(D.separated(journey.p));assert(!D.supportReady(journey.p));assert.equal(journey.p.ship,null);assert(D.roster(journey.p).every(n=>n.storyAway&&!n.mapFollow));
 const train=journey.route.training();assert.equal(train.key,"companion_dream_training");train.choices[0].run();train.choices[0].run();assert.equal(journey.p.flags.companionDream.trainingTurns,1);assert.equal(journey.route.training(),null);
-journey.year();journey.route.training().choices[1].run();assert.equal(journey.p.flags.companionDream.trainingTurns,2);journey.year();assert.equal(journey.route.training(),null);
+journey.year();journey.route.training().choices[1].run();assert.equal(journey.p.flags.companionDream.trainingTurns,2);journey.year();assert(journey.route.training());for(let i=2;i<8;i++){journey.p.health=80;journey.route.training().choices[0].run();journey.year();}assert.equal(journey.route.training(),null);
 journey.p.canonSeen.return=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"샤본디 제도");assert(D.supportReady(journey.p));assert.equal(journey.p.ship,"사우전드 써니호");
-journey.p.canonSeen.dressrosa=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"조우");
-journey.p.canonSeen.totland=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"꽃의 도읍");
-journey.p.canonSeen.wano=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"에그헤드");assert.equal(D.roster(journey.p).length,10);
+journey.p.canonSeen.dressrosa=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"드레스로자 왕도");journey.p.flags.companionDream.tales.dressrosa="won";journey.route.syncWorld();assert.equal(journey.p.place.name,"조우");
+journey.p.canonSeen.totland=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"홀케이크 아일랜드");journey.p.flags.companionDream.step=5;journey.route.syncWorld();assert.equal(journey.p.place.name,"꽃의 도읍");
+journey.p.canonSeen.wano=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"꽃의 도읍");journey.p.flags.companionDream.step=6;journey.route.syncWorld();assert.equal(journey.p.place.name,"에그헤드");assert.equal(D.roster(journey.p).length,10);
 journey.p.canonSeen.egghead=journey.p.age;journey.route.syncWorld();assert.equal(journey.p.place.name,"엘바프");
 const moved=journey.moves.length;journey.route.syncWorld();assert.equal(journey.moves.length,moved);
 console.log("PASS: crew-only guards, fixed roster, stopovers, ship transition, two training turns, reunion and news-linked routes");
