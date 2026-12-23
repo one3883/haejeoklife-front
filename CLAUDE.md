@@ -536,6 +536,17 @@ kid: {
 - 검수: `node tools/test-charlotte-family.cjs`.
 
 
+## 다른 누군가의 꿈: 검은수염 해적단 (`companion-dream-blackbeard.js`)
+
+- 악역 루트. 공통 엔진은 `companion-dream-core.js`, 만드는 법은 `docs/companion-dream-profiles.md`. 루피 출항 소식 뒤 "함께할 선장"에서 고른다. 어둠어둠·흔들흔들 열매 능력자, 에이스 본인·형제·연인·배우자는 고를 수 없다.
+- 14단계: 가입 → 맡을 자리 → 바나로 섬 → 임펠다운 침입 → LEVEL 6 동료 고르기(`CELLS`) → 정상전쟁 → 능력자 사냥(`PREY`) → 하치노스 점령 → 발전 3가지(`WORKS`, 나머지는 일상 임무에서) → 두 번째 사냥 → 하트 해적단 습격 → 하치노스 방어 → IF 라프텔 → IF 세계의 왕. 원작 소식(`gates`)을 기다리고, 소식이 이미 지났으면 되짚는 글로 바뀐다.
+- 상태는 `flags.companionDream`의 `stones`(빼앗은 열매)·`recruits`·`dev`·`mercy`·`spared`·`cell`. 최종 조건: 전투력 또는 지식 80, 신뢰 75, 열매 3, 발전 3. 열매는 뒤 싸움의 승률을, 포대(`fort`)와 살려 보낸 사람은 하치노스 방어 승률을 올린다.
+- 고르지 않은 LEVEL 6 죄수는 하치노스 점령 때, 쿠잔은 와노쿠니 소식 뒤에 합류한다(`onYear`).
+- 하치노스(`HACHINOSU`)는 라프텔처럼 `places`에 없는 전용 장소라 일반 항해로는 갈 수 없다.
+- 엔딩 뒤에도 세계정부는 티치의 이름 아래 남아 있는 것으로 쓴다(`worldFreed()`를 바꾸지 않는다).
+- 검수: `node tools/test-companion-dream-blackbeard.cjs`, `node tools/test-companion-dream.cjs`.
+
+
 ## 어른이 되기 전 (`coming-of-age.js`)
 
 - 15세 진로 선택은 전체 후보(`comingOfAge()`의 목록) 가운데 3~4개만 보인다(`ComingOfAge.pick`). 잠긴 길은 숨기고, 같은 신분·직업으로 가는 일반 진로는 하나만 남긴다.
