@@ -464,7 +464,7 @@ CB([
     key: "cb_school_family_work",
     flags: ["f_school_family_work"],
     after: 12,
-    when: { minAge: 20, maxAge: 55 },
+    when: { minAge: 20, maxAge: 55, notFlags: ["f_family_trade"] },
     title: "꾹꾹 눌러 쓴 집안 편지",
     body: "여섯 살부터 책 대신 집안일을 거들던 당신에게 {고향}에서 편지가 옵니다. 가족이 몸져누워 손에 익은 그 일을 이제 이어받아 달라는 내용입니다. 편지 끝에는 \"네가 아니면 맡길 사람이 없다\"는 한 줄이 꾹꾹 눌려 있습니다.",
     choices: [
