@@ -542,6 +542,7 @@ kid: {
 - 14단계: 가입 → 맡을 자리 → 바나로 섬 → 임펠다운 침입 → LEVEL 6 동료 고르기(`CELLS`) → 정상전쟁 → 능력자 사냥(`PREY`) → 하치노스 점령 → 발전 3가지(`WORKS`, 나머지는 일상 임무에서) → 두 번째 사냥 → 하트 해적단 습격 → 하치노스 방어 → IF 라프텔 → IF 세계의 왕. 원작 소식(`gates`)을 기다리고, 소식이 이미 지났으면 되짚는 글로 바뀐다.
 - 상태는 `flags.companionDream`의 `stones`(빼앗은 열매)·`recruits`·`dev`·`mercy`·`spared`·`cell`. 최종 조건: 전투력 또는 지식 80, 신뢰 75, 열매 3, 발전 3. 열매는 뒤 싸움의 승률을, 포대(`fort`)와 살려 보낸 사람은 하치노스 방어 승률을 올린다.
 - 고르지 않은 LEVEL 6 죄수는 하치노스 점령 때, 쿠잔은 와노쿠니 소식 뒤에 합류한다(`onYear`).
+- 도트: 티치·바제스·라피트·반 오거·시류·쿠잔에 더해 독Q(`docq`)·바스코 샷(`vasco`)·데본(`devon`)·피사로(`pizarro`)·울프(`wolf`)도 `canon-sd.js`의 전용 도트다. 바나로 섬 장면(이 루트·에이스 이정표·에이스와 함께하는 스토리 모드의 추격 장면)은 태그 `Banaro Island`(`Banaro Island.webp`)를 쓴다.
 - 하치노스(`HACHINOSU`)는 라프텔처럼 `places`에 없는 전용 장소라 일반 항해로는 갈 수 없다.
 - 엔딩 뒤에도 세계정부는 티치의 이름 아래 남아 있는 것으로 쓴다(`worldFreed()`를 바꾸지 않는다).
 - 검수: `node tools/test-companion-dream-blackbeard.cjs`, `node tools/test-companion-dream.cjs`.

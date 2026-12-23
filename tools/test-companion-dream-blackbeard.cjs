@@ -68,8 +68,9 @@ console.log("PASS model: route, losses, mercy, prison choices, base, limits, tex
   Math.random=random;ok("완성",window.CompanionDream.done(p));ok("하치노스",p.place.name==="하치노스");ok("칭호",lifeTitleBadge()==="세계의 왕을 만든 자"||!!p.flags.emperor);
   ok("하루 "+fitScene(companionDreamRoute.daily()),!!fitScene(companionDreamRoute.daily()));
   ok("이정표",!travelPlaces().some(x=>x.name==="하치노스"));ok("명단",window.CompanionDream.roster(p).length===11);
+  for(const n of window.CompanionDream.roster(p))ok("도트 "+n.name,!!CanonSD.render(CanonSD.npcId(n))&&CanonSD.resolve(n.name)===n.canonId);
   render();const done=JSON.parse(JSON.stringify(p));
-  p.flags.companionDream.completed=false;p.flags.companionDream.step=13;p.flags.companionDream.nextAge=0;p.dream={id:"someone_else",status:"진행"};scenes=[get()];sceneIndex=0;showScene();
+  p.flags.companionDream.completed=false;p.flags.companionDream.step=13;p.flags.companionDream.nextAge=0;p.dream={id:"someone_else",status:"진행"};p.flags.companionDream.step=2;scenes=[get()];sceneIndex=0;showScene();ok("바나로 그림",/Banaro/.test(document.getElementById("sceneArt").innerHTML));
   return {out,titles,place:done.place.name};},NEWS);
  console.log(r.titles.join(" → "));await g.waitForTimeout(1200);
  if(process.argv[2])await g.screenshot({path:path.join(process.argv[2],"teach.png"),fullPage:false});

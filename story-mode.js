@@ -620,7 +620,7 @@ function createAdapter(E,A){
     eaNode("train2",17,"모비 딕호 근해","갑판의 수련","한동안 임무가 없다. 형과 함께 다음 전투를 준비한다.",{choices:[...eaTrain,eaOpt("패기를 수련한다",{hakiAll:3,health:-3})]}),
     eaNode("commander",17,"모비 딕호 근해","2번대 대장 에이스","에이스가 2번대 대장으로 임명된다. 당신도 그의 부대에서 임무를 맡는다. 가족을 지키는 것이 새로운 목표가 된다.",{sdId:"ace",effect:{happiness:5,bond:5}}),
     eaNode("thatch",17,"모비 딕호 근해","동료를 죽인 배신자","티치가 어둠어둠 열매를 손에 넣기 위해 삿치를 죽이고 도주했다. 에이스는 형제의 원수를 직접 찾아가겠다고 한다.",{sdId:"blackbeard",betrayal:true,effect:{happiness:-8}}),
-    eaNode("pursuit",17,"바나로섬","형제의 추격","흰수염의 만류에도 에이스는 티치를 쫓았다. 당신도 형을 홀로 보내지 않고 함께 바나로섬으로 향한다.",{sdId:"ace",choices:[eaOpt("형과 작전을 상의한다",{knowledge:4,bond:3}),eaOpt("마지막으로 몸을 단련한다",{combat:3,martial:3})]}),
+    eaNode("pursuit",17,"바나로섬","형제의 추격","흰수염의 만류에도 에이스는 티치를 쫓았다. 당신도 형을 홀로 보내지 않고 함께 바나로섬으로 향한다.",{tags:["Banaro Island"],sdId:"ace",choices:[eaOpt("형과 작전을 상의한다",{knowledge:4,bond:3}),eaOpt("마지막으로 몸을 단련한다",{combat:3,martial:3})]}),
     eaNode("banaro",17,"바나로섬","IF — 검은수염과의 결투","어둠의 힘은 능력자의 힘을 빼앗는다. 에이스와 호흡을 맞춰 티치를 막아야 한다. 이 싸움의 결과가 정상전쟁의 운명을 바꾼다.",{tags:["blackbeard"],sdId:"blackbeard",battle:eaFight("검은수염",105,.10,"형제의 협공으로 검은수염을 쓰러뜨렸다.",{darkness:true,powerAdjustment:-12,maxChance:.10}),decisive:"banaro"}),
     eaNode("victory",17,"모비 딕호 근해","불과 고무의 형제","검은수염을 쓰러뜨리고 무사히 돌아왔다. 에이스의 처형도 정상전쟁도 일어나지 않는다. 흰수염은 두 아들을 맞아 연회를 연다.",{sdId:"ace",end:"victory",effect:{happiness:15,health:12},bounty:250000000}),
     eaNode("capture",17,"샤본디 제도","형을 빼앗긴 날","패배한 당신은 동료들의 구조로 살아남았지만 에이스는 해군에 넘겨졌다. 공개 처형 소식이 바다에 퍼진다.",{sdId:"ace",effect:{happiness:-12,health:12}}),

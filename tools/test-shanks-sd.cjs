@@ -47,7 +47,7 @@ const act=()=>vm.runInContext("playerActor(P)",actorCtx);
 assert.equal(act().canonId,"shanks_baby");actorCtx.P.age=10;assert.equal(act().canonId,"shanks_child");actorCtx.P.age=27;assert.equal(act().canonId,"shanks_young");const before=vm.runInContext("computeSig(P)",actorCtx);
 actorCtx.P.flags.shanksLostArm=true;assert.equal(act().canonId,"shanks");assert.notEqual(vm.runInContext("computeSig(P)",actorCtx),before);
 actorCtx.P.flags.shanksLostArm=false;actorCtx.P.age=41;actorCtx.P.flags.storyStrawHat=true;assert.equal(act().canonId,"shanks_young");assert.equal(act().canonVariant,"");
-assert.equal(A.list.length,233);
+assert.equal(A.list.length,238);
 for(const d of A.list){const sp=A.render(d.id,false,false,"");assert.ok(sp&&sp.c.pixels.some((v,i)=>i%4===3&&v>0),d.id);}
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(sheet));
 console.log("PASS:",ids.length,"new SDs,",frames,"animation frames,",hashes.size,"unique forms,",aliases,"aliases; all",A.list.length,"base sprites, age switching, IF and original-NPC safety");

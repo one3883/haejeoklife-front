@@ -460,7 +460,7 @@ function build(P,i){
   run:()=>{const s=state(P);if(!s||(s.ms&&s.ms[i]))return;(s.ms||(s.ms={}))[i]=kind;c[2](P);log((kind==="canon"?"[원작대로] ":"[다른 길] ")+c[3]);
    if(c[4]&&changeTo(P,c[4]))log("원작 이정표를 따라 "+TO[c[4]].log);}});
  return {key,title:x.title,body:x.body+"\n\n— 원작 이정표: 원작의 그 인물은 앞쪽 길을 걸었습니다. 당신은 어느 길을 걷겠습니까?",
-  choices:[pick(x.canon,"canon"),pick(x.alt,"if")],essential:true,major:true,kid:x.age<13,minAge:x.age,cooldown:99,tags:["원작 이정표"]};
+  choices:[pick(x.canon,"canon"),pick(x.alt,"if")],essential:true,major:true,kid:x.age<13,minAge:x.age,cooldown:99,tags:[...(x.title==="바나로 섬의 결투"?["Banaro Island"]:[]),"원작 이정표"]};
 }
 // 지금 나이에 나올 이정표(나이부터 2년 안, 아직 고르지 않은 것 중 가장 앞)
 function due(P){
