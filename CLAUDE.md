@@ -583,6 +583,15 @@ kid: {
 - 검수: `node tools/test-companion-dream-blackbeard.cjs`, `node tools/test-companion-dream.cjs`.
 
 
+## 우타 미연시 (`npc-dialogue-uta.js`)
+
+- 공용 대화·고백·결혼 엔진(`npc-dialogue.js`)을 쓰는 연애 루트. 플레이어와 우타가 모두 18세 이상일 때만 열린다. 공연 전에는 에레지아에서만, 살아남은 뒤에는 순회공연 섬(`tour`)과 함께 살기로 한 집에서도 만난다. 샹크스 본인·가족(`kin`)은 연애할 수 없다.
+- 전용 사건 12개(`events`)는 2년 이상 간격으로 만남과 번갈아 나온다. 장면을 고를 때 난수를 쓰지 않는다. "폐허에 남은 목소리"에서 진실을 함께 짊어지면 `flags.utaTruth`가 남아 공연에서 설득이 쉬워진다.
+- 신시대 공연: 와노쿠니 소식 뒤, 두 번 이상 만났으면 초대장(`live_call`, 어디서나) → 공연(`live`) → 토트 무지카(`tot`) → 약(`medicine`). 진행은 `flags.utaLive.step`, 결말은 `flags.utaOutcome`(`saved`·`lost`)이다. 초대를 거절하거나 마지막 노래를 들어 주면 우타가 죽는다(`flags.utaDead`). 약을 먹이는 길은 신뢰와 상관없이 늘 열려 있다. 만난 적이 없는 인생에서는 공연이 열리지 않는다.
+- 연애 대상을 더할 때 고칠 곳: `romance-route.js`, `family-route.js`, `romance-conversations.js`, `family-economy.js`, `index.html`(`spouseNearby`, `dialogue_` 복원 두 곳).
+- 검수: `node tools/test-uta-romance.cjs`.
+
+
 ## 어른이 되기 전 (`coming-of-age.js`)
 
 - 15세 진로 선택은 전체 후보(`comingOfAge()`의 목록) 가운데 3~4개만 보인다(`ComingOfAge.pick`). 잠긴 길은 숨기고, 같은 신분·직업으로 가는 일반 진로는 하나만 남긴다.

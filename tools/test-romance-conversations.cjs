@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const vn=require("../romance-conversations.js");
 const read=f=>fs.readFileSync(path.join(__dirname,"..",f),"utf8");
-const ids=["hancock","law","zoro","ace","nami"];
+const ids=["hancock","law","zoro","ace","nami","uta"];
 let roll=.99;
 const math=Object.create(Math);math.random=()=>roll;
 const setup=`
@@ -16,7 +16,7 @@ const setEvent=(title,body,choices)=>{last={title,body,choices}};
 const makeNpc=o=>{const n={...o,id:"n"+(++seq),alive:true,scale:1};p.npcs.push(n);return n;};
 const labels=()=>last.choices.map(x=>x.title);
 const choose=t=>{const c=last.choices.find(x=>x.title===t);assert(c,"missing "+t+" / "+labels().join("|"));c.dialogue();return c;};
-const cfgs=[["hancock","아마존 릴리"],["law","드럼섬"],["zoro","쉘즈 타운"],["ace","드럼섬"],["nami","코코야시 마을"]];
+const cfgs=[["hancock","아마존 릴리"],["law","드럼섬"],["zoro","쉘즈 타운"],["ace","드럼섬"],["nami","코코야시 마을"],["uta","에레지아"]];
 function enter(id){
  const sc={key:"dialogue_"+id+"_meeting",choices:[{title:"기본"}]};
  const c=NpcDialogue.offer(sc,()=>{}).find(x=>x.dialogue);assert(c,"no offer "+id);c.dialogue();
@@ -81,4 +81,4 @@ for(const [id,place] of cfgs){
 }
 `;
 Function("RomanceConversations","assert","Math","setRoll",setup+read("npc-dialogue.js")+"\nconst NpcDialogue=window.NpcDialogue;\n"+ids.map(id=>read("npc-dialogue-"+id+".js")).join("\n")+"\n"+checks)(vn,assert,math,value=>{roll=value;});
-console.log("PASS: all five routes, 30 topics, chained choices, action cost, stale clicks, memory reload, NPC initiative, confession gates, decline and relationship-only conversations");
+console.log("PASS: all six routes, 36 topics, chained choices, action cost, stale clicks, memory reload, NPC initiative, confession gates, decline and relationship-only conversations");
