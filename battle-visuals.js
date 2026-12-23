@@ -17,6 +17,7 @@ const style=document.createElement("style");style.textContent=`
 #tacArt .battle-enemy.seaking.battle-hurt{animation:bs-sea-recoil 360ms ease-out}
 #tacArt .battle-enemy.seaking.battle-ko{transform:translateY(25%);opacity:.5}
 #tacArt .battle-enemy.large-canon{height:96%;width:32%;right:5%}
+#tacArt .battle-enemy.beast{right:3%;width:44%;height:94%;--dash:-60%}
 #tacArt.red-stage .battle-player{left:1%;width:23%;--dash:60%}
 #tacArt.red-stage .battle-enemy{left:24%;right:auto;width:25%;height:90%;--dash:-60%}
 #tacArt.red-stage .red-reality{position:absolute;inset:0 0 0 50%;overflow:hidden;border-left:2px solid #e2b2ec;background:linear-gradient(#152641,#3b5666);display:flex;align-items:flex-end;justify-content:space-around;padding:3px;box-sizing:border-box}
@@ -60,6 +61,7 @@ function setup(st){
  const A=window.CanonSD,id=window.canonBattleVisualId?.(st.foe)||A?.resolve(st.foe),variant=id==="seaking"?A.seaVariant():A?.variantFor(id,st.foe)||"";
  const me=actor(window.drawBattleSD(p.name,true),"battle-player",p.name),foe=actor(window.drawBattleSD(st.foe,false,variant),"battle-enemy",st.foe);
  if(id==="seaking")foe.classList.add("seaking");
+ else if(!id&&window.BeastSD?.kind(st.foe))foe.classList.add("beast");
  if(["magellan","katakuri","moria","oars","queen","shirahoshi","sbear","kaido_dragon","kaido_hybrid","chopper_monster"].includes(id))foe.classList.add("large-canon");
  dst.replaceChildren();dst.classList.add("battle-stage");dst.classList.toggle("sea-stage",id==="seaking");dst.classList.toggle("red-stage",id==="tot_musica");
  if(bg){bg.className="battle-bg";bg.removeAttribute("style");bg.alt="";dst.append(bg);}
