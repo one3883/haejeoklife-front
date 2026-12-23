@@ -166,7 +166,7 @@ return Core.define("blackbeard",({state,news,clip})=>{
     const heart=q=>{A.log(foe+"의 항해 기록과 탁본을 빼앗음");};
     return tell("위너 섬의 습격","위너 섬 앞바다에서 티치의 배가 "+foe+"의 앞길을 막습니다. 노리는 것은 그들이 와노쿠니에서 얻은 붉은 돌의 탁본입니다. 얻은 힘을 시험하려는 동료들이 벌써 뱃머리로 몰려듭니다.","teach",[
      task("동료들과 정면으로 부딪친다","탁본은 얻지만 피를 본다",q=>{if(win(q,foe,-.16,12,"heart")){q.happiness-=5;heart(q);}}),
-     {...wise("배의 퇴로를 끊어 탁본만 뺏는다","목숨은 남기고 신뢰는 덜 산다",65,q=>{if(advance(q,step,6,"heart")){state(q).spared=true;heart(q);}})},wait],["Teach","teach"]);
+     {...wise("배의 퇴로를 끊어 탁본만 뺏는다","목숨은 남기고 신뢰는 덜 산다",65,q=>{if(advance(q,step,6,"heart")){state(q).spared=true;heart(q);}})},wait],["Winner Island","Teach"]);
    }
    if(step===11){
     const self=["garp","koby"].includes(p.flags?.canonLife?.id)||p.flags?.garpDead||npc(p,"garp",/^몽키 D\.? 가프$/).length>0;

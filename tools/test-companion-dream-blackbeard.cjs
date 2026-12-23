@@ -85,6 +85,7 @@ console.log("PASS model: route, losses, mercy, prison choices, base, limits, tex
   for(const n of window.CompanionDream.roster(p))ok("도트 "+n.name,!!CanonSD.render(CanonSD.npcId(n))&&CanonSD.resolve(n.name)===n.canonId);
   render();const done=JSON.parse(JSON.stringify(p));
   p.flags.companionDream.completed=false;p.flags.companionDream.step=13;p.flags.companionDream.nextAge=0;p.dream={id:"someone_else",status:"진행"};p.flags.companionDream.step=2;scenes=[get()];sceneIndex=0;showScene();ok("바나로 그림",/Banaro/.test(document.getElementById("sceneArt").innerHTML));
+  p.flags.companionDream.step=10;scenes=[get()];sceneIndex=0;showScene();ok("위너 섬 그림",/Winner/.test(document.getElementById("sceneArt").innerHTML));
   return {out,titles,place:done.place.name};},NEWS);
  console.log(r.titles.join(" → "));await g.waitForTimeout(1200);
  if(process.argv[2])await g.screenshot({path:path.join(process.argv[2],"teach.png"),fullPage:false});
