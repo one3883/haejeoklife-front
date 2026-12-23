@@ -5,7 +5,7 @@ const ID="someone_else",rawState=P=>P?.flags?.companionDream||null;
 const news=(P,id)=>P.canonSeen?.[id]!==undefined;
 // 받침에 맞는 조사(ㄹ 받침은 "로")
 const tail=w=>{const c=String(w).slice(-1).charCodeAt(0)-0xac00;return c>=0&&c<11172?c%28:0;};
-const ro=w=>w+(tail(w)&&tail(w)!==8?"으로":"로"),wa=w=>w+(tail(w)?"과":"와"),eul=w=>w+(tail(w)?"을":"를");
+const ro=w=>w+(tail(w)&&tail(w)!==8?"으로":"로"),wa=w=>w+(tail(w)?"과":"와"),eul=w=>w+(tail(w)?"을":"를"),eun=w=>w+(tail(w)?"은":"는");
 const clip=n=>Math.max(0,Math.min(100,n));
 const active=P=>!P?.story&&!P?.flags?.storyMode&&P?.dream?.id===ID&&P.dream.status==="진행";
 const baseEligible=P=>!!P&&!P.story&&!P.flags?.storyMode&&!P.flags?.tokiFuture&&!P.flags?.storyFinale?.completed;
@@ -96,10 +96,16 @@ function define(profileId,build,{legacy=false}={}){
      if(!A.join(ship(q),C.crew,profileId))return;
      const s=ensure(q);s.joined=true;s.step=Math.max(1,s.step||0);s.trust=Math.max(C.initialTrust??25,s.trust||0);s.stones=Array.isArray(s.stones)?s.stones:[];s.nextAge=q.age+1;
      s.routePort=dest;s.routePhase=C.phase(q);s.nextTravelAge=q.age+1;s.separated=false;A.ensureShip?.(ship(q));C.onJoin?.(q,A);A.log(j.log||C.crew+"의 동료가 됨");A.achievement(j.achievement||C.crew+"의 동료");
-    })),choice(j.decline||"이번에는 떠나지 않는다","1년 후 다시 기회를 찾는다.",guarded(valid,delay))]};
+    })),choice(j.decline||"이번에는 떠나지 않는다","다음 해에 다시 기회를 찾는다",guarded(valid,delay))]};
   }
   function syncWorld({annual=false}={}){
-   const p=P();if(!member(p)||!living(p)||done(p))return false;
+   const p=P();
+   // 엔딩에서 라프텔에 닿은 일당은 해가 바뀌면 배를 돌려 나온다(선원은 혼자 섬을 떠날 수 없다).
+   if(annual&&member(p)&&living(p)&&done(p)&&p.place?.name==="라프텔"&&!p.worldMap?.voyage){
+    const home=port(p);if(!A.arrive(home))return false;
+    state(p).routePort=home;A.ensureShip?.(ship(p));A.log(wa(C.crew)+" 라프텔을 떠나 "+ro(home)+" 돌아옴");return true;
+   }
+   if(!member(p)||!living(p)||done(p))return false;
    const s=ensure(p),joinedNow=C.onYear?.(p);
    if(joinedNow)A.log(joinedNow);
    if(separated(p)){
@@ -190,5 +196,5 @@ function createRegistry(routes){
  }
  return Object.freeze({ID,CREW:legacy.crew,routeId,crewName,endingTitle,eligible,active,member:dispatch("member",false),done:dispatch("done",false),progress:dispatch("progress",0),guidance,ship:dispatch("ship",null),separated:dispatch("separated",false),roster:dispatch("roster",[]),supportReady:dispatch("supportReady",false),isCrewFoe:dispatch("isCrewFoe",false),sceneAllowed:dispatch("sceneAllowed",true),createAdapter});
 }
-return Object.freeze({define,createRegistry,news,ro,wa,eul});
+return Object.freeze({define,createRegistry,news,ro,wa,eul,eun});
 });
