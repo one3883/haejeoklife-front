@@ -87,7 +87,7 @@ return {
     if(requirement(p)<70||s.trust<65||s.stones.length!==4)return make("꿈을 앞둔 마지막 준비","라프텔에 함께 가려면 전투력 또는 지식 70, 신뢰 65, 네 개의 항로 단서가 필요합니다.","luffy",[
       task("동료와 함께 준비한다","전투력 +3 · 지식 +3 · 신뢰 +5",q=>{reward(q,5,3,3);delay(q);}),later]);
     return make("IF — 선장의 꿈을 이루는 날","나미가 마지막 섬으로 향하는 항로를 그려 냈습니다. 원피스를 노리는 마지막 경쟁 세력이 써니호 앞을 막아섭니다. 루피와 함께 이 위기를 돌파하세요.","luffy",[
-      task("루피와 함께 마지막 항로를 돌파한다","최후의 전투 승리 시 라프텔 도달 · 루피의 꿈 달성",q=>{if(!A.battle("라프텔을 노리는 해적 연합",-.28)){delay(q);return;}if(!A.arrive("라프텔")){delay(q);return;}if(advance(q,step,15)){complete(q);A.news("IF — 몽키 D. 루피가 해적왕이 되었다. "+q.name+"은(는) 그의 동료로 라프텔에 도달했다.");}}),later]);
+      task("루피와 함께 마지막 항로를 돌파한다","최후의 전투 승리 시 라프텔 도달 · 루피의 꿈 달성",q=>{if(!A.battle("라프텔을 노리는 해적 연합",-.28)){delay(q);return;}if(!A.arrive("라프텔")){delay(q);return;}if(advance(q,step,15)){complete(q);A.news("IF — 몽키 D. 루피가 해적왕이 되었다. "+Core.eun(q.name)+" 그의 동료로 라프텔에 도달했다.");}}),later]);
   }
   return null;
  },

@@ -536,6 +536,15 @@ kid: {
 - 검수: `node tools/test-charlotte-family.cjs`.
 
 
+## 다른 누군가의 꿈: 키드 해적단 (`companion-dream-kid.js`)
+
+- 10단계이고 5단계는 셋으로 나뉜다: 토트랜드 소식 뒤 키드 구출(`rescue`) → 와노쿠니 소식 뒤 빅맘 결전(`bigmom`) → 탁본 정리. 와노쿠니 소식 뒤에 합류한 선원(`late`)은 앞의 둘을 치르지 않는다. 기다릴 소식은 `gates`가 아니라 `stepMissing`이 알려 준다.
+- 샹크스가 죽었으면 엘바프 상대는 빨간 머리 해적단이고, 가족·연인(우타로 살기 포함)이면 물러나는 길만 열린다. 결과 `elbafOutcome`(victory·retreat)은 조우의 글과 뒤 싸움의 승률을 바꾼다. 로로 살거나 로가 죽었으면 로 이야기가 그에 맞게 바뀐다.
+- 지거나 물러난 단계는 `again`에 적고, 다음에는 달라진 말을 앞에 붙인다.
+- 엔딩으로 라프텔에 닿은 일당은 이듬해 배를 돌려 나온다(공통 엔진 `syncWorld`, 루피 루트도 같음).
+- 검수: `node tools/test-companion-dream-kid.cjs`.
+
+
 ## 다른 누군가의 꿈: 검은수염 해적단 (`companion-dream-blackbeard.js`)
 
 - 악역 루트. 공통 엔진은 `companion-dream-core.js`, 만드는 법은 `docs/companion-dream-profiles.md`. 루피 출항 소식 뒤 "함께할 선장"에서 고른다. 어둠어둠·흔들흔들 열매 능력자, 에이스 본인·형제·연인·배우자는 고를 수 없다. 지명·해적단 이름 뒤 조사는 `Core.ro`(으로/로)·`Core.wa`(과/와)를 쓴다.
