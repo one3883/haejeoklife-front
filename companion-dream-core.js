@@ -5,7 +5,7 @@ const ID="someone_else",rawState=P=>P?.flags?.companionDream||null;
 const news=(P,id)=>P.canonSeen?.[id]!==undefined;
 // 받침에 맞는 조사(ㄹ 받침은 "로")
 const tail=w=>{const c=String(w).slice(-1).charCodeAt(0)-0xac00;return c>=0&&c<11172?c%28:0;};
-const ro=w=>w+(tail(w)&&tail(w)!==8?"으로":"로"),wa=w=>w+(tail(w)?"과":"와");
+const ro=w=>w+(tail(w)&&tail(w)!==8?"으로":"로"),wa=w=>w+(tail(w)?"과":"와"),eul=w=>w+(tail(w)?"을":"를");
 const clip=n=>Math.max(0,Math.min(100,n));
 const active=P=>!P?.story&&!P?.flags?.storyMode&&P?.dream?.id===ID&&P.dream.status==="진행";
 const baseEligible=P=>!!P&&!P.story&&!P.flags?.storyMode&&!P.flags?.tokiFuture&&!P.flags?.storyFinale?.completed;
@@ -190,5 +190,5 @@ function createRegistry(routes){
  }
  return Object.freeze({ID,CREW:legacy.crew,routeId,crewName,endingTitle,eligible,active,member:dispatch("member",false),done:dispatch("done",false),progress:dispatch("progress",0),guidance,ship:dispatch("ship",null),separated:dispatch("separated",false),roster:dispatch("roster",[]),supportReady:dispatch("supportReady",false),isCrewFoe:dispatch("isCrewFoe",false),sceneAllowed:dispatch("sceneAllowed",true),createAdapter});
 }
-return Object.freeze({define,createRegistry,news,ro,wa});
+return Object.freeze({define,createRegistry,news,ro,wa,eul});
 });

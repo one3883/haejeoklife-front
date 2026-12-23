@@ -34,13 +34,27 @@ for(const n of ["검은수염","'비의' 시류","쿠잔","검은수염과 검�
 for(let seed=1;seed<=60;seed++){let x=seed;const f=run(n=>{x=(x*1103515245+12345)&0x7fffffff;return (x>>8)%n;});assert(f.p.flags.companionDream.step>=4);}
 assert(run((n,y)=>Math.min(1,n-1)).p.flags.companionDream.step>=8);
 // 질 때는 나아가지 않고, 예전 저장의 다른 해적단은 그대로다.
-{const f=fixture();f.select();f.route.scene().choices[0].run();const p=f.p;for(const n of NEWS)p.canonSeen[n]=21;for(const step of [2,3,5,7,10,11,12,13]){const s=p.flags.companionDream;Object.assign(s,{step,trust:90,stones:["warp","giant","power"],dev:["harbor","fort","law"],nextAge:0});f.set(false);f.route.scene().choices[0].run();assert.equal(s.step,step);assert(!s.completed);p.age++;}
+{const f=fixture();f.select();f.route.scene().choices[0].run();const p=f.p;for(const n of NEWS)p.canonSeen[n]=21;for(const step of [2,3,5,7,10,11,12,13]){const s=p.flags.companionDream;Object.assign(s,{step,trust:90,stones:["warp","giant","power"],raftel:"copy",dev:["harbor","fort","law"],nextAge:0});f.set(false);f.route.scene().choices[0].run();assert.equal(s.step,step);assert(!s.completed);p.age++;}
  // 놓아준 사람의 귀띔은 하치노스 방어에 힘이 된다.
  const s=p.flags.companionDream;s.nextAge=0;s.step=11;s.dev=["harbor","law","market"];f.route.scene().choices[0].run();const base=f.fights.at(-1)[1];p.age++;s.nextAge=0;s.mercy=true;f.note(f.route.scene()).choices[0].run();assert(f.fights.at(-1)[1]>base);
- s.step=13;s.nextAge=0;s.stones=[];p.age++;f.note(f.route.scene());assert(D.guidance(p).missing.some(t=>t.includes("빼앗은 열매 0/3")));
+ s.step=13;s.nextAge=0;s.stones=[];p.age++;f.note(f.route.scene());assert(D.guidance(p).missing.some(t=>t.includes("빼앗은 열매 0/2")));
  p.combat=p.knowledge=40;s.step=12;f.note(f.route.scene());p.knowledge=80;s.step=13;s.stones=["warp","giant","power"];p.flags.imuDefeated=true;f.note(f.route.scene());}
 const no=over=>{const f=fixture(over);const s=f.route.scene();return !s||!s.choices.some(c=>c.title==="검은수염 해적단");};
 assert(no({fruit:"어둠어둠 열매"}));assert(no({extraFruits:["흔들흔들 열매"]}));assert(no({npcs:[{canonId:"ace",name:"포트거스 D. 에이스",role:"배우자",alive:true}]}));assert(no({status:"해군"}));assert(!no({}));
+// 늦은 합류·되돌아온 사건·없는 사람·탁본·뇌물
+{const f=fixture({canonSeen:Object.fromEntries(NEWS.map(n=>[n,20])),npcs:[{name:"쿠잔",canonId:"aokiji",alive:false,role:"친구"}]}),p=f.p,S=()=>p.flags.companionDream;f.select();
+ const join=f.note(f.route.scene());assert(/사황/.test(join.body)&&!/허풍/.test(join.body));join.choices[0].run();
+ const at=(step,o={})=>{Object.assign(S(),{step,nextAge:0,again:0,...o});p.age++;return f.note(f.route.scene());};
+ for(const step of [1,2,3,4,5,6,7])assert(!/통나무배|허풍|천막|해군 정찰대/.test(at(step).title+f.route.scene().body));
+ for(const step of [2,3,5,6,7,9,10,11,12,13]){at(step,{raftel:"copy",stones:["warp","giant"],dev:["harbor","fort","law"],trust:90});const b=f.route.scene().body;f.set(false);f.route.scene().choices[0].run();p.age++;assert.notEqual(f.note(f.route.scene()).body,b,"같은 글 "+step);}
+ f.route.syncWorld({annual:true});for(const o of [{mercy:true},{mercy:false}])for(const again of [0,11])for(const garpDead of [false,true]){p.flags.garpDead=garpDead;const s=at(11,{...o,again,recruits:["shiryu"]});assert(!/쿠잔/.test(s.body+s.choices[0].title));assert.equal(/주먹/.test(s.body),!garpDead);assert(!s.choices.some(c=>/단련/.test(c.title)));}
+ at(11,{mercy:false,spared:true,dev:[]});assert(!/귀띔/.test(f.route.scene().body));
+ p.money=0;const seven=at(7);assert.equal(seven.choices[1].req.money,200000);seven.choices[1].run();assert.equal(S().step,7);p.money=200000;at(7).choices[1].run();assert.equal(S().step,8);assert.equal(p.money,0);
+ const six=at(6,{stones:[],mercy:false,recruits:["shiryu"]});six.choices.find(c=>/놓아준다/.test(c.title)).run();assert.equal(S().freed,"clear");for(const step of [6,9]){const n=at(step);assert(!/모습을 감추는/.test(n.body));assert(n.choices.length>=2);}
+ at(6,{stones:[],freed:"warp",recruits:["devon"]});p.fruit="병병 열매";assert(f.note(f.route.scene()).choices.length>=2,"사냥감 없음");p.fruit=null;
+ p.knowledge=p.combat=95;const end=at(13,{stones:["heart","warp"],trust:90,dev:["harbor","fort","law"],raftel:null});assert(/라프텔/.test(end.title));end.choices[0].run();assert(/준비/.test(at(13).title));assert(!/왕좌를 앞둔/.test(at(13,{stones:["heart","warp","giant"]}).title));
+ p.flags.imuDefeated=true;f.set(true);at(13).choices[0].run();assert(Me.done(p));assert(!f.news.some(t=>t.includes("무너지지 않은")));}
+assert(no({flags:{canonLife:{id:"sabo"}}}));
 // 글 규칙
 const bad=[];for(const s of texts.values()){
  const t=s.title.replace(/^IF — /,"").replace(/^다른 누군가의 꿈 — /,""),b=s.body.split("\n\n")[0];
