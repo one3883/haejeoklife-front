@@ -67,6 +67,26 @@ const rows={
   ...(promotionReady()&&p.lastPromotionOfferAge!==p.age?[ch("정식 승진 심사에 도전한다","기존 심사 및 성공 확률 적용",()=>{if(promotionReady()&&p.lastPromotionOfferAge!==p.age)promotionScene().choices[0].run();})]:[]),
   ch("임무 기록을 정리하고 다음 심사를 준비한다","공적 +4 · 지식 +3",()=>{gainStanding(4);p.knowledge+=3;}),rest()]}
  ],
+ // 대장·원수: 훈련과 심사를 받는 쪽이 아니라 여는 쪽이다
+ admiral:[
+ {id:"drill",title:"군항의 합동 전투 훈련",body:"정예 교관들이 실전 훈련을 준비해 두고 당신의 지시를 기다립니다. 병사들은 장성이 직접 나선다는 소문에 잔뜩 굳어 있습니다.",choices:()=>[
+  ch("병사들과 직접 대련한다","전투력 +4 · 무투술 +3 · 건강 -3 · 공적 +3",()=>{p.combat+=4;sk("무투술",3);p.health-=3;gainStanding(3);}),
+  ch("훈련 방식을 새로 짠다","지식 +4 · 공적 +2",()=>{p.knowledge+=4;gainStanding(2);}),rest()]},
+ {id:"rokushiki",title:"대장의 개인 수련장",body:"군항 깊은 곳에 장성만 쓰는 수련장이 있습니다. 육식에 능한 교관이 문 앞에서 기다리다가 함께 몸을 풀겠느냐고 묻습니다.",choices:()=>[
+  ...(rokushikiCooldownReady()?["철괴","월보","지건"].filter(m=>!knownRokushiki().includes(m)).map(m=>ch(m+" 배우기","기존 육식 습득 조건 적용",()=>{if(rokushikiCooldownReady())learnRokushiki(m);})):[]),
+  ch("홀로 체술을 가다듬는다","무투술 +4 · 전투력 +2 · 건강 -2",()=>{sk("무투술",4);p.combat+=2;p.health-=2;}),rest()]},
+ {id:"haki",title:"장성들의 패기 수련",body:"중장들이 모여 패기를 겨루는 자리에 당신이 초대되었습니다. 모두가 당신의 한 수를 보려고 숨을 죽입니다.",choices:()=>{
+  const known=(p.haki||[]).filter(h=>["견문색","무장색"].includes(h)&&(p.hakiLv?.[h]||0)<100);
+  return [...known.map(h=>ch(h+" 패기를 겨룬다","숙련도 +4 · 건강 -3",()=>{if(!(p.haki||[]).includes(h))return;p.hakiLv||={};p.hakiLv[h]=Math.min(100,(p.hakiLv[h]||0)+4);p.health-=3;})),
+   ch("중장들의 움직임을 짚어 준다","지식 +3 · 관계 +2",()=>{p.knowledge+=3;p.relationship+=2;}),rest()];}},
+ {id:"command",title:"군항 함대의 출항",body:"항로를 어지럽히는 해적 함대가 나타나 군항의 군함들이 출항을 준비합니다. 함장들은 당신이 기함에 오를지 묻고 있습니다.",choices:()=>[
+  ch("기함에 올라 직접 지휘한다","승리 시 공적 +7 · 명성 +4 · 100만 베리"+oddsText(.33),()=>{fight("항로 약탈 해적단",.33,()=>{gainStanding(7);p.reputation+=4;p.money+=1000000;},()=>{gainStanding(-1);},!!p.vessel);}),
+  ch("함장들에게 작전을 맡긴다","항해술 +2 · 지식 +3 · 공적 +2",()=>{sk("항해술",2);p.knowledge+=3;gainStanding(2);}),rest()]},
+ {id:"review",title:"군항의 인사 서류",body:"승진 심사를 앞둔 장교들의 서류가 책상에 쌓였습니다. 인사관은 마지막 추천 한 자리를 당신에게 맡기겠다고 합니다.",choices:()=>[
+  ...(promotionReady()&&p.lastPromotionOfferAge!==p.age?[ch("정식 승진 심사에 도전한다","기존 심사 및 성공 확률 적용",()=>{if(promotionReady()&&p.lastPromotionOfferAge!==p.age)promotionScene().choices[0].run();})]:[]),
+  ch("공을 세운 장교를 추천한다","공적 +3 · 명성 +2",()=>{gainStanding(3);p.reputation+=2;}),
+  ch("이름 없는 병사를 추천한다","관계 +4 · 행복 +2",()=>{p.relationship+=4;p.happiness+=2;}),rest()]}
+ ],
  pirate:[
  {id:"infiltration",title:"군항의 검문",body:"해적이라는 신분 때문에 자유롭게 항구를 이용할 수 없습니다. 해안에서 경계선과 감시를 확인합니다.",choices:()=>[
   ch("위험을 감수하고 보급품을 확보한다","교전 승리 시 300만 베리와 현상금 상승"+oddsText(.43),()=>fight("군항 해군 경비대",.43,()=>{p.money+=3000000;addBounty(8000000);},null,!!p.vessel)),
@@ -125,14 +145,15 @@ const futureRevo={id:"cooperate",title:"새 시대의 항로 보호 협력",body
 const futureHunter={id:"rescuecontract",title:"독립 해군의 수색 의뢰",body:"군항의 실종 선박 수색과 범죄자 체포 의뢰는 구분되어 있습니다. 현상금 사냥꾼에게 안전한 수색 지원 요청이 도착합니다.",choices:()=>[ch("수색 업무를 지원한다","80만 베리 · 항해술 +2 · 건강 -2",()=>{p.money+=800000;sk("항해술",2);p.health-=2;}),ch("사건 기록을 검토한다","지식 +3",()=>{p.knowledge+=3;})]};
 function list(r,e){
  if(!r)return [];
+ const top=r==="navy"&&typeof isAdmiral==="function"&&isAdmiral()?rows.admiral:rows[r];
  if(e==="war")return [war[r]];
- if(e==="aftermath")return [aftermath,...rows[r].filter(x=>!["challenge","review","command"].includes(x.id))];
+ if(e==="aftermath")return [aftermath,...top.filter(x=>!["challenge","review","command"].includes(x.id))];
  if(e==="future"){
-  if(r==="navy")return [futureNavy,...rows.navy];
+  if(r==="navy")return [futureNavy,...top];
   if(r==="hunter")return [futureHunter,...rows.hunter];
   if(r==="revo"||r==="cp")return [futureRevo,...(r==="revo"?rows.revo:[])];
  }
- return rows[r];
+ return top;
 }
 function eviction(){
  if(!free()||canEnter(p,NAME))return null;
