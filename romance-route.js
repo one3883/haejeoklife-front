@@ -70,7 +70,7 @@ function introScene(){
   ...(alive("ace")?[{title:"에이스를 연모하기",desc:"원작 시대에 맞는 에이스의 활동 지역으로 향한다.",run:()=>select("ace")}]:[]),
   ...(alive("nami")?[{title:"나미를 연모하기",desc:"원작 시대에 맞는 나미의 활동 지역으로 향한다.",run:()=>select("nami")}]:[]),
   ...(alive("crocodile")?[{title:"크로커다일을 연모하기",desc:"알라바스타 또는 크로스 길드 활동 지역에서 만남을 찾는다.",run:()=>select("crocodile")}]:[]),
-  ...(alive("uta")?[{title:"우타를 연모하기",desc:"노랫소리가 들려온다는 폐허의 섬 에레지아로 향한다.",run:()=>select("uta")}]:[]),
+  ...(alive("uta")?[window.UtaRoute.open()?{title:"우타를 연모하기",desc:"노랫소리가 들려온다는 폐허의 섬 에레지아로 향한다.",run:()=>select("uta")}:{title:"우타를 연모하기",desc:"출석 보상 7일차에 열린다.",_lock:()=>window.UtaRoute.open()?null:"출석 보상 7일차에 열립니다",run:()=>{if(window.UtaRoute.open())select("uta");}}]:[]),
   {title:"아직 마음에 정해 둔 사람은 없다",desc:"기존처럼 자유롭게 사랑을 찾는다.",run:()=>select(null)}
  ]};
 }

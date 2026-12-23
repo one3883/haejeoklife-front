@@ -96,7 +96,7 @@
 if(typeof window!=="undefined" && window.createFamilyRoute) {
  window.FamilyRoute=window.createFamilyRoute({
   player:()=>p, npc:id=>npcById(id),
-  alive:id=>id==="crocodile"?!!window.CrocodileRoute?.alive():id==="nami"?!!window.NamiRoute?.alive():id==="uta"?!!window.UtaRoute?.alive():id==="ace"?!!window.AceRoute?.alive():!p.flags?.[id+"Dead"]&&!(p.npcs||[]).some(n=>n.dialogueProfile===id&&!n.alive),
+  alive:id=>id==="crocodile"?!!window.CrocodileRoute?.alive():id==="nami"?!!window.NamiRoute?.alive():id==="uta"?!!window.UtaRoute?.alive()&&window.UtaRoute.open():id==="ace"?!!window.AceRoute?.alive():!p.flags?.[id+"Dead"]&&!(p.npcs||[]).some(n=>n.dialogueProfile===id&&!n.alive),
   present:id=>!!window.NpcDialogue?.familyPresent(id),
   near:n=>spouseNearby(n),
   settled:()=>!!window.WorldMap?.isSettled(),
