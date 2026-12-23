@@ -109,7 +109,7 @@ return Core.define("blackbeard",({state,news,clip})=>{
     const past=news(p,"ace_exec");
     return make("바나로 섬의 거래",past?"티치는 바나로 섬에서 에이스를 꺾어 해군에 넘기고 칠무해의 자리를 얻었습니다. 그에게 그 자리는 해저 감옥의 문을 여는 열쇠일 뿐입니다. 항구에는 아직 뒤를 캐는 해군이 남아 있고, 당신은 그 열쇠를 쓸 준비를 돕습니다.":"배신자를 쫓아온 흰수염 해적단의 에이스가 바나로 섬에서 불길을 일으킵니다. 티치는 그를 해군에 넘겨 칠무해의 자리를 얻으려 합니다. 불과 어둠이 부딪치기 전에 당신이 할 일을 골라야 합니다.","teach",[
      task(past?"항구의 해군 정찰대를 친다":"섬을 살피던 해군을 막는다","싸워야 하지만 티치가 반긴다",q=>win(q,"바나로 섬의 해군 정찰대",.1,11)),
-     wise("해군과의 거래를 맡는다","피는 안 보지만 양심에 걸린다",40,q=>{if(advance(q,step,9))q.happiness-=5;}),practice],["Teach","teach"]);
+     wise("해군과의 거래를 맡는다","피는 안 보지만 양심에 걸린다",40,q=>{if(advance(q,step,9))q.happiness-=5;}),practice],["Banaro Island","Teach"]);
    }
    if(step===3){
     const late=news(p,"marineford");
