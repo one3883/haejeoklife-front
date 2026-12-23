@@ -2087,6 +2087,7 @@
               <option>고아원</option>
               <option>귀족 가문</option>
               <option>왕족</option>
+              <option>샬롯 패밀리</option>
               <option>천룡인 가문</option>
             </select>
           </div>
@@ -3192,6 +3193,7 @@
             ["국왕", "왕족", "부유"],
             ["왕의 형제", "왕족", "부유"],
           ],
+          "샬롯 패밀리": [["사황 빅맘 해적단의 선장", "토트랜드의 지배자", "부유"]],
           "천룡인 가문": [["세계 귀족", "천룡인", "부유"]],
         };
         const row = rand(profiles[fam] || profiles["평범한 가정"]);
@@ -3235,6 +3237,9 @@
         return {스카이피안:"스카이피아", 어인:"어인섬", 인어:"어인섬",
           밍크족:"조우", 거인족:"엘바프", 소인족:"그린 비트", 버커니어족:"성지 마리조아", "고대 거인족":"엘바프", 루나리아족:"세계정부 비가맹국"}[race];
       }
+      // 가정환경 '샬롯 패밀리'(charlotte-family.js): 홀케이크 아일랜드에서만 태어나고, 이 집안에 없는 종족이 있다.
+      const charlotteRaceOk = (race) => !["거인족", "고대 거인족", "루나리아족", "버커니어족"].includes(race);
+      const charlotteHome = () => places.find(x => x.name === "홀케이크 아일랜드");
       function raceBirthAllowed(place, race) {
         if (!place) return false;
         if (race === "버커니어족") return place.name === "성지 마리조아";
@@ -3249,7 +3254,7 @@
         return places.filter(x => raceBirthAllowed(x,race) && (sea==="random" || x.sea===sea));
       }
       function fixedBirthSetup(race, family) {
-        return race === "버커니어족" ||
+        return race === "버커니어족" || family === "샬롯 패밀리" ||
           (family === "천룡인 가문" && ["인간", "random"].includes(race));
       }
       function randomBirthRace(sea, place) {
@@ -3279,6 +3284,7 @@
         const seaEl=$("sea"), race=$("race").value, birth=$("birthplace"), family=$("family");
         const home=raceBirthHome(race), previous=birth.value;
         if(race!=="random"&&race!=="인간"&&family.value==="천룡인 가문")family.value="random";
+        if(family.value==="샬롯 패밀리"&&!charlotteRaceOk(race))family.value="random";
         const fixed=fixedBirthSetup(race,family.value);
         const homes=home&&!fixed?raceBirthPlaces(race):[];
         const seas=[...new Set(homes.map(x=>x.sea))];
@@ -3286,12 +3292,12 @@
         if(fixed)seaEl.value="random";
         else if(seas.length===1)seaEl.value=seas[0];
         else if(seas.length&&!seas.includes(seaEl.value))seaEl.value="random";
-        $("raceBirthHint").hidden=!home;
+        $("raceBirthHint").hidden=!home||family.value==="샬롯 패밀리";
         if(home)$("raceBirthHint").textContent=race+" 출생 가능 지역: "+home+({"고대 거인족":" · 가정은 왕족으로 정해짐",루나리아족:" · 가정은 숨어 사는 가정으로 정해짐"}[race]||"");
         seaEl.disabled=fixed||seas.length===1;
         birth.disabled=fixed;
         const list=fixed?[]:raceBirthPlaces(race,seaEl.value);
-        const label=fixed?"성지 마리조아 — 출생 고정":home?"무작위 — "+home+" 내 출생 지역":"무작위 — 선택한 바다에서 추첨";
+        const label=fixed?(family.value==="샬롯 패밀리"?"홀케이크 아일랜드":"성지 마리조아")+" — 출생 고정":home?"무작위 — "+home+" 내 출생 지역":"무작위 — 선택한 바다에서 추첨";
         birth.innerHTML='<option value="random">'+label+'</option>'+
           list.map(x=>`<option value="${places.indexOf(x)}">${x.name} · ${x.country} (${x.canon})</option>`).join("");
         if(!fixed&&[...birth.options].some(o=>o.value===previous))birth.value=previous;
@@ -3390,6 +3396,8 @@
         let race = selectedRace === "random"
           ? (selectedFamily === "천룡인 가문" ? "인간" : randomBirthRace(sea,explicitPlace?places[+chosen]:null))
           : selectedRace;
+        if (selectedFamily === "샬롯 패밀리")
+          while (!charlotteRaceOk(race)) race = randomBirthRace("random", null);
         let place = resolveBirthPlace(sea, explicitPlace ? chosen : "random", race);
         if(pendingLegacy){
           const recorded=places.find(x=>x.name===pendingLegacy.child.bornPlace);
@@ -3417,6 +3425,10 @@
           const seats = places.filter(x => royalFits(x, race) && (sea === "random" || x.sea === sea));
           if (!explicitPlace && seats.length) place = rand(seats); else fam = "귀족 가문";
         }
+        // 홀케이크 아일랜드에서 무작위로 태어나면 5%는 샬롯 패밀리의 아이다.
+        if (selectedFamily === "random" && fam !== "왕족" && place.name === "홀케이크 아일랜드" && charlotteRaceOk(race) && Math.random() < 0.05)
+          fam = "샬롯 패밀리";
+        if (fam === "샬롯 패밀리") place = charlotteHome();
         // 그레이 터미널의 출생 가정은 빈민 또는 고아로 제한한다.
         if (place.name === "그레이 터미널" && !["가난한 가정", "고아원"].includes(fam))
           fam = rand(["가난한 가정", "고아원"]);
@@ -3434,12 +3446,13 @@
           고아원: 80,
           "귀족 가문": 12000,
           왕족: 25000,
+          "샬롯 패밀리": 9000,
           "천룡인 가문": 60000,
         })[f];
         let wealth = wealthOf(fam);
         p = {
           age: 0,
-          name: chosenName() || rand(firstnames),
+          name: chosenName() || (fam === "샬롯 패밀리" ? "샬롯 " + rand(firstnames.filter(x => x !== "샬롯")) : rand(firstnames)),
           gender:
             $("gender").value === "무작위"
               ? rand(["남성", "여성"])
@@ -6240,7 +6253,7 @@
             key: "pirate_king_bigmom_battle",
             tags: ["bigmom"],
             title: "빅맘 해적단과의 전투",
-            body: "토트랜드를 지배하는 사황 샬롯 링링과 빅맘 해적단이 당신의 항로를 가로막았습니다. 사황의 영역에서 살아남고 두 번째 로드 포네그리프를 손에 넣어야 합니다. 정면 돌파, 동료와의 협공, 약점을 노리는 전술 중 하나를 선택할 수 있습니다.",
+            body: (window.CharlotteFamily?.is(p) ? "이제 어머니는 당신을 자식이 아니라 해적왕의 자리를 다투는 적으로 봅니다. " : "") + "토트랜드를 지배하는 사황 샬롯 링링과 빅맘 해적단이 당신의 항로를 가로막았습니다. 사황의 영역에서 살아남고 두 번째 로드 포네그리프를 손에 넣어야 합니다. 정면 돌파, 동료와의 협공, 약점을 노리는 전술 중 하나를 선택할 수 있습니다.",
             choices: pirateKingBattleChoices({
               foe: "빅맘과 빅맘 해적단",
               base: 0.05,
@@ -9708,7 +9721,7 @@
           mult: 0.9,
           country: "토트랜드",
           yearly: () => {
-            p.health -= 1;
+            if (!window.CharlotteFamily?.is(p)) p.health -= 1;
           },
         },
         {
@@ -17100,6 +17113,11 @@
           });
           return;
         }
+        // 샬롯 패밀리(charlotte-family.js): 어머니 링링과 형제들. 아버지는 없다.
+        if (p.family === "샬롯 패밀리" && window.CharlotteFamily) {
+          CharlotteFamily.cast(p);
+          return;
+        }
         const famAff =
           p.family === "해적 가족"
             ? "해적"
@@ -19653,13 +19671,14 @@
       }
       function yonkoOfferScene() {
         const lord = rand(
-          seenCanon("wano")
+          (seenCanon("wano")
             ? ["샹크스", "검은수염", "버기", "루피"]
             : seenCanon("newera")
               ? ["샹크스", "검은수염", "카이도", "빅맘"]
               : seenCanon("marineford")
                 ? ["샹크스", "카이도", "빅맘"]
-              : ["샹크스", "흰수염", "카이도", "빅맘"],
+              : ["샹크스", "흰수염", "카이도", "빅맘"]
+          ).filter(x => x !== "빅맘" || !window.CharlotteFamily?.is(p)),
         );
         return {
           key: "job_yonko",
@@ -23481,6 +23500,7 @@
             if(!x && d.key.startsWith("nobr_")) x=window.NobleRoyal?.restore(d.key)||null;
             if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
             if(!x && d.key.startsWith("csi_")) x=window.CrewStandIn?.restore(d.key)||null;
+            if(!x && d.key.startsWith("cft_")) x=window.CharlotteFamily?.restore(d.key)||null;
             if(!x && d.key.startsWith("srace_")) x=window.SpecialRaces?.restore(d.key)||null;
             if(!x && d.key.startsWith("nr_")) x=window.NamedRecruit?.restore(d)||null;
             if(!x && d.key.startsWith("cl_")) x=window.CanonMilestones?.restore(d.key)||null;
@@ -34956,7 +34976,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             "섬을 습격한 돈키호테 해적단의 잔당이 저항하는 주민들을 무차별 공격했습니다. 피난처로 이동하던 중 그들의 총격에 맞아 목숨을 잃었습니다.",
             civilianRaidWeight,
           );
-          add(
+          if (!window.CharlotteFamily?.is(p)) add(
             "해적의 약탈 중 피살",
             "빅 맘 해적단의 징수 부대가 마을의 재산과 식량을 빼앗으려 들이닥쳤습니다. 가족을 지키려다 샬롯 패밀리의 무장 병력에게 치명상을 입었습니다.",
             civilianRaidWeight,
@@ -51035,8 +51055,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="rumors.js?v=1" defer></script>
     <script src="noble-royal.js?v=3" defer></script>
     <script src="collection.js?v=20261219meroS" defer></script>
-    <script src="canon-sd.js?v=srace1" defer></script>
-    <script src="canon-life.js?v=5" defer></script>
+    <script src="canon-sd.js?v=charlotte1" defer></script>
+    <script src="canon-life.js?v=charlotte1" defer></script>
     <script src="pixel-avatar.js?v=kidsize1" defer></script>
     <script src="companion-battle.js?v=finish1" defer></script>
     <script src="battle-visuals.js?v=20261215spouse" defer></script>
@@ -51049,7 +51069,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="marineford.js?v=1" defer></script>
-    <script src="special-islands.js?v=srace1" defer></script>
+    <script src="special-islands.js?v=charlotte1" defer></script>
     <script src="romance-conversations.js?v=20261215pacing" defer></script>
     <script src="npc-dialogue.js?v=canonLife1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -51080,7 +51100,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=canon1" defer></script>
     <script src="davy-back-fight.js?v=box1" defer></script>
-    <script src="named-recruit.js?v=canonLife2" defer></script>
+    <script src="named-recruit.js?v=charlotte1" defer></script>
     <script src="crew-stand-in.js?v=1" defer></script>
     <script src="canon-milestones.js?v=7" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
@@ -51090,6 +51110,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="future-event-filter.js?v=lord1" defer></script>
     <script src="beauty-hobby.js?v=3" defer></script>
     <script src="special-races.js?v=4" defer></script>
+    <script src="charlotte-family.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
