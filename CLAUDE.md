@@ -609,6 +609,12 @@ kid: {
 - 검수 명령: `node tools/test-fruit-finisher.cjs`(모델), `node tools/test-fruit-finisher-game.cjs`(실제 index.html).
 
 
+## 랭킹 점검 안내 (`ranking.js`)
+
+- 랭킹 서버(`api.haejeoklife.com`)가 오류를 내거나 연결되지 않으면 랭킹 자리에 "랭킹 점검 중" 안내(`.ranking-maintenance`)가 뜨고, 다시 응답하면 저절로 사라진다. 손으로 켜고 끄는 값은 없다. 플레이어의 인터넷이 끊긴 때는 띄우지 않는다.
+- 검수: `node tools/test-ranking-maintenance.cjs`.
+
+
 ## 이런 사람이 있었다 (`ranking-legend.js`)
 
 - 랭킹 1~3위 중 한 명의 인생을 술집(항해 중이면 갑판)에서 옛이야기로 듣는 자동 사건(`ranking_legend`). 한 인생에 한 번, 16세 이상, 해마다 5%(해마다 한 번 굴린 값을 `flags.rankingLegendRoll`에 저장).

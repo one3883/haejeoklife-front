@@ -32,6 +32,8 @@
       <h3>${boardNames[key]} 랭킹</h3><p class="ranking-total" aria-live="polite"></p>
       <div class="ranking-list" tabindex="0" role="region" aria-label="${boardNames[key]} 랭킹 목록">기록을 불러오는 중입니다…</div>
       </section>`).join('')}</div>`;
+    // 랭킹 서버가 응답하지 않는 동안만 보이는 점검 안내
+    container.insertAdjacentHTML('beforebegin', '<div class="ranking-maintenance" role="status" hidden><strong>🛠️ 랭킹 점검 중</strong><span>랭킹을 잠시 불러올 수 없고 기록 등록도 되지 않습니다. 게임은 그대로 즐길 수 있습니다.</span></div>');
     container.querySelector('.ranking-switch').addEventListener('click', event => {
       const button = event.target.closest('[data-period]');
       if (!button) return;
@@ -96,9 +98,16 @@
     const timer = setTimeout(() => controller.abort(), 12000);
     try {
       const response = await fetch(url, { credentials: 'include', ...options, signal: controller.signal, cache: options.cache || 'no-store', headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) } });
-      if (!response.ok) throw new Error(`서버 응답 오류 (${response.status})`);
+      if (!response.ok) throw Object.assign(new Error(`서버 응답 오류 (${response.status})`), {status: response.status});
       return await response.json();
     } finally { clearTimeout(timer); }
+  }
+  // 서버가 멈췄을 때(오류 응답·연결 실패) 점검 안내를 띄우고, 다시 응답하면 저절로 거둔다. 내 인터넷이 끊긴 때는 제외.
+  const downBoards = new Set();
+  function setDown(key, down) {
+    if (down) downBoards.add(key); else downBoards.delete(key);
+    document.querySelectorAll('.ranking-maintenance').forEach(el => { el.hidden = !downBoards.size; });
+    document.querySelectorAll('.ranking-boards').forEach(el => { el.hidden = downBoards.size === boards.length && !el.querySelector('.ranking-row'); });
   }
   const generations = {today: 0, 'all-time': 0};
   const panelsFor = key => document.querySelectorAll(`[data-board="${key}"]`);
@@ -112,9 +121,12 @@
       // 게임 속 '이런 사람이 있었다' 사건(ranking-legend.js)이 1~3위 기록을 쓴다.
       (window.RankingTop ||= {})[key] = Array.isArray(data?.topRankings) ? data.topRankings.slice(0, 3) : [];
       panels.forEach(el => renderRanking(el, data));
+      setDown(key, false);
     } catch (error) {
       if (generation !== generations[key]) return;
-      panels.forEach(el => { el.querySelector('.ranking-total').textContent = '랭킹을 불러오지 못했습니다. 새로고침으로 다시 시도해 주세요.'; if (!el.querySelector('.ranking-row')) el.querySelector('.ranking-list').textContent = ''; });
+      const offline = navigator.onLine === false;
+      panels.forEach(el => { el.querySelector('.ranking-total').textContent = offline ? '인터넷 연결을 확인한 뒤 새로고침해 주세요.' : '랭킹 점검 중입니다.'; if (!el.querySelector('.ranking-row')) el.querySelector('.ranking-list').textContent = ''; });
+      setDown(key, !offline);
     }
   }
   function refreshRankings() { return Promise.all(boards.map(refreshBoard)); }
@@ -183,7 +195,7 @@
       refreshBoard('all-time');
     } catch (error) {
       if (entry !== lastPayload) return;
-      message.textContent = error.name === 'AbortError' ? '응답 시간이 초과되었습니다. 등록 여부를 확인한 후 다시 시도해 주세요.' : `등록에 실패했습니다. ${error.message}`;
+      message.textContent = error.name === 'AbortError' ? '응답 시간이 초과되었습니다. 등록 여부를 확인한 후 다시 시도해 주세요.' : navigator.onLine !== false && (error.name === 'TypeError' || error.status >= 500) ? '랭킹 점검 중이라 등록하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' : `등록에 실패했습니다. ${error.message}`;
       // 타임아웃이나 연결 끊김 시 서버에 등록됐을 수 있으므로 무조건 재전송하지 않도록 안내합니다.
     } finally {
       if (entry === lastPayload) {
