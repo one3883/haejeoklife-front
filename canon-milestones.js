@@ -496,7 +496,7 @@ if(typeof lifeRecord==="function"){
 }
 if(typeof buildExtraScenes==="function"){
  const old=buildExtraScenes;
- buildExtraScenes=function(){const r=old.apply(this,arguments);try{const s=due(cur());if(s&&typeof scenes!=="undefined")scenes.push(s);}catch(e){}return r;};
+ buildExtraScenes=function(){try{CL()?.syncRace?.(cur());}catch(e){}const r=old.apply(this,arguments);try{const s=due(cur());if(s&&typeof scenes!=="undefined")scenes.push(s);}catch(e){}return r;};
 }
 const api={aceNews,MS,TO,ENDINGS,grade,ending,canChange,due,build,restore,summary};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
