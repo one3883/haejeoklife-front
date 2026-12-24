@@ -3699,6 +3699,7 @@
             p[k] = clamp(Number(p[k]) || 0);
           },
         );
+        p.health = Math.min(p.health, maxHealth());
         if (
           isHighNoble() &&
           p.health < 1 &&
@@ -3761,7 +3762,7 @@
         $("familyline").textContent =
           `${p.race} · ${p.family} · 부모: ${p.parentProfile?.occupation || "미상"} (${p.parentProfile?.rank || "미상"}) · 재산 ${p.parentProfile?.wealth || "미상"} · ${p.parents}${p.partner ? " · 배우자: " + p.partner : ""}${lover ? " · 연인: " + lover.name : ""}${p.children ? " · 자녀 " + p.children + "명" : ""}`;
         $("stats").innerHTML =
-          stat("건강", p.health) +
+          stat("건강", p.health, maxHealth() < 100 ? "/" + maxHealth() : "") +
           stat("행복", p.happiness) +
           stat("지식", p.knowledge) +
           stat("관계", p.relationship) +
@@ -4280,8 +4281,8 @@
         log(`올해의 초점을 '${name}'(으)로 변경함`);
         render();
       }
-      function stat(n, v) {
-        return `<div class="stat"><div class="stathead"><span>${n}</span><b>${Math.round(v)}</b></div><div class="bar"><div class="fill" style="width:${clamp(v)}%"></div></div></div>`;
+      function stat(n, v, max = "") {
+        return `<div class="stat"><div class="stathead"><span>${n}</span><b>${Math.round(v)}${max}</b></div><div class="bar"><div class="fill" style="width:${clamp(v)}%"></div></div></div>`;
       }
       function trimRepeatedChoices(choices) {
         if (!choices) return null;
@@ -32214,7 +32215,7 @@
           ) +
           sec(
             "악마의 열매",
-            `• <b>발견 확률</b>(8세 이상, 열매가 없을 때 매년): 이스트 블루 2.5%, 웨스트·노스·사우스 블루 3.5%, 그랜드 라인 전반부 7%, 신세계 12%, 레드라인 5%. 해적·모험가는 1.5배. 섬 탐험 중 약 7%, 어린 시절 숲 탐험 중 6%.<br>• <b>등급 확률</b>: ${DevilFruits.order.map(g=>g+" "+DevilFruits.weights[g]+"%").join(" · ")}.<br>• 두 번째 열매를 먹으면 즉사합니다.<br>• <b>와노쿠니</b>에서 먹으면 50% 확률로 인조 열매 <b>스마일</b>을 먹습니다(전투력 -50, 건강 -10, 행복 -50, 명성 -30).<br>• 열매를 먹으면 한 번 '자신의 해적단을 세울까?' 선택지가 나옵니다.<br>• 숙련도는 매년 +1, '열매 능력 수련' 초점으로 +2. 숙련도 35 이상·전투력 55 이상이면 각성 시험이 찾아옵니다. 일반 각성 시험 성공률 상한은 92%, 동물계는 80%이며 더 어려운 판정을 받습니다. 동물계 각성 실패 시 20% 확률로 열매의 의지에 자아를 빼앗겨 인생이 종료됩니다. 힘힘 열매는 같은 조건에서 전용 각성 선택지를 받습니다.<br>• <b>부활하는 열매</b>: 부활부활 열매는 한 번, 뱀뱀 열매 모델 야마타노오로치(A등급)는 머리 수만큼 여덟 번 죽음에서 되살아날 수 있습니다. 스토리 모드에서는 부활하지 않습니다.<br>• <b>S등급 6종</b>(고무고무, 흔들흔들, 물고기물고기 모델 청룡, 마그마그마, 번쩍번쩍, 얼음얼음)은 나이·숙련도에 따라 4단계 전용 루트가 진행됩니다. 천룡인인 동안에는 진행되지 않습니다.`,
+            `• <b>발견 확률</b>(8세 이상, 열매가 없을 때 매년): 이스트 블루 2.5%, 웨스트·노스·사우스 블루 3.5%, 그랜드 라인 전반부 7%, 신세계 12%, 레드라인 5%. 해적·모험가는 1.5배. 섬 탐험 중 약 7%, 어린 시절 숲 탐험 중 6%.<br>• <b>등급 확률</b>: ${DevilFruits.order.map(g=>g+" "+DevilFruits.weights[g]+"%").join(" · ")}.<br>• 두 번째 열매를 먹으면 즉사합니다.<br>• <b>와노쿠니</b>에서 먹으면 50% 확률로 인조 열매 <b>스마일</b>을 먹습니다(전투력 -50, 건강 -10, 행복 -50, 명성 -30).<br>• 열매를 먹으면 한 번 '자신의 해적단을 세울까?' 선택지가 나옵니다.<br>• 숙련도는 매년 +1, '열매 능력 수련' 초점으로 +2. 숙련도 35 이상·전투력 55 이상이면 각성 시험이 찾아옵니다. 일반 각성 시험 성공률 상한은 92%, 동물계는 80%이며 더 어려운 판정을 받습니다. 동물계 각성 실패 시 20% 확률로 열매의 의지에 자아를 빼앗겨 인생이 종료됩니다. 힘힘 열매는 같은 조건에서 전용 각성 선택지를 받습니다.<br>• <b>부활하는 열매</b>: 부활부활 열매는 한 번, 뱀뱀 열매 모델 야마타노오로치(A등급)는 머리 수만큼 여덟 번 죽음에서 되살아날 수 있습니다. 머리를 하나 잃을 때마다 전투력이 ${OROCHI_COST.combat}, 최대 건강이 ${OROCHI_COST.health} 깎입니다. 스토리 모드에서는 부활하지 않습니다.<br>• <b>S등급 6종</b>(고무고무, 흔들흔들, 물고기물고기 모델 청룡, 마그마그마, 번쩍번쩍, 얼음얼음)은 나이·숙련도에 따라 4단계 전용 루트가 진행됩니다. 천룡인인 동안에는 진행되지 않습니다.`,
           ) +
           sec(
             "직업·직급·은퇴",
@@ -35195,6 +35196,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if(has("부활부활 열매")&&!q.flags?.revivalUsed)out.push({id:"yomi",name:"부활부활 열매",left:1});
         return out;
       }
+      // 야마타노오로치의 대가: 머리를 하나 잃을 때마다 전투력과 최대 건강이 깎인다.
+      const OROCHI_COST=Object.freeze({combat:5,health:7});
+      function maxHealth(q=p) {
+        return 100-OROCHI_COST.health*Math.max(0,Math.min(8,Math.floor(Number(q?.flags?.orochiHeadsLost)||0)));
+      }
       const revivalCount=(q=p)=>revivalsLeft(q).reduce((n,x)=>n+x.left,0);
       function canReviveLife(q=p) {
         return !!q && !q.story && !q.flags?.deathCause?.noRevive && !q.flags?.revivalPending?.noRevive && revivalsLeft(q).length>0;
@@ -35233,10 +35239,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const refuge=revivalDisasterDestination(p,cause,travelPlaces());
         if(refuge&&!refuge.dest)return false;
         const power=revivalsLeft()[0],heads=power.left-1;
-        if(power.id==="orochi")p.flags.orochiHeadsLost=8-heads;else p.flags.revivalUsed=true;
+        if(power.id==="orochi"){p.flags.orochiHeadsLost=8-heads;p.combat=clamp(p.combat-OROCHI_COST.combat);}else p.flags.revivalUsed=true;
         delete p.flags.revivalPending;delete p.flags.pendingDeath;delete p.flags.deathCause;
         delete p.finalScore;delete p.lifeHeadline;
-        p.health=70;
+        p.health=Math.min(70,maxHealth());
         finished=false;paused=true;awaiting=false;
         clearWanted();
         lifeYearReplay=null;lifeResumeUnresolved=null;scenes=[];sceneIndex=0;yearElapsed=0;
@@ -35252,8 +35258,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if(refuge.kind==="ohara")p.flags.oharaSurvivor=true;
           if(refuge.kind==="flevance")p.flags.flevanceSurvivor=true;
           log((power.id==="orochi"?"뱀의 머리 하나를 잃고 ":"부활부활 열매의 힘으로 ")+refuge.dest.name+"에서 다시 눈을 뜸");
-        }else log(power.id==="orochi"?`뱀의 머리 하나를 잃고 되살아남(남은 머리 ${heads}개)`:"부활부활 열매의 힘으로 한 번 되살아남");
-        const lost=power.id==="orochi"?"뱀의 머리 하나가 당신 대신 숨을 거두었습니다. ":"";
+        }else log(power.id==="orochi"?`뱀의 머리 하나를 잃고 되살아남(남은 머리 ${heads}개 · 전투력 -${OROCHI_COST.combat} · 최대 건강 ${maxHealth()})`:"부활부활 열매의 힘으로 한 번 되살아남");
+        const lost=power.id==="orochi"?"뱀의 머리 하나가 당신 대신 숨을 거두었습니다. 그만큼 힘이 빠지고 몸도 예전 같지 않습니다. ":"";
         setEvent(ageLabel()+" — 다음 해를 향해",lost+(refuge?refuge.dest.name+"에서 부활했습니다. 다음 장면을 누르면 다음 해부터 이어집니다.":"부활했습니다. 다음 장면을 누르면 다음 해부터 이어집니다."),null,"시간 진행",false);
         $("hint").textContent=power.id==="orochi"?(heads?`남은 머리는 ${heads}개입니다.`:"마지막 머리를 잃었습니다. 다음 죽음은 되돌릴 수 없습니다."):"부활 기회를 사용했습니다.";
         render();saveRevivalDecision();
@@ -35366,7 +35372,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           p.flags.revivalPending=cause;
           lifeYearReplay=null;lifeResumeUnresolved=null;
           $("choices").innerHTML='<button class="choice" onclick="confirmRevivalDeath()"><b>부활하지 않고 인생 마치기</b><small>현재 인생을 최종 종료합니다.</small></button>';
-          $("hint").textContent=revivalsLeft()[0].id==="orochi"?`야마타노오로치의 머리를 하나 잃고 부활할 수 있습니다. 남은 머리 ${revivalsLeft()[0].left}개.`:"부활부활 열매로 한 번 부활할 수 있습니다.";
+          $("hint").textContent=revivalsLeft()[0].id==="orochi"?`야마타노오로치의 머리를 하나 잃고 부활할 수 있습니다. 남은 머리 ${revivalsLeft()[0].left}개. 부활하면 전투력이 ${OROCHI_COST.combat}, 최대 건강이 ${OROCHI_COST.health} 깎입니다.`:"부활부활 열매로 한 번 부활할 수 있습니다.";
           saveRevivalDecision();
           try { wantedPoster(cause); } catch(e) { console.error("wanted poster",e); }
           // Also keep a fallback in the result choices if the poster cannot render.
@@ -43048,9 +43054,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             (c) =>
               ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
           );
-        const cell = (n, v, low) => {
+        const cell = (n, v, low, max = "") => {
           const x = Math.round(v);
-          return `<div class="ms-stat${low && x <= low ? " ms-low" : ""}"><span>${n}</span><b>${x}</b><div class="bar"><div class="fill" style="width:${Math.max(0, Math.min(100, x))}%"></div></div></div>`;
+          return `<div class="ms-stat${low && x <= low ? " ms-low" : ""}"><span>${n}</span><b>${x}${max}</b><div class="bar"><div class="fill" style="width:${Math.max(0, Math.min(100, x))}%"></div></div></div>`;
         };
         function draw() {
           if (typeof p === "undefined" || !p || !p.place) return;
@@ -43063,7 +43069,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             `<div class="ms-top">${p.name ? esc(p.name) + " · " : ""}${realAge()}세 · ${esc(jobTitle())}</div>` +
             `<div class="ms-sub">📍 ${esc(place)}</div>` +
             `<div class="ms-sub">💰 ${Math.floor(p.money).toLocaleString()} 베리${outlaw ? ` · 현상금 ${Math.floor(p.bounty || 0).toLocaleString()} 베리` : ""}</div>` +
-            `<div class="ms-grid">${cell("건강", p.health, 30)}${cell("행복", p.happiness, 30)}${cell("지식", p.knowledge)}${cell("관계", p.relationship)}${cell("전투력", p.combat)}${cell("명성", p.reputation + 50)}</div>` +
+            `<div class="ms-grid">${cell("건강", p.health, 30, maxHealth() < 100 ? "/" + maxHealth() : "")}${cell("행복", p.happiness, 30)}${cell("지식", p.knowledge)}${cell("관계", p.relationship)}${cell("전투력", p.combat)}${cell("명성", p.reputation + 50)}</div>` +
             `<div class="focusMini">${focusMiniHTML()}</div>` +
             hakiHTML() +
             abilityHTML() +
@@ -51298,7 +51304,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="admiral-events.js?v=1" defer></script>
     <script src="family-trade.js?v=2" defer></script>
     <script src="coming-of-age.js?v=2" defer></script>
-    <script src="daily-reward.js?v=1" defer></script>
+    <script src="daily-reward.js?v=orochi2" defer></script>
     <script src="pc-size.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */

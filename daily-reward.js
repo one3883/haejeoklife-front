@@ -46,7 +46,7 @@ function blocked(kind){
  if(p.flags?.storyMode||p.flags?.storyFinale?.completed)return "자유 인생에서만 쓸 수 있습니다.";
  if(p.health<=0||p.flags?.pendingDeath||forcedDeathCause())return "사망이 확정되어 쓸 수 없습니다.";
  if(lifeResumeUnresolved||typeof TAC!=="undefined"&&TAC.active)return "지금은 쓸 수 없습니다.";
- if(kind==="pack"&&p.health>=100)return "이미 건강이 가득합니다.";
+ if(kind==="pack"&&p.health>=maxHealth())return "이미 건강이 가득합니다.";
  if(kind==="lotto"&&p.age<16)return "16세부터 쓸 수 있습니다.";
  if(kind==="lotto"&&/노예|수감/.test(p.job||""))return "지금 신분으로는 돈을 받을 수 없습니다.";
  return "";
@@ -56,7 +56,7 @@ function coin(){const a=new Uint32Array(1);if(window.crypto?.getRandomValues)win
 function use(kind,win=coin()){
  const d=load();if(!["pack","lotto"].includes(kind)||!d[kind]||blocked(kind))return null;
  d[kind]--;store(d);let text;
- if(kind==="pack"){const old=p.health;p.health=Math.min(100,p.health+50);text="건강이 "+Math.round(p.health-old)+" 회복되었습니다.";log("출석 보상 건강 회복 팩을 씀");}
+ if(kind==="pack"){const old=p.health;p.health=Math.min(maxHealth(),p.health+50);text="건강이 "+Math.round(p.health-old)+" 회복되었습니다.";log("출석 보상 건강 회복 팩을 씀");}
  else{const won=win?50000000:1000000;p.money+=won;text=(win?"당첨! ":"아쉽지만 ")+won.toLocaleString("ko-KR")+" 베리를 받았습니다.";log("출석 보상 로또로 "+won.toLocaleString("ko-KR")+" 베리를 받음");}
  render();saveGame(false);return text;
 }
