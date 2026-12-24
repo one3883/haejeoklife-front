@@ -31922,8 +31922,13 @@
         return " (검술 결투 예상 승률 " + Math.round(swordDuelChance(base, p, skv("검술"), diff().odds) * 100) + "%)";
       }
       const SWORD_RIVALS = [
-        {id:"steel", name:"철검을 쓰는 검호", base:-.12, skill:35, combat:65, arm:0,
-          body:"항구에서 명성이 자자한 검호가 당신에게 검을 겨누었습니다. 강철을 베었다는 소문을 듣고 찾아왔다고 합니다."},
+        {id:"steel", name:"세계 최강의 검사를 노리는 검호", title:"최강을 노리는 도전자", base:-.12, skill:35, combat:65, arm:0,
+          // 플레이어와 같은 꿈을 좇는 경쟁자. 이름에 '세계 최강의 검사'가 들어가므로 미호크 판정에는 (?!를 노리는)을 붙인다.
+          get body(){return p.flags.bestSword
+            ? "항구에 내리자 한 검호가 길을 막고 검을 뽑습니다. 그는 당신이 가진 세계 최강의 검사라는 이름을 얻으려고 바다를 건너왔다고 합니다. 구경꾼들이 숨을 죽이고 물러서는 동안, 그의 칼끝은 조금도 흔들리지 않습니다."
+            : p.dream?.id==="swordsman"
+            ? "항구에 내리자 한 검호가 길을 막고 검을 뽑습니다. 당신처럼 세계 최강의 검사를 꿈꾸며 이름난 검사를 차례로 꺾어 온 사람입니다. \"그 자리는 하나뿐이다.\" 같은 꿈을 가진 두 사람 가운데 한 명만 앞으로 나아갈 수 있습니다."
+            : "항구에 내리자 한 검호가 길을 막고 검을 뽑습니다. 그는 세계 최강의 검사가 되려고 이름난 검사를 차례로 꺾어 왔다고 합니다. 강철을 베었다는 당신의 소문을 듣고 다음 상대로 점찍은 모양입니다. 그의 눈에는 망설임이 없습니다.";}},
         {id:"wandering", name:"떠돌이 검호", base:-.20, skill:55, combat:78, arm:20,
           body:"오랫동안 그랜드 라인을 떠돌며 검을 갈아 온 검호가 당신의 이름을 듣고 결투를 청했습니다."},
         {id:"master", name:"신세계의 검술 달인", base:-.30, skill:72, combat:88, arm:35,
@@ -31936,7 +31941,7 @@
         if (!rival || skv("검술") < rival.skill || p.combat < rival.combat ||
             (p.hakiLv?.무장색 || 0) < rival.arm) return null;
         return {essential:true, major:true, key:"sword_rival_" + rival.id, tags:["battle"],
-          title:rival.name + "의 도전", body:rival.body, choices:[
+          title:rival.title || rival.name + "의 도전", body:rival.body, choices:[
             {title:"검술로 결투한다", desc:"승리하면 검호로서의 전적을 쌓는다." + swordOddsText(rival.base),
               run:()=>{
                 p.flags.swordPathNext = p.age + ri(3,5);
@@ -36699,7 +36704,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       }
       // 2) 사황·루피·미호크 같은 특별한 강적에게 진 사인에는 무장색·해루석 문구를 붙이지 않는다
       const SPECIAL_FOE =
-        /루피|밀짚모자|라프텔|사황|샹크스|빨간 머리|카이도|빅맘|샬롯 링링|검은수염|티치|미호크|세계 최강의 검사|조로|이무|오로성|신의 기사단|대장|원수|키자루|아카이누|아오키지|후지토라|료쿠규|사카즈키|쿠잔|카타쿠리|마르코|흰수염|에이스/;
+        /루피|밀짚모자|라프텔|사황|샹크스|빨간 머리|카이도|빅맘|샬롯 링링|검은수염|티치|미호크|세계 최강의 검사(?!를 노리는)|조로|이무|오로성|신의 기사단|대장|원수|키자루|아카이누|아오키지|후지토라|료쿠규|사카즈키|쿠잔|카타쿠리|마르코|흰수염|에이스/;
       {
         const _fc = finishCause;
         finishCause = function (c) {
@@ -40782,7 +40787,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         )
           return "admiral";
         if (
-          /미호크|세계 최강의 검사|크로커다일|도플라밍고|쿠마|핸콕|징베|모리아|트라팔가|버기|칠무해/.test(
+          /미호크|세계 최강의 검사(?!를 노리는)|크로커다일|도플라밍고|쿠마|핸콕|징베|모리아|트라팔가|버기|칠무해/.test(
             f,
           )
         )
@@ -41174,7 +41179,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
         if (k === "warlord") {
           const f = globalThis.CanonSD?.combatName?.(st.foe)??String(st.foe);
-          if (/미호크|세계 최강의 검사/.test(f)) return tacWeighted(rng,[
+          if (/미호크|세계 최강의 검사(?!를 노리는)/.test(f)) return tacWeighted(rng,[
             [4,tacI(st,"atk","흑도의 검격",{m:1.0})],
             [last==="heavy"||last==="special"?0:3,tacI(st,"heavy","흑도 요루의 참격",{m:2.3,eff:{guardPierce:.25},note:"방어 효과 일부 관통 · 회피하거나 방어 후 반격"})],
             [last==="block"?0:2,tacI(st,"block","검사의 반격 자세",{b:1.0,eff:{parry:.45},note:"큰 공격은 간파당한다 · 빈틈 노리기나 지속 피해로 대응"})],
@@ -41773,7 +41778,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       }
       function tacTraitFor(st) {
         const f=globalThis.CanonSD?.combatName?.(st.foe)??String(st.foe);
-        if (st.kind==="warlord"&&/미호크|세계 최강의 검사/.test(f)) return "흑도: 강타는 방어 일부 관통 · 반격 자세에는 빈틈 노리기";
+        if (st.kind==="warlord"&&/미호크|세계 최강의 검사(?!를 노리는)/.test(f)) return "흑도: 강타는 방어 일부 관통 · 반격 자세에는 빈틈 노리기";
         if (st.kind==="admiral"&&/아카이누/.test(f)) return "마그마: 방어해도 화상 · 회피로 신규 화상 방지";
         if (st.kind==="admiral"&&/키자루/.test(f)) return "빛의 속도: 연타 공격 · 월보와 타이밍 회피로 대응";
         return TAC_TRAIT[st.kind];
@@ -41956,7 +41961,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       }
       function tacEnemyDamageScale(kind, tier, foe) {
         // 사황·해군 최고 전력·이무·세계 최강 검사의 기존 공격력은 유지한다.
-        if (["kaido","bigmom","teach","shanks","whitebeard","luffy","imu","admiral"].includes(kind) || (kind==="warlord"&&/미호크|세계 최강의 검사/.test(globalThis.CanonSD?.combatName?.(foe)??String(foe)))) return 1;
+        if (["kaido","bigmom","teach","shanks","whitebeard","luffy","imu","admiral"].includes(kind) || (kind==="warlord"&&/미호크|세계 최강의 검사(?!를 노리는)/.test(globalThis.CanonSD?.combatName?.(foe)??String(foe)))) return 1;
         return tier === "normal" ? 0.85 : tier === "strong" ? 0.90 : 0.95;
       }
       // 동일한 배율로 양측 피해를 올려 전투를 압축한다. 길이와 피해량을 중복 상향하지 않는다.
@@ -43181,7 +43186,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       })();
       /* =========================================================== */
     </script>
-    <script src="combat-director.js?v=1"></script>
+    <script src="combat-director.js?v=2"></script>
     <script id="life-saga">
       /* 인생 서사 확장 — 예전에는 life-saga.js 파일로 따로 불러왔지만, 파일이 어긋나거나 캐시되는 일이 없도록 index.html 안에 넣었다(옛 파일은 삭제함). */
       /* =====================================================================
