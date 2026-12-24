@@ -22,7 +22,7 @@
   const offensive = a => !!a && num(a.dmg) >= .6 && !a.item;
   const defensive = a => !!a && !!(a.block || a.evade || a.heal || a.focus || a.critNext || a.buffNext || a.intimidate || a.freeze || a.weakenFoe || a.counter);
   const profiles = [
-    { id:'mihawk', name:/미호크|세계 최강의 검사/, trait:'흑도의 압박: 소극적 행동이 이어지면 방어를 꿰뚫는 검격을 예고한다.', response:'흑도의 압박', pierce:.35 },
+    { id:'mihawk', name:/미호크|세계 최강의 검사(?!를 노리는)/, trait:'흑도의 압박: 소극적 행동이 이어지면 방어를 꿰뚫는 검격을 예고한다.', response:'흑도의 압박', pierce:.35 },
     { id:'akainu', name:/아카이누/, trait:'마그마 압박: 오래 버티면 화상을 동반한 공격을 예고한다. 회피나 빠른 공격이 유리하다.', response:'마그마 압박', burn:[.16,2] },
     { id:'kizaru', name:/키자루/, trait:'빛의 추격: 소극적 행동이 이어지면 연타로 추격한다. 연타 방어와 반격이 유리하다.', response:'빛의 추격', hits:3 },
     { id:'kaido', kind:'kaido', trait:'용의 압박: 전투 진척이 없으면 곤봉 압박이 강해진다.', response:'용의 압박', pierce:.25, late:true },
