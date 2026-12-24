@@ -8,7 +8,7 @@ const alive=()=>!p.flags?.crocodileDead&&npc()?.alive!==false;
 const jailed=()=>news("crocodile")&&!news("marineford");
 const free=P=>!!P&&!P.story&&!P.flags?.storyFinale?.completed&&!P.flags?.tokiFuture&&P.age>=18&&age()>=18&&P.health>0&&P.status!=="천룡인"&&!/노예|수감/.test(P.job||"")&&!P.flags?.impelDown&&!P.flags?.pendingDeath;
 const bonded=(n,P=p)=>!!n?.alive&&(n.role==="연인"&&P.saga?.loverId===n.id||n.role==="배우자"&&P.spouseId===n.id);
-const priority=()=>p.dream?.id==="romance"&&p.dream.status==="진행"&&p.flags.romanceInterest===id||window.FamilyRoute?.priority()===id||bonded(npc());
+const priority=()=>(p.dream?.id==="romance"&&p.dream.status==="진행"||window.SideDream?.on("romance"))&&p.flags.romanceInterest===id||window.FamilyRoute?.priority()===id||bonded(npc());
 const married=(n,P=p)=>bonded(n,P)&&n.role==="배우자";
 const canonPorts=()=>news("wano")?[base]:news("marineford")?["샤본디 제도"]:["나노하나","알바나","유바"];
 function routePlaces(){

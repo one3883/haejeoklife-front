@@ -111,7 +111,7 @@
     // 해방은 플레이어 자신의 이무 격파 업적과 구별한다. 기존 달성 업적은 보존한다.
     p.worldState={marineAlert:0,piratePower:0,unrest:0,trade:0,tech:0,epidemic:0};
     p.world={control:{}};
-    if(p.dream?.status==="진행"){s.past.dream=p.dream.id;p.dream.status="포기";}
+    window.SideDream?.leave(p);if(p.dream?.status==="진행"){s.past.dream=p.dream.id;p.dream.status="포기";}
     p.happiness-=5;
     achieve("시간의 여행자");log("시간시간 열매로 100년 후의 미래에 도착함");
     return true;

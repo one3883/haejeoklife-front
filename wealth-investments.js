@@ -40,7 +40,7 @@ function sell(p,id){
  p.money+=t.price;return true;
 }
 function milestone(p,id){
- if(!eligible(p)||p.dream?.id!=="rich"||p.dream.status!=="진행"||netWorth(p)>=TARGET)return null;
+ if(!eligible(p)||!(p.dream?.id==="rich"&&p.dream.status==="진행"||p.sideDream?.id==="rich"&&p.sideDream.status==="진행")||netWorth(p)>=TARGET)return null;
  const m=id?MILESTONES.find(x=>x.id===id):MILESTONES.find(x=>netWorth(p)>=x.threshold&&!p.flags?.wealthMilestones?.[x.id]);
  return m&&netWorth(p)>=m.threshold&&!p.flags?.wealthMilestones?.[m.id]?m:null;
 }

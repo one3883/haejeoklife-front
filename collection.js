@@ -145,9 +145,14 @@
     };
     try {
       add("ending", typeof endingTitle === "function" ? endingTitle(cause || {}) : p.flags && p.flags.endingTitle);
+      // 곁꿈과 합친 칭호는 두 꿈의 엔딩으로 나누어 적는다.
+      if (window.SideDream && window.SideDream.achieved()) {
+        add("ending", p.flags && p.flags.endingTitle);
+        add("ending", window.SideDream.ownTitle());
+      }
     } catch (e) {}
     for (const a of p.achievements || []) {
-      const m = /^꿈을 이룸: (.+)$/.exec(a);
+      const m = /^(?:곁)?꿈을 이룸: (.+)$/.exec(a);
       if (m) add("dream", m[1]);
       else add("achievement", a);
     }

@@ -2509,7 +2509,7 @@
     <script src="island-development-grid.js?v=skyIsland1"></script>
     <script src="sky-island-flight.js?v=1"></script>
     <script src="island-actions.js?v=skyIsland1"></script>
-    <script src="wealth-investments.js?v=3goaltrials"></script>
+    <script src="wealth-investments.js?v=side1"></script>
     <script src="family-economy.js?v=uta1"></script>
     <script src="companion-dream-core.js?v=josa4"></script>
     <script src="companion-dream-strawhat.js?v=3"></script>
@@ -3549,6 +3549,7 @@
         p.visitedSeas = [];
         p.vessel = null;
         p.dream = null;
+        p.sideDream = null;
         if (p.family === "천룡인 가문") {
           p.place = MARIJOA;
           p.sea = MARIJOA.sea;
@@ -7066,7 +7067,7 @@
           );
         buildExtraScenes();
         const islandOpportunity=!islandAccessLegacyReplay&&window.IslandActions?.offer();if(islandOpportunity)scenes.push(islandOpportunity);
-        const wealthOpportunity=wealthMilestoneScene();if(wealthOpportunity)scenes.push(wealthOpportunity);
+        const wealthOpportunity=(window.SideDream?.mayRun("rich")??true)?wealthMilestoneScene():null;if(wealthOpportunity)scenes.push(wealthOpportunity);
         const racial = raceContentScene();
         if (racial) scenes.push(racial);
         scenes = finalizeScenes(scenes);
@@ -11507,7 +11508,7 @@
         const newsText=canonNewsText(ev);
         return {
           essential:true, key:"canon_"+ev.id, _canonMilestone:ev.id, _canonReserved:true,
-          tags:ev.id==="marineford"||ev.id==="ace_exec"?(!p.story&&((p.dream?.id==="romance"&&p.dream.status!=="포기"&&p.flags?.romanceInterest==="ace")||window.NpcDialogue?.relationship("ace"))?["Ace Summit War","Summit War"]:["Summit War"]):ev.id==="reverie"?["Levely"]:ev.id==="newera"?["New Marineford"]:undefined,
+          tags:ev.id==="marineford"||ev.id==="ace_exec"?(!p.story&&(((p.dream?.id==="romance"&&p.dream.status!=="포기"||window.SideDream?.has("romance"))&&p.flags?.romanceInterest==="ace")||window.NpcDialogue?.relationship("ace"))?["Ace Summit War","Summit War"]:["Summit War"]):ev.id==="reverie"?["Levely"]:ev.id==="newera"?["New Marineford"]:undefined,
           title:"세계의 소식 — "+newsText.title, body:newsText.body,
           choices:null, effect:()=>applyCanonMilestone(ev), summary:newsText.title,
         };
@@ -17455,7 +17456,7 @@
       // 선택지에 _generalRomance: { npc: () => 상대(새 인물이면 null), kind: "연인"|"결혼" }을 단다.
       function generalRomanceConfirm(c) {
         if (!c?._generalRomance || c._romanceConfirmed) return null;
-        if (p?.dream?.id !== "romance" || p.dream.status !== "진행") return null;
+        if (!dreamActive("romance")) return null;
         const n = c._generalRomance.npc?.() || null;
         if (n?.dialogueProfile) return null;
         return { npc: n, kind: c._generalRomance.kind || "결혼" };
@@ -20439,12 +20440,12 @@
         return !!p && !p.story && p.age >= 16 && p.health > 0 && !marijoaSlaveHome() &&
           !p.flags.pendingDeath && !p.flags.impelDown && p.job !== "노예" &&
           !/수감/.test(p.job || "") && !p.worldMap?.voyage &&
-          p.dream?.id === "hometown" && p.dream.status === "진행" &&
+          dreamActive("hometown") &&
           !!p.birthPlace?.name && p.place?.name === p.birthPlace.name &&
           (p.flags.hometownDev || 0) < 15;
       }
       function hometownProjectScene() {
-        if (!hometownProjectEligible() ||
+        if (!hometownProjectEligible() || window.SideDream?.mayRun("hometown") === false ||
             p.age < (p.flags.hometownProjectNextAge ?? -Infinity) ||
             p.age - (p.seenScenes?.dream_hometown_project ?? -Infinity) < 2)
           return null;
@@ -20474,9 +20475,9 @@
                 log(home+" — "+x.name+" 완료 ("+(noble?"성지":"고향")+" 발전 +"+x.points+", "+p.flags.hometownDev+"/15)");
                 if(noble && x.id==="mj_servants"){p.reputation-=2;p.happiness+=2;}
                 achieve((noble?"성지 발전: ":"고향 발전: ")+x.name);
-                if(p.flags.hometownDev>=15 && !scenes.some(sc=>sc.key==="dream_done")){
-                  const done=dreamScene();
-                  if(done?.key==="dream_done")scenes.splice(sceneIndex+1,0,done);
+                if(p.flags.hometownDev>=15 && !scenes.some(sc=>/^(?:side_)?dream_done$/.test(sc.key))){
+                  const done=window.SideDream?.on("hometown")?window.SideDream.doneScene():dreamScene();
+                  if(/^(?:side_)?dream_done$/.test(done?.key||""))scenes.splice(sceneIndex+1,0,done);
                 }
               },
             })),
@@ -22229,8 +22230,13 @@
           ending: "평범하고 행복한 일생",
         },
       };
+      // 큰 꿈(p.dream)이나 곁꿈(p.sideDream, side-dream.js)으로 지금 좇고 있는 꿈인가
+      function dreamActive(id) {
+        return !!p && ((p.dream?.id === id && p.dream.status === "진행") || !!window.SideDream?.on(id));
+      }
       function dreamWasCompleted(id) {
         return !!(
+          (p.sideDream?.id === id && p.sideDream.status === "달성") ||
           (p.dream && p.dream.id === id && p.dream.status === "달성") ||
           (p.completedDreams || []).some((d) => d.id === id)
         );
@@ -22245,6 +22251,7 @@
         p.dream = { id, since: p.age, status: "진행" };
         delete p.flags.dreamNextAge;
         log(`꿈을 정함: ${DREAMS[id].name}`);
+        window.SideDream?.sync();
         if(id==="romance")window.RomanceRoute?.queueIntro();
       }
       // Ordinary aspirations are free to choose; story-specific aspirations retain their unlock conditions.
@@ -22263,7 +22270,7 @@
           const X = DREAM_GOAL_PICK[k] || DREAM_GOAL_PICK._other;
           return {
             title: DREAMS[k].name,
-            desc: k==="blades" ? "세상의 명검("+MEIKEN.join(", ")+")을 모두 손에 넣는다." : k==="hometown" && marijoaNobleHome() ? "성지에 가문의 이름을 새기지만 재산이 줄어든다" : X.desc,
+            desc: k==="blades" ? "세상의 명검("+MEIKEN.join(", ")+")을 모두 손에 넣는다." : k==="hometown" && marijoaNobleHome() ? "성지에 가문의 이름을 새기지만 재산이 줄어든다" : X.desc + (window.SideDream?.on(k) ? " · 곁꿈을 큰 꿈으로 삼는다" : p.sideDream?.status === "진행" && window.SideDream?.clashes(k,p.sideDream.id) ? " · 곁꿈은 내려놓는다" : ""),
             _dreamOption: true,
             _pe: { traits: [X.trait] },
             run: () => {
@@ -22412,7 +22419,7 @@
       function dreamTrialEligible(id) {
         if(!p||p.story||p.flags?.storyFinale?.completed||p.flags?.pendingDeath||p.flags?.impelDown||p.health<=0||p.age<18||/노예|수감/.test(p.job||""))return false;
         if(id==="nation")return nationFoundEligible();
-        if(p.dream?.id!==id||p.dream.status!=="진행")return false;
+        if(p.dream?.id!==id||p.dream.status!=="진행"){if(id!=="rich"||!dreamActive("rich"))return false;}
         if(id==="pirate_king")return p.status==="해적"&&p.rankTitle==="선장"&&!(p.flags.pirateKingSagaStage>0)&&p.age>=(p.flags.pirateKingSagaStartAge??32)&&p.age>=(p.flags.pirateKingSagaNextAge??0)&&p.combat>=85&&standing()>=65&&(p.hakiLv?.무장색||0)>=30&&(p.visitedSeas||[]).length>=4;
         if(id==="swordsman")return !p.flags.bestSword&&swordReadiness(p,skv("검술")).ready&&p.age>=(p.flags.swordPathNext||0)&&p.age>=(p.flags.swordDuelNext||0);
         if(id==="navy_hero")return navyHeroBaseReady(p);
@@ -23092,7 +23099,7 @@
         };
       }
       function endingTitle(cause) {
-        if (p.flags.endingTitle) return p.flags.endingTitle;
+        if (p.flags.endingTitle) return window.SideDream?.title(p.flags.endingTitle) || p.flags.endingTitle;
         if (p.flags.imuDefeated) return "세계를 구한 자";
         if (cause.type === "세계의 수몰") return "가라앉은 세계의 마지막 세대";
         if (p.job === "노예") return "자유를 되찾지 못한 영혼";
@@ -23112,6 +23119,8 @@
                   : "성지의 권력자",
             }[standingKey()] || "바다 위의 평범한 인생"
           );
+        const sideTitle = window.SideDream?.ownTitle();
+        if (sideTitle) return sideTitle;
         if (p.happiness >= 75 && p.age >= 45) return "행복한 일생";
         if (p.dream && p.dream.status === "진행" && p.age >= 30)
           return "꿈을 좇다 끝난 인생";
@@ -23144,7 +23153,7 @@
           p.dream.status === "진행"
         )
           failRecord(`이루지 못한 꿈: ${D.name}`);
-        return `\n\n━━━━━━━━━━━━\n【엔딩】 ${t}\n${D ? `꿈: ${D.name} — ${p.dream.status === "진행" ? "이루지 못함" : p.dream.status}` : "꿈: 정하지 않음"}\n평판: ${st.length ? st.join(" · ") : "없음"}\n능력: ${p.abilities.length ? p.abilities.join(", ") : "없음"}${p.vessel ? `\n배: ${p.vessel.type} '${p.vessel.name}'` : ""}\n항해한 바다: ${(p.visitedSeas || []).join(", ") || "없음"}${p.kid && p.kid.memories.length ? `\n\n【어린 시절의 기억】\n${p.kid.memories.map((m) => `• ${m.age}세 — ${m.t}`).join("\n")}${p.kid.dream ? `\n• 장래희망: ${KID_DREAMS[p.kid.dream].name}` : ""}` : ""}\n\n【업적】\n${(p.achievements || []).map((x) => "• " + x).join("\n") || "• 없음"}\n\n【실패와 상처】\n${(p.failures || []).map((x) => "• " + x).join("\n") || "• 없음"}\n\n【가족】\n${fam.map((x) => "• " + x).join("\n") || "• 없음"}\n\n【인연】\n${others.map((x) => "• " + x).join("\n") || "• 없음"}\n\n【인생의 주요 사건】\n${p.history
+        return `\n\n━━━━━━━━━━━━\n【엔딩】 ${t}\n${D ? `꿈: ${D.name} — ${p.dream.status === "진행" ? "이루지 못함" : p.dream.status}` : "꿈: 정하지 않음"}${window.SideDream?.record() || ""}\n평판: ${st.length ? st.join(" · ") : "없음"}\n능력: ${p.abilities.length ? p.abilities.join(", ") : "없음"}${p.vessel ? `\n배: ${p.vessel.type} '${p.vessel.name}'` : ""}\n항해한 바다: ${(p.visitedSeas || []).join(", ") || "없음"}${p.kid && p.kid.memories.length ? `\n\n【어린 시절의 기억】\n${p.kid.memories.map((m) => `• ${m.age}세 — ${m.t}`).join("\n")}${p.kid.dream ? `\n• 장래희망: ${KID_DREAMS[p.kid.dream].name}` : ""}` : ""}\n\n【업적】\n${(p.achievements || []).map((x) => "• " + x).join("\n") || "• 없음"}\n\n【실패와 상처】\n${(p.failures || []).map((x) => "• " + x).join("\n") || "• 없음"}\n\n【가족】\n${fam.map((x) => "• " + x).join("\n") || "• 없음"}\n\n【인연】\n${others.map((x) => "• " + x).join("\n") || "• 없음"}\n\n【인생의 주요 사건】\n${p.history
           .slice(0, 14)
           .reverse()
           .map((x) => "• " + x)
@@ -23581,6 +23590,7 @@
             if(d.key.startsWith("goro_funding_")) x=window.GoroFunding?.restore(d.key)||null;
             if(!x&&d.key==="goro_preflight")x=window.GoroFunding?.restoreTrial(d.key)||null;
             if(d.key.startsWith("dream_wealth_")) x=wealthMilestoneScene(d.key.slice("dream_wealth_".length));
+            if(!x&&d.key.startsWith("side_dream_"))x=window.SideDream?.restore(d.key)||null;
             if(!x&&d.key.startsWith("dream_trial_"))x=dreamTrialScene(d.key.slice("dream_trial_".length));
             if(!x&&d.key==="companion_dream_sanji_training")x=sanjiScene({restore:true});
              if(!x&&d.key.startsWith("companion_dream_"))x=companionDreamRoute.restore(d.key);
@@ -24084,7 +24094,7 @@
             for(const requirement of r.requirements||[])line(requirement);
           }
         }
-        const progress=db.querySelector(".bar");if(progress)progress.after(box);else db.appendChild(box);
+        const progress=db.querySelector(".side-dream-line")||db.querySelector(".bar");if(progress)progress.after(box);else db.appendChild(box);
       }
       function renderV18() {
         if (!p) return;
@@ -24100,7 +24110,7 @@
             .filter(([k, v]) => v > 0)
             .map(([k, v]) => `${STANDING_NAME[k]} ${v}`)
             .join(" · ");
-          db.innerHTML = `<b>꿈과 평판</b><br>${window.CanonMilestones?.summary?.(p) ? `<span class="small">${window.CanonMilestones.summary(p)}</span><br>` : ""}${window.NobleRoyal?.summary?.(p) ? `<span class="small">${window.NobleRoyal.summary(p)}</span><br>` : ""}${civilianHint ? `<span class="small">${civilianHint}</span><br>` : ""}${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? `진행 ${pr}%` : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
+          db.innerHTML = `<b>꿈과 평판</b><br>${window.CanonMilestones?.summary?.(p) ? `<span class="small">${window.CanonMilestones.summary(p)}</span><br>` : ""}${window.NobleRoyal?.summary?.(p) ? `<span class="small">${window.NobleRoyal.summary(p)}</span><br>` : ""}${civilianHint ? `<span class="small">${civilianHint}</span><br>` : ""}${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? `진행 ${pr}%` : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}${window.SideDream?.line() ? `<div class="small side-dream-line" style="opacity:.8">${window.SideDream.line()}</div>` : ""}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
             p.traits
               ? `<br><span class="small">성향: ${Object.entries(p.traits)
                   .map(([k, v]) => `${k} ${v}`)
@@ -24138,6 +24148,7 @@
         let s = kidBio();
         const D = p.dream ? DREAMS[p.dream.id] : null;
         s += `\n꿈: ${D ? `${D.name} (${p.dream.status === "진행" ? `진행 ${Math.round(D.progress() * 100)}%` : p.dream.status})` : "없음"}`;
+        if (window.SideDream?.line()) s += "\n" + window.SideDream.line();
         const st = Object.entries(p.standing || {})
           .filter(([k, v]) => v > 0)
           .map(([k, v]) => `${STANDING_NAME[k]} ${v}`);
@@ -36292,7 +36303,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           p.job !== "노예" && p.status !== "천룡인" && p.status !== "천룡인 소유 노예" &&
           !/수감/.test(p.job || "") && !p.flags.nation && (p.flags.nationStage ?? -1) === -1 && p.job !== "왕" &&
           !p.flags.nationAsked && p.money >= NATION_FOUNDING_COST &&
-          (gold || ((dreamWasCompleted("rich") || p.dream?.id==="rich") && ["상인", "과학자"].includes(p.job)));
+          (gold || ((dreamWasCompleted("rich") || dreamActive("rich")) && ["상인", "과학자"].includes(p.job)));
       }
       function nationSagaScene() {
         const st = p.flags.nationStage ?? -1;
@@ -51242,7 +51253,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking-legend.js?v=1" defer></script>
     <script src="rumors.js?v=1" defer></script>
     <script src="noble-royal.js?v=4" defer></script>
-    <script src="collection.js?v=20261219meroS" defer></script>
+    <script src="collection.js?v=side1" defer></script>
     <script src="canon-sd.js?v=teachCrew1" defer></script>
     <script src="beast-sd.js?v=1" defer></script>
     <script src="canon-life.js?v=race1" defer></script>
@@ -51260,18 +51271,18 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="marineford.js?v=2" defer></script>
     <script src="special-islands.js?v=admiral1" defer></script>
     <script src="romance-conversations.js?v=uta1" defer></script>
-    <script src="npc-dialogue.js?v=canonLife1" defer></script>
+    <script src="npc-dialogue.js?v=side1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
     <script src="npc-dialogue-hancock.js?v=dialogueRestore1" defer></script>
-    <script src="npc-dialogue-law.js?v=dialogueRestore1" defer></script>
-    <script src="npc-dialogue-zoro.js?v=crewLife2" defer></script>
-    <script src="npc-dialogue-ace.js?v=aceYearCap1" defer></script>
-    <script src="npc-dialogue-nami.js?v=crewLife2" defer></script>
-    <script src="npc-dialogue-crocodile.js?v=20261215marriedlife" defer></script>
-    <script src="npc-dialogue-uta.js?v=2" defer></script>
-    <script src="romance-route.js?v=daily1" defer></script>
+    <script src="npc-dialogue-law.js?v=side1" defer></script>
+    <script src="npc-dialogue-zoro.js?v=side1" defer></script>
+    <script src="npc-dialogue-ace.js?v=side1" defer></script>
+    <script src="npc-dialogue-nami.js?v=side1" defer></script>
+    <script src="npc-dialogue-crocodile.js?v=side1" defer></script>
+    <script src="npc-dialogue-uta.js?v=side1" defer></script>
+    <script src="romance-route.js?v=side1" defer></script>
     <script src="fan-letter.js?v=fanFrequency1" defer></script>
-    <script src="family-route.js?v=daily1" defer></script>
+    <script src="family-route.js?v=side1" defer></script>
     <script src="cipher-pol.js?v=luna1" defer></script>
     <script src="imu-trust.js?v=1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
@@ -51294,7 +51305,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="crew-stand-in.js?v=1" defer></script>
     <script src="canon-milestones.js?v=gradeA1" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
-    <script src="toki-future.js?v=srace1" defer></script>
+    <script src="toki-future.js?v=side1" defer></script>
     <script src="future-characters.js?v=luna1" defer></script>
     <script src="future-special-islands.js?v=marineford1" defer></script>
     <script src="future-event-filter.js?v=lord1" defer></script>
@@ -51306,6 +51317,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="coming-of-age.js?v=2" defer></script>
     <script src="daily-reward.js?v=orochi2" defer></script>
     <script src="pc-size.js?v=1" defer></script>
+    <script src="side-dream.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

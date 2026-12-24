@@ -2,7 +2,7 @@
 (()=>{
 "use strict";
 const island="쿠라이가나 섬", names={hancock:"핸콕",zoro:"조로",law:"트라팔가 로",ace:"에이스",nami:"나미",crocodile:"크로커다일",uta:"우타"};
-const dream=()=>p?.dream?.id==="romance"&&p.dream.status==="진행";
+const dream=()=>p?.dream?.id==="romance"&&p.dream.status==="진행"||!!window.SideDream?.on("romance",p);
 const free=()=>p&&p.age>=16&&p.status!=="천룡인"&&!["노예","수감자"].includes(p.job)&&!/수감/.test(p.job||"")&&!p.flags?.impelDown&&!p.flags?.pendingDeath&&p.health>0;
 const npc=id=>(p.npcs||[]).find(n=>n.dialogueProfile===id)||(p.npcs||[]).find(n=>n.name===({hancock:"보아 핸콕",zoro:"롤로노아 조로",law:"트라팔가 로",ace:"포트거스 D. 에이스",nami:"나미",crocodile:"크로커다일",uta:"우타"}[id]));
 const self=id=>!!window.CanonLife?.isSelf?.(p,id);
