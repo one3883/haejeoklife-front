@@ -19,7 +19,10 @@ const state=x=>{x.flags||={};const s=x.flags.srace||={};s.done||={};return s;};
 const has=x=>(x.abilities||[]).includes(ABILITY[x.race]);
 const crewUp=g=>{try{return CANON_FOES.some(f=>f.g===g&&canonFoeActive(f));}catch{return false;}};
 const seen=id=>{try{return seenCanon(id);}catch{return false;}};
-const free=x=>!!x&&!x.story&&!x.flags?.storyMode&&!x.flags?.storyFinale?.completed&&!x.flags?.impelDown&&!x.flags?.tokiFuture&&x.job!=="노예"&&!/수감/.test(x.job||"")&&x.status!=="천룡인"&&!x.flags?.canonLife;
+// 원작 인물로 살기에서는 푸딩의 어린 시절만 전용 사건을 쓴다(이마의 눈 때문에 놀림받던 아이). 로키는 저주받은 왕자라 왕궁이 떠받드는 이야기와 맞지 않는다.
+const ownKid=x=>x.flags?.canonLife?.id==="pudding"&&x.age<16;
+const ownChildhood=x=>is(x)&&(!x.flags?.canonLife||ownKid(x));
+const free=x=>!!x&&!x.story&&!x.flags?.storyMode&&!x.flags?.storyFinale?.completed&&!x.flags?.impelDown&&!x.flags?.tokiFuture&&x.job!=="노예"&&!/수감/.test(x.job||"")&&x.status!=="천룡인"&&(!x.flags?.canonLife||ownKid(x));
 
 /* ── 효과 ── h 건강, hp 행복, k 지식, r 명성, rel 관계, c 전투력, m 돈, s 기술, lr 동네 평판, mem 추억, log 기록, f 표시, ab 종족 기술, t 성향, fn 추가 처리 */
 function apply(e){
@@ -210,7 +213,7 @@ E("t_plea",EYE,13,15,"놀리던 아이의 부탁","예전에 당신을 ‘눈 �
 E("t_sweet",EYE,14,15,"달콤한 초대장","집 앞에 설탕으로 만든 상자가 놓여 있습니다. 안에는 빅맘 해적단의 문장이 찍힌 초대장이 들어 있습니다. 여러 종족이 함께 사는 나라에 삼안족의 자리를 비워 두었다고 합니다. 과자 병정들이 대답을 기다립니다.",[
  ["정중히 답장을 써서 미룬다","시간을 벌지만 마음을 졸인다",{k:4,hp:-4,f:"sweet",mem:"설탕 상자에 넣은 답장",log:"빅맘 해적단의 초대에 답을 미룸",t:"신중"}],
  ["선물만 받고 돌려보낸다","배는 부르지만 빚을 진다",{hp:5,m:200,rel:-4,f:"sweetDebt",mem:"처음 맛본 과자 나라",log:"빅맘 해적단의 선물만 받아 둠"}],
- ["상자째 바다에 던진다","뜻을 보이지만 병정에게 맞는다",{c:3,r:2,h:-6,f:"sweet",mem:"바다에 녹은 초대장",log:"빅맘 해적단의 초대장을 바다에 던짐",t:"용기"}]],{when:x=>eyeOpen(x)&&bigmom()&&!country(x,"토트랜드")}),
+ ["상자째 바다에 던진다","뜻을 보이지만 병정에게 맞는다",{c:3,r:2,h:-6,f:"sweet",mem:"바다에 녹은 초대장",log:"빅맘 해적단의 초대장을 바다에 던짐",t:"용기"}]],{when:x=>eyeOpen(x)&&bigmom()&&!country(x,"토트랜드")&&!x.flags?.canonLife}),
 
 /* 루나리아족: 세계정부 비가맹국의 외곽, 아무도 찾지 않는 통나무집에 숨어 사는 가족의 아이(글은 어느 나라에서도 맞게 쓴다: 섬 이름·항구·바다에 기대지 않는다). 검은 날개와 등의 불꽃. 추격자, 연구소, 그리고 백수 해적단의 킹. */
 E("l_flame",LUNA,1,1,"불꽃을 업은 아기","당신의 등에는 태어날 때부터 작은 불꽃이 타고 있습니다. 가족은 젖은 천으로 창을 가려 불빛이 밖으로 새어 나가지 않게 합니다. 아무도 찾지 않는 외곽, 외딴 통나무집의 지하 방에서 당신은 바람 소리를 들으며 잠듭니다.",{h:3,hp:-1,mem:"지하 방의 따뜻한 불빛",log:"외딴 통나무집에서 숨어 자라기 시작함"}),
@@ -522,7 +525,7 @@ if(typeof setCareer==="function"){
  setCareer=function(job,status){const x=P();return ["해군","사이퍼 폴"].includes(status)&&noGov(x)&&x.status!==status?false:old.apply(this,arguments);};
 }
 
-const api={noGov,EV,RACES,RARE,MIX,ABILITY,is,giant,childhood,offer,scene,restore,randomRace,birth,power,damage,moveNames,kidPicks,capture,release,ok,BY};
+const api={noGov,ownChildhood,EV,RACES,RARE,MIX,ABILITY,is,giant,childhood,offer,scene,restore,randomRace,birth,power,damage,moveNames,kidPicks,capture,release,ok,BY};
 root.SpecialRaces=api;
 if(typeof buildExtraScenes==="function"){
  const old=buildExtraScenes;

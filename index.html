@@ -3268,6 +3268,10 @@
         return race === "버커니어족" || family === "샬롯 패밀리" ||
           (family === "천룡인 가문" && ["인간", "random"].includes(race));
       }
+      // 타고난 전투력(종족별). 원작 인물로 살기도 고른 인물의 종족으로 다시 굴린다.
+      function birthCombat(race) {
+        return race === "고대 거인족" ? ri(24, 34) : race === "거인족" ? ri(18, 28) : race === "루나리아족" ? ri(14, 24) : ["어인", "밍크족", "버커니어족"].includes(race) ? ri(12, 22) : race === "소인족" ? ri(8, 16) : ri(1, 10);
+      }
       function randomBirthRace(sea, place) {
         // Keep the existing weights when all regions are available; filter, rather than
         // choosing an incompatible race and moving a manually selected birthplace.
@@ -3478,8 +3482,7 @@
           happiness: ri(48, 82),
           knowledge: ri(5, 18),
           relationship: ri(35, 75),
-          combat:
-            race === "고대 거인족" ? ri(24, 34) : race === "거인족" ? ri(18, 28) : race === "루나리아족" ? ri(14, 24) : ["어인", "밍크족", "버커니어족"].includes(race) ? ri(12, 22) : race === "소인족" ? ri(8, 16) : ri(1, 10),
+          combat: birthCombat(race),
           reputation: 0,
           job: "영아",
           status: "민간인",
@@ -3600,6 +3603,10 @@
             for (const k of ["slaveMark","capturedByNobles","slaveSince","slaveFrom"]) delete p.flags[k];
           }
           p.money = p.wealth = wealthOf(canonPick.family) ?? p.money;
+          // 먼저 뽑힌 무작위 종족의 흔적을 지우고 그 인물의 종족으로 맞춘다.
+          delete p.flags.srace;
+          p.combat = birthCombat(canonPick.race);
+          window.SpecialRaces?.birth(p, wealthOf("왕족"));
           p.birthYear = window.CanonLife.birthYear(canonPick);
           window.CanonLife.apply(p, canonPick);
         }
@@ -6749,7 +6756,7 @@
           return;
         }
         // 어린 시절(0~15세)은 나이 구간별 전용 사건 엔진으로 진행한다.
-        if (age < 16 && p.status !== "천룡인" && window.SpecialRaces?.is(p)) {
+        if (age < 16 && p.status !== "천룡인" && window.SpecialRaces?.ownChildhood(p)) {
           // 특수 종족(special-races.js)은 전용 어린 시절 사건이 대부분이다.
           scenes.push(...SpecialRaces.childhood(p, () => childhoodYear(age)));
         } else if (age === 1) {
@@ -51213,7 +51220,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="collection.js?v=20261219meroS" defer></script>
     <script src="canon-sd.js?v=teachCrew1" defer></script>
     <script src="beast-sd.js?v=1" defer></script>
-    <script src="canon-life.js?v=charlotte1" defer></script>
+    <script src="canon-life.js?v=race1" defer></script>
     <script src="pixel-avatar.js?v=daily1" defer></script>
     <script src="companion-battle.js?v=finish1" defer></script>
     <script src="battle-visuals.js?v=beast1" defer></script>
@@ -51260,14 +51267,14 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="davy-back-fight.js?v=box1" defer></script>
     <script src="named-recruit.js?v=josa1" defer></script>
     <script src="crew-stand-in.js?v=1" defer></script>
-    <script src="canon-milestones.js?v=9" defer></script>
+    <script src="canon-milestones.js?v=race1" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
     <script src="toki-future.js?v=srace1" defer></script>
     <script src="future-characters.js?v=luna1" defer></script>
     <script src="future-special-islands.js?v=marineford1" defer></script>
     <script src="future-event-filter.js?v=lord1" defer></script>
     <script src="beauty-hobby.js?v=3" defer></script>
-    <script src="special-races.js?v=5" defer></script>
+    <script src="special-races.js?v=6" defer></script>
     <script src="charlotte-family.js?v=2" defer></script>
     <script src="admiral-events.js?v=1" defer></script>
     <script src="family-trade.js?v=2" defer></script>
