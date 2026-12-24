@@ -293,7 +293,7 @@
       const s=state(p,job),n=s.stage||0;
       if(n>=5)return a.title+" — 완결";
       const row=a.stages[n];
-      return a.title+" "+n+"/5 · 다음 단계: "+row[0]+" · "+jobs[job].skill+" "+row[7]+" 이상 · "+(api.rankName?.(row[8]) || "직급 단계 "+row[8])+" 이상";
+      return a.title+" "+n+"/5 · 다음 단계: "+row[0]+" · "+jobs[job].skill+" "+row[6]+" 이상 · "+(api.rankName?.(row[7]) || "직급 단계 "+row[7])+" 이상";
     }
     return {next,candidates,arc,hint};
   }
