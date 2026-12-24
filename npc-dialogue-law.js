@@ -21,7 +21,7 @@
     if (news("marineford")) return ["샤본디 제도", "드럼섬", "워터 세븐"].includes(here);
     return earlyPorts.includes(here);
   }
-  const romanceDream = p => p.dream?.id === "romance" && p.dream.status !== "포기";
+  const romanceDream = p => (p.dream?.id === "romance" && p.dream.status !== "포기") || !!window.SideDream?.has("romance",p);
   const activeBond = (p,n) => !!n?.alive && ((n.role === "연인" && p.saga?.loverId === n.id) || (n.role === "배우자" && p.spouseId === n.id));
   const fullDialogue = (p,n) => romanceDream(p) || activeBond(p,n) || !!window.FamilyRoute?.supports("law",p);
   function eligible({p,n}) {

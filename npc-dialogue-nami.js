@@ -26,7 +26,7 @@ const bonded=(n,P=p)=>!!n?.alive&&(n.role==="연인"&&P.saga?.loverId===n.id||n.
 const present=({p:P,n})=>free(P)&&alive()&&n?.alive!==false&&(window.CompanionDream?.member(P)?!window.CompanionDream.separated(P):routePlaces().includes(P.place?.name));
 const eligible=({p:P,n})=>present({p:P,n})&&age()>=18&&(!n||!isBloodRelative(n)&&(!n.spouse||n.spouse===P.name));
 const namiJob=()=>window.CompanionDream?.member(p)||news("crocodile")?"밀짚모자 해적단 항해사":"아론 일당의 측량사";
-const priority=()=>p.dream?.id==="romance"&&p.dream.status==="진행"&&p.flags.romanceInterest==="nami"||window.FamilyRoute?.priority()==="nami"||bonded(npc());
+const priority=()=>(p.dream?.id==="romance"&&p.dream.status==="진행"||window.SideDream?.on("romance"))&&p.flags.romanceInterest==="nami"||window.FamilyRoute?.priority()==="nami"||bonded(npc());
 const tags=({n}={})=>bonded(n)?[n.role==="배우자"?"Nami wife":"Nami relationship","Nami"]:["Nami"];
 const lines=(a,b,c)=>({n})=>n.role==="배우자"?c:n.role==="연인"?b:a;
 const clamp=v=>Math.max(0,Math.min(100,v));

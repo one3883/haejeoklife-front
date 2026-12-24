@@ -28,7 +28,7 @@ const present=({p:P,n})=>free(P)&&alive()&&open()&&n?.alive!==false&&!P.worldMap
 const kin=P=>P.flags?.canonLife?.id==="shanks"||(P.npcs||[]).some(x=>(x.canonId==="shanks"||/^(?:붉은 머리 |빨간 머리 )?샹크스$/.test(x.name||""))&&/아버지|부모|배우자|연인|형제|친척|가족/.test(x.role||""));
 const eligible=({p:P,n})=>present({p:P,n})&&!kin(P)&&(!n||!isBloodRelative(n)&&(!n.spouse||n.spouse===P.name));
 const job=()=>saved()?"돌아온 가희":famous()?"세계의 가희":"폐허의 섬에 사는 가수";
-const priority=()=>p.dream?.id==="romance"&&p.dream.status==="진행"&&p.flags.romanceInterest==="uta"||window.FamilyRoute?.priority()==="uta"||bonded(npc());
+const priority=()=>(p.dream?.id==="romance"&&p.dream.status==="진행"||window.SideDream?.on("romance"))&&p.flags.romanceInterest==="uta"||window.FamilyRoute?.priority()==="uta"||bonded(npc());
 const lines=(a,b,c)=>({n})=>n.role==="배우자"?c:n.role==="연인"?b:a;
 const clamp=v=>Math.max(0,Math.min(100,v));
 const gain=(n,r,t)=>{n.rel=clamp((n.rel||0)+r);n.dialogue.trust=clamp((n.dialogue.trust||0)+t);};

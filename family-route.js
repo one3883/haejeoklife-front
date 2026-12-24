@@ -3,7 +3,7 @@
  "use strict";
  const names={hancock:"보아 핸콕",zoro:"롤로노아 조로",law:"트라팔가 로",ace:"포트거스 D. 에이스",nami:"나미",crocodile:"크로커다일",uta:"우타"};
  const P=api.player;
- const active=(q=P())=>!!q&&!q.flags?.tokiFuture&&q.dream?.id==="family"&&q.dream.status==="진행"&&!q.story&&!q.flags?.storyFinale?.completed;
+ const active=(q=P())=>!!q&&!q.flags?.tokiFuture&&(q.dream?.id==="family"&&q.dream.status==="진행"||!!api.side?.(q))&&!q.story&&!q.flags?.storyFinale?.completed;
  const free=()=>active()&&P().age>=18&&P().health>0&&!P().flags?.pendingDeath&&!P().flags?.impelDown&&P().status!=="천룡인"&&!/노예|수감/.test(P().job||"");
  const spouse=()=>{const q=P(),n=api.npc(q?.spouseId);return n?.alive&&n.role==="배우자"?n:null;};
  const lover=()=>{const q=P(),n=api.npc(q?.saga?.loverId);return n?.alive&&n.role==="연인"?n:null;};
@@ -88,14 +88,14 @@
    choice("난동을 막고 가족의 퇴로를 확보한다","전투 · 승리 시 보호 기록",()=>{const won=api.battle({foe:"항구의 난동을 일으킨 해적",base:.35,nonFatal:true,loseHp:[5,15]});mark("familyCrisisAge");if(won){P().flags.familyProtectionCount=(P().flags.familyProtectionCount||0)+1;bump(P(),"relationship",5);api.log("가족의 퇴로를 지켜 냄");}},ready)
   ]);
  }
- function next(){if(!free())return null;return intro()||familyPlan()||travel()||letter()||(api.random()<.2?crisis():null)||home()||(!spouse()&&!lover()&&selected()==="general"?api.general():null);}
+ function next(){if(!free()||api.hold?.())return null;return intro()||familyPlan()||travel()||letter()||(api.random()<.2?crisis():null)||home()||(!spouse()&&!lover()&&selected()==="general"?api.general():null);}
  function restore(key){return ({fam_route_interest:intro,fam_route_travel:travel,fam_route_letter:letter,fam_route_plan:familyPlan,fam_route_home:home,fam_route_crisis:crisis}[key]||(()=>null))();}
  return {active,free,priority,supports,next,restore,birthReady,validPlan,living,near};
 });
 
 if(typeof window!=="undefined" && window.createFamilyRoute) {
  window.FamilyRoute=window.createFamilyRoute({
-  player:()=>p, npc:id=>npcById(id),
+  player:()=>p, side:q=>window.SideDream?.on("family",q), hold:()=>window.SideDream?.mayRun("family")===false, npc:id=>npcById(id),
   alive:id=>id==="crocodile"?!!window.CrocodileRoute?.alive():id==="nami"?!!window.NamiRoute?.alive():id==="uta"?!!window.UtaRoute?.alive()&&window.UtaRoute.open():id==="ace"?!!window.AceRoute?.alive():!p.flags?.[id+"Dead"]&&!(p.npcs||[]).some(n=>n.dialogueProfile===id&&!n.alive),
   present:id=>!!window.NpcDialogue?.familyPresent(id),
   near:n=>spouseNearby(n),

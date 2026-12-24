@@ -68,7 +68,7 @@
     recordRelationship(n, kind, n.name + "와 관계가 끝남");
   }
   function romanceEnabled(n){
-    return p.dream?.id==="romance"&&p.dream.status!=="포기" ||
+    return p.dream?.id==="romance"&&p.dream.status!=="포기" || !!window.SideDream?.has("romance") ||
       !!(n?.dialogueProfile&&window.FamilyRoute?.supports(n.dialogueProfile)) ||
       !!(p.flags?.storyFinale?.completed&&!p.flags.storyFinale.terminal&&p.flags.storyHancockRomance&&n?.dialogueProfile==="hancock");
   }
@@ -219,12 +219,14 @@
     if (n?.alive && ((n.role === "연인" && p.saga?.loverId === n.id) || (n.role === "배우자" && p.spouseId === n.id))) return true;
     if (profile.id === "hancock" && p.flags?.storyFinale?.completed && !p.flags.storyFinale.terminal && p.flags.storyHancockRomance) return true;
     if (window.FamilyRoute?.priority() === profile.id) return true;
-    const pursuing = p.dream?.id === "romance" && p.dream.status !== "포기";
+    const main = p.dream?.id === "romance" && p.dream.status !== "포기";
+    const pursuing = main || !!window.SideDream?.has("romance");
     const selected = pursuing && p.flags?.romanceInterest;
-    if (selected === profile.id) return true;
+    // 곁꿈이면 마지막 만남에서 5년이 지난 해에만 반드시 만나고, 그 사이에는 보통 확률로 만난다.
+    if (selected === profile.id && (main || window.SideDream?.due("romance"))) return true;
     const base = (typeof profile.encounterChance === "function" ? profile.encounterChance({p,n}) : profile.encounterChance) ?? .10;
     const normalChance = window.FamilyRoute?.supports(profile.id) ? Math.max(.25, base) : base;
-    const chance = selected ? Math.min(.05, base) : pursuing ? normalChance : normalChance * .40;
+    const chance = selected && selected !== profile.id ? Math.min(.05, base) : pursuing ? normalChance : normalChance * .40;
     const rolls = p.flags.romanceEncounterRolls ||= {};
     // Keep the roll stable across generation, display and reload; invalidate an old policy when the target changes.
     if (rolls[profile.id]?.age !== p.age || rolls[profile.id]?.chance !== chance)
