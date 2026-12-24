@@ -458,7 +458,7 @@ function createAdapter(E,A){
   }
   // IF permits high-grade powers without starting the normal-life fruit sagas.
   // Original opponents and encounters are retained even if a power overlaps.
-  const ALT_FRUITS=Object.fromEntries(StoryDevilFruits.order.map(g=>[g,StoryDevilFruits.grades[g].filter(f=>f!=="고무고무 열매"&&f!=="부활부활 열매"&&f!=="시간시간 열매")]));
+  const ALT_FRUITS=Object.fromEntries(StoryDevilFruits.order.map(g=>[g,StoryDevilFruits.grades[g].filter(f=>f!=="고무고무 열매"&&f!=="부활부활 열매"&&f!=="뱀뱀 열매 모델 야마타노오로치"&&f!=="시간시간 열매")]));
   const altRoute=P=>state(P)?.worldState?.events?.gomuRefused===true;
   function altFruit(P){
     const s=state(P);
@@ -1822,7 +1822,7 @@ const NativeStoryAPI = {
   shanksDuel:(P,config)=>{const v=shanksDuelVerdict;shanksDuelVerdict=null;return v?.player===P&&v.story===P.story&&v.step===P.story?.index&&globalThis.ShanksDuel?.validResult(v.result,config.rounds)?v.result:null;},
   rocksChallenge:(P,kind)=>{const v=rocksChallengeVerdict;rocksChallengeVerdict=null;return v?.player===P&&v.story===P.story&&v.step===P.story?.index&&globalThis.RocksChallenges?.validResult(v.result,kind)?v.result:null;},
   rocksCareer:P=>{setCareer("해적","해적");P.rankTitle="선장";P.rankLevel=Math.max(0,careerLadder().indexOf("선장"));},
-  fruits:()=>StoryDevilFruits.order.flatMap(g=>StoryDevilFruits.grades[g]).filter(f=>!["고무고무 열매","부활부활 열매","시간시간 열매","어둠어둠 열매","흔들흔들 열매","물고기물고기 열매 모델 청룡","소울소울 열매"].includes(f)),
+  fruits:()=>StoryDevilFruits.order.flatMap(g=>StoryDevilFruits.grades[g]).filter(f=>!["고무고무 열매","부활부활 열매","뱀뱀 열매 모델 야마타노오로치","시간시간 열매","어둠어둠 열매","흔들흔들 열매","물고기물고기 열매 모델 청룡","소울소울 열매"].includes(f)),
   rocksClaim:P=>{P.territory="하치노스";setControl("하치노스","록스 해적단");const s=P.flags.islandActions||={v:1,islands:{},history:[],serial:0};s.governance={place:"하치노스",crew:"록스 해적단",mode:"develop"};achieve("하치노스 점령");},
   rocksFamily:(P,id)=>{if(P.npcs.some(n=>n.canonId===id))return;const eris=id==="eris";const n=makeNpc({name:eris?"에리스":"마샬 D. 티치",role:eris?"지인":"자녀",gender:eris?"여성":"남성",age:eris?Math.max(18,P.age-5):0,rel:90,job:eris?"민간인":"아기",aff:"민간인"});n.canonId=id;n.storyRelative=true;n.home="갓 밸리";if(eris)marry(n,{preserveIdentity:true});else{n.bloodRelative=true;n.bornYear=P.birthYear+P.age;P.children=(P.children||0)+1;npcStory(n,"에리스와 록스 사이에서 태어남");}},
   rocksRescue:P=>{for(const n of P.npcs.filter(n=>n.storyRelative)){n.home="신세계 근해";n.mapFollow=false;}},
