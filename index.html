@@ -11496,7 +11496,7 @@
         if(training&&!scenes.slice(sceneIndex+1).some(s=>s?.key===training.key))scenes.splice(sceneIndex+1,0,training);
       }
       function canonNewsText(ev) {
-        const selfNews=window.CanonMilestones?.aceNews?.(p,ev.id); // 에이스로 살 때
+        const selfNews=window.CanonMilestones?.aceNews?.(p,ev.id,ev); // 에이스로 살 때
         if(selfNews)return selfNews;
         if(ev.id==="marineford"&&window.AceRoute?.saved())return {title:"정상전쟁 발발 — 포트거스 D. 에이스 생존",body:"흰수염 해적단과 해군 본부가 마린포드에서 충돌했습니다. 당신의 구출 작전으로 에이스와 루피는 전장을 벗어났습니다. 흰수염 에드워드 뉴게이트는 전장에서 최후를 맞았고, 에이스는 부상을 치료하며 살아남은 가족과 동료들을 돌보기로 했습니다. 원작과 다른 미래가 시작되었습니다."};
         return {title:ev.title,body:ev.body+personalCanonTail(ev.id)};
@@ -51267,7 +51267,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="davy-back-fight.js?v=box1" defer></script>
     <script src="named-recruit.js?v=josa1" defer></script>
     <script src="crew-stand-in.js?v=1" defer></script>
-    <script src="canon-milestones.js?v=race1" defer></script>
+    <script src="canon-milestones.js?v=gradeA1" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
     <script src="toki-future.js?v=srace1" defer></script>
     <script src="future-characters.js?v=luna1" defer></script>
