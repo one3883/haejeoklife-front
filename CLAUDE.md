@@ -508,7 +508,7 @@ kid: {
 
 ## 컴퓨터 화면 크기
 
-- 창 폭 1280px부터 `.wrap`과 전투 창 `.tac-ov`를 `zoom` 1.1~1.7로 함께 키운다(`#focusMiniPc` 스타일 아래의 미디어 쿼리). 761px 이상에서도 플레이 중에는 `.hero`를 숨긴다. 휴대폰 화면은 바뀌지 않는다.
+- 창 폭 1280px부터 `.wrap`과 전투 창 `.tac-ov`를 `zoom: --pc-base × --pc-size`로 함께 키운다. `--pc-base`는 창 크기로 정한다(1280px부터 1, 1680×800부터 1.12, 2300×1100부터 1.35. `#focusMiniPc` 스타일 아래의 미디어 쿼리). `--pc-size`는 `pc-size.js`의 "화면 크기" 단추(작게 0.9·보통 1·크게 1.2)가 정하고 `haejeoklife_pcsize_v1`에 기억한다. 단추는 1280px부터 보인다. 검수: `node tools/test-pc-size.cjs`. 761px 이상에서도 플레이 중에는 `.hero`를 숨긴다. 휴대폰 화면은 바뀌지 않는다.
 - `.wrap` 안에 `vh`·`vw`로 높이를 정한 창을 새로 넣으면 배율만큼 커지므로 넘치지 않는지 넓은 화면에서 본다.
 
 - 전투 그림(`#tacArt`)은 `battle-visuals.js`가 그린다. `drawBattleSD`가 오류를 내면 기본 정보만으로 다시 그려 캐릭터가 빠지지 않게 한다. 검수: `node tools/test-battle-sd.cjs`.
