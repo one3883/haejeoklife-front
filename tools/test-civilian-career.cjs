@@ -52,6 +52,7 @@ for(const job of Object.keys(jobs)){
 for(const job of Object.keys(arcs)){
   const m=fixture(job),{p,events}=m;
   check(events.hint().includes("0/5"),"initial hint");
+  check(/ [1-9]\d* 이상 · /.test(events.hint())&&!/undefined/.test(events.hint()),"hint shows real skill and rank requirements: "+events.hint());
   for(let n=0;n<5;n++){
     const s=events.arc(job);check(s,"missing stage "+job+" "+n);
     check(!keys.has(s.key),"duplicate arc key");keys.add(s.key);
