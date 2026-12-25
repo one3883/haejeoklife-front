@@ -73,6 +73,15 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("PASS(mod
  await ov.locator("button",{hasText:"물러난다"}).click();await ov.locator("button",{hasText:"항해를 계속한다"}).click();await page.waitForTimeout(400);
  const after=await page.evaluate(()=>({gone:!document.getElementById("cannonDuelOverlay"),done:p.flags.seaDuel?.done?.["그랜드 라인 전반부"],pending:!!p.flags.seaDuel?.pending,title:document.getElementById("eventTitle").textContent}));
  ok(after.gone&&after.done===30&&!after.pending&&after.title.includes("상처 입은 배"),"패배 결과 장면 "+JSON.stringify(after));
+ // 배 이름이 길어도 좁은 화면 밖으로 잘리지 않고, 발사 단추와 남은 체력이 보인다
+ for(const [w,h] of [[360,640],[360,780],[412,915],[1280,720]]){
+  await page.setViewportSize({width:w,height:h});
+  await page.evaluate(()=>CannonDuel.open({sea:"신세계",foe:"무역선을 노리는 해적선",ship:"바다늑대 해적단의 아주 커다란 소형 범선",nav:50,hull:100,gunner:true,navigator:true,active:()=>true,onFinish(){}}));
+  await page.locator("#cannonDuelStart").click();await page.waitForTimeout(150);
+  const fit=await page.evaluate(()=>{const o=document.getElementById("cannonDuelOverlay"),out=[...o.querySelectorAll("*")].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left<-.5||r.right>innerWidth+.5);}).length,fire=[...o.querySelectorAll("button")].find(b=>b.textContent.includes("꾹")).getBoundingClientRect(),hp=[...o.querySelectorAll("b")].filter(b=>/^(100|110)$/.test(b.textContent)&&b.scrollWidth<=b.clientWidth+1).length;return {out,side:o.scrollWidth>o.clientWidth,fire:fire.bottom<=innerHeight+.5,hp};});
+  ok(!fit.out&&!fit.side&&fit.fire&&fit.hp===2,"화면 맞춤 "+w+"x"+h+" "+JSON.stringify(fit));
+  await page.locator("#cannonDuelOverlay button",{hasText:"물러난다"}).click();await page.locator("#cannonDuelOverlay button",{hasText:"항해를 계속한다"}).click();
+ }
  const bad2=errors.filter(e=>!/kakao|gtag|Kakao|fetch|NetworkError/i.test(e));ok(!bad2.length,"페이지 오류 "+bad2.join(" | "));
  await browser.close();console.log("PASS: 다른 바다 포격전 "+n+"개");
 })().catch(e=>{console.error(e);process.exit(1);});

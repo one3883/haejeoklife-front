@@ -177,25 +177,32 @@ function open({sea,foe,ship,nav,hull,gunner,navigator:helm,look,foeLook,active,o
  const el=(parent,tag,text,css)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(css)x.style.cssText=css;parent.append(x);return x;};
  const btn=(parent,text,fn,css="")=>{const b=el(parent,"button",text,"min-height:44px;padding:6px 12px;border-radius:10px;border:1px solid #728098;background:#24324a;color:#f4f4f4;font-size:15px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;"+css);b.type="button";if(fn)b.onclick=fn;return b;};
  const ov=document.createElement("div");ov.id="cannonDuelOverlay";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label",sea+" 포격전");
- ov.style.cssText="position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.86);display:grid;place-items:center;padding:8px;overflow:auto";
- const panel=el(ov,"div",null,"width:min(100%,680px);background:#17202d;color:#f4f4f4;border:1px solid #728098;border-radius:14px;padding:12px;box-sizing:border-box;text-align:center");
+ ov.style.cssText="position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.86);display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:8px;overflow:auto";
+ const panel=el(ov,"div",null,"width:min(100%,680px);min-width:0;background:#17202d;color:#f4f4f4;border:1px solid #728098;border-radius:14px;padding:12px;box-sizing:border-box;text-align:center");
  el(panel,"h3","포격전 — "+sea,"margin:0 0 6px;color:inherit");
  const hud=el(panel,"div",null,"display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:6px");
- const gauge=(name,color)=>{const w=el(hud,"div",null,"flex:1;min-width:0"),t=el(w,"div",name,"white-space:nowrap;overflow:hidden;text-overflow:ellipsis"),k=el(w,"div",null,"height:9px;border-radius:5px;background:#ffffff22;overflow:hidden");return {t,f:el(k,"div",null,"height:100%;background:"+color),name};};
+ const gauge=(name,color)=>{const w=el(hud,"div",null,"flex:1;min-width:0"),row=el(w,"div",null,"display:flex;gap:5px;justify-content:center"),label=el(row,"span",name,"min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"),t=el(row,"b",""),k=el(w,"div",null,"height:9px;border-radius:5px;background:#ffffff22;overflow:hidden");return {t,f:el(k,"div",null,"height:100%;background:"+color)};};
  const gm=gauge(ship||"내 배","#3fd17a"),mid=el(hud,"b","","min-width:74px;font-size:13px"),gf=gauge(foe||"상대 배","#ff5a5a");
- canvas.width=W*2;canvas.height=H*2;canvas.style.cssText="display:block;width:100%;max-height:max(170px,calc(100dvh - 500px));object-fit:contain;border-radius:10px;background:#0b1626";
+ canvas.width=W*2;canvas.height=H*2;canvas.style.cssText="display:block;width:100%;border-radius:10px;background:#0b1626";
  canvas.setAttribute("role","img");canvas.setAttribute("aria-label","파도 위에서 마주 선 두 배");panel.append(canvas);
  const msg=el(panel,"p","","margin:8px 0;min-height:42px;font-size:14px;line-height:1.5");msg.setAttribute("aria-live","polite");
  const controls=el(panel,"div");const foot=el(panel,"div",null,"margin-top:6px");
  let view={t:0,hp:s.ships.map(b=>b.hp),xs:s.ships.map(b=>b.x)},anim=null,raf=0,closed=false,phase="intro",angle=48,shell="normal",charge=null,power=0,lastPower=null,flash=0,note="";
  const quit=btn(foot,"물러난다",()=>{if(closed||phase==="done")return;if(typeof confirm==="function"&&!confirm("물러나면 이 포격전은 패배합니다. 물러날까요?"))return;charge=null;anim=null;forfeit(s);finish();},"background:transparent;font-size:13px;min-height:36px");
  const Y=y=>H-LEVEL-y,wt=()=>view.t;
+ // 화면이 낮으면 그림을 줄이는 대신 하늘 위쪽(top만큼)을 잘라, 양옆이 비지 않고 배가 크게 보이게 한다
+ let top=0,fitKey="";
+ function fit(){
+  const w=canvas.clientWidth,rest=panel.offsetHeight-canvas.offsetHeight,k=[w,innerHeight,phase].join();
+  if(!w||k===fitKey||phase==="fly"||phase==="foe")return;fitKey=k;
+  const vh=Math.round(clamp((innerHeight-18-rest)*W/w,310,H));if(canvas.height!==vh*2)canvas.height=vh*2;top=H-vh;
+ }
  function paint(now){
-  c.setTransform(2,0,0,2,0,0);
+  fit();c.setTransform(2,0,0,2,0,-top*2);
   const sky=c.createLinearGradient(0,0,0,H-LEVEL);sky.addColorStop(0,M.sky[0]);sky.addColorStop(1,M.sky[1]);c.fillStyle=sky;c.fillRect(0,0,W,H);
-  c.fillStyle="#ffffff55";for(let i=0;i<4;i++){const x=(i*230+40+s.wind*.6)%W,y=50+i%2*46;c.fillRect(x,y,88,12);c.fillRect(x+16,y-12,48,12);}
+  c.fillStyle="#ffffff55";for(let i=0;i<4;i++){const x=(i*230+40+s.wind*.6)%W,y=top+50+i%2*46;c.fillRect(x,y,88,12);c.fillRect(x+16,y-12,48,12);}
   if(M.rocks?.[0]?.ice){c.fillStyle="#fffc";for(let i=0;i<46;i++)c.fillRect((i*97+now*.02)%W,(i*61+now*.05)%(H-LEVEL),4,4);}
-  if(s.bolt!=null&&phase!=="done"){c.fillStyle="#ffe45c33";c.fillRect(s.bolt-48,0,96,H);c.fillStyle="#ffe45c";c.font="bold 34px sans-serif";c.textAlign="center";c.fillText("⚡",s.bolt,92);}
+  if(s.bolt!=null&&phase!=="done"){c.fillStyle="#ffe45c33";c.fillRect(s.bolt-48,0,96,H);c.fillStyle="#ffe45c";c.font="bold 34px sans-serif";c.textAlign="center";c.fillText("⚡",s.bolt,top+92);}
   if(flash>0){c.fillStyle="#fff";let x=s.struck?.x??0;for(let y=0;y<H-LEVEL;y+=26){const nx=(s.struck?.x??0)+((y/26)%2?14:-14);c.fillRect(Math.min(x,nx)-3,y,Math.abs(nx-x)+6,28);x=nx;}c.fillStyle="rgba(255,255,255,"+flash*.35+")";c.fillRect(0,0,W,H);}
   for(const r of s.rocks)if(r.hp>0){c.fillStyle=r.ice?"#e8f6ff":"#c9785f";for(let y=-60;y<r.h;y+=8){const w=r.w*(1-Math.max(0,y)/r.h*.7);c.fillRect(r.x-w/2,Y(y+8),w,8.5);}c.fillStyle=r.ice?"#a9d2ec":"#8f4c3e";for(let y=-60;y<r.h;y+=8){const w=r.w*(1-Math.max(0,y)/r.h*.7);c.fillRect(r.x+w*.12,Y(y+8),w*.38,8.5);}}
   s.ships.forEach((b,i)=>{const x=view.xs[i],sink=phase==="done"&&view.hp[i]<=0?34:0;drawShip(c,s,i,x,Y(height(s,x,wt())-sink),slope(s,x,wt())+(sink?.35*b.dir:0),LOOK[i?foeLook||"enemy":look||"pirate"]);});
@@ -211,15 +218,15 @@ function open({sea,foe,ship,nav,hull,gunner,navigator:helm,look,foeLook,active,o
   if(anim?.shot){
    const q=anim.shot.path,i=Math.min(q.length-1,Math.floor(anim.k*(q.length-1))),[x,y]=q[i];
    c.fillStyle="#ffffff77";for(let j=Math.max(0,i-26);j<i;j+=4)c.fillRect(q[j][0]-2,Y(q[j][1])-2,4,4);
-   if(anim.k<1){c.fillStyle=anim.shot.shell==="pierce"?"#ffd24a":anim.shot.shell==="water"?"#57d0ff":"#15151a";c.fillRect(x-6,Y(y)-6,12,12);if(Y(y)<0){c.fillStyle="#fff";c.font="bold 18px sans-serif";c.textAlign="center";c.fillText("▲",x,22);}}
+   if(anim.k<1){c.fillStyle=anim.shot.shell==="pierce"?"#ffd24a":anim.shot.shell==="water"?"#57d0ff":"#15151a";c.fillRect(x-6,Y(y)-6,12,12);if(Y(y)<top){c.fillStyle="#fff";c.font="bold 18px sans-serif";c.textAlign="center";c.fillText("▲",x,top+76);}}
    else if(anim.shot.kind!=="out"){const e=anim.after,hit=anim.shot.kind==="hit",n=hit?14:9;for(let j=0;j<n;j++){const a=j/n*(hit?6.28:3.14),d=e*(hit?52:44);c.fillStyle=hit?["#ff5b2e","#ffd24a","#fff"][j%3]:"#e9fbff";c.fillRect(anim.shot.x+Math.cos(a)*d-5,Y(anim.shot.y+Math.sin(a)*d*(hit?1:1.5))-5,10*(1-e*.6),10*(1-e*.6));}
     if(anim.shot.dmg){c.fillStyle="#fff";c.strokeStyle="#7d1414";c.lineWidth=5;c.font="bold 30px sans-serif";c.textAlign="center";const tx=s.ships[1-anim.shot.side].x,ty=Y(height(s,tx,wt())+105+e*20);c.strokeText("-"+anim.shot.dmg,tx,ty);c.fillText("-"+anim.shot.dmg,tx,ty);}}
   }
   if(M.fog)for(let i=0;i<5;i++){c.fillStyle="rgba(232,238,242,"+(.2+i%2*.09)+")";c.fillRect(((i*190+now*.012)%(W+300))-300,150+i*58,320,34);}
   // 바람
-  c.fillStyle="#0009";c.fillRect(W/2-110,8,220,46);c.fillStyle="#fff";c.font="bold 30px sans-serif";c.textAlign="center";const w=Math.round(Math.abs(s.wind)/8);c.fillText("바람 "+(w?(s.wind<0?"◀ ":"")+w+(s.wind>0?" ▶":""):"없음"),W/2,42);
+  c.fillStyle="#0009";c.fillRect(W/2-110,top+8,220,46);c.fillStyle="#fff";c.font="bold 30px sans-serif";c.textAlign="center";const w=Math.round(Math.abs(s.wind)/8);c.fillText("바람 "+(w?(s.wind<0?"◀ ":"")+w+(s.wind>0?" ▶":""):"없음"),W/2,top+42);
  }
- function bars(){[gm,gf].forEach((q,i)=>{q.t.textContent=q.name+" "+view.hp[i];q.f.style.width=view.hp[i]/s.ships[i].max*100+"%";});mid.textContent=Math.min(s.round,ROUNDS)+" / "+ROUNDS+"턴";}
+ function bars(){[gm,gf].forEach((q,i)=>{q.t.textContent=view.hp[i];q.f.style.width=view.hp[i]/s.ships[i].max*100+"%";});mid.textContent=Math.min(s.round,ROUNDS)+" / "+ROUNDS+"턴";}
  const label=k=>SHELLS[k].name+(SHELLS[k].ammo===Infinity?"":" "+s.ammo[k]);
  let ui=null;
  function aimUI(){
