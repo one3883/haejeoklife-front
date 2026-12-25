@@ -1,0 +1,17 @@
+# 고친 .js 파일의 ?v= 버전을 올리지 않으면 실패한다 (예전 파일이 저장된 휴대폰에서 게임이 멈추는 것을 막는다)
+name: 스크립트 버전 검사
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  script-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: node tools/check-script-version.cjs "${{ github.event_name == 'push' && 'HEAD^' || 'origin/main' }}"

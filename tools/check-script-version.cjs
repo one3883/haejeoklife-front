@@ -4,7 +4,7 @@
 const {execFileSync}=require("child_process"),fs=require("fs"),path=require("path");
 const cwd=path.resolve(__dirname,".."),git=(...a)=>execFileSync("git",a,{cwd,encoding:"utf8",maxBuffer:1<<28});
 let base=process.argv[2]||"origin/main";
-try{base=git("merge-base",base,"HEAD").trim();}catch{console.log("SKIP: 비교할 커밋이 없습니다: "+base);process.exit(0);}
+try{base=git("merge-base",base,"HEAD").trim();}catch{console.error("실패: 비교할 커밋이 없습니다: "+base);process.exit(1);}
 const versions=html=>new Map([...html.matchAll(/<script\b[^>]*\bsrc="([^"?:]+\.js)(\?[^"]*)?"/g)].map(m=>[m[1],m[2]||""]));
 const now=versions(fs.readFileSync(path.join(cwd,"index.html"),"utf8")),old=versions(git("show",base+":index.html"));
 const changed=git("diff","--name-only",base,"--","*.js").split("\n").filter(Boolean);
