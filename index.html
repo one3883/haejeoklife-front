@@ -9353,7 +9353,7 @@
         if (/^(cel_knight_up|cel_gorousei)$/.test(k)) return 3;
         if (/^(cel_knight|cel_duty|job_formcrew|직업을 바꿀 기회)$/.test(k)) return 3;
         if (/^(ship_offer|island_move_offer|job_recruit|job_bigbounty|현상금 의뢰|slave_escape|slave_crew_rescue|void_offer|void_progress_|martial_|companion_offer_|fr_work|hk_train|rokushiki_special_training)/.test(k)) return 2;
-        if (/^(fr_awaken|powerpower_awaken|hk_ryuo|hk_foresight|hk_coat|dream_|fruit_crew|sword_daz|sword_ryuma|pirate_king_route_ship)/.test(k)) return 0;
+        if (/^(fr_awaken|powerpower_awaken|hk_ryuo|hk_foresight|hk_coat|dream_|fruit_crew|sword_daz|sword_ryuma|blade_|pirate_king_route_ship)/.test(k)) return 0;
         return null;
       }
       function progressionPriority(s) {
@@ -22270,7 +22270,7 @@
           const X = DREAM_GOAL_PICK[k] || DREAM_GOAL_PICK._other;
           return {
             title: DREAMS[k].name,
-            desc: k==="blades" ? "세상의 명검("+MEIKEN.join(", ")+")을 모두 손에 넣는다." : k==="hometown" && marijoaNobleHome() ? "성지에 가문의 이름을 새기지만 재산이 줄어든다" : X.desc + (window.SideDream?.on(k) ? " · 곁꿈을 큰 꿈으로 삼는다" : p.sideDream?.status === "진행" && window.SideDream?.clashes(k,p.sideDream.id) ? " · 곁꿈은 내려놓는다" : ""),
+            desc: k==="blades" ? "이름난 검 일곱 자루를 하나씩 찾아 모은다." : k==="hometown" && marijoaNobleHome() ? "성지에 가문의 이름을 새기지만 재산이 줄어든다" : X.desc + (window.SideDream?.on(k) ? " · 곁꿈을 큰 꿈으로 삼는다" : p.sideDream?.status === "진행" && window.SideDream?.clashes(k,p.sideDream.id) ? " · 곁꿈은 내려놓는다" : ""),
             _dreamOption: true,
             _pe: { traits: [X.trait] },
             run: () => {
@@ -23590,6 +23590,7 @@
             if(d.key.startsWith("goro_funding_")) x=window.GoroFunding?.restore(d.key)||null;
             if(!x&&d.key==="goro_preflight")x=window.GoroFunding?.restoreTrial(d.key)||null;
             if(d.key.startsWith("dream_wealth_")) x=wealthMilestoneScene(d.key.slice("dream_wealth_".length));
+            if(!x&&d.key.startsWith("blade_"))x=window.BladeQuest?.restore(d.key)||null;
             if(!x&&d.key.startsWith("side_dream_"))x=window.SideDream?.restore(d.key)||null;
             if(!x&&d.key.startsWith("dream_trial_"))x=dreamTrialScene(d.key.slice("dream_trial_".length));
             if(!x&&d.key==="companion_dream_sanji_training")x=sanjiScene({restore:true});
@@ -24060,8 +24061,8 @@
             break;
           }
           case "blades": {
-            const rem=MEIKEN.filter(x=>!ab.includes(x));if(rem.length)missing.push("미보유 명검: "+rem.join(", "));
-            next="명검 획득 사건과 지출 항목을 확인하세요. 슈스이는 류마, 화도 일문자와 엔마는 조로 결투, 무라쿠모기리는 흰수염 무덤 사건을 노리세요.";break;
+            const guide=window.BladeQuest?.guide();if(guide)return guide;
+            missing.push("미보유 명검: "+MEIKEN.filter(x=>!ab.includes(x)).join(", "));break;
           }
           default: return null;
         }
@@ -24074,7 +24075,7 @@
         box.open=p.flags.dreamGuideOpen!==false;
         box.addEventListener("toggle",()=>{if(box.isConnected)p.flags.dreamGuideOpen=box.open;});
         const title=document.createElement("summary");title.style.cssText="font-weight:700;cursor:pointer";title.textContent="꿈 달성 안내";box.appendChild(title);
-        const status=document.createElement("div");status.style.marginTop="5px";status.textContent=g.missing.length?"부족한 조건":"준비 조건 충족";box.appendChild(status);
+        const status=document.createElement("div");status.style.marginTop="5px";status.textContent=g.heading||(g.missing.length?"부족한 조건":"준비 조건 충족");box.appendChild(status);
         if(g.missing.length){const list=document.createElement("ul");list.style.cssText="margin:3px 0 6px;padding-left:18px";for(const m of g.missing){const li=document.createElement("li");li.textContent=m;list.appendChild(li);}box.appendChild(list);}
         const next=document.createElement("div");next.style.marginTop="4px";const label=document.createElement("b");label.textContent="다음 행동: ";next.append(label,document.createTextNode(g.next));box.appendChild(next);
         if(g.warnings?.length||g.routeGuides?.length){
@@ -24110,7 +24111,7 @@
             .filter(([k, v]) => v > 0)
             .map(([k, v]) => `${STANDING_NAME[k]} ${v}`)
             .join(" · ");
-          db.innerHTML = `<b>꿈과 평판</b><br>${window.CanonMilestones?.summary?.(p) ? `<span class="small">${window.CanonMilestones.summary(p)}</span><br>` : ""}${window.NobleRoyal?.summary?.(p) ? `<span class="small">${window.NobleRoyal.summary(p)}</span><br>` : ""}${civilianHint ? `<span class="small">${civilianHint}</span><br>` : ""}${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? `진행 ${pr}%` : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}${window.SideDream?.line() ? `<div class="small side-dream-line" style="opacity:.8">${window.SideDream.line()}</div>` : ""}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
+          db.innerHTML = `<b>꿈과 평판</b><br>${window.CanonMilestones?.summary?.(p) ? `<span class="small">${window.CanonMilestones.summary(p)}</span><br>` : ""}${window.NobleRoyal?.summary?.(p) ? `<span class="small">${window.NobleRoyal.summary(p)}</span><br>` : ""}${civilianHint ? `<span class="small">${civilianHint}</span><br>` : ""}${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? (D.count ? D.count() : `진행 ${pr}%`) : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}${window.SideDream?.line() ? `<div class="small side-dream-line" style="opacity:.8">${window.SideDream.line()}</div>` : ""}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
             p.traits
               ? `<br><span class="small">성향: ${Object.entries(p.traits)
                   .map(([k, v]) => `${k} ${v}`)
@@ -38432,15 +38433,16 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       function murakumogiriScene() {
         const name = "무라쿠모기리", place = p.place?.name, turn = p.age;
         const dreamHunt = () => p.dream?.id === "blades" && p.dream.status === "진행";
+        const chasing = window.BladeQuest?.target() === "grave";
         // 명검 수집의 첫 실제 조우는 확정하고, 이후에는 기존 확률과 간격을 유지한다.
-        const guaranteed = dreamHunt() && !p.flags.murakumogiriDreamShown;
+        const guaranteed = dreamHunt() && (chasing || !p.flags.murakumogiriDreamShown);
         const eligible = () => p.age >= 18 && p.place?.name === place &&
           p.age === turn && (p.place?.sea || p.sea) === "신세계" &&
           (p.status === "해적" || dreamHunt()) &&
           p.status !== "천룡인" && p.job !== "노예" && !/수감/.test(p.job || "") &&
           !p.flags.impelDown && !p.flags.pendingDeath &&
           canonNewsApplied("marineford") && !p.abilities.includes(name) &&
-          p.age - (p.flags.murakumogiriAttemptAge ?? -Infinity) >= 5;
+          p.age - (p.flags.murakumogiriAttemptAge ?? -Infinity) >= (chasing ? 2 : 5);
         if (!eligible() || (!guaranteed && Math.random() >= (dreamHunt() ? 0.35 : 0.22)))
           return null;
         return {
@@ -38487,104 +38489,13 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         eligible: () => !!(p.kid && p.kid.dream === "검사"),
         progress: () =>
           MEIKEN.filter((x) => p.abilities.includes(x)).length / MEIKEN.length,
+        count: () => `${MEIKEN.filter((x) => p.abilities.includes(x)).length}/${MEIKEN.length}자루`,
         done: () => MEIKEN.every((x) => p.abilities.includes(x)),
         ending: "천하의 명검을 모두 모은 검사",
       };
-      // 명검을 노리는 사람 앞에는 좀비 류마(슈스이)와 조로(화도 일문자·엔마)가 나타난다
+      // 다음에 쫓을 검을 고르고 하나씩 찾아가는 사건은 blade-quest.js
       function bladeScene() {
-        // 명검의 주인은 쉽게 만나지 못한다: 18세 이후, 한 번 만나면 3~5년 간격, 해마다 15% 확률
-        if (
-          p.age < 18 ||
-          p.age < (p.flags.bladeNext || 0) ||
-          Math.random() >= 0.15
-        )
-          return null;
-        if (!p.abilities.includes("명도•슈스이") && p.combat >= 55)
-          return {
-            essential: true,
-            major: true,
-            key: "blade_ryuma",
-            tags: ["Ryuma"],
-            title: "좀비 류마와의 전투",
-            body: "안개 낀 유령선의 갑판 위, 와노쿠니의 전설적인 사무라이 '검호 류마'의 시체가 그림자를 얻어 되살아났습니다. 그의 허리에는 명검 '슈스이'가 걸려 있습니다. 모든 명검을 모으려면 이 검을 빼놓을 수 없습니다.",
-            choices: [
-              {
-                title: "전설의 검호에게 도전한다",
-                desc:
-                  "이기면 '명도•슈스이'를 얻는다. (검술 +15)" + oddsText(-0.2),
-                run: () => {
-                  p.flags.bladeNext = p.age + ri(3, 5);
-                  if (
-                    battle({ foe: "좀비 류마", base: -0.2, loseHp: [18, 35] })
-                  ) {
-                    addAbility("명도•슈스이");
-                    sk("검술", 15);
-                    achieve("명도 슈스이를 손에 넣음");
-                    log("좀비 류마를 쓰러뜨리고 명도 슈스이를 손에 넣음");
-                  }
-                },
-              },
-              {
-                title: "물러난다",
-                desc: "전설의 검호는 아직 버겁다.",
-                run: () => {
-                  p.flags.bladeNext = p.age + ri(3, 5);
-                  log("좀비 류마와의 승부를 미룸");
-                },
-              },
-            ],
-          };
-        if (
-          !(
-            p.abilities.includes("화도 일문자") && p.abilities.includes("엔마")
-          ) &&
-          p.combat >= 70 &&
-          p.age >= 22 && !window.ZoroRoute?.protectedBond() && window.ZoroRoute?.canChallenge()
-        )
-          return {
-            essential: true,
-            major: true,
-            key: "blade_zoro",
-            callbackValid: () => !window.ZoroRoute?.protectedBond() && window.ZoroRoute?.canChallenge(),
-            tags: ["Zoro"],
-            title: "롤로노아 조로와의 결투",
-            body: "세 자루의 검을 찬 초록 머리의 검사가 당신 앞을 막아섰습니다. 롤로노아 조로입니다. 그의 허리에는 하얀 칼집의 '화도 일문자'와 검은 칼집의 '엔마'가 꽂혀 있습니다. \"내 검이 탐난다고? 좋아. 이기면 가져가 봐라.\"",
-            choices: [
-              {
-                title: "검을 걸고 결투한다",
-                desc:
-                  "이기면 '화도 일문자'와 '엔마'를 얻는다. (검술 +20 · 엔마: 최대 승률 한도 +1%) 져도 목숨은 잃지 않는다." +
-                  oddsText(-0.3),
-                run: () => {
-                  if (window.ZoroRoute?.protectedBond() || !window.ZoroRoute?.canChallenge()) return;
-                  p.flags.bladeNext = p.age + ri(3, 5);
-                  if (
-                    battle({
-                      foe: "삼도류 검사 롤로노아 조로",
-                      base: -0.3,
-                      loseHp: [18, 38],
-                      nonFatal: true,
-                    })
-                  ) {
-                    addAbility("화도 일문자");
-                    addAbility("엔마");
-                    sk("검술", 20);
-                    achieve("조로에게서 화도 일문자와 엔마를 얻음");
-                    log("롤로노아 조로를 꺾고 화도 일문자와 엔마를 손에 넣음");
-                  }
-                },
-              },
-              {
-                title: "물러난다",
-                desc: "아직 조로를 넘을 수 없다.",
-                run: () => {
-                  p.flags.bladeNext = p.age + ri(3, 5);
-                  log("롤로노아 조로와의 결투를 미룸");
-                },
-              },
-            ],
-          };
-        return null;
+        return window.BladeQuest?.scene() || null;
       }
       {
         const _ds65 = dreamScene;
@@ -51244,9 +51155,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
       })();
     </script>
-    <script src="place-events.js?v=20261213removeOmatsuri" defer></script>
+    <script src="place-events.js?v=blade1" defer></script>
     <!-- 회수 사건: 어린 시절 선택이 남긴 플래그(f_*)가 몇 년 뒤 돌아온다. place-events.js의 CB()를 쓰므로 그 뒤에 불러온다 -->
-    <script src="callback-events.js?v=trade1" defer></script>
+    <script src="callback-events.js?v=blade1" defer></script>
     <script src="seed-events.js?v=20261213removeOmatsuri" defer></script>
     <script src="seed-sequels.js?v=1" defer></script>
     <script src="ranking.js?v=notice1" defer></script>
@@ -51317,7 +51228,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="coming-of-age.js?v=2" defer></script>
     <script src="daily-reward.js?v=orochi2" defer></script>
     <script src="pc-size.js?v=1" defer></script>
-    <script src="side-dream.js?v=1" defer></script>
+    <script src="side-dream.js?v=2" defer></script>
+    <script src="blade-quest.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {

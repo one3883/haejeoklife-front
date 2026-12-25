@@ -2042,8 +2042,8 @@ CB([
     choices: [
       { title: "있는 돈을 털어 사들인다", desc: "손에 넣지만 가짜일 수도 있다",
         effect: { money: -200000, happiness: 6, skills: { "검술": 3 }, traits: { "야심": 1 },
-                  log: "골동품상의 명검을 큰돈을 주고 사들임" },
-        risk: { chance: 0.4, effect: { happiness: -8, log: "사들인 검이 이름만 빌린 가짜로 드러남" } } },
+                  blade: true, log: "골동품상의 명검을 큰돈을 주고 사들임" },
+        risk: { chance: 0.4, effect: { happiness: -8, bladeLost: true, log: "사들인 검이 이름만 빌린 가짜로 드러남" } } },
       { title: "검의 원래 주인을 찾아 나선다", desc: "진짜에 다가가지만 길이 험하다",
         effect: { combat: 4, happiness: 3, traits: { "용기": 1 }, flags: ["f_cb_blade_owner_lead"],
                   log: "검집의 문양을 단서로 원래 주인을 찾아 나섬" },
@@ -2058,11 +2058,11 @@ CB([
         choices: [
           { title: "검을 빼앗으러 간다", desc: "검에 다가가지만 목숨이 걸린다",
             effect: { combat: 5, bounty: "+25%", traits: { "용기": 1 },
-                      log: "해군 장교의 명검을 노리고 정면으로 덤빔" },
-            risk: { chance: 0.35, effect: { health: -14, log: "장교의 검에 베여 크게 다침" } } },
+                      blade: true, log: "해군 장교의 명검을 노리고 정면으로 덤빔" },
+            risk: { chance: 0.35, effect: { health: -14, bladeLost: true, log: "장교의 검에 베여 크게 다침" } } },
           { title: "판돈으로 걸고 내기를 청한다", desc: "이기면 얻지만 판돈이 크다",
             effect: { money: -150000, skills: { "검술": 4 }, happiness: 3, traits: { "야심": 1 },
-                      log: "해군 장교에게 큰 판돈을 걸고 검 내기를 청함" } },
+                      blade: true, log: "해군 장교에게 큰 판돈을 걸고 검 내기를 청함" } },
           { title: "검 대신 그의 솜씨를 훔쳐본다", desc: "실력은 늘지만 검은 놓친다",
             effect: { skills: { "검술": 6 }, happiness: -4, traits: { "신중": 1 },
                       log: "장교의 검술을 몰래 지켜보며 익힘" } }
@@ -2073,8 +2073,8 @@ CB([
         choices: [
           { title: "창고에서 몰래 꺼내 쓴다", desc: "손에 쥐지만 들키면 끝이다",
             effect: { combat: 5, happiness: 5, traits: { "야심": 1 },
-                      log: "증거물 창고의 명검을 몰래 꺼내 휘둘러 봄" },
-            risk: { chance: 0.35, effect: { standing: -10, log: "증거물에 손댄 일이 들통나 징계를 받음" } } },
+                      blade: true, log: "증거물 창고의 명검을 몰래 꺼내 휘둘러 봄" },
+            risk: { chance: 0.35, effect: { standing: -10, bladeLost: true, log: "증거물에 손댄 일이 들통나 징계를 받음" } } },
           { title: "정식으로 하사를 청한다", desc: "떳떳하지만 몇 해를 기다려야 한다",
             effect: { standing: 4, happiness: -4, traits: { "신중": 1 }, flags: ["f_cb_blade_requested"],
                       log: "압수한 명검의 하사를 정식으로 청원함" } },
@@ -2640,11 +2640,11 @@ CB([
     choices: [
       { title: "칼날을 함께 다시 벼린다", desc: "검은 살아나지만 화덕 일은 고되다",
         effect: { skills: { "제작": 6 }, relationship: 4, health: -5, traits: { "선량": 1 },
-                  memory: "다시 벼린 칼날의 불꽃", log: "늙은 대장장이와 녹슨 명검을 다시 벼림" },
+                  memory: "다시 벼린 칼날의 불꽃", blade: true, log: "늙은 대장장이와 녹슨 명검을 다시 벼림" },
         risk: { chance: 0.25, effect: { health: -6, log: "화덕 불똥에 팔을 크게 데임" } } },
       { title: "값을 치르고 칼날을 사 간다", desc: "꿈이 채워지지만 노인은 쓸쓸하다",
         effect: { money: -300000, happiness: 8, skills: { "검술": 4 }, relationship: -3, traits: { "야심": 1 },
-                  log: "대장장이에게 큰돈을 치르고 명검의 칼날을 사들임" } },
+                  blade: true, log: "대장장이에게 큰돈을 치르고 명검의 칼날을 사들임" } },
       { title: "검을 노인 곁에 남겨 둔다", desc: "이야기는 얻지만 검걸이는 빈다",
         effect: { knowledge: 5, happiness: -4, relationship: 2, traits: { "신중": 1 },
                   memory: "끝내 비워 둔 검걸이", log: "명검의 내력만 받아 적고 노인 곁에 남겨 둠" } }
@@ -2655,7 +2655,7 @@ CB([
         choices: [
           { title: "지부에 숨어들어 되찾는다", desc: "검을 쥐지만 목숨이 걸린다",
             effect: { combat: 6, bounty: "+25%", traits: { "용기": 1 },
-                      memory: "지부 담장 너머의 칼집", log: "해군 지부에 숨어들어 명검을 되찾아 옴" },
+                      memory: "지부 담장 너머의 칼집", blade: true, log: "해군 지부에 숨어들어 명검을 되찾아 옴" },
             risk: { chance: 0.35, effect: { health: -14, log: "지부 장교와 맞붙어 크게 베임" } } },
           { title: "노인에게 새 검을 주문한다", desc: "확실하지만 그 검은 아니다",
             effect: { money: -250000, skills: { "검술": 5 }, happiness: -3, traits: { "신중": 1 },
@@ -2671,7 +2671,7 @@ CB([
         choices: [
           { title: "토벌을 건의해 검을 되찾는다", desc: "공이 서지만 싸움은 험하다",
             effect: { standing: 6, combat: 4, traits: { "용기": 1 },
-                      log: "명검을 훔친 해적단 토벌을 건의해 이끔" },
+                      blade: true, log: "명검을 훔친 해적단 토벌을 건의해 이끔" },
             risk: { chance: 0.3, effect: { health: -12, log: "토벌 중 해적의 칼에 깊이 베임" } } },
           { title: "휴가 동안 망치를 배운다", desc: "솜씨는 늘지만 진급이 밀린다",
             effect: { skills: { "제작": 6 }, standing: -3, relationship: 3, traits: { "신중": 1 },
@@ -2696,12 +2696,12 @@ CB([
     choices: [
       { title: "경매장에서 값을 부른다", desc: "손에 넣지만 주머니가 빈다",
         effect: { money: -400000, happiness: 8, skills: { "검술": 3 }, traits: { "야심": 1 },
-                  memory: "경매장의 낙찰 망치 소리", log: "옛 청원의 명검을 경매에서 사들임" },
+                  memory: "경매장의 낙찰 망치 소리", blade: true, log: "옛 청원의 명검을 경매에서 사들임" },
         risk: { chance: 0.25, effect: { money: -150000, log: "경쟁자가 값을 끝까지 올려 웃돈을 치름" } } },
       { title: "동기에게 몰래 빼 달라 한다", desc: "싸게 얻지만 동기를 위험에 판다",
         effect: { happiness: 5, skills: { "검술": 3 }, relationship: -3, traits: { "용기": 1 },
-                  log: "옛 동기를 통해 경매 전에 명검을 빼냄" },
-        risk: { chance: 0.3, effect: { relationship: -6, reputation: -6, log: "빼돌린 일이 들통나 동기가 징계받음" } } },
+                  blade: true, log: "옛 동기를 통해 경매 전에 명검을 빼냄" },
+        risk: { chance: 0.3, effect: { relationship: -6, reputation: -6, bladeLost: true, log: "빼돌린 일이 들통나 동기가 징계받음" } } },
       { title: "동기와 술잔만 기울인다", desc: "인연은 남지만 꿈 한 칸이 빈다",
         effect: { relationship: 5, happiness: -5, traits: { "신중": 1 },
                   memory: "옛 동기와 기울인 잔", log: "명검 경매를 지켜보기만 하고 동기와 회포를 품" } }
@@ -2712,14 +2712,14 @@ CB([
         choices: [
           { title: "검을 받아 허리에 찬다", desc: "꿈을 이루지만 가문의 원망을 산다",
             effect: { happiness: 8, skills: { "검술": 5 }, relationship: -4, traits: { "야심": 1 },
-                      memory: "하사식의 명검 무게", log: "청원한 명검을 하사받아 허리에 참" } },
+                      memory: "하사식의 명검 무게", blade: true, log: "청원한 명검을 하사받아 허리에 참" } },
           { title: "대장장이 가문에 양보한다", desc: "칭송받지만 기다린 세월이 아깝다",
             effect: { relationship: 6, reputation: 4, happiness: -6, traits: { "선량": 1 },
                       log: "하사받을 명검을 대장장이 가문에 양보함" } },
           { title: "검을 걸고 손자와 겨룬다", desc: "떳떳하게 가리지만 다칠 수 있다",
             effect: { combat: 5, standing: 4, traits: { "용기": 1 },
-                      log: "명검을 걸고 대장장이 가문 손자와 겨룸" },
-            risk: { chance: 0.3, effect: { health: -10, happiness: -4, log: "손자의 칼에 베이고 검도 내줌" } } }
+                      blade: true, log: "명검을 걸고 대장장이 가문 손자와 겨룸" },
+            risk: { chance: 0.3, effect: { health: -10, happiness: -4, bladeLost: true, log: "손자의 칼에 베이고 검도 내줌" } } }
         ]
       },
       "해적|혁명군": {
@@ -2727,11 +2727,11 @@ CB([
         choices: [
           { title: "호송선을 습격한다", desc: "검을 쥐지만 해군이 이를 간다",
             effect: { combat: 5, bounty: "+25%", happiness: 4, traits: { "용기": 1 },
-                      log: "명검을 실은 해군 호송선을 습격함" },
+                      blade: true, log: "명검을 실은 해군 호송선을 습격함" },
             risk: { chance: 0.35, effect: { health: -12, log: "호송선 갑판에서 장교와 맞붙어 다침" } } },
           { title: "동기를 통해 값을 치른다", desc: "피는 안 보지만 동기가 위험하다",
             effect: { money: -300000, skills: { "검술": 4 }, traits: { "야심": 1 },
-                      log: "옛 동기를 통해 호송 전에 명검을 사들임" },
+                      blade: true, log: "옛 동기를 통해 호송 전에 명검을 사들임" },
             risk: { chance: 0.3, effect: { relationship: -5, happiness: -5, log: "동기가 내통 혐의로 끌려감" } } },
           { title: "검을 잊고 안부만 전한다", desc: "동기를 지키지만 꿈을 내려놓는다",
             effect: { relationship: 4, happiness: -6, traits: { "신중": 1 },

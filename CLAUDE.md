@@ -554,6 +554,14 @@ kid: {
 - 글만 바꾸는 사건: 지부장의 비밀 거래, 해적선 나포, 합동 훈련, 대규모 소탕 작전, 파벌, 마린포드(`rows.admiral`). 열매 루트의 해군 임관 제안(`navyOffer`)은 그 단계만 건너뛴다.
 - 검수: `node tools/test-admiral-events.cjs`.
 
+## 모든 명검 모으기 (`blade-quest.js`)
+
+- 일곱 자루(`MEIKEN`)를 여섯 사냥(`HUNTS`)으로 묶는다. '다음에 쫓을 명검'(`blade_choose`)에서 목표를 고르면 `p.flags.bladeQuest={target,nextAge}`에 남고, 조건이 차면 **확률 없이** 그 검의 주인을 만난다. 얻었는지는 언제나 `p.abilities`로 본다.
+- 키코쿠·시구레·유바시리는 값(`SHOP_SWORDS`)을 치르거나 겨뤄서, 슈스이는 류마(전투력 55), 화도 일문자·엔마는 조로(22세·전투력 70), 무라쿠모기리는 신세계의 무덤(정상전쟁 소식 이후, `murakumogiriScene`)에서 얻는다. 전투력이 모자라면 `blade_train`, 신세계 밖이면 `blade_passage`가 나온다. 진 뒤에는 2년 뒤 다시 만난다.
+- 조로와 겨룰 수 없으면(`zoroState`: 연인·부부, 사망, 나 자신) 막히지 않고 다른 장면으로 두 자루를 얻는다.
+- 회수 사건에서 실제 명검을 얻는 선택은 `effect.blade:true`를 단다(`BladeQuest.grant`: 상점의 세 자루 가운데 없는 것). 가짜거나 빼앗기는 위험에는 `risk.effect.bladeLost:true`. **글에서 명검을 얻었다고 하면 반드시 셈에도 넣는다.**
+- 꿈과 평판 상자에는 "n/7자루"와 검마다 얻는 법 한 줄, 지금 쫓는 검(▶)이 보인다(`guide`). 검수: `node tools/test-blade-quest.cjs`
+
 ## 곁꿈 (`side-dream.js`)
 
 - 큰 꿈 `p.dream`은 그대로 두고 `p.sideDream={id,since,status}`(진행·달성·포기)만 더한다. 없는 예전 저장도 그대로 열린다. 곁꿈은 의사·부자·세계일주·가족·사랑·고향 발전·평범한 행복 7개다. 이 꿈들은 지금처럼 큰 꿈으로도 고를 수 있고, 그때는 곁꿈을 제안하지 않는다(`BIG`에 있는 꿈일 때만 제안).

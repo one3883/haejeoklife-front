@@ -6170,7 +6170,10 @@
   function runChoice(c) {
     return () => {
       apply(c.effect);
-      if (c.risk && Math.random() < (c.risk.chance || 0)) apply(c.risk.effect);
+      const hit = !!c.risk && Math.random() < (c.risk.chance || 0);
+      if (hit) apply(c.risk.effect);
+      // effect.blade: 실제 명검을 얻는 선택. risk.effect.bladeLost가 걸리면 놓친다.
+      if (c.effect && c.effect.blade && !(hit && c.risk.effect && c.risk.effect.bladeLost)) window.BladeQuest?.grant();
     };
   }
   // 성향: 게임은 원래 선택지 실행 코드의 글자를 읽어 성향을 정하는데(traitFrom), 선언형 선택지는 코드가 같아

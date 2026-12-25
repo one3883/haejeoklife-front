@@ -17,7 +17,7 @@ const MAJOR={
  pirate_king:/^(?:pirate_king_|dream_trial_pirate_king$)/,swordsman:/^(?:dream_duel$|dream_trial_swordsman$|sword_)/,
  navy_hero:/^(?:dream_trial_navy_hero$|job_navy_warship_|admiral_)/,cipher_pol:/^cp_(?:final|promotion|infiltration)/,
  revenge:/^dream_(?:revenge_|trial_revenge$)/,overthrow:/imu/,someone_else:/^companion_dream_(?!daily|training|sanji_training)/,
- blades:/^(?:blade_|sword_)/,fairy_vearth:/^goro_/
+ blades:/^(?:blade_(?!choose|train|passage)|sword_)/,fairy_vearth:/^goro_/
 };
 const COMMON=/^dream_(?:done|duel|cross|pick|repick|retire|after_completion)$/;
 const OWN={
