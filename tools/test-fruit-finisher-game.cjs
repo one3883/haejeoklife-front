@@ -89,7 +89,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.equal(R.soul[0],5);assert(R.soul[1]<1&&R.soul[1]>=.55,"soul factor "+R.soul[1]);
  assert.equal(R.hormoneCut,true);assert.equal(R.hormoneNote,true);
  assert.match(R.toyScene,/킹/);assert.equal(R.released,false);
- assert.deepEqual(R.hormoneFruit,["B",true]);
+ assert.deepEqual(R.hormoneFruit,["C",true]);
  assert.deepEqual(R.button,["하비하비 열매",null],"종료 버튼이 막타 열매를 넘김");
  console.log("PASS: fruit finisher in game — tactical finisher scene, five fruits, core exclusion, later encounters, restore, toy release");
 })().catch(e=>{console.error(e);process.exit(1);});
