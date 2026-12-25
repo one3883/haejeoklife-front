@@ -19,16 +19,28 @@ const available=P=>!!P&&P.age>=16&&P.health>0&&!P.story&&!P.flags?.impelDown&&!P
 const group=P=>P.status==="해적"?P.crew||"해적단":"모험 파티";
 const local=(P,n)=>n?.home===P.place?.name;
 const attached=(P,n)=>!!n.isCrewCompanion||(P.flags?.crewCompanions||[]).includes(n.id);
+/* 배 인원(vessel.crew)에는 이름 없는 고용 선원과 배에 탄 동료가 함께 들어 있다. */
+const aboard=P=>(P.npcs||[]).filter(n=>n.alive&&attached(P,n)&&n.companionShipCounted!==false).length;
+const sailors=P=>P.vessel?Math.max(0,(Number(P.vessel.crew)||0)-aboard(P)):0;
+function freeBerth(P){if(P.vessel)P.vessel.crew=Math.max(aboard(P),(Number(P.vessel.crew)||0)-1);}
+/* 숨지거나 다른 사건으로 떠난 동료가 차지하던 자리를 한 번만 비운다. */
+function settle(P){
+ if(!P||P.story)return;
+ for(const n of P.npcs||[])if(n.companionShipCounted===true&&(!n.alive||!attached(P,n))){n.companionShipCounted=false;freeBerth(P);}
+}
+const canDismissSailor=P=>available(P)&&sailors(P)>0&&!globalThis.CompanionDream?.member?.(P);
+function dismissSailor(P){if(!canDismissSailor(P))return false;P.vessel.crew-=1;return true;}
 function detach(P,n,kind){
  if(kind!=="former"||!n?.alive||fixed(n)||mode(n)||!member(P,n))return false;
- const wasActive=active(P,n),crew=attached(P,n);
+ const wasActive=active(P,n),crew=attached(P,n),full=shipFull(P);
  n.companionManagement={mode:kind,role:n.role,crew,party:n.partyName||null,age:P.age,shipCounted:n.companionShipCounted??crew};
  n.mapEverCompanion=true;n.mapFollow=false;
  if(wasActive)n.home=P.place?.name;
  n.isCrewCompanion=false;n.adultCrewJoined=false;
  P.flags.crewCompanions=(P.flags.crewCompanions||[]).filter(id=>id!==n.id);
- if(wasActive&&n.companionManagement.shipCounted&&P.vessel)P.vessel.crew=Math.max(0,(P.vessel.crew||0)-1);
  n.companionShipCounted=false;
+ // 배 인원으로 세지 않은 동료라도 가득 찬 배에서 내리면 그 자리는 비어야 한다.
+ if(n.companionManagement.shipCounted||wasActive&&full)freeBerth(P);
  if(kind==="former"){if(role(n))n.role="친구";n.partyName=null;if(/^해적 \(/.test(n.job||""))n.job="해적";}
  return true;
 }
@@ -142,7 +154,7 @@ function payWages(P){
  if(paid)P.money-=paid;
  return {due,paid};
 }
-const model={limit,counts,shipFull,namedCapacity,capacity,factor,known,active,category,available,detach,canReturn,rejoin,fixed,migrate,chatLines,nextChat,canTalk,annualWage,annualWages,payWages};
+const model={limit,counts,shipFull,namedCapacity,capacity,factor,known,active,category,available,detach,canReturn,rejoin,fixed,migrate,chatLines,nextChat,canTalk,annualWage,annualWages,payWages,sailors,settle,canDismissSailor,dismissSailor};
 if(typeof document==="undefined"){globalThis.CompanionManagementModel=model;return;}
 const current=()=>typeof p==="undefined"?null:p;
 const canRecruit=n=>{const P=current();return !!P&&(P.story||capacity(P,n));};
@@ -228,7 +240,7 @@ function departure(){
  return Math.random()<rate?departureFor(n):null;
 }
 const oldExtra=buildExtraScenes;
-buildExtraScenes=function(){const result=oldExtra.apply(this,arguments);const s=departure();if(s)scenes.push(s);return result;};
+buildExtraScenes=function(){settle(current());const result=oldExtra.apply(this,arguments);const s=departure();if(s)scenes.push(s);return result;};
 const restore=key=>departureFor((p.npcs||[]).find(n=>"cm_departure_"+n.id===key));
 let overlay=null,backup=null,tab="active",focusReturn=null,relationsChanged=false;
 const labels={active:"현재 동료",former:"옛 동료",dead:"사망"};
@@ -241,7 +253,7 @@ function updateBox(){
  box.hidden=false;box.replaceChildren();
  const a=roster(P).filter(n=>active(P,n)),f=a.filter(fixed).length,c=counts(P);
  box.append(dom("b","동료 관리"),dom("div","동행 중 "+c+" / "+limit(P)+"명"+(f?" · 원작 고정 "+f+"명":"")+(c>limit(P)?" · 정원 초과(신규 영입 제한)":""),"small"));
- if(P.vessel)box.append(dom("div","승선 인원 "+(P.vessel.crew||0)+" / "+P.vessel.cap+"명"+(shipFull(P)?" · 선박 정원 가득 참":""),"small"));
+ if(P.vessel)box.append(dom("div","승선 인원 "+(P.vessel.crew||0)+" / "+P.vessel.cap+"명"+(shipFull(P)?" · 가득 참 (동료 관리에서 선원을 내려보내면 자리가 납니다)":""),"small"));
  if(a.length)box.append(dom("div",a.slice(0,4).map(n=>n.name).join(" · ")+(a.length>4?" 외 "+(a.length-4)+"명":""),"small"));
  // '인재를 모으는 해적단' 방침이면 원작 인물 영입 방법을 늘 보여 준다.
  if(globalThis.CrewPolicy?.recruiting?.()){const won=(P.npcs||[]).filter(n=>n.namedRecruit&&n.alive!==false&&active(P,n)).length;box.append(dom("div","원작 인물 영입 · 조우 장면의 '"+(globalThis.NamedRecruit?.LIST_TITLE||"원작 인물 영입을 시도한다")+"' 또는 올해의 초점 '"+CrewPolicy.policies.recruit.focus+"' · 영입한 원작 동료 "+won+"명","small"));}
@@ -254,6 +266,12 @@ function refresh(){
  for(const k of Object.keys(labels)){const b=button(labels[k]+" "+list.filter(n=>category(P,n)===k).length,()=>{tab=k;refresh();});b.setAttribute("aria-pressed",String(tab===k));nav.append(b);}
  body.append(dom("div","동행 정원 "+counts(P)+" / "+limit(P)+"명 · 원작 고정 동료 제외","small"));
  const wages=annualWages(P);if(wages)body.append(dom("div","연간 동료 급료: "+money(wages),"small"));
+ if(P.vessel&&!P.story){
+  const row=dom("div",null,"cm-sailors cm-actions");
+  row.append(dom("span","승선 인원 "+(P.vessel.crew||0)+" / "+P.vessel.cap+"명 · 고용 선원 "+sailors(P)+"명"+(shipFull(P)?" · 배가 가득 차 새 동료를 태울 수 없음":""),"small"),
+   button("선원 한 명 내려보내기",()=>{if(current()===P&&!finished&&dismissSailor(P)){log("고용 선원 한 명을 배에서 내려보냄");changed();}},!!finished||!canDismissSailor(P)));
+  body.append(row);
+ }
  body.append(nav);
  const people=list.filter(n=>category(P,n)===tab);
  if(!people.length)body.append(dom("p","해당하는 동료가 없습니다.","small"));

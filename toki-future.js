@@ -98,7 +98,7 @@
     p.flags.alliance=false;p.flags.pirateKingAchieved=false;p.flags.pirateKingEndingQueued=false;
     p.flags.raftel=false;p.flags.onePiece=false;p.flags.emperor=false;p.flags.bestSword=false;
     p.flags.navyCommandVictories=0;
-    p.flags.crewCompanions=[];for(const n of p.npcs||[]){n.isCrewCompanion=false;delete n.partyName;}
+    p.flags.crewCompanions=[];for(const n of p.npcs||[]){n.isCrewCompanion=false;n.companionShipCounted=false;delete n.partyName;}
     if(p.dream?.status==="달성"){(p.completedDreams||=[]).push({...p.dream});p.dream=null;}
     delete p.flags.canonMarriage;
     delete p.flags.yonkoLord;delete p.flags.endingTitle;delete p.flags.slaveFrom;
