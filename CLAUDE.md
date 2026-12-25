@@ -507,6 +507,11 @@ kid: {
 - 상태는 `p.flags.crewStandIn`. 장면을 만들 때는 난수를 쓰지 않으며(맡긴 결과만 `Math.random`) 키 접두사 `csi_` 복원 훅이 같은 장면을 다시 만든다. 결과 장면의 그림은 장면의 `standIn:{id,foe,win}`을 보고 동료와 졸개 셋이 싸우는 연출을 얹는다(보여 주기만 함).
 - 검수: `node tools/test-crew-stand-in.cjs`.
 
+## 스크립트 버전 (`?v=`)
+
+- `.js` 파일을 고치면 `index.html`에서 그 파일의 `?v=` 값을 **반드시 함께 바꾼다**. 안 바꾸면 예전 파일이 저장된 휴대폰에서 새 화면과 옛 파일이 섞여 첫 장면부터 멈춘다.
+- 올리기 전 검수: `node tools/check-script-version.cjs`.
+
 ## 컴퓨터 화면 크기
 
 - 창 폭 1280px부터 `.wrap`과 전투 창 `.tac-ov`를 `zoom: --pc-base × --pc-size`로 함께 키운다. `--pc-base`는 창 크기로 정한다(1280px부터 1, 1680×800부터 1.12, 2300×1100부터 1.35. `#focusMiniPc` 스타일 아래의 미디어 쿼리). `--pc-size`는 `pc-size.js`의 "화면 크기" 단추(작게 0.9·보통 1·크게 1.2)가 정하고 `haejeoklife_pcsize_v1`에 기억한다. 단추는 1280px부터 보인다. 검수: `node tools/test-pc-size.cjs`. 761px 이상에서도 플레이 중에는 `.hero`를 숨긴다. 휴대폰 화면은 바뀌지 않는다.
