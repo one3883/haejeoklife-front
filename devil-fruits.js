@@ -165,6 +165,8 @@ function roll(excluded=[],random=Math.random){
  const grade=pool[Math.floor(random()*pool.length)],fruits=eligible[grade];
  return fruits[Math.floor(random()*fruits.length)];
 }
-const api=Object.freeze({grades:Object.freeze(grades),order,weights:Object.freeze(weights),weighted,gradeOf,roll,beautyGrades,power:Object.freeze(power),acquisition:Object.freeze(acquisition),awakening:Object.freeze(awakening),damage:Object.freeze(damage)});
+// 지금 기술로 쓸 수 있는 열매인지. 시간시간은 늘 제외, 부활부활은 한 번 되살아난 뒤부터 쓴다.
+const usable=(fruit,player)=>!!fruit&&fruit!=="시간시간 열매"&&(fruit!=="부활부활 열매"||!!player?.flags?.revivalUsed);
+const api=Object.freeze({usable,grades:Object.freeze(grades),order,weights:Object.freeze(weights),weighted,gradeOf,roll,beautyGrades,power:Object.freeze(power),acquisition:Object.freeze(acquisition),awakening:Object.freeze(awakening),damage:Object.freeze(damage)});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.DevilFruits=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

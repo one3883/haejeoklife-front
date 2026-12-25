@@ -9447,7 +9447,7 @@
             c("자료를 분석한다","지식 +2 · 명성 +1",()=>{p.knowledge+=2;p.reputation+=1;}),
             c("기초 전술을 복습한다","전투력 +1 · 지식 +1",()=>{p.combat+=1;p.knowledge+=1;})],4);
         }
-        if(p.fruit&&!["부활부활 열매","시간시간 열매"].includes(p.fruit))add("fruit","능력의 세밀한 조절","악마의 열매 능력을 작은 범위에서 안정적으로 다루는 연습을 합니다.",[
+        if(DevilFruits.usable(p.fruit,p))add("fruit","능력의 세밀한 조절","악마의 열매 능력을 작은 범위에서 안정적으로 다루는 연습을 합니다.",[
           c("능력을 반복해서 연습한다","열매 숙련도 +2 · 건강 -1",()=>{p.fruitMastery=(p.fruitMastery||0)+2;p.health-=1;}),
           c("능력의 특성을 기록한다","지식 +2",()=>{p.knowledge+=2;})],5);
         add("relationships","사람들과 나누는 이야기","평소 교류하던 사람들과 서로의 생활과 고민을 이야기할 기회가 생겼습니다.",[
@@ -14941,7 +14941,7 @@
       function specialPower(opts = {}) {
         if (!p) return 0;
         let v = 0;
-        if (p.fruit && !["부활부활 열매","시간시간 열매"].includes(p.fruit))
+        if (DevilFruits.usable(p.fruit,p))
           v +=
             DevilFruits.power[
               p.fruit === "매료매료 열매" ? fruitGrade(p.fruit) : (p.fruitGrade || fruitGrade(p.fruit))
@@ -21416,7 +21416,7 @@
           );
       }
       function fruitAwakeningReady() {
-        if(["부활부활 열매","시간시간 열매"].includes(p.fruit))return false;
+        if(!DevilFruits.usable(p.fruit,p))return false;
         return (
           !!p.fruit &&
           !p.flags.awakened &&
@@ -21444,7 +21444,7 @@
         return true;
       }
       function fruitScene() {
-        if(["부활부활 열매","시간시간 열매"].includes(p.fruit))return null;
+        if(!DevilFruits.usable(p.fruit,p))return null;
         const f = p.fruit,
           t = fruitType(f),
           m = p.fruitMastery || 0,
@@ -21457,7 +21457,8 @@
           "골드골드 열매": ["fr_gold_craft","금세공사의 주문","세공사가 자신이 마련한 금 조각을 내밉니다. 금을 새로 만들어 낼 수는 없지만 이미 있는 금을 섬세하게 성형할 수 있습니다.","금 조각을 장식으로 성형한다","금세공을 도와 보수를 받음"],
           "가스가스 열매": ["fr_gas_balloon","하늘로 올라가는 관측구","기상 관측원이 가벼운 기체를 채운 관측구로 바람의 방향을 알아보려 합니다. 빈 공터에서 능력을 시험할 기회입니다.","관측구에 기체를 채운다","관측구를 띄워 바람 관측을 도움"],
           "나이나이 열매": ["fr_age_old_friend","빌려 온 젊음","허리가 굽어 오랫동안 망치를 놓았던 장인이 마지막 작품을 완성하고 싶다고 합니다. 그의 동의를 얻어 잠시 젊은 몸으로 되돌릴 수 있습니다. 능력이 풀리면 본래 모습으로 돌아옵니다.","잠시 젊은 몸으로 되돌려 준다","장인이 잠시 젊음을 되찾아 마지막 작품을 완성하도록 도왔음"],
-          "소울소울 열매": ["fr_soul_companion","혼이 깃든 등불","당신의 영혼 일부를 나누어 작은 등불에 깃들게 할 수 있습니다. 살아 움직이는 등불은 밤길을 함께 다닐 친구가 될지도 모릅니다.","자신의 혼을 조금 나누어 준다","자신의 혼을 나눈 등불과 밤길을 걸음"]
+          "소울소울 열매": ["fr_soul_companion","혼이 깃든 등불","당신의 영혼 일부를 나누어 작은 등불에 깃들게 할 수 있습니다. 살아 움직이는 등불은 밤길을 함께 다닐 친구가 될지도 모릅니다.","자신의 혼을 조금 나누어 준다","자신의 혼을 나눈 등불과 밤길을 걸음"],
+          "부활부활 열매": ["fr_revive_errand","몸을 두고 떠난 밤","폭풍이 몰아친 밤, 길을 나선 아이가 돌아오지 않아 온 동네가 등불을 밝힙니다. 한 번 죽음을 건너온 당신의 혼은 잠시 몸을 떠나 바람 속을 살필 수 있습니다. 다만 오래 비워 둔 몸은 차갑게 식어 갑니다.","혼만 빠져나가 길을 살핀다","몸을 떠난 혼으로 길 잃은 아이를 찾아냄"]
         }[f];
         if (application && p.age >= 16 && p.job !== "노예" && !p.flags.impelDown) {
           const [key,title,body,action,summary] = application;
@@ -21469,6 +21470,7 @@
               if(f==="가스가스 열매")p.knowledge+=2;
               if(f==="소울소울 열매")p.happiness+=2;
               if(f==="나이나이 열매"){p.relationship+=3;p.reputation+=2;}
+              if(f==="부활부활 열매"){p.relationship+=2;mem("혼으로 찾아낸 폭풍 속 아이");}
               log(summary);
             }},
             {title:"능력을 쓰지 않고 쉰다",desc:"건강이 조금 회복된다.",run:()=>{p.health+=2;log("능력을 쓰지 않고 휴식을 취함");}}
@@ -32237,7 +32239,7 @@
           ) +
           sec(
             "악마의 열매",
-            `• <b>발견 확률</b>(8세 이상, 열매가 없을 때 매년): 이스트 블루 2.5%, 웨스트·노스·사우스 블루 3.5%, 그랜드 라인 전반부 7%, 신세계 12%, 레드라인 5%. 해적·모험가는 1.5배. 섬 탐험 중 약 7%, 어린 시절 숲 탐험 중 6%.<br>• <b>등급 확률</b>: ${DevilFruits.order.map(g=>g+" "+DevilFruits.weights[g]+"%").join(" · ")}.<br>• 두 번째 열매를 먹으면 즉사합니다.<br>• <b>와노쿠니</b>에서 먹으면 50% 확률로 인조 열매 <b>스마일</b>을 먹습니다(전투력 -50, 건강 -10, 행복 -50, 명성 -30).<br>• 열매를 먹으면 한 번 '자신의 해적단을 세울까?' 선택지가 나옵니다.<br>• 숙련도는 매년 +1, '열매 능력 수련' 초점으로 +2. 숙련도 35 이상·전투력 55 이상이면 각성 시험이 찾아옵니다. 일반 각성 시험 성공률 상한은 92%, 동물계는 80%이며 더 어려운 판정을 받습니다. 동물계 각성 실패 시 20% 확률로 열매의 의지에 자아를 빼앗겨 인생이 종료됩니다. 힘힘 열매는 같은 조건에서 전용 각성 선택지를 받습니다.<br>• <b>부활하는 열매</b>: 부활부활 열매는 한 번, 뱀뱀 열매 모델 야마타노오로치(A등급)는 머리 수만큼 여덟 번 죽음에서 되살아날 수 있습니다. 머리를 하나 잃을 때마다 전투력이 ${OROCHI_COST.combat}, 최대 건강이 ${OROCHI_COST.health} 깎입니다. 스토리 모드에서는 부활하지 않습니다.<br>• <b>S등급 6종</b>(고무고무, 흔들흔들, 물고기물고기 모델 청룡, 마그마그마, 번쩍번쩍, 얼음얼음)은 나이·숙련도에 따라 4단계 전용 루트가 진행됩니다. 천룡인인 동안에는 진행되지 않습니다.`,
+            `• <b>발견 확률</b>(8세 이상, 열매가 없을 때 매년): 이스트 블루 2.5%, 웨스트·노스·사우스 블루 3.5%, 그랜드 라인 전반부 7%, 신세계 12%, 레드라인 5%. 해적·모험가는 1.5배. 섬 탐험 중 약 7%, 어린 시절 숲 탐험 중 6%.<br>• <b>등급 확률</b>: ${DevilFruits.order.map(g=>g+" "+DevilFruits.weights[g]+"%").join(" · ")}.<br>• 두 번째 열매를 먹으면 즉사합니다.<br>• <b>와노쿠니</b>에서 먹으면 50% 확률로 인조 열매 <b>스마일</b>을 먹습니다(전투력 -50, 건강 -10, 행복 -50, 명성 -30).<br>• 열매를 먹으면 한 번 '자신의 해적단을 세울까?' 선택지가 나옵니다.<br>• 숙련도는 매년 +1, '열매 능력 수련' 초점으로 +2. 숙련도 35 이상·전투력 55 이상이면 각성 시험이 찾아옵니다. 일반 각성 시험 성공률 상한은 92%, 동물계는 80%이며 더 어려운 판정을 받습니다. 동물계 각성 실패 시 20% 확률로 열매의 의지에 자아를 빼앗겨 인생이 종료됩니다. 힘힘 열매는 같은 조건에서 전용 각성 선택지를 받습니다.<br>• <b>부활하는 열매</b>: 부활부활 열매는 한 번, 뱀뱀 열매 모델 야마타노오로치(A등급)는 머리 수만큼 여덟 번 죽음에서 되살아날 수 있습니다. 부활부활 열매는 되살아난 뒤부터 다른 열매처럼 전투 기술·숙련·각성을 쓸 수 있습니다. 머리를 하나 잃을 때마다 전투력이 ${OROCHI_COST.combat}, 최대 건강이 ${OROCHI_COST.health} 깎입니다. 스토리 모드에서는 부활하지 않습니다.<br>• <b>S등급 6종</b>(고무고무, 흔들흔들, 물고기물고기 모델 청룡, 마그마그마, 번쩍번쩍, 얼음얼음)은 나이·숙련도에 따라 4단계 전용 루트가 진행됩니다. 천룡인인 동안에는 진행되지 않습니다.`,
           ) +
           sec(
             "직업·직급·은퇴",
@@ -35231,7 +35233,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       function revivalNote(name,q=p) {
         const x=q?.story?null:revivalsLeft(q).find(r=>r.name===name);
         if(x)return x.id==="orochi"?` · 남은 머리 ${x.left}개`:" · 부활 1회 남음";
-        return !q?.story&&name==="뱀뱀 열매 모델 야마타노오로치"?" · 남은 머리 없음":"";
+        return !q?.story&&name==="뱀뱀 열매 모델 야마타노오로치"?" · 남은 머리 없음":!q?.story&&name==="부활부활 열매"&&q?.flags?.revivalUsed?" · 되살아남, 기술 사용 가능":"";
       }
       // Keep the death decision in the save; reloading cannot bypass death or regain the charge.
       function saveRevivalDecision() {
@@ -35261,7 +35263,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const refuge=revivalDisasterDestination(p,cause,travelPlaces());
         if(refuge&&!refuge.dest)return false;
         const power=revivalsLeft()[0],heads=power.left-1;
-        if(power.id==="orochi"){p.flags.orochiHeadsLost=8-heads;p.combat=clamp(p.combat-OROCHI_COST.combat);}else p.flags.revivalUsed=true;
+        if(power.id==="orochi"){p.flags.orochiHeadsLost=8-heads;p.combat=clamp(p.combat-OROCHI_COST.combat);}
+        else{
+          // 부활부활은 되살아난 순간 능력이 눈을 뜬다. 다른 열매가 먹을 때 얻는 전투력을 이때 얻는다.
+          p.flags.revivalUsed=true;p.combat=clamp(p.combat+ri(...DevilFruits.acquisition[fruitGrade(power.name)]));
+        }
         delete p.flags.revivalPending;delete p.flags.pendingDeath;delete p.flags.deathCause;
         delete p.finalScore;delete p.lifeHeadline;
         p.health=Math.min(70,maxHealth());
@@ -35280,10 +35286,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if(refuge.kind==="ohara")p.flags.oharaSurvivor=true;
           if(refuge.kind==="flevance")p.flags.flevanceSurvivor=true;
           log((power.id==="orochi"?"뱀의 머리 하나를 잃고 ":"부활부활 열매의 힘으로 ")+refuge.dest.name+"에서 다시 눈을 뜸");
-        }else log(power.id==="orochi"?`뱀의 머리 하나를 잃고 되살아남(남은 머리 ${heads}개 · 전투력 -${OROCHI_COST.combat} · 최대 건강 ${maxHealth()})`:"부활부활 열매의 힘으로 한 번 되살아남");
-        const lost=power.id==="orochi"?"뱀의 머리 하나가 당신 대신 숨을 거두었습니다. 그만큼 힘이 빠지고 몸도 예전 같지 않습니다. ":"";
+        }else log(power.id==="orochi"?`뱀의 머리 하나를 잃고 되살아남(남은 머리 ${heads}개 · 전투력 -${OROCHI_COST.combat} · 최대 건강 ${maxHealth()})`:"부활부활 열매의 힘으로 한 번 되살아나 혼의 능력에 눈을 뜸");
+        const lost=power.id==="orochi"?"뱀의 머리 하나가 당신 대신 숨을 거두었습니다. 그만큼 힘이 빠지고 몸도 예전 같지 않습니다. ":"황천을 건너온 혼에 서늘한 냉기가 깃들었습니다. 이제 부활부활 열매의 힘을 기술로 쓸 수 있습니다. ";
         setEvent(ageLabel()+" — 다음 해를 향해",lost+(refuge?refuge.dest.name+"에서 부활했습니다. 다음 장면을 누르면 다음 해부터 이어집니다.":"부활했습니다. 다음 장면을 누르면 다음 해부터 이어집니다."),null,"시간 진행",false);
-        $("hint").textContent=power.id==="orochi"?(heads?`남은 머리는 ${heads}개입니다.`:"마지막 머리를 잃었습니다. 다음 죽음은 되돌릴 수 없습니다."):"부활 기회를 사용했습니다.";
+        $("hint").textContent=power.id==="orochi"?(heads?`남은 머리는 ${heads}개입니다.`:"마지막 머리를 잃었습니다. 다음 죽음은 되돌릴 수 없습니다."):"부활 기회를 사용했습니다. 이제 전투에서 부활부활 열매의 기술을 쓸 수 있습니다.";
         render();saveRevivalDecision();
         return true;
       }
@@ -35394,7 +35400,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           p.flags.revivalPending=cause;
           lifeYearReplay=null;lifeResumeUnresolved=null;
           $("choices").innerHTML='<button class="choice" onclick="confirmRevivalDeath()"><b>부활하지 않고 인생 마치기</b><small>현재 인생을 최종 종료합니다.</small></button>';
-          $("hint").textContent=revivalsLeft()[0].id==="orochi"?`야마타노오로치의 머리를 하나 잃고 부활할 수 있습니다. 남은 머리 ${revivalsLeft()[0].left}개. 부활하면 전투력이 ${OROCHI_COST.combat}, 최대 건강이 ${OROCHI_COST.health} 깎입니다.`:"부활부활 열매로 한 번 부활할 수 있습니다.";
+          $("hint").textContent=revivalsLeft()[0].id==="orochi"?`야마타노오로치의 머리를 하나 잃고 부활할 수 있습니다. 남은 머리 ${revivalsLeft()[0].left}개. 부활하면 전투력이 ${OROCHI_COST.combat}, 최대 건강이 ${OROCHI_COST.health} 깎입니다.`:"부활부활 열매로 한 번 부활할 수 있습니다. 부활하면 열매의 힘을 기술로 쓸 수 있습니다.";
           saveRevivalDecision();
           try { wantedPoster(cause); } catch(e) { console.error("wanted poster",e); }
           // Also keep a fallback in the result choices if the poster cannot render.
@@ -40568,7 +40574,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const swords = (storySword?STORY_SWORD_ORDER:TAC_SWORDS).filter((s) => ab.includes(s));
         const swordSkill =
           Number(p.kid && p.kid.skills && p.kid.skills.검술) || 0;
-        const fruits = [p.fruit, ...(p.extraFruits || [])].filter(Boolean);
+        const fruits = [p.fruit, ...(p.extraFruits || [])].filter(f=>DevilFruits.usable(f,p));
         const storySkills = p.story ? {
           boundman: ab.includes("기어 4 바운드맨"), snakeman: ab.includes("기어 4 스네이크맨"),
           foresight: !!p.flags.foresight, ryuo: !!p.flags.ryuo,
@@ -40652,6 +40658,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         "홀로홀로 열매": ["네거티브 홀로우", "stun"],
         "그림자그림자 열매": ["그림자 강화", "buff"],
         "꽃꽃 열매": ["꽃 피우기 — 클러치", "pierce"],
+        "부활부활 열매": ["부활부활 — 황천의 냉기", "stun"],
         "문문 열매": ["에어 도어", "evade"],
         "소소 열매 모델 기린": ["기린 형태 — 참격", "pierce"],
         "용용 열매 모델 알로사우루스": ["공룡 형태 — 돌진", "buff"],
@@ -40715,6 +40722,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         "모래모래 열매": ["각성 모래 — 침식윤회", "burn"],
         "실실 열매": ["16발의 성스러운 흉탄 — 갓 스레드", "multi"],
         "떡떡 열매": ["떡 착", "stun"],
+        "부활부활 열매": ["각성 부활부활 — 황천의 행진", "drain"],
         "새새 열매 모델 불사조": ["각성 불사조 — 재생의 불꽃 갑옷", "heal"],
         "개개 열매 모델 오오쿠치노마카미": ["각성 오오쿠치노마카미 — 빙갑", "guard"],
         "뱀뱀 열매 모델 야마타노오로치": ["각성 야마타노오로치 — 팔두 난무", "multi"],
@@ -41458,7 +41466,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             desc: "상디에게 배운 발차기 3연타 · 재사용 3턴",
           });
         ab.fruits.forEach((f, i) => {
-          if(["부활부활 열매","시간시간 열매"].includes(f))return;
+          if(f==="시간시간 열매")return;
           const grade = fruitGrade(f, ab.beauty ?? 0);
           const awakened = ab.awakened && i === 0;
           const awakenedMove =
@@ -41670,7 +41678,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if(a.arm || (!st.story && a.combat>=45 && st.age>=16))out.push("arm");
         if(a.obs || (!st.story && a.combat>=35 && st.age>=16))out.push("obs");
         if(a.king || (!st.story && a.combat>=65 && st.age>=20 && st.reputation>=20))out.push("king");
-        if(a.fruits.some(f=>!["부활부활 열매","시간시간 열매"].includes(f)))out.push("fruit");
+        if(a.fruits.some(f=>f!=="시간시간 열매"))out.push("fruit");
         return out;
       }
       function tacTryAwakening(st,rng) {
