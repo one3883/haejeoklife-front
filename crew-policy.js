@@ -40,6 +40,7 @@ const CrewPolicy = (() => {
     n.partyName = null; n.role = "친구"; n.aff = "민간인"; n.job = "민간인";
     n.mapFollow = false; n.home = p.place.name; n.rel = Math.min(n.rel,35);
     if (p.vessel) p.vessel.crew = Math.max(0,p.vessel.crew-1);
+    n.companionShipCounted = false;
     npcStory(n,"선장의 선택에 동의하지 못해 해적단을 떠남");
     state().departed.push(n.name);
     return true;

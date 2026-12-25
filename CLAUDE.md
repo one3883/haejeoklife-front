@@ -554,6 +554,12 @@ kid: {
 - 글만 바꾸는 사건: 지부장의 비밀 거래, 해적선 나포, 합동 훈련, 대규모 소탕 작전, 파벌, 마린포드(`rows.admiral`). 열매 루트의 해군 임관 제안(`navyOffer`)은 그 단계만 건너뛴다.
 - 검수: `node tools/test-admiral-events.cjs`.
 
+## 배 인원과 동료 자리 (`companion-management.js`)
+
+- `p.vessel.crew`에는 이름 없는 고용 선원과 배에 탄 동료가 함께 들어 있다. `n.companionShipCounted`가 그 동료를 세었는지 나타낸다. 정원(`cap`)이 차면 새 동료도 선원도 받을 수 없다.
+- 동료를 내보내면(`detach`) 센 동료는 언제나, 세지 않은 동료라도 배가 가득 찼으면 한 자리를 비운다(`freeBerth`). 숨지거나 다른 사건으로 떠난 동료의 자리는 해마다 `settle`이 한 번만 비운다. **따로 `vessel.crew`를 줄이는 코드는 `companionShipCounted=false`도 함께 적는다**(두 번 빠지는 것을 막음).
+- 동료 관리 창의 "선원 한 명 내려보내기"로 고용 선원을 줄여 자리를 만들 수 있다. 다른 누군가의 꿈(남의 배)·스토리 모드에서는 쓰지 않는다. 검수: `node tools/test-crew-berth.cjs`
+
 ## 모든 명검 모으기 (`blade-quest.js`)
 
 - 일곱 자루(`MEIKEN`)를 여섯 사냥(`HUNTS`)으로 묶는다. '다음에 쫓을 명검'(`blade_choose`)에서 목표를 고르면 `p.flags.bladeQuest={target,nextAge}`에 남고, 조건이 차면 **확률 없이** 그 검의 주인을 만난다. 얻었는지는 언제나 `p.abilities`로 본다.
