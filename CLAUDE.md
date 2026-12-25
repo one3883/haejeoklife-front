@@ -510,7 +510,7 @@ kid: {
 ## 스크립트 버전 (`?v=`)
 
 - `.js` 파일을 고치면 `index.html`에서 그 파일의 `?v=` 값을 **반드시 함께 바꾼다**. 안 바꾸면 예전 파일이 저장된 휴대폰에서 새 화면과 옛 파일이 섞여 첫 장면부터 멈춘다.
-- 올리기 전 검수: `node tools/check-script-version.cjs`.
+- 올리기 전 검수: `node tools/check-script-version.cjs`. PR과 `main`에서 자동으로도 돈다(`.github/workflows/script-version.yml`). 실패하면 합치지 않는다.
 
 ## 다른 바다에서의 포격전 (`sea-duel.js`·`cannon-duel.js`)
 
