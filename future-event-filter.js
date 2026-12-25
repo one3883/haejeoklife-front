@@ -152,7 +152,7 @@ function general(){
  add(hazard,()=>!!p.vessel&&!root.WorldMap?.isSettled());
  add(travel,()=>!root.WorldMap?.isSettled()&&!specialHere());
  // 시간시간 열매 자체의 비전투 제약과 한 인생 한 번 이동은 유지한다.
- add(fruitScene,()=>!!p.fruit&&!["시간시간 열매","부활부활 열매"].includes(p.fruit));
+ add(fruitScene,()=>DevilFruits.usable(p.fruit,p));
  if(!p.flags.hiddenFruit&&Math.random()<fruitFindRate())add(devilFruitScene,()=>!p.flags.hiddenFruit);
  const cb=(root.__CALLBACKS||[]).filter(d=>d.pool==="companion"&&COMPANION_TITLES.has(d.title)&&root.__cbFits?.(d));
  if(cb.length){const s=tryScene(()=>root.__cbScene(rand(cb)));if(s&&safeText(s))out.push({...attach(s,()=>!!root.__cbFits?.(cb.find(d=>d.key===s.key))),key:"toki_future_reuse_companion_event_"+s.key});}

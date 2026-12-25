@@ -275,7 +275,7 @@ const index=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')
 function slice(from,to){const a=index.indexOf(from),b=index.indexOf(to,a+from.length);assert.ok(a>=0&&b>a,from);return index.slice(a,b)}
 const finalPlayer=run(0,true,true,false,false,false)
 const globals={
- p:finalPlayer,knownRokushiki:()=>[],fruitType:()=>null,raceGiantAlly:()=>false,raceDamageFactor:()=>1,
+ p:finalPlayer,DevilFruits:globalThis.DevilFruits,knownRokushiki:()=>[],fruitType:()=>null,raceGiantAlly:()=>false,raceDamageFactor:()=>1,
  tacCombatGrowth:()=>0,TAC_TUNE:{calGrowthShare:1,guardCap:.65},tacSwordDamageBonus:()=>0,
  window:{CompanionDream:{done:()=>false}},ensureCanonTimeline:()=>{throw Error('Shanks should not use a stalled news clock')},
 }
