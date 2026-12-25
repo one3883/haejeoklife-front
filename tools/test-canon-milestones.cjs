@@ -62,8 +62,8 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.deepEqual(errors,[]);
  for(const [id,c] of Object.entries(R.cast)){
   c.r.forEach((x,i)=>{
-   if(x.to){const st={pirate:"해적",captain:"해적",navy:"해군",revo:"혁명군",fall:"민간인"}[x.to],jb={hunter:"현상금 사냥꾼",shipwright:"조선공",cook:"요리사",throne:"왕"}[x.to];
-    if(st)assert.equal(x.after[0],st,id+i+" 신분");if(jb)assert.equal(x.after[1],jb,id+i+" 직업");if(!(st&&x.before2[0]===st&&x.to!=="captain"))assert.match(x.desc,/ — /,id+i+" 힌트");else assert.doesNotMatch(x.desc,/ — /,id+i+" 이미 그 신분");}
+   if(x.to){const st={pirate:"해적",captain:"해적",navy:"해군",revo:"혁명군",fall:"민간인",squire:"천룡인",knight:"천룡인",commander:"천룡인",elder:"천룡인",worldthrone:"천룡인"}[x.to],jb={hunter:"현상금 사냥꾼",shipwright:"조선공",cook:"요리사",throne:"왕"}[x.to];
+    if(st)assert.equal(x.after[0],st,id+i+" 신분");if(jb)assert.equal(x.after[1],jb,id+i+" 직업");if(!(st&&x.before2[0]===st&&x.to!=="captain"&&st!=="천룡인"))assert.match(x.desc,/ — /,id+i+" 힌트");else assert.doesNotMatch(x.desc,/ — /,id+i+" 이미 그 신분");}
    else assert.equal(x.after[0],x.before2[0],id+i+" 신분 그대로");
    assert.equal(x.before,0,id+i+" 이전 해");assert.equal(x.n,1,id+i+" 그 해 "+JSON.stringify(x));
    assert.equal(x.key,"cl_"+id+"_"+i);assert.equal(x.choices,2);assert.equal(x.restore,true,id+" restore");
@@ -72,7 +72,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
   assert.match(c.summary,/원작 이정표 (\d+)\/\1( · A등급)? \(원작대로 \1 · 다른 길 0\)/);
  }
  assert.equal(R.cast.zoro.r[0].kid,true);assert.equal(R.cast.zoro.r[1].kid,false);
- assert.equal(Object.keys(R.cast).length,27);assert.equal(R.kobyAlt,"해적");assert.doesNotMatch(R.usoppHint,/ — /);assert.equal(R.saboKid,"민간인");assert.equal(R.normal,0);assert.equal(R.late,0);
+ assert.equal(Object.keys(R.cast).length,33);assert.equal(R.kobyAlt,"해적");assert.doesNotMatch(R.usoppHint,/ — /);assert.equal(R.saboKid,"민간인");assert.equal(R.normal,0);assert.equal(R.late,0);
  assert.equal(R.panel,true,"꿈과 평판 표시");
  assert.deepEqual(R.aceNews,["마린포드의 긴장 — 비어 있는 처형대","정상전쟁 발발 — 흰수염 사망","당신의 공개 처형 발표","정상전쟁 — 처형대에서 살아 나온 해적왕의 아들"]);
  assert.equal(R.aceWar,null);assert.equal(R.aceBanaro,0);assert.equal(R.zoroNews,"원래 처형");

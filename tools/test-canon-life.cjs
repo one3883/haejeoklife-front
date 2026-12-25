@@ -14,7 +14,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    const start=id=>{CanonLife.setPending(id);begin();try{setAutoPlay(false);}catch{}stopClock?.();};
    for(const c of CanonLife.CAST){
     start(c.id);
-    out.lives.push({id:c.id,want:[c.name,c.gender,c.race,c.place,c.family],got:[p.name,p.gender,p.race,p.birthPlace?.name,p.family],
+    out.lives.push({id:c.id,want:[c.name,c.gender||p.gender,c.race,c.place,c.family],got:[p.name,p.gender,p.race,p.birthPlace?.name,p.family],
      flag:p.flags.canonLife?.id,status:p.status,year:p.birthYear,body:CanonLife.birthLine(p).includes("원작 인물 '"+c.name+"'"),
      self:CanonSD.canEncounter(p,c.name),other:CanonSD.canEncounter(p,c.id==="zoro"?"트라팔가 로":"롤로노아 조로"),
      recruit:NamedRecruit.model.BYID?.get?.(c.id)?NamedRecruit.model.lockReason(p,NamedRecruit.model.BYID.get(c.id)):"(명단 없음)"});
@@ -49,10 +49,10 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  const ui=await page.evaluate(()=>[p.name,p.birthPlace.name,document.getElementById("canonLifePicker").hidden,document.getElementById("setup").classList.contains("hidden")]);
  await browser.close();
  assert.deepEqual(errors,[]);
- assert.equal(R.lives.length,46);
+ assert.equal(R.lives.length,52);
  for(const L of R.lives){
   assert.deepEqual(L.got,L.want,L.id);
-  assert.equal(L.flag,L.id);assert.equal(L.status,L.id==="doflamingo"?"천룡인":"민간인",L.id+" status");assert(L.year>=1500&&L.year<=1510,L.id+" year");
+  assert.equal(L.flag,L.id);assert.equal(L.status,L.want[4]==="천룡인 가문"?"천룡인":"민간인",L.id+" status");assert(L.year>=1500&&L.year<=1510,L.id+" year");
   assert.equal(L.body,true,L.id+" birth line");
   assert.equal(L.self,false,L.id+" 자기 자신과 조우");assert.equal(L.other,true,L.id+" 다른 인물 조우");
   assert(L.recruit==="(명단 없음)"||L.recruit==="바로 당신 자신임",L.id+" 영입 "+L.recruit);
@@ -61,7 +61,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.deepEqual(R.normal,[false,true]);
  assert.deepEqual(R.infant,[false,0,true],"아기 때 사망 없음");
  assert.deepEqual(R.robin,[true,true],"로빈 오하라 생존");assert.deepEqual(R.zoroT,[false,false],"다른 인물은 원래 확률");
- assert.equal(cards,46);
+ assert.equal(cards,52);
  assert.deepEqual(ui,["우솝","시롭 마을",true,true]);
- console.log("PASS: 원작 인물로 살기 — 46명 출생 조건, 자기 자신 조우·영입·연애 제외, 선택 화면");
+ console.log("PASS: 원작 인물로 살기 — 52명 출생 조건, 자기 자신 조우·영입·연애 제외, 선택 화면");
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -2031,7 +2031,7 @@
             <a id="storyModeLink" href="index.html?mode=story" style="background:var(--sea);color:#0c1721;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">루피 스토리 모드 · 해적왕</a>
             <a id="rocksModeLink" href="index.html?mode=rocks" style="background:#692e41;color:#fff;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">록스 D. 지벡 · 세계의 왕</a>
             <a href="index.html?mode=shanks" style="background:#902e28;color:white;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">샹크스 · 내일의 선장들</a>
-            <a id="canonLifeLink" href="index.html?mode=canon" style="background:#2f5d3a;color:#fff;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">원작 인물로 살기 · 46명</a>
+            <a id="canonLifeLink" href="index.html?mode=canon" style="background:#2f5d3a;color:#fff;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">원작 인물로 살기 · 52명</a>
           </div>
           <div class="small muted" style="margin-top:6px">스토리 모드는 별도로 저장되며 자유 인생과 랭킹에 영향을 주지 않습니다. 원작 인물로 살기는 자유 인생과 같은 저장을 씁니다.</div>
         </nav>
@@ -3591,7 +3591,7 @@
         if (canonPick) {
           const noble = canonPick.family === "천룡인 가문";
           const cp = noble ? MARIJOA : places.find(x => x.name === canonPick.place) || p.place;
-          Object.assign(p, { name: canonPick.name, gender: canonPick.gender, race: canonPick.race,
+          Object.assign(p, { name: canonPick.name, gender: canonPick.gender || p.gender, race: canonPick.race,
             place: cp, sea: cp.sea, birthPlace: cp, family: canonPick.family });
           p.parentProfile = makeParentProfile(canonPick.family);
           // 무작위로 먼저 정해진 천룡인·노예 출생은 원작 인물의 출생으로 덮어쓴다.
@@ -3724,7 +3724,7 @@
           jobTitle() +
           (p.status==="사이퍼 폴" ? " · 충성도 "+(p.flags.cpLoyalty??60)+"/100 · 임무 성공 "+(p.flags.cpMissionWins||0)+"회" : "") +
           (window.CipherPol?.spyLabel?.() || "") +
-          (isHighNoble()&&!worldFreed()&&window.ImuTrust ? " · 이무의 신임 "+window.ImuTrust.state(p).value+"/100 ("+window.ImuTrust.label(window.ImuTrust.state(p).value)+")"+(window.ImuTrust.state(p).stage!=="normal"?" · "+window.ImuTrust.stageLabel(window.ImuTrust.state(p).stage):"") : "") +
+          (window.ImuTrust?.high(p)&&!worldFreed() ? " · 이무의 신임 "+window.ImuTrust.state(p).value+"/100 ("+window.ImuTrust.label(window.ImuTrust.state(p).value)+")"+(window.ImuTrust.state(p).stage!=="normal"?" · "+window.ImuTrust.stageLabel(window.ImuTrust.state(p).stage):"") : "") +
           (p.flags.yonkoUnder
             ? ` · ${p.flags.yonkoLord || "사황(미상)"} 산하`
             : "");
@@ -6621,6 +6621,7 @@
         if(/^arrive_/.test(key)&&s.islandPlace&&window.Marineford?.canEnter(p,s.islandPlace)===false)return false;
         if(s.randomFoe&&window.CanonSD?.canEncounter?.(p,s.randomFoe)===false)return false;
         if(!window.CompanionDream.sceneAllowed(p,key))return false;
+        if(window.HolyKnights?.offThrone(p,key,s))return false;
         if(key.startsWith("world_control_")&&window.IslandActions?.frozen(p,key.slice("world_control_".length)))return false;
         if(key==="job_recruit"&&!canHireSailors())return false;
         if(key==="revo_recruit"&&(p.status==="사이퍼 폴"||window.CipherPol?.spyActive?.()))return false;
@@ -6778,7 +6779,7 @@
           );
         } else if (p.status === "천룡인" && age >= 6 && age < 16) {
           scenes.push(
-            age === 15 ? celestialComingScene() : celestialChildScene(),
+            age === 15 && !window.HolyKnights?.isImu(p) ? celestialComingScene() : celestialChildScene(),
           );
           window.appendNobleHouseSeed?.(scenes);
         } else if (age < 16) {
@@ -13532,7 +13533,8 @@
           s +=
             "\n천룡인의 낙인: 있음" +
             (p.job === "노예" ? " (현재 노예)" : " (탈출함)");
-        if (p.flags.imuDefeated) s += "\n이무를 쓰러뜨려 세계를 구함";
+        if (p.flags.cl_imuAbdicated) s += "\n왕좌에서 내려와 세계를 풀어 줌";
+        else if (p.flags.imuDefeated && !window.HolyKnights?.isImu(p)) s += "\n이무를 쓰러뜨려 세계를 구함";
         if (p.flags.voidResearch)
           s += `\n공백의 100년 연구: 진행 중 (단서 ${p.flags.voidProgress || 0}개)`;
         const m = activeMods()
@@ -16572,6 +16574,8 @@
 
       // ── 수몰과 이무 ──
       function canonFloodDeadline() {
+        // 이무 본인이면 바다를 높이라고 명했을 때만 세계가 잠긴다.
+        if (window.HolyKnights?.isImu(p) && !p.flags.cl_imuFlood) return Infinity;
         if (p.flags.survivedFlood) return 80;
         if (!seenCanon("egghead")) return Infinity;
         return Math.max(80, p.canonSeen.egghead + 25);
@@ -16625,6 +16629,7 @@
         );
       }
       function imuScene() {
+        if (window.HolyKnights?.isImu(p)) return null;
         if (
           p.flags.imuDefeated ||
           p.flags.imuDone ||
@@ -19154,7 +19159,7 @@
       function jobScene() {
         if (p.job === "왕") return kingJobScene();
         if (p.job === "영주") return window.NobleRoyal?.lordJobScene?.() || null;
-        if (p.status === "천룡인") return celestialJobScene();
+        if (p.status === "천룡인") return window.HolyKnights?.throne(p) ? null : celestialJobScene();
         if (p.job === "학자") return scholarJobScene();
         const st = p.status,
           sd = standing(),
@@ -22168,7 +22173,7 @@
         overthrow: {
           name: "세계정부 무너뜨리기",
           eligible: () =>
-            !!(
+            !window.HolyKnights?.isImu(p) && !!(
               p.flags.doubtJustice ||
               p.flags.oharaSurvivor ||
               p.flags.flevanceSurvivor ||
@@ -23100,6 +23105,8 @@
       }
       function endingTitle(cause) {
         if (p.flags.endingTitle) return window.SideDream?.title(p.flags.endingTitle) || p.flags.endingTitle;
+        if (p.flags.cl_imuAbdicated) return "세계를 풀어 준 왕좌의 주인";
+        if (window.HolyKnights?.throne(p)) return "빈 왕좌의 숨은 주인";
         if (p.flags.imuDefeated) return "세계를 구한 자";
         if (cause.type === "세계의 수몰") return "가라앉은 세계의 마지막 세대";
         if (p.job === "노예") return "자유를 되찾지 못한 영혼";
@@ -23621,6 +23628,7 @@
             if(!x && d.key.startsWith("adm_")) x=window.AdmiralEvents?.restore(d.key)||null;
             if(!x && d.key.startsWith("srace_")) x=window.SpecialRaces?.restore(d.key)||null;
             if(!x && d.key.startsWith("nr_")) x=window.NamedRecruit?.restore(d)||null;
+            if(!x && d.key.startsWith("hkn_")) x=window.HolyKnights?.restore(d.key)||null;
             if(!x && d.key.startsWith("cl_")) x=window.CanonMilestones?.restore(d.key)||null;
             if(!x && d.key.startsWith("ff_")) x=window.FruitFinisher?.restore(d)||null;
             if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
@@ -25853,7 +25861,7 @@
                 },
               ],
             },
-          ],
+          ].filter((x) => !(x.title === "노예를 대하는 법" && window.HolyKnights?.isImu(p))),
           3,
         );
       }
@@ -25913,6 +25921,7 @@
         log(`천룡인의 지위를 버리고 ${d.name}(으)로 내려감`);
       }
       function celestialMajorScene() {
+        if (globalThis.HolyKnights?.throne(p)) return null; // 왕좌에서 내려오는 일은 전용 장면에서
         if ((p.flags.kindNoble || 0) + (p.flags.curiousWorld || 0) >= 2)
           return {
             essential: true,
@@ -25946,7 +25955,7 @@
       }
       // 천룡인 전용 진급: 공적 종류를 누적하고, 합격한 시험은 반복 보상하지 않는다.
       function nobleExamScene() {
-        if (p.status !== "천룡인" || p.age < 18 || p.story || worldFreed() || p.flags.impelDown || p.job === "노예") return null;
+        if (window.HolyKnights?.isImu(p) || p.status !== "천룡인" || p.age < 18 || p.story || worldFreed() || p.flags.impelDown || p.job === "노예") return null;
         const lv = p.rankLevel || 0, sd = standing(), f = p.flags;
         if (lv >= 5) return null;
         const track = f.nobleExam || {};
@@ -26028,7 +26037,7 @@
             offer("cel_exam_entry_patrol","견습 기사의 첫 경비 임무","판게아 성의 경비를 맡는다. 현역 기사와 함께 침입자를 막거나 경비 계획을 점검할 수 있다.",[
               combat("침입자를 막는다","성지의 침입자",.08,"cel_exam_entry_patrol",8,{combat:25,health:30}),
               opt("경비 배치의 빈틈을 찾아낸다","지식 20 이상이면 임무 완수.",qualify("cel_exam_entry_patrol",8,"성지 경비 임무를 완수함",{knowledge:3}),{knowledge:20}),train]),
-            ready("cel_exam_training",2) ? scene("cel_exam_training",p.seenScenes?.cel_knight!==undefined?"낙제자의 재도전":"피가로랜드 가문의 가르침",
+            ready("cel_exam_training",2) ? scene("cel_exam_training",p.seenScenes?.cel_knight!==undefined?"낙제자의 재도전":"피거랜드 가문의 가르침",
               "기사단 교관이 부족한 자세와 힘을 지적한다. 다시 도전할 수 있도록 검술과 체력을 단련할 기회다.",[
                 train,opt("기본기와 패기 감각을 익힌다","전투력·무투술 상승. 이미 습득한 패기 숙련도 상승.",()=>{
                   p.combat+=4;sk("무투술",3);for(const h of p.haki||[]){p.hakiLv ||= {};p.hakiLv[h]=Math.min(100,(p.hakiLv[h]||0)+3);}log("교관의 특별 수련을 받음");}),defer]) : null
@@ -26037,7 +26046,7 @@
         if (lv === 3) {
           if (count("cel_exam_officer_") >= 2 && sd >= 55 && ready("cel_knight_up",3))
             return scene("cel_knight_up","간부 승급 시험 — 기사단의 서열전",
-              "서로 다른 임무에서 공을 세운 기사들이 간부 자리를 두고 겨룬다. 샴록이 지켜보는 가운데 현역 간부와 마지막 시험을 치른다.",[
+              "서로 다른 임무에서 공을 세운 기사들이 간부 자리를 두고 겨룬다. 샴록이 지켜보는 가운데 현역 간부와 마지막 시험을 치른다.".replace("샴록이",window.CanonLife?.isSelf?.(p,"shamrock")?"갈링이":"샴록이"),[
                 combat("현역 기사단 간부에게 도전한다","신의 기사단 간부 시험관",-.18,"cel_exam_pass_officer",10,{health:35},()=>{
                   if(rank(4)){achieve("신의 기사단 간부 승급");log("신의 기사단 간부로 승격됨");}
                 }),train,defer],3);
@@ -26055,8 +26064,8 @@
             offer("cel_exam_officer_command","지휘관의 자격","여러 기사에게 동시에 임무를 맡겨야 한다. 지휘관 후보가 작전 계획을 제출한다.",[
               opt("병력을 나누고 퇴로를 확보한다","지식 30 이상이면 지휘 평가 통과.",qualify("cel_exam_officer_command",14,"기사단 지휘 평가 통과",{knowledge:3}),{knowledge:30}),
               opt("작전 기록을 연구한다","지식 상승.",()=>{p.knowledge+=6;log("기사단 작전 기록을 연구함");}),defer]),
-            offer("cel_exam_officer_shamrock","샴록의 시험","샴록은 기사에게 힘뿐 아니라 침착한 판단도 필요하다고 말한다. 그의 교관이 실전 시험을 시작한다.",[
-              combat("교관과 실전 시험을 치른다","피가로랜드 가문의 기사",-.25,"cel_exam_officer_shamrock",15,{health:35}),train])
+            offer("cel_exam_officer_shamrock",window.CanonLife?.isSelf?.(p,"shamrock")?"갈링의 시험":"샴록의 시험",(window.CanonLife?.isSelf?.(p,"shamrock")?"갈링":"샴록")+"은 기사에게 힘뿐 아니라 침착한 판단도 필요하다고 말한다. 그의 교관이 실전 시험을 시작한다.",[
+              combat("교관과 실전 시험을 치른다","피거랜드 가문의 기사",-.25,"cel_exam_officer_shamrock",15,{health:35}),train])
           ]);
         }
         if (lv === 4) {
@@ -26097,6 +26106,7 @@
         if (!isHighNoble() || worldFreed()) return null;
         const lv = p.rankLevel;
         const ready = (key, gap) => p.age - (p.seenScenes?.[key] ?? -Infinity) >= gap;
+        if (window.HolyKnights?.isImu(p)) return window.HolyKnights.duty(p);
         if (lv >= 5 && !p.flags.imuSecret)
           return {
             major: true,
@@ -26543,7 +26553,7 @@
         });
         const c = (title, desc, run) => ({ title, desc, run });
         if (p.status === "천룡인") {
-          if ((f.nobleDissent || 0) < 3 || f.nobleWarned) return null;
+          if ((f.nobleDissent || 0) < 3 || f.nobleWarned || window.HolyKnights?.isImu(p)) return null;
           return {
             key: "cel_knight_warning",
             title: "신의 기사단의 경고",
@@ -31382,7 +31392,7 @@
       }
       // 이무를 쓰러뜨렸거나 세계정부 타도의 꿈을 이뤘다면 세계정부의 추격과 천룡인의 지배는 끝난다
       function worldFreed() {
-        return !!(p.flags.imuDefeated || dreamWasCompleted("overthrow"));
+        return !!(p.flags.imuDefeated || p.flags.cl_imuAbdicated || dreamWasCompleted("overthrow"));
       }
       // 세계 침수를 피하는 사람과 장소
       function floodSafe() {
@@ -32600,11 +32610,11 @@
             major: true,
             key: "void_reveal",
             title: "비밀의 모든 것을 세계에 알리기",
-            body: "당신의 손에는 세계를 뒤집을 진실이 있습니다. 이 진실을 세상에 알리면, 세계정부의 정점에 앉은 자가 직접 당신을 지우러 올 것입니다. 침묵한다면 진실은 당신과 함께 사라집니다.",
+            body: "당신의 손에는 세계를 뒤집을 진실이 있습니다. 이 진실을 세상에 알리면, " + (window.HolyKnights?.isImu(p) ? "당신이 비워 두고 떠난 왕좌의 비밀까지 모두 드러날 것입니다." : "세계정부의 정점에 앉은 자가 직접 당신을 지우러 올 것입니다.") + " 침묵한다면 진실은 당신과 함께 사라집니다.",
             choices: [
               {
                 title: "비밀의 모든 것을 세계에 알린다",
-                desc: "전 세계에 진실이 퍼진다. 그리고 곧바로 이무와의 결전이 시작된다.",
+                desc: "전 세계에 진실이 퍼진다. " + (window.HolyKnights?.isImu(p) ? "이제 비밀은 없다." : "그리고 곧바로 이무와의 결전이 시작된다."),
                 run: () => {
                   p.flags.voidRevealed = true;
                   shiftWorld("unrest", 3);
@@ -32613,7 +32623,7 @@
                   );
                   achieve("공백의 100년의 진실을 세계에 알림");
                   log("공백의 100년의 진실을 세계에 알림");
-                  if (!p.flags.imuDefeated)
+                  if (!p.flags.imuDefeated && !window.HolyKnights?.isImu(p))
                     scenes.splice(sceneIndex + 1, 0, imuForcedScene());
                 },
               },
@@ -36381,6 +36391,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               },
             ],
           };
+        if (st === 2 && window.HolyKnights?.isImu(p)) { p.flags.nationStage = 99; return null; } // 빈 왕좌의 주인이 바로 나다
         if (st === 2)
           return {
             essential: true,
@@ -36478,9 +36489,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               effect: () => {
                 p.happiness += 10;
                 p.reputation += 10;
-                log("이무와는 이미 결판을 냄");
+                log(window.HolyKnights?.isImu(p) ? "비어 있는 왕좌를 지나침" : "이무와는 이미 결판을 냄");
               },
-              summary: "이무와는 이미 결판을 냄",
+              summary: window.HolyKnights?.isImu(p) ? "비어 있는 왕좌를 지나침" : "이무와는 이미 결판을 냄",
             };
           }
           const friend = p.flags.strawHat === "friend";
@@ -38532,7 +38543,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (
             sc &&
             (sc.key === "imu_pirate_king_first" || sc.key === "imu_phase2") &&
-            imuBeatenByMe() &&
+            (imuBeatenByMe() || window.HolyKnights?.isImu(p)) &&
             !p.flags.pirateKingAchieved
           )
             return {
@@ -38540,14 +38551,14 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               major: true,
               key: "imu_pirate_king_skip",
               tags: ["imu"],
-              title: "라프텔 이후 — 이미 쓰러뜨린 상대",
-              body: "라프텔의 하늘이 잠시 검게 물들었지만, 이무는 끝내 모습을 드러내지 않았습니다. 이미 한 번 당신에게 진짜 모습까지 꺾인 세계의 지배자에게는 더 이상 맞설 힘이 남아 있지 않았습니다. 원피스로 가는 길을 막는 자는 이제 없습니다.",
+              title: window.HolyKnights?.isImu(p) ? "라프텔 이후 — 비어 있는 왕좌" : "라프텔 이후 — 이미 쓰러뜨린 상대",
+              body: window.HolyKnights?.isImu(p) ? "라프텔의 하늘이 잠시 검게 물들었지만 아무도 나타나지 않았습니다. 이 바다의 비밀을 지키려 내려왔어야 할 왕좌의 주인은 바로 당신입니다. 당신이 비워 두고 떠난 의자에는 아무도 앉지 않았습니다." : "라프텔의 하늘이 잠시 검게 물들었지만, 이무는 끝내 모습을 드러내지 않았습니다. 이미 한 번 당신에게 진짜 모습까지 꺾인 세계의 지배자에게는 더 이상 맞설 힘이 남아 있지 않았습니다. 원피스로 가는 길을 막는 자는 이제 없습니다.",
               choices: null,
               effect: () => {
-                log("이무와는 이미 결판을 냄");
+                log(window.HolyKnights?.isImu(p) ? "비어 있는 왕좌를 지나침" : "이무와는 이미 결판을 냄");
                 pirateKingAward();
               },
-              summary: "이무와는 이미 결판을 냄",
+              summary: window.HolyKnights?.isImu(p) ? "비어 있는 왕좌를 지나침" : "이무와는 이미 결판을 냄",
             };
           return sc;
         };
@@ -38559,27 +38570,27 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (
             sc &&
             sc.key === "nidhogg_imu_final" &&
-            p.flags.imuFinalVictoryAge != null
+            (p.flags.imuFinalVictoryAge != null || window.HolyKnights?.isImu(p))
           )
             return {
               essential: true,
               major: true,
               key: "nidhogg_imu_final",
               tags: ["imu"],
-              title: "이무와의 전투 — 이미 끝난 싸움",
-              body: "판게아 성의 깊은 곳에 도달했지만, 빈 왕좌는 비어 있었습니다. 세계의 지배자 이무는 이미 당신의 손에 진짜 모습까지 쓰러졌습니다. 니드호그의 힘과 라그니르의 철뢰가 조용히 잦아듭니다.",
+              title: window.HolyKnights?.isImu(p) ? "비어 있는 왕좌" : "이무와의 전투 — 이미 끝난 싸움",
+              body: window.HolyKnights?.isImu(p) ? "판게아 성의 깊은 곳에 도달했지만 왕좌는 비어 있었습니다. 원래 그 자리에 앉아야 했던 사람은 당신입니다. 니드호그의 힘과 라그니르의 철뢰가 조용히 잦아들고, 주인 없는 의자만 남았습니다." : "판게아 성의 깊은 곳에 도달했지만, 빈 왕좌는 비어 있었습니다. 세계의 지배자 이무는 이미 당신의 손에 진짜 모습까지 쓰러졌습니다. 니드호그의 힘과 라그니르의 철뢰가 조용히 잦아듭니다.",
               choices: null,
               effect: () => {
                 p.flags.imuDefeated = true;
                 p.flags.nidhoggSagaStage = 4;
                 p.reputation = clamp(p.reputation + 20);
                 p.happiness = clamp(p.happiness + 10);
-                achieve("니드호그의 힘으로 이무를 쓰러뜨림");
+                if (!window.HolyKnights?.isImu(p)) achieve("니드호그의 힘으로 이무를 쓰러뜨림");
                 log(
-                  "이무와의 악연에 이미 종지부를 찍었음",
+                  window.HolyKnights?.isImu(p) ? "비워 둔 왕좌 앞에서 옛 자리와 작별함" : "이무와의 악연에 이미 종지부를 찍었음",
                 );
               },
-              summary: "이무와는 이미 결판을 냄",
+              summary: window.HolyKnights?.isImu(p) ? "비어 있는 왕좌를 지나침" : "이무와는 이미 결판을 냄",
             };
           return sc;
         };
@@ -51164,10 +51175,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking-legend.js?v=1" defer></script>
     <script src="rumors.js?v=1" defer></script>
     <script src="noble-royal.js?v=4" defer></script>
-    <script src="collection.js?v=side1" defer></script>
-    <script src="canon-sd.js?v=teachCrew1" defer></script>
+    <script src="collection.js?v=knight1" defer></script>
+    <script src="canon-sd.js?v=knight1" defer></script>
     <script src="beast-sd.js?v=1" defer></script>
-    <script src="canon-life.js?v=race1" defer></script>
+    <script src="canon-life.js?v=knight1" defer></script>
     <script src="pixel-avatar.js?v=daily1" defer></script>
     <script src="companion-battle.js?v=finish1" defer></script>
     <script src="battle-visuals.js?v=beast1" defer></script>
@@ -51180,7 +51191,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="marineford.js?v=2" defer></script>
-    <script src="special-islands.js?v=admiral1" defer></script>
+    <script src="special-islands.js?v=knight1" defer></script>
     <script src="romance-conversations.js?v=uta1" defer></script>
     <script src="npc-dialogue.js?v=side1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -51195,7 +51206,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="fan-letter.js?v=fanFrequency1" defer></script>
     <script src="family-route.js?v=side1" defer></script>
     <script src="cipher-pol.js?v=luna1" defer></script>
-    <script src="imu-trust.js?v=1" defer></script>
+    <script src="imu-trust.js?v=knight1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="island-routes.js?v=marineford1" defer></script>
     <script src="visit-history.js?v=1"></script>
@@ -51214,7 +51225,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="davy-back-fight.js?v=box1" defer></script>
     <script src="named-recruit.js?v=josa1" defer></script>
     <script src="crew-stand-in.js?v=1" defer></script>
-    <script src="canon-milestones.js?v=gradeA1" defer></script>
+    <script src="holy-knights.js?v=1" defer></script>
+    <script src="canon-milestones.js?v=knight1" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
     <script src="toki-future.js?v=berth1" defer></script>
     <script src="future-characters.js?v=luna1" defer></script>

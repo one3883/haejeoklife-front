@@ -2,7 +2,8 @@
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.ImuTrust=factory();})(globalThis,function(){
 "use strict";
 const clamp=n=>Math.max(0,Math.min(100,Math.round(n)));
-const high=P=>P?.status==="천룡인"&&(P.rankLevel||0)>=3;
+// 이무 본인으로 살 때는 자기 자신의 신임을 따지지 않는다.
+const high=P=>P?.status==="천룡인"&&(P.rankLevel||0)>=3&&P.flags?.canonLife?.id!=="imu";
 const active=P=>high(P)&&!P.story&&!P.flags?.imuDefeated&&!P.flags?.deathCause&&!P.flags?.pendingDeath&&!P.flags?.impelDown&&P.health>0;
 function state(P){
  if(!P.flags.imuTrust||typeof P.flags.imuTrust!=="object"){

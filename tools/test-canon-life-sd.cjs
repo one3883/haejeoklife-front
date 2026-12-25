@@ -1,5 +1,5 @@
 /* node tools/test-canon-life-sd.cjs
- * 원작 인물로 살기 46명이 16세부터 자기 전용 도트로 보이는지(서로 다른 그림·눈 깜박임·숨쉬기·화면 밖으로 잘림 없음), 4~15세는 어린 시절 도트, 0~3세는 보통 아기인지 본다. */
+ * 원작 인물로 살기 52명이 16세부터 자기 전용 도트로 보이는지(서로 다른 그림·눈 깜박임·숨쉬기·화면 밖으로 잘림 없음), 4~15세는 어린 시절 도트, 0~3세는 보통 아기인지 본다. */
 "use strict";
 const assert=require("node:assert/strict"),path=require("node:path");
 let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: playwright is not installed");process.exit(0);}
@@ -23,8 +23,8 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
   });
  });
  await browser.close();
- assert.deepEqual(errors,[]);assert.equal(R.length,46);
+ assert.deepEqual(errors,[]);assert.equal(R.length,52);
  for(const r of R){assert(r.own,r.id+" 전용 도트 없음");assert.equal(r.name,r.id);assert(r.kidArt,r.id+" 어린 시절 도트 없음");assert(r.adult&&r.old&&r.kid4&&r.kid15&&!r.baby,r.id+" "+JSON.stringify([r.baby,r.kid4,r.kid15,r.adult,r.old]));assert.equal(r.kidEdge,0,r.id+" 어린이 잘림");assert(r.kidFrames>=2,r.id+" 어린이 움직임");assert.equal(r.edge,0,r.id+" 잘림");assert(r.frames>=2,r.id+" 움직임");assert(r.npc,r.id);}
- assert.equal(new Set(R.flatMap(r=>[r.art,r.kidArt])).size,92);
- console.log("PASS: 원작 인물 46명 — 4~15세 어린 시절 도트, 16세부터 어른 도트, 서로 다른 그림, 눈 깜박임·숨쉬기, 잘림 없음");
+ assert.equal(new Set(R.flatMap(r=>[r.art,r.kidArt])).size,104);
+ console.log("PASS: 원작 인물 52명 — 4~15세 어린 시절 도트, 16세부터 어른 도트, 서로 다른 그림, 눈 깜박임·숨쉬기, 잘림 없음");
 })().catch(e=>{console.error(e);process.exit(1);});
