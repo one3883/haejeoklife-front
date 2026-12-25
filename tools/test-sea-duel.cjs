@@ -30,7 +30,7 @@ ok(good>=30,"정확히 쏘면 대부분 이김 "+good+"/36");ok(bad<=8,"엉뚱�
 ok(!D.validResult({won:true,quit:true,hull:50,sea:"신세계"})&&!D.validResult({won:true,hull:0,sea:"신세계"}),"앞뒤가 안 맞는 결과 거부");
 
 const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
-for(const t of ["가장 평화로운 바다","혹독한 북쪽 바다","남쪽 바다의 무역선","변덕스러운 날씨\""])ok(!html.includes('"'+t.replace('"','')+'"'),"삭제한 사건 "+t);
+for(const t of ["가장 평화로운 바다","혹독한 북쪽 바다","남쪽 바다의 무역선","변덕스러운 날씨"])ok(!html.includes('"'+t+'"'),"삭제한 사건 "+t);
 ok(html.includes("sea_wb_mafia")&&html.includes("sea_gl_logpose")&&html.includes("sea_nw_tribute"),"다른 바다 사건은 그대로");
 
 let chromium;try{({chromium}=require("playwright"));}catch{console.log("PASS(model only): 포격전 "+n+"개");process.exit(0);}
