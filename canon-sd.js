@@ -1147,7 +1147,7 @@ function renderRocksEra(id,blink,breath,variant){
 }
 // 원작 인물로 살기 어린이(4~15세) 도트 42명. render(id,…,"kid")로 부르고, 에이스·사보·우타·로키는 원래 있던 어린 시절 그림을 쓴다.
 const KID_OLD={ace:"ace_child",sabo:"sabo_child",uta:"uta_child",loki:"loki_child"};
-const KIDS=new Set("zoro nami usopp robin franky jinbe law bonney katakuri yamato koby smoker garp vivi shirahoshi wapol carrot kinemon sanji tashigi helmeppo pudding hachi dadan kaya nojiko makino rebecca momonosuke hiyori inuarashi nekomamushi iceburg keimi dorry brogy pell conis mihawk doflamingo akainu crocodile".split(" "));
+const KIDS=new Set("zoro nami usopp robin franky jinbe law bonney katakuri yamato koby smoker garp vivi shirahoshi wapol carrot kinemon sanji tashigi helmeppo pudding hachi dadan kaya nojiko makino rebecca momonosuke hiyori inuarashi nekomamushi iceburg keimi dorry brogy pell conis mihawk doflamingo akainu crocodile garling shamrock gunko sommers killingham imu".split(" "));
 function kidForm(id){return KID_OLD[id]?{id:KID_OLD[id],variant:""}:KIDS.has(id)?{id,variant:"kid"}:null;}
 function renderKid(id,blink=false,breath=false){
  const c=document.createElement("canvas");c.width=32;c.height=44;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
@@ -1299,6 +1299,24 @@ function renderKid(id,blink=false,breath=false){
  case "crocodile": // 뒤로 넘긴 검은 머리·조끼와 스카프·새끼 악어
   body("#e8a64a","#43424f",S,F);head(B,"#5f5b6b",null);P(9,18,14,3,B);for(const x of [11,14,17,20])P(x,18,1,4,"#5f5b6b");Q(9,22,1,7,B);Q(12,24,2,1,I);P(13,29,5,1,"#8d5a43");P(13,32,6,2,"#4f8f8a");P(15,34,2,2,"#4f8f8a");Q(12,35,1,2,"#a9682e");
   P(22,35,9,5,I);P(24,33,3,3,I);P(23,36,7,2,"#6f9f58");P(24,34,2,2,"#6f9f58");P(25,34,1,1,I);P(23,38,6,1,F);P(28,36,1,1,"#4d7a3e");break;
+ case "garling": // 초승달처럼 솟은 옅은 머리·흰 예복·긴 칼
+  Q(8,31,4,9,"#d8d4c8");body("#343741","#4a4354",S,"#343741");head("#e2d9ba","#f7f1da",null);L(11,18,8,12,I,3);L(20,18,23,12,I,3);L(11,18,9,12,"#e2d9ba",2);L(21,18,23,12,"#e2d9ba",2);P(9,19,14,3,"#e2d9ba");P(15,20,2,4,"#e2d9ba");Q(12,24,2,1,I);P(14,30,4,1,"#8d5a43");P(12,32,8,2,G);P(15,34,2,3,G);
+  L(26,40,26,17,I,3);L(27,39,27,18,M);P(24,34,6,1,G);break;
+ case "shamrock": // 붉은 긴 머리·흰 망토·세 머리 개가 새겨진 검
+  back("#a63239",36);Q(7,31,4,9,F);body("#30333d","#4a4354",S,F);head("#a63239","#d65f60","part");bob("#a63239",33);P(14,30,4,1,"#a5614f");Q(11,32,3,2,F);P(15,33,2,2,G);P(11,36,10,1,G);
+  L(26,39,26,20,I,3);L(27,38,27,21,"#7c8794");R(24,33,6,4,B);for(const x of [25,27])P(x,34,1,1,R0);break;
+ case "gunko": // 창백한 머리·선글라스 띠·몸에 감은 붕대
+  bob("#c6c0a6",31);body("#49434e","#49434e",F,F);head("#c6c0a6","#e8e3cc","full",F);bob("#c6c0a6",31);P(9,18,14,3,I);P(10,18,12,2,"#3b424b");Q(12,26,2,blink?1:2,"#5b8fa8");P(15,30,2,1,"#b58b63");for(const y of [33,35])P(11,y,10,1,M);
+  L(23,36,28,31,I,2);P(26,29,4,2,F);P(28,31,2,3,F);L(23,36,28,31,F);break;
+ case "sommers": // 회갈색 곱슬머리·보라 셔츠·가시덩굴
+  body("#8d5964",B,S,F);head("#cfc7b2","#ece6d4","jag");for(const x of [10,14,18,22]){E(x,18,2,2,I);}for(const x of [10,14,18,22])E(x,18,1,1,"#cfc7b2");P(13,30,6,1,I);P(14,30,4,1,F);P(13,32,6,2,F);
+  for(const x of [4,26]){L(x,40,x+1,23,I,3);L(x,40,x+1,23,"#536b49",2);for(let y=25;y<39;y+=4){P(x-1,y,1,1,"#8fae7c");P(x+3,y+2,1,1,"#8fae7c");}}break;
+ case "killingham": // 초록빛 살결·작은 뿔·졸린 눈·베개
+  {const sk="#a9d0b0";body("#dedee0","#374b5a",sk);head("#374b5a","#5d7787","side",sk,"#c98f2e");L(10,18,8,13,I,2);L(21,18,23,13,I,2);P(8,13,1,4,G);P(23,13,1,4,G);Q(12,26,2,1,"#6d9d7c");P(14,30,4,1,"#5f8a6c");P(20,29,2,2,"#cfe6ee");P(11,33,10,1,G);
+  R(20,33,10,7,F);P(21,38,8,1,"#cfc7b8");P(24,35,2,1,"#b7c4d6");break;}
+ case "imu": // 높은 관 같은 그림자·붉은 눈·바닥에 끌리는 검은 옷
+  {const N="#17131f",V="#2f263a";for(const [x,y] of [[10,14],[15,11],[20,14]]){P(x,y,2,8,"#24202d");}P(9,19,14,4,"#24202d");E(16,26,7,6,V);E(16,26,6,5,N);for(let y=31;y<42;y++){const h=Math.min(9,5+Math.floor((y-31)/2));P(16-h,y,2*h,1,y%4===0?"#272032":N);}
+  Q(11,33,1,8,V);Q(12,26,2,blink?1:2,"#fa4451");if(!blink)Q(13,26,1,1,"#f8878a");P(23,30,3,2,"#e6c35a");P(24,29,1,1,"#e6c35a");break;}
  }
  const img=g.getImageData(0,0,32,44),d=img.data,solid=(x,y)=>x>=0&&x<32&&y>=0&&y<44&&d[(y*32+x)*4+3]>200,mark=[];let headTop=43;
  for(let y=0;y<44;y++)for(let x=0;x<32;x++){if(solid(x,y))headTop=Math.min(headTop,y);else if(solid(x-1,y)||solid(x+1,y)||solid(x,y-1)||solid(x,y+1))mark.push((y*32+x)*4);}
@@ -1358,7 +1376,7 @@ function render(id,blink=false,breath=false,variant=""){
  if(id==="imu"){
   // Tall crown and flowing, almost featureless silhouette.
   P(11,5,2,10,"#24202d");P(15,2,2,14,"#24202d");P(19,5,2,10,"#24202d");P(10,11,12,4,"#24202d");
-  R(11,14,10,10,"#14111d","#3b2e46");P(13,18,2,1,"#fa4451");P(18,18,2,1,"#fa4451");P(14,19,1,1,"#f8878a");P(18,19,1,1,"#f8878a");
+  R(11,14,10,10,"#14111d","#3b2e46");P(13,18,2,1,blink?"#6d2430":"#fa4451");P(18,18,2,1,blink?"#6d2430":"#fa4451");if(!blink){P(14,19,1,1,"#f8878a");P(18,19,1,1,"#f8878a");}
   for(let y=24;y<42;y++){const h=Math.min(13,5+Math.floor((y-24)/2));P(16-h,y,2*h,1,y%4===0?"#272032":"#17131f");}
   P(9,27,2,13,"#2f263a");P(21,29,2,12,"#2f263a");
  }else{

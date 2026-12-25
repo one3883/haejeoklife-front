@@ -33,8 +33,8 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  await browser.close();
  assert.deepEqual(errors,[]);
  assert.deepEqual(R.bad,[]);
- assert.equal(R.count,46);assert.deepEqual(R.grades,{A:13,B:14,C:19});
- assert.equal(badges.length,46);assert.equal(badges.filter(x=>x==="A").length,13);
- assert.match(link,/46명/);
- console.log("PASS: 원작 인물 46명 — 출생·민간인 시작·해마다 사건·등급 표시",JSON.stringify(R.grades));
+ assert.equal(R.count,52);assert.deepEqual(R.grades,{A:16,B:17,C:19});
+ assert.equal(badges.length,52);assert.equal(badges.filter(x=>x==="A").length,16);
+ assert.match(link,/52명/);
+ console.log("PASS: 원작 인물 52명 — 출생·민간인 시작·해마다 사건·등급 표시",JSON.stringify(R.grades));
 })().catch(e=>{console.error(e);process.exit(1);});
