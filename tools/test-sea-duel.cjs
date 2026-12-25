@@ -1,0 +1,78 @@
+/* 다른 바다 첫 방문 포격전: 미니게임 계산 + 실제 게임 화면 연결 */
+const path=require("path"),fs=require("fs"),D=require("../cannon-duel.js");
+let n=0;const ok=(v,m)=>{if(!v)throw Error("실패: "+m);n++;};
+const SEAS=Object.keys(D.SEAS);
+ok(SEAS.length===6&&new Set(SEAS.map(k=>D.SEAS[k].desc)).size===6&&new Set(SEAS.map(k=>D.SEAS[k].trait)).size===6,"바다 여섯 곳의 설명이 모두 다름");
+ok(new Set(SEAS.map(k=>JSON.stringify([D.SEAS[k].amp,D.SEAS[k].wind,D.SEAS[k].rocks||0,!!D.SEAS[k].fog,!!D.SEAS[k].storm]))).size===6,"바다마다 맵이 다름");
+// 조준한 대로 날아가고, 두 배가 번갈아 쏘며, 반드시 끝난다
+function play(sea,seed,err,opts){
+ const s=D.create({sea,nav:50,hull:100,...opts},seed);let guard=0;
+ while(!s.done&&guard++<40){
+  if(s.turn===0){const z=D.solve(s,0,[48,58]);ok(D.fire(s,0,z.a,Math.min(100,z.q+err))!==null,"발사");}else ok(D.foeTurn(s)!==null,"상대 발사");
+  D.endTurn(s);
+ }
+ ok(s.done&&D.validResult(D.result(s)),"끝난 결과 "+sea);return s;
+}
+let good=0,bad=0;
+for(const sea of SEAS)for(let i=1;i<=6;i++){good+=play(sea,i*991,0).won;bad+=play(sea,i*991,-30).won;}
+ok(good>=30,"정확히 쏘면 대부분 이김 "+good+"/36");ok(bad<=8,"엉뚱하게 쏘면 대부분 짐 "+bad+"/36");
+{const a=play("신세계",5,0),b=play("신세계",5,0);ok(JSON.stringify(D.result(a))===JSON.stringify(D.result(b))&&a.ships[1].hp===b.ships[1].hp,"같은 seed는 같은 결과");}
+{const s=D.create({sea:"그랜드 라인 전반부",nav:0},3),y=D.height(s,200),w=s.wind;ok(D.height(s,200)===y,"조준 중에는 파도가 멈춤");
+ ok(D.fire(s,1,45,60)===null&&!D.move(s,5000),"남의 차례·먼 이동 거부");
+ const x=s.ships[0].x,f=s.fuel;ok(D.move(s,10)&&s.ships[0].x===x+10&&s.fuel===f-10,"이동력 소모");
+ D.fire(s,0,45,20);ok(!D.move(s,10)||s.turn===0,"발사 뒤");D.endTurn(s);ok(D.height(s,200)!==y&&s.turn===1,"한 발 뒤 파도가 바뀜");ok(typeof w==="number","바람");}
+{const s=D.create({sea:"이스트 블루"},8);ok(D.fire(s,0,60,55,"pierce")&&s.ammo.pierce===0,"관통탄 소모");D.endTurn(s);D.foeTurn(s);D.endTurn(s);ok(D.fire(s,0,60,55,"pierce")===null,"다 쓴 포탄은 못 씀");
+ const t=D.create({sea:"이스트 블루"},8);const r=D.fire(t,0,70,45,"water");t.t++;ok(r.kind==="water"&&t.bumps.some(b=>b.h>50),"물기둥탄이 파도를 일으킴");}
+{const s=D.create({sea:"노스 블루"},4),k=s.rocks[0];let r=null;for(let q=50;q<=100&&r?.kind!=="rock";q+=2)r=D.trace(s,0,18,q);ok(r.kind==="rock"&&k.hp===2,"빙산이 낮은 포탄을 막음");}
+{const s=D.create({sea:"사우스 블루"},4),sign=Math.sign(s.wind);let same=true;for(let i=0;i<6&&!s.done;i++){s.turn?D.foeTurn(s):D.fire(s,0,45,20);D.endTurn(s);same=same&&Math.sign(s.wind)===sign;}ok(same,"무역풍은 한 방향");}
+{const s=D.create({sea:"신세계"},4);s.bolt=s.ships[0].x;const hp=s.ships[0].hp;D.fire(s,0,45,20);D.endTurn(s);s.ships[1].shots=0;D.fire(s,1,80,20);D.endTurn(s);ok(s.struck.hit[0]&&hp-s.ships[0].hp>=14,"표시된 자리에 벼락");}
+{const s=D.create({sea:"웨스트 블루",gunner:true,navigator:true},4);ok(D.useAid(s,"calm")&&s.wind===0&&!D.useAid(s,"calm")&&D.useAid(s,"scope")&&s.scope,"동료 도움은 한 번씩");D.forfeit(s);ok(!D.result(s).won&&D.validResult(D.result(s)),"물러나면 패배");}
+ok(!D.validResult({won:true,quit:true,hull:50,sea:"신세계"})&&!D.validResult({won:true,hull:0,sea:"신세계"}),"앞뒤가 안 맞는 결과 거부");
+
+const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
+for(const t of ["가장 평화로운 바다","혹독한 북쪽 바다","남쪽 바다의 무역선","변덕스러운 날씨\""])ok(!html.includes('"'+t.replace('"','')+'"'),"삭제한 사건 "+t);
+ok(html.includes("sea_wb_mafia")&&html.includes("sea_gl_logpose")&&html.includes("sea_nw_tribute"),"다른 바다 사건은 그대로");
+
+let chromium;try{({chromium}=require("playwright"));}catch{console.log("PASS(model only): 포격전 "+n+"개");process.exit(0);}
+(async()=>{
+ const browser=await chromium.launch();const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});const errors=[];page.on("pageerror",e=>errors.push(e.message));
+ await page.goto("file://"+path.resolve(__dirname,"../index.html"));await page.waitForTimeout(800);
+ const setup=await page.evaluate(()=>{
+  window.gtag=()=>{};window.confirm=()=>true;window.alert=()=>{};begin();try{setAutoPlay(false);}catch{}
+  const spot=sea=>places.find(d=>d.sea===sea&&!d.storyOnly&&!d.special&&VisitHistory.seaOf(d));
+  window.__set=(status,vessel,home="이스트 블루")=>{Object.assign(p,{age:30,status,job:status==="민간인"?"상인":status,health:100,combat:60,money:5000000,reputation:20,bounty:status==="해적"?50000000:0,npcs:[],vessel:vessel?makeVessel("캐러벨","테스트호"):null});
+   p.flags.seaDuel=undefined;p.flags.ownCrew=status==="해적";p.place=spot(home);p.sea=home;p.birthPlace=p.place;p.visitedPlaces=[p.place.name];p.visitedSeas=[home];p.visitSeaByPlace={[p.place.name]:home};p.worldMap=undefined;p.saga&&(p.saga.trips=[]);
+   scenes=[{key:"t0",title:"t",body:"t",choices:null}];sceneIndex=0;};
+  window.__go=sea=>{arrive(spot(sea));return scenes.slice(1).map(s=>s.key).filter(k=>k?.startsWith("cnd_"));};
+  const out={};
+  for(const [name,st,v] of [["pirate","해적",true],["navy","해군",false],["rev","혁명군",false],["civShip","민간인",true],["civ","민간인",false]]){__set(st,v);out[name]=SeaDuel.ORDER.map(s=>{scenes.length=1;const r=__go(s).length;delete p.flags.seaDuel?.pending;if(r)p.flags.seaDuel.done[s]=1;return r;}).join("");}
+  __set("해적",true);out.first=__go("신세계").length;scenes.length=1;const s=SeaDuel.duelScene(p);s.choices[1].run();scenes.length=1;p.place=spot("이스트 블루");p.sea="이스트 블루";markSea();out.again=__go("신세계").length;
+  __set("해적",true);p.age=12;out.kid=__go("신세계").length;
+  __set("해적",true);p.visitedSeas=undefined;p.visitedPlaces=undefined;scenes.length=1;markSea();out.old=scenes.length-1;
+  // 문장 길이와 복원
+  out.text=SeaDuel.ORDER.map((sea,i)=>{__set(i%2?"해군":"해적",i%2===0,sea==="이스트 블루"?"신세계":"이스트 블루");__go(sea);const d=scenes.find(s=>s.key?.startsWith("cnd_"));return {title:d.title,len:d.body.length,ch:d.choices.map(c=>[c.title,c.desc]),re:SeaDuel.restore(d.key)?.title===d.title,allowed:SpecialIslands?true:0};});
+  // 져도 배와 목숨은 남는다
+  __set("해적",true);p.vessel.hull=3;p.health=2;SeaDuel.settle(p,"신세계","self",false,0);out.lose={hull:p.vessel?.hull,health:p.health,re:(r=>SeaDuel.restore(r.key)?.body===r.body)(scenes.find(s=>s.key?.startsWith("cnd_result")))};
+  return out;
+ });
+ const all="011111";
+ ok(setup.pirate===all&&setup.navy===all&&setup.rev===all&&setup.civShip===all&&setup.civ==="000000","대상과 바다마다 한 번 "+JSON.stringify(setup));
+ ok(setup.first===1&&setup.again===0&&setup.kid===0&&setup.old===0,"첫 방문만·아이 제외·옛 저장 "+JSON.stringify(setup));
+ for(const t of setup.text)ok(t.re&&t.title.length<=14&&t.len<=260&&t.ch.length===3&&t.ch.every(c=>c[0].length<=16&&c[1].length<=30),"장면 문장 "+JSON.stringify(t));
+ ok(setup.lose.hull===3&&setup.lose.health===1&&setup.lose.re,"패배해도 침몰·사망 없음 "+JSON.stringify(setup.lose));
+ // 실제로 눌러서 한 판: 선택 → 설명 → 조준 → 발사 → 물러남 → 결과 장면
+ await page.evaluate(()=>{__set("해적",true);__go("그랜드 라인 전반부");sceneIndex=scenes.findIndex(s=>s.key?.startsWith("cnd_"));awaiting=true;const s=scenes[sceneIndex];setEvent(s.title,s.body,s.choices,"올해의 사건");});
+ await page.locator("#choices button",{hasText:"직접 포를 잡고 맞선다"}).click();
+ const ov=page.locator("#cannonDuelOverlay");await ov.waitFor();
+ ok((await ov.innerText()).includes("나침반도 듣지 않는"),"바다 설명이 보임");ok(await page.evaluate(()=>shopTimePaused()),"미니게임 중 시간 멈춤");
+ await page.locator("#cannonDuelStart").click();
+ const box=await ov.locator("> div").boundingBox();ok(box.x>=0&&box.x+box.width<=390&&box.height<=844,"휴대폰 화면에 들어감 "+JSON.stringify(box));
+ const shot=ov.locator("button",{hasText:"꾹 눌러"});await shot.scrollIntoViewIfNeeded();const b=await shot.boundingBox();
+ await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.waitForTimeout(700);await page.mouse.up();
+ await page.waitForFunction(()=>/당신 차례|항해를 계속/.test(document.getElementById("cannonDuelOverlay").innerText)&&/[2-8] \/ 8턴/.test(document.getElementById("cannonDuelOverlay").innerText),null,{timeout:25000});n++;
+ await ov.locator("button",{hasText:"물러난다"}).click();await ov.locator("button",{hasText:"항해를 계속한다"}).click();await page.waitForTimeout(400);
+ const after=await page.evaluate(()=>({gone:!document.getElementById("cannonDuelOverlay"),done:p.flags.seaDuel?.done?.["그랜드 라인 전반부"],pending:!!p.flags.seaDuel?.pending,title:document.getElementById("eventTitle").textContent}));
+ ok(after.gone&&after.done===30&&!after.pending&&after.title.includes("상처 입은 배"),"패배 결과 장면 "+JSON.stringify(after));
+ const bad2=errors.filter(e=>!/kakao|gtag|Kakao|fetch|NetworkError/i.test(e));ok(!bad2.length,"페이지 오류 "+bad2.join(" | "));
+ await browser.close();console.log("PASS: 다른 바다 포격전 "+n+"개");
+})().catch(e=>{console.error(e);process.exit(1);});

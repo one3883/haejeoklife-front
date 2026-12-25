@@ -3000,7 +3000,7 @@
         finished = false,
         autoEvent = false;
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null, islandAccessLegacyReplay=false;
-      const shopTimePaused = () => !!document.getElementById("dailyRewardOverlay") || !!window.IslandActions?.isOpen() || !!document.getElementById("companionManagementOverlay") || !!document.getElementById("shopOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
+      const shopTimePaused = () => !!document.getElementById("dailyRewardOverlay") || !!window.IslandActions?.isOpen() || !!document.getElementById("companionManagementOverlay") || !!document.getElementById("shopOverlay") || !!document.getElementById("cannonDuelOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
       const surnames = [
         "몽키",
         "롤로노아",
@@ -9307,7 +9307,7 @@
         if (k.startsWith("island_opportunity_")) return 4;
         if (k === "voyage" && !s.major) return s.minCooldown ?? 5;
         if (/^annual_extra_|^pl_weatheria_/.test(k)) return s.minCooldown ?? 5;
-        if (/^(job_community|job_navytrain|sea_gl_weather|sea_eb_calm|sea_nb_cold|sea_sb_trade)$/.test(k)) return 5;
+        if (/^(job_community|job_navytrain)$/.test(k)) return 5;
         return null;
       }
       let annualLifeRepeatAllowed = () => true;
@@ -14791,17 +14791,6 @@
         ],
       };
       const SEA_EVENTS = {
-        "이스트 블루": () => [
-          PA(
-            "sea_eb_calm",
-            "가장 평화로운 바다",
-            "이스트 블루는 '가장 약한 바다'라고 놀림받지만, 그만큼 평화롭습니다. 올해도 큰 폭풍 없이 고깃배들이 무사히 돌아왔습니다.",
-            () => {
-              p.happiness += 2;
-            },
-            "평화로운 이스트 블루의 한 해",
-          ),
-        ],
         "웨스트 블루": () => [
           // 자동 사건: 보호비(50~200베리)와 버티기의 결과가 거의 같아 선택을 없앰 (docs/boring-events.md).
           // 대신 동네가 어떻게 대응했는지를 반반으로 정해 두 이야기를 모두 살린다.
@@ -14822,41 +14811,7 @@
             null, // 결과에 따라 효과 안에서 기록을 남김
           ),
         ],
-        "노스 블루": () => [
-          PA(
-            "sea_nb_cold",
-            "혹독한 북쪽 바다",
-            "얼음 덩어리가 떠다니는 북쪽 바다는 올해도 거칠었습니다. 항구마다 출항하지 못한 배들이 늘어섰습니다.",
-            () => {
-              p.health -= ri(0, 1);
-              p.money -= ri(0, 40);
-            },
-            "노스 블루의 거친 겨울 바다를 겪음",
-          ),
-        ],
-        "사우스 블루": () => [
-          PA(
-            "sea_sb_trade",
-            "남쪽 바다의 무역선",
-            "따뜻한 남쪽 바다를 따라 과일과 향신료를 실은 무역선이 줄지어 들어왔습니다.",
-            () => {
-              p.money += ri(11, 65);
-              p.happiness += 1;
-            },
-            "사우스 블루의 무역선이 항구를 채움",
-          ),
-        ],
         "그랜드 라인 전반부": () => [
-          PA(
-            "sea_gl_weather",
-            "변덕스러운 날씨",
-            "하루에도 봄과 겨울이 번갈아 찾아왔습니다. 그랜드 라인에서는 날씨를 믿는 사람이 바보입니다.",
-            () => {
-              p.health -= ri(0, 1);
-              p.knowledge += 1;
-            },
-            "그랜드 라인의 변덕스러운 날씨를 겪음",
-          ),
           // 자동 사건: 선택지의 결과가 거의 같아 선택을 없앰 (docs/boring-events.md)
           PA(
             "sea_gl_logpose",
@@ -23624,6 +23579,7 @@
             if(!x && d.key.startsWith("rumor_")) x=window.Rumors?.restore(d.key)||null;
             if(!x && d.key.startsWith("nobr_")) x=window.NobleRoyal?.restore(d.key)||null;
             if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
+            if(!x && d.key.startsWith("cnd_")) x=window.SeaDuel?.restore(d.key)||null;
             if(!x && d.key.startsWith("csi_")) x=window.CrewStandIn?.restore(d.key)||null;
             if(!x && d.key.startsWith("ftr_")) x=window.FamilyTrade?.restore(d.key)||null;
             if(!x && d.key.startsWith("cft_")) x=window.CharlotteFamily?.restore(d.key)||null;
@@ -51199,7 +51155,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="marineford.js?v=2" defer></script>
-    <script src="special-islands.js?v=knight1" defer></script>
+    <script src="special-islands.js?v=seaduel1" defer></script>
     <script src="romance-conversations.js?v=uta1" defer></script>
     <script src="npc-dialogue.js?v=side1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -51233,6 +51189,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="davy-back-fight.js?v=box1" defer></script>
     <script src="named-recruit.js?v=josa1" defer></script>
     <script src="crew-stand-in.js?v=1" defer></script>
+    <script src="cannon-duel.js?v=1" defer></script>
+    <script src="sea-duel.js?v=1" defer></script>
     <script src="holy-knights.js?v=1" defer></script>
     <script src="canon-milestones.js?v=knight1" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
