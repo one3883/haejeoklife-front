@@ -2,7 +2,7 @@
 // 열매 막타 효과 규칙: 대상 열매 5종, 핵심 인물 제외, 효과와 대가, 이후 승률·장면 문구·수명.
 const assert=require("node:assert/strict"),M=require("../fruit-finisher.js"),F=require("../devil-fruits.js");
 for(const f of Object.keys(M.FRUITS))assert(F.gradeOf[f],f+" 열매 등급표에 있어야 함");
-assert.equal(F.gradeOf["호르몬호르몬 열매"],"B");
+assert.equal(F.gradeOf["호르몬호르몬 열매"],"C");
 const P=(o={})=>({age:30,health:80,happiness:50,reputation:10,flags:{},npcs:[],...o});
 // 핵심 인물·이름 없는 적·스토리 모드·이미 인연 있는 인물은 제외
 for(const id of ["luffy","zoro","shanks","kaido","akainu","saturn","saturn_beast","imu","doflamingo","future_luffy",null])assert.equal(M.eligible(P(),"하비하비 열매",{id,name:"x"}),null,String(id));
