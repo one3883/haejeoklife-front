@@ -26,6 +26,7 @@ const L = new Promise((r) => fr.addEventListener("load", r, { once: true }));
     w.gtag = () => {}; w.confirm = () => true; w.alert = () => {};
     // 데비백파이트는 화면을 열지 못한 것으로 해 게임의 굴림 판정으로 치른다
     if (w.DavyBackFight) w.DavyBackFight.open = () => false;
+    if (w.CannonDuel) w.CannonDuel.open = () => false;
     // 게임 진행(continueLife)을 막는 전체 화면 창을 플레이어처럼 닫는다
     const closeOverlays = () => {
       if (d.getElementById("islandActionsOverlay")) d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape" }));
