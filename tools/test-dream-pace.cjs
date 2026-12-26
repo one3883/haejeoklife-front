@@ -22,26 +22,26 @@ const { chromium } = require("playwright"), path = require("path"), assert = req
       const king = (stage, pick, w) => { p.flags.pirateKingSagaStage = stage; win = w; const s = pirateKingSagaScene(); s.choices.find((c) => pick.test(c.title)).run(); return p.flags.pirateKingSagaNextAge - p.age; };
       setup("pirate_king");
       out.win = [2, 3, 5].map((s) => range(60, () => king(s, /정면/, true))); out.lose = range(60, () => king(2, /정면/, false)); out.back = range(60, () => king(2, /후퇴/, true));
-      // 예전에 잡힌 6년 대기는 3년으로 줄고, 난수 없이 처리된다
+      // 예전에 잡힌 6년 대기는 4년으로 줄고, 난수 없이 처리된다
       p.flags.pirateKingSagaStage = 3; p.flags.pirateKingSagaStartAge = 32; p.flags.pirateKingSagaNextAge = p.age + 6; buildYearScenes(); out.cap = p.flags.pirateKingSagaNextAge - p.age;
       p.flags.pirateKingSagaNextAge = p.age + 1; buildYearScenes(); out.near = p.flags.pirateKingSagaNextAge - p.age;
       // 확률: 지금 / 옛 저장 복구
       setup("swordsman"); p.abilities = ["만물의 호흡", "명도•슈스이"]; p.haki = ["무장색"]; p.hakiLv = { 무장색: 90 }; p.flags.swordRivalWins = { steel: true, wandering: true, master: true };
       p.flags.goalTrials = { swordsman: { resolved: true, readyAge: 39 } };
       const rate = (tune, fn) => { yearTune = tune; let n = 0; for (let i = 0; i < 1500; i++) if (fn()) n++; yearTune = YEAR_TUNE; return n / 1500; };
-      out.duel = [YEAR_TUNE, 4].map((t) => rate(t, () => dreamScene()?.key === "dream_duel"));
+      out.duel = [YEAR_TUNE, 5, 4].map((t) => rate(t, () => dreamScene()?.key === "dream_duel"));
       win = false; out.duelLose = range(60, () => { p.flags.swordDuelNext = 0; let s; while ((s = dreamScene())?.key !== "dream_duel"); s.choices[0].run(); return p.flags.swordDuelNext - p.age; });
       setup("navy_hero", { status: "해군", job: "해군" }); out.navy = [bigOpGap()]; p.dream.id = "happy"; out.navy.push(bigOpGap()); p.dream.id = "navy_hero"; yearTune = 4; out.navy.push(bigOpGap()); yearTune = YEAR_TUNE;
       setup("overthrow", { age: 60, status: "혁명군", job: "혁명군" }); p.canonSeen = {}; for (const e of CANON_EVENTS) p.canonSeen[e.id] = 40; p.flags.canonTimelineVersion = 1;
-      out.imu = [YEAR_TUNE, 4].map((t) => rate(t, () => { delete p.flags.imuLastOffer; return !!imuScene(); }));
+      out.imu = [YEAR_TUNE, 5, 4].map((t) => rate(t, () => { delete p.flags.imuLastOffer; return !!imuScene(); }));
       battle = fight; return out;
     });
     console.log(JSON.stringify(r));
-    for (const w of r.win) assert.deepEqual(w, [1, 2, 3]);
-    assert.deepEqual(r.lose, [2, 3]); assert.deepEqual(r.back, [1, 2]); assert.equal(r.cap, 3); assert.equal(r.near, 1);
+    for (const w of r.win) assert.deepEqual(w, [2, 3, 4]);
+    assert.deepEqual(r.lose, [3, 4]); assert.deepEqual(r.back, [2, 3]); assert.equal(r.cap, 4); assert.equal(r.near, 1);
     const near = (v, t) => assert(Math.abs(v - t) < 0.06, v + " / " + t);
-    near(r.duel[0], 0.6); near(r.duel[1], 0.35); near(r.imu[0], 0.6); near(r.imu[1], 0.3);
-    assert.deepEqual(r.duelLose, [3, 4, 5]); assert.deepEqual(r.navy, [2, 4, 4]); assert.deepEqual(errors, []);
+    [0.45, 0.6, 0.35].forEach((t, i) => near(r.duel[i], t)); [0.45, 0.6, 0.3].forEach((t, i) => near(r.imu[i], t));
+    assert.deepEqual(r.duelLose, [4, 5, 6]); assert.deepEqual(r.navy, [3, 4, 4]); assert.deepEqual(errors, []);
     console.log("PASS 꿈의 간격");
   } finally { await b.close(); }
 })().catch((e) => { console.error(e); process.exit(1); });
