@@ -320,20 +320,44 @@ function game(spec){
 function step(g,input,dt){
  if(g.status!=="play")return g;dt=clamp(dt,0,.05);g.t+=dt;const p=g.player,e=g.enemy,s=g.spec;
  const turn=2.4+(s.upgraded?.25:0),speed=58+n(s.speed)*13+(s.upgraded?8:0);
- p.a+=((input.right?1:0)-(input.left?1:0))*turn*dt;
+ // left·right는 true 또는 0~1(키보드는 살짝 누르면 조금만 돈다). aim은 마우스가 가리키는 곳: 그쪽으로 뱃머리를 돌린다.
+ let slow=!!input.brake;
+ if(input.aim){
+  const ax=input.aim.x-p.x,ay=input.aim.y-p.y;
+  if(Math.hypot(ax,ay)<26)slow=true;
+  else{const w=Math.atan2(ay,ax)-p.a;p.a+=clamp(Math.atan2(Math.sin(w),Math.cos(w)),-turn*dt,turn*dt);}
+ }else p.a+=(Number(input.right||0)-Number(input.left||0))*turn*dt;
  function move(o,v){o.x=clamp(o.x+Math.cos(o.a)*v*dt,17,W-17);o.y=clamp(o.y+Math.sin(o.a)*v*dt,17,H-17);}
- move(p,input.brake?speed*.35:speed);
+ move(p,slow?speed*.35:speed);
  const desired=Math.atan2(p.y-e.y,p.x-e.x),d=Math.hypot(p.x-e.x,p.y-e.y);
  const target=desired+(d<115?1.1:0),delta=Math.atan2(Math.sin(target-e.a),Math.cos(target-e.a));e.a+=clamp(delta,-1.65*dt,1.65*dt);move(e,48+s.danger*7);
  const fire=(o,a,owner,damage)=>g.shots.push({x:o.x+Math.cos(a)*16,y:o.y+Math.sin(a)*16,vx:Math.cos(a)*270,vy:Math.sin(a)*270,life:.95,owner,damage});
  g.cool=Math.max(0,g.cool-dt);g.enemyCool-=dt;
- if(input.fire&&g.cool<=0){const dmg=8+Math.min(10,Math.floor(n(s.crew)/5))+(s.upgraded?2:0);fire(p,p.a+Math.PI/2,"p",dmg);fire(p,p.a-Math.PI/2,"p",dmg);g.cool=Math.max(.55,1.1-n(s.crew)*.006);}
+ if(input.fire&&g.cool<=0){const dmg=8+Math.min(10,Math.floor(n(s.crew)/5))+(s.upgraded?2:0);fire(p,gun(g,1,input.arc),"p",dmg);fire(p,gun(g,-1,input.arc),"p",dmg);g.cool=Math.max(.55,1.1-n(s.crew)*.006);}
  if(g.enemyCool<=0&&d<235){fire(e,desired,"e",3+s.danger);g.enemyCool=1.55;}
  for(const q of g.shots){q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt;const o=q.owner==="p"?e:p;if(q.life>0&&Math.hypot(q.x-o.x,q.y-o.y)<20){o.hp=Math.max(0,o.hp-q.damage);if(q.owner==="e")g.damage+=q.damage;q.life=0;}}
  g.shots=g.shots.filter(q=>q.life>0&&q.x>=0&&q.x<=W&&q.y>=0&&q.y<=H);
  if(e.hp<=0)g.status="won";else if(p.hp<=0||g.t>=TIME)g.status="lost";
  return g;
 }
-root.IslandActionCore={create,allowed,localAllowed,canRaid,ownsIsland,policy,canDevelop,taxIncome,left,island,existing,current,describe,projectAllowed,fateOptions,fateOdds,incomeFactor,frozen,facilities,tier,defensePower,pending,eventOptions,defenseOdds,royalLand,skyLand,canFoundSky,canSkyManage,canSkyFly,skyFlight,SKY_NAME,SKY_GOAL,managedPlace,manages,managementPolicy,developmentPlace,pirateNation,nationEligible,emperorEligible,NATION_COST,EMPEROR_BOUNTY,PROJECTS,game,step,W,H,TIME};
+/* 포문이 향하는 각도. arc(라디안)만큼은 포가 배 옆면에서 적의 앞길 쪽으로 스스로 돌아간다. 0이면 옆면 그대로. */
+function gun(g,side,arc=0){
+ const p=g.player,e=g.enemy,a=p.a+side*Math.PI/2;if(!arc)return a;
+ const ev=48+g.spec.danger*7;let x=e.x,y=e.y;
+ for(let k=0;k<3;k++){const t=Math.hypot(x-p.x,y-p.y)/270;x=clamp(e.x+Math.cos(e.a)*ev*t,17,W-17);y=clamp(e.y+Math.sin(e.a)*ev*t,17,H-17);}
+ const w=Math.atan2(y-p.y,x-p.x)-a,d=Math.atan2(Math.sin(w),Math.cos(w));
+ return Math.abs(d)>1.2?a:a+clamp(d,-arc,arc);
+}
+/* 지금 쏘면 맞을 쪽(1·-1, 없으면 0). 화면의 조준선 표시용이며 판정은 step이 한다. */
+function broadside(g,arc=0){
+ const p=g.player,e=g.enemy,ev=48+g.spec.danger*7;
+ for(const side of [1,-1]){const a=gun(g,side,arc);for(let t=.03;t<.95;t+=.03){
+  const x=p.x+Math.cos(a)*(16+270*t),y=p.y+Math.sin(a)*(16+270*t);
+  if(x<0||x>W||y<0||y>H)break;
+  if(Math.hypot(x-clamp(e.x+Math.cos(e.a)*ev*t,17,W-17),y-clamp(e.y+Math.sin(e.a)*ev*t,17,H-17))<17)return side;
+ }}
+ return 0;
+}
+root.IslandActionCore={create,allowed,localAllowed,canRaid,ownsIsland,policy,canDevelop,taxIncome,left,island,existing,current,describe,projectAllowed,fateOptions,fateOdds,incomeFactor,frozen,facilities,tier,defensePower,pending,eventOptions,defenseOdds,royalLand,skyLand,canFoundSky,canSkyManage,canSkyFly,skyFlight,SKY_NAME,SKY_GOAL,managedPlace,manages,managementPolicy,developmentPlace,pirateNation,nationEligible,emperorEligible,NATION_COST,EMPEROR_BOUNTY,PROJECTS,game,step,gun,broadside,W,H,TIME};
 if(typeof module!=="undefined"&&module.exports)module.exports=root.IslandActionCore;
 })(typeof window!=="undefined"?window:globalThis);
