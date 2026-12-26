@@ -1,4 +1,6 @@
-/* 임펠다운: 수감 상태는 p.flags.impelDown에 저장. 일반 사건과 분리한다. */
+/* 임펠다운: 수감 상태는 p.flags.impelDown에 저장. 일반 사건과 분리한다.
+ * 수감은 길어도 3년(TERM)이다. 그 안에 탈옥하지 못하면 마지막 해에 "처형대 앞의 세 갈래"에서 탈옥·거래·처형 중 하나로 끝난다.
+ * 그 전에는 환경만으로 죽지 않는다(건강 5 아래로 내려가지 않고 사망 판정도 없다. 75세 이상 노환은 예외). */
 (() => {
 "use strict";
 const prison=()=>p && p.flags && p.flags.impelDown;
@@ -9,7 +11,8 @@ const fields=["job","status","careerTrack","careerStartAge","rankTitle","rankLev
 const event=(key,title,body,choices)=>({key:"impel_"+key,essential:true,tags:[["arrival","escaped"].includes(key)?"Impel Down":"prison"],title,body,choices});
 const choice=(title,desc,run)=>({title,desc,run});
 const note=(key,title,body)=>event(key,title,body,null);
-const hp=n=>{p.health+=n;};
+const TERM=3;
+const hp=n=>{p.health=n<0?Math.max(Math.min(p.health,5),p.health+n):p.health+n;};
 const happy=n=>{p.happiness+=n;};
 const active=()=>!!prison();
 function level(){
@@ -25,22 +28,27 @@ function enter(foe){
  p.place={...place};p.sea=place.sea;p.ship=null;p.crew=null;p.focus="감옥에서 단련";
  p.health=Math.max(12,p.health);delete p.flags.deathCause;
  scenes.splice(sceneIndex+2);
- scenes.push(note("arrival","임펠다운 수감 — LEVEL "+s.level,foe+"에게 붙잡혀 "+names[s.level]+"에 수감되었습니다. 동료와 이전 경력은 보존됩니다."));
+ scenes.push(note("arrival","임펠다운 수감 — LEVEL "+s.level,foe+"에게 붙잡혀 "+names[s.level]+"에 수감되었습니다. 동료와 이전 경력은 보존됩니다. 처형까지 남은 시간은 길어야 "+TERM+"년입니다. 그 안에 협력자를 모으고 탈옥을 준비해야 합니다."));
  log("임펠다운 LEVEL "+s.level+"에 수감됨");
 }
-function escape(route){
- const s=prison();if(!s)return;
+function release(){
+ const s=prison();if(!s)return null;
  for(const k of fields)p[k]=s.old[k];
  if(p.place) p.place=places.find(x=>x.name===p.place.name)||p.place;
  p.bounty=s.savedBounty??p.bounty??0;p.bountyIssued=s.savedBountyIssued??(p.bounty>0);
  delete p.flags.impelDown;
+ return s;
+}
+function escape(route){
+ const s=release();if(!s)return;
  achieve("임펠다운 탈옥");log(route+"로 임펠다운 탈옥");
  const reunionHint=window.WorldMap?.hancockReunionHint?.(npcById(p.spouseId));
  scenes.splice(sceneIndex+1, scenes.length, note("escaped","임펠다운 탈옥 성공","자유를 되찾았습니다. 기존 직업과 소속으로 돌아가며 수감 전 현상금이 복구되었습니다."+(reunionHint?"\n\n"+reunionHint:"")));
+ const fellow=window.LifeStakes?.escaped(s.level);if(fellow)scenes.push(fellow);
 }
+const chanceOf=(s,bonus)=>Math.max(.05,Math.min(.85,.38-s.level*.055+p.combat*.003+s.plan*.055+s.allies*.035+bonus));
 function attempt(route,bonus){
- const s=prison();const chance=Math.max(.05,Math.min(.85,.38-s.level*.055+p.combat*.003+s.plan*.055+s.allies*.035+bonus));
- if(Math.random()<chance){escape(route);return;}
+ const s=prison();if(Math.random()<chanceOf(s,bonus)){escape(route);return;}
  hp(-8-s.level*3);happy(-5);s.plan=Math.max(0,s.plan-2);
  scenes.splice(sceneIndex+1,0,note("failed","탈옥 실패","간수에게 발각되어 다시 감방으로 끌려왔습니다."));
  log("임펠다운 탈옥 실패");
@@ -94,6 +102,28 @@ function pool(s){
  choice("운명을 받아들인다","사망",()=>{p.health=0;p.flags.deathCause={type:"임펠다운에서 처형",detail:"세계정부의 사형 선고가 집행되었습니다."};})]));
  return list;
 }
+/* 거래: 풀려나지만 재산·현상금·동료의 믿음을 잃고, 팔아넘긴 사람이 원수로 남는다 */
+function deal(){
+ const s=release();if(!s)return;
+ const paid=Math.round((p.money||0)*.5);p.money-=paid;p.bounty=Math.round((p.bounty||0)*.5);p.reputation-=10;happy(-6);
+ for(const n of p.npcs||[])if(n.alive&&["동료","단짝"].includes(n.role))n.rel=Math.max(0,(n.rel||0)-12);
+ const foe=makeNpc({role:"원수",age:Math.max(20,p.age+3),job:"당신에게 팔린 옛 죄수",power:Math.max(35,Math.min(85,Math.round(p.combat)+5)),rel:3});
+ log("정보를 넘기고 임펠다운에서 풀려남");
+ scenes.splice(sceneIndex+1,scenes.length,note("dealt","값을 치른 자유","당신이 넘긴 이름들 덕에 감옥 문이 열렸습니다. 재산 "+paid.toLocaleString()+" 베리와 현상금 절반이 사라지고, 기존 직업과 소속으로 돌아갑니다. 감방 안쪽에서 "+foe.name+"의 눈이 끝까지 당신을 좇았습니다. 언젠가 셈을 치르러 올 것입니다."));
+}
+function finalScene(s){
+ const c=chanceOf(s,.18);
+ return event("final","처형대 앞의 세 갈래","수감 "+(p.age-s.age)+"년째, 세계정부가 당신의 처형일을 정했습니다. 간수장이 쇠창살 너머로 서류를 흔듭니다. 아는 이름을 모두 적으면 살려 주겠다고 합니다. 복도 끝에서는 그동안 눈여겨본 빈틈이 마지막으로 열리고 있습니다. 내일이면 어느 문도 남지 않습니다.",[
+ choice("마지막 탈옥에 모두 건다","승산 "+Math.round(c*100)+"% · 실패하면 처형된다",()=>{attempt("처형 전날의 탈옥",.18);if(active()){p.health=0;p.flags.deathCause={type:"임펠다운에서 처형",detail:"처형 전날의 탈옥이 발각되어 이튿날 형이 집행되었습니다."};}}),
+ choice("아는 이름을 넘기고 나간다","풀려나지만 재산 절반과 믿음을 잃고 원수를 만든다",deal),
+ choice("고개를 들고 처형대에 오른다","아무도 팔지 않고 생을 마친다",()=>{p.reputation+=15;p.health=0;p.flags.deathCause={type:"임펠다운에서 처형",detail:"끝까지 아무 이름도 말하지 않은 채 처형대에 올랐습니다."};})]);
+}
+/* 저장 복원: 효과 없는 알림은 글만, 선택 사건은 지금 상태로 다시 만든다 */
+window.ImpelDown={TERM,restore(d){
+ if(d.choices===null)return note(String(d.key).slice(6),d.title,d.body);
+ const s=prison();if(!s)return null;
+ return d.key==="impel_final"?finalScene(s):pool(s).concat(prisonInterventions()).find(x=>x.key===d.key)||null;
+}};
 function prisonInterventions(){
  // 처형 준비 뉴스가 실제로 적용된 이후에만 루피와 티치가 침입한다.
  if(!active()||!canonNewsApplied("ace_exec")||canonNewsApplied("marineford"))return [];
@@ -127,9 +157,14 @@ buildYearScenes=function(){
  }
  s.seen=s.seen||{};
  const candidates=pool(s).filter(x=>x.key!==s.last&&(s.seen[x.key]===undefined||p.age-s.seen[x.key]>=4));
- if(candidates.length){const e=candidates[Math.floor(Math.random()*candidates.length)];s.last=e.key;s.seen[e.key]=p.age;if(e.key==="impel_execution")s.executionSeen=true;scenes.push(e);}
- else scenes.push(note("quiet_"+p.age,"수감 "+(p.age-s.age)+"년째","당신은 감방에서 배급을 기다리며 하루하루를 견딥니다."));
+ // 후보 뽑기(난수)는 마지막 해에도 그대로 거쳐 예전 저장의 복원 순서를 지킨다.
+ const last=p.age-s.age>=TERM,put=e=>{if(!last)scenes.push(e);};
+ if(candidates.length){const e=candidates[Math.floor(Math.random()*candidates.length)];s.last=e.key;s.seen[e.key]=p.age;if(e.key==="impel_execution")s.executionSeen=true;put(e);}
+ else put(note("quiet_"+p.age,"수감 "+(p.age-s.age)+"년째","당신은 감방에서 배급을 기다리며 하루하루를 견딥니다."));
+ if(last)scenes.push(finalScene(s));
 };
+const oldRisk=deathRisk;
+deathRisk=function(){return active()&&p.age<75?0:oldRisk.apply(this,arguments);};
 const oldFit=fitScene;
 fitScene=function(s){if(active())return s&&(/^(impel_|battle_)/.test(String(s.key))||(/^canon_/.test(String(s.key))&&!s.choices&&/^세계의 소식/.test(s.title||"")))?s:null;return oldFit.apply(this,arguments);};
 const oldDrift=annualDrift;
