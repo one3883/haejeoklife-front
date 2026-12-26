@@ -43270,7 +43270,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const hobbyMoney = () =>
           p.age >= 16 ? Math.max(500, Math.round(annualSalary() * 0.01)) : 20;
         const HOBBY_PICK = {
-          미용: { flag: "f_hobby_beauty", trait: "신중", desc: "미모 +2 · 행복 +2", run: () => { sk("미모", 2); p.happiness += 2; } },
+          미용: { flag: "f_hobby_beauty", trait: "신중", desc: "미모 +5 · 행복 +2", run: () => { sk("미모", 5); p.happiness += 2; } },
           낚시: {
             flag: "f_hobby_fishing",
             trait: "신중",
@@ -51234,7 +51234,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="future-characters.js?v=luna1" defer></script>
     <script src="future-special-islands.js?v=marineford1" defer></script>
     <script src="future-event-filter.js?v=revive1" defer></script>
-    <script src="beauty-hobby.js?v=4" defer></script>
+    <script src="beauty-hobby.js?v=5" defer></script>
     <script src="special-races.js?v=6" defer></script>
     <script src="charlotte-family.js?v=2" defer></script>
     <script src="admiral-events.js?v=1" defer></script>
