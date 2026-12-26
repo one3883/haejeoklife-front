@@ -146,7 +146,7 @@ function affinityOk(P,c,env){
 function eraReason(P,c,env){
  const cr=CREWS[c.crew];
  if(cr.after&&!env.news(cr.after))return "아직 만날 수 없는 시기임";
- if(cr.until&&env.news(cr.until))return "이 세력은 이미 흩어졌음";
+ if(cr.until&&env.news(cr.until)&&!globalThis.CanonComeback?.back(P,c.crew))return "이 세력은 이미 흩어졌음";
  return null;
 }
 /* 한 번 인연을 맺은 인물은 살아 있든 세상을 떠났든 새로 만들지 않는다. */

@@ -21,7 +21,7 @@ const { chromium } = require("playwright"), path = require("path"), assert = req
         yearTune = YEAR_TUNE; return n / 2000;
       };
       setup(30);
-      const out = { now: rate(YEAR_TUNE, 4), soon: rate(YEAR_TUNE, 3), old: rate(1, 5), oldSoon: rate(1, 4), kept: 0, lost: 0, plain: 0, tunes: [] };
+      const out = { tune: YEAR_TUNE, now: rate(YEAR_TUNE, 4), soon: rate(YEAR_TUNE, 3), old: rate(1, 5), oldSoon: rate(1, 4), kept: 0, lost: 0, plain: 0, tunes: [] };
       // 예전 확률로 만든 저장(버전 표시 없음)을 지금 코드로 연다
       const mk = LIFE_KEY_FOR_TEST();
       for (let i = 0; i < 80; i++) {
@@ -42,7 +42,7 @@ const { chromium } = require("playwright"), path = require("path"), assert = req
     assert(r.now > 0.31 && r.now < 0.39, "지금 빈도 " + r.now);
     assert.equal(r.soon, 0); assert.equal(r.oldSoon, 0);
     assert(r.old > 0.21 && r.old < 0.29, "예전 빈도 " + r.old);
-    assert(r.tunes.length >= 60 && r.tunes.every((t) => t === 3), "새 저장에는 버전 3, 옛 저장은 다시 저장해도 1");
+    assert(r.tunes.length >= 60 && r.tunes.every((t) => t === r.tune), "새 저장에는 지금 버전, 옛 저장은 다시 저장해도 1");
     assert(r.kept + r.lost >= 60 && r.lost <= r.plain && r.lost / (r.kept + r.lost) < 0.12, JSON.stringify(r));
     console.log(`PASS 항해 계획 ${(r.now * 100).toFixed(0)}% (예전 ${(r.old * 100).toFixed(0)}%) · 옛 저장 ${r.kept}/${r.kept + r.lost} 복구 (대비가 없으면 ${r.plain}번 실패)`);
   } finally { await b.close(); }
