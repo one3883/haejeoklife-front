@@ -35,6 +35,7 @@ const style=document.createElement("style");style.textContent=`
 #tacArt .battle-dash{animation:bs-dash 360ms ease-in-out}
 #tacArt .battle-hurt{animation:bs-hurt 320ms ease-out}
 #tacArt .battle-guard:after{content:"";position:absolute;inset:10%;border:3px solid #8beaff;border-radius:50%;box-shadow:0 0 14px #70cfff;animation:bs-shield 400ms ease-out both}
+#tacArt .battle-shielded:before{content:"";position:absolute;inset:4%;border:2px solid #8beaff;border-radius:50%;background:#70cfff33;box-shadow:0 0 10px #70cfff;z-index:1;pointer-events:none}
 #tacArt .battle-support{left:28%;z-index:3;animation:bs-support 420ms ease-in-out both}
 #tacArt .battle-effect{position:absolute;top:12%;left:50%;transform:translateX(-50%);color:#fff;background:#172330dd;padding:4px 8px;border-radius:6px;font-size:12px;z-index:5;max-width:90%;text-align:center}
 @keyframes bs-dash{0%,100%{transform:translateX(0)}45%{transform:translateX(var(--dash))}}
@@ -90,7 +91,7 @@ function refreshWani(st){
  const next=window.drawBattleSD(st.foe,false,form),old=stage.foe.querySelector("canvas");
  if(next&&old){old.replaceWith(next);stage.variant=form;}
 }
-const renderFight=tacRender;tacRender=function(st){const r=renderFight.apply(this,arguments);try{refreshPlayer(st);refreshWani(st);}catch(e){console.warn("Battle sprite refresh",e);}return r;};
+const renderFight=tacRender;tacRender=function(st){const r=renderFight.apply(this,arguments);try{refreshPlayer(st);refreshWani(st);if(stage?.st===st)stage.foe.classList.toggle("battle-shielded",st.eblock>0&&!st.over);}catch(e){console.warn("Battle sprite refresh",e);}return r;};
 const fx=tacFx;tacFx=function(st){
  try{
   if(stage?.st===st){
