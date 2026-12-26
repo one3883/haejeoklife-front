@@ -20830,17 +20830,17 @@
           .filter((x, i, a) => a.findIndex((y) => y.name === x.name) === i)
           .slice(0, 4);
       }
+      function voyagePlanEligible() {
+        return !window.CompanionDream.member(p) && !!p.place?.name && p.age>=16 && !window.WorldMap?.isSettled() &&
+          !["해군","사이퍼 폴","천룡인"].includes(p.status) &&
+          p.job!=="노예" && !/수감/.test(p.job||"") && !p.flags?.impelDown;
+      }
       // 올해의 초점 "빠른 항해": 섬을 옮길 수 있는 처지에서만 고를 수 있고, 고르면 섬 이동 사건이 자주 나온다.
       function fastSailOpen() {
         return !p.story && voyagePlanEligible();
       }
       function fastSailing() {
         return p.focus === "빠른 항해" && fastSailOpen();
-      }
-      function voyagePlanEligible() {
-        return !window.CompanionDream.member(p) && !!p.place?.name && p.age>=16 && !window.WorldMap?.isSettled() &&
-          !["해군","사이퍼 폴","천룡인"].includes(p.status) &&
-          p.job!=="노예" && !/수감/.test(p.job||"") && !p.flags?.impelDown;
       }
       function voyageScene({refresh=false, passageName}={}) {
         if (!voyagePlanEligible()) return null;
