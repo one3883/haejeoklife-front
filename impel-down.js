@@ -162,6 +162,12 @@ buildYearScenes=function(){
  if(candidates.length){const e=candidates[Math.floor(Math.random()*candidates.length)];s.last=e.key;s.seen[e.key]=p.age;if(e.key==="impel_execution")s.executionSeen=true;put(e);}
  else put(note("quiet_"+p.age,"수감 "+(p.age-s.age)+"년째","당신은 감방에서 배급을 기다리며 하루하루를 견딥니다."));
  if(last)scenes.push(finalScene(s));
+ else{
+  // 3년 안에 준비하고 시도할 수 있게 한 장면을 더 둔다: 탈옥 기회가 있으면 그것, 없으면 준비(난수 없음)
+  const have=scenes.map(x=>x.key),more=pool({...s,executionSeen:true}).filter(x=>!have.includes(x.key));
+  const e=["impel_rescue","impel_group","impel_solo"].map(k=>p.age-s.age>=2&&more.find(x=>x.key===k)).find(Boolean)||more.find(x=>x.key==="impel_plan")||more[p.age%more.length];
+  if(e){s.seen[e.key]??=p.age;scenes.push(e);}
+ }
 };
 const oldRisk=deathRisk;
 deathRisk=function(){return active()&&p.age<75?0:oldRisk.apply(this,arguments);};

@@ -32,6 +32,7 @@ const path=require("path"),{chromium}=require("playwright");let n=0;const ok=(v,
   for(let t=0;t<12;t++){__set({age:25,health:12});ImpelDownCapture("해군 본부");p.flags.impelDown.level=6;let y=0;
    while(p.flags.impelDown&&y<6){y++;p.age++;annualDrift();normalize();if(p.health<=0||deathRisk()>0){o.dead=true;break;}buildYearScenes();const f=scenes.find(s=>s.key==="impel_final");if(f){f.choices[t%3].run();break;}}
    o.years.push(y);const k=p.health<=0?"처형":p.flags.impelDown?"남음":p.npcs.some(n=>n.role==="원수")?"거래":"탈옥";o.end[k]=(o.end[k]||0)+1;if(k==="처형")o.cause=deathDetails().type;}
+  __set({age:30});ImpelDownCapture("해군");p.age=31;buildYearScenes();o.chance=[scenes.length===2&&scenes.some(s=>s.key==="impel_plan")];p.age=32;buildYearScenes();o.chance.push(scenes.length===2&&scenes.some(s=>/impel_(rescue|group|solo)/.test(s.key)));
   __set({age:30});ImpelDownCapture("해군");p.age=45;buildYearScenes();o.old=scenes.map(s=>s.key);const f=scenes[0];o.shape=[f.title.length,f.body.length,f.choices.map(c=>[c.title.length,c.desc.length])];o.re=ImpelDown.restore({key:"impel_final",choices:[]})?.title;
   // 탈옥 → 동료 또는 별명
   const esc=()=>{const r=Math.random;Math.random=()=>0;scenes=[{key:"x"}];sceneIndex=0;try{attemptSignalEscape();}finally{Math.random=r;}return scenes.find(s=>s.key==="lst_fellow");};
@@ -40,6 +41,7 @@ const path=require("path"),{chromium}=require("playwright");let n=0;const ok=(v,
   __set({status:"해군",job:"해군"});ImpelDownCapture("해군");o.full=esc().choices.length;
   __set({money:1000000,bounty:80000000});const mate=makeNpc({role:"동료",rel:60});ImpelDownCapture("해군");p.age+=3;buildYearScenes();scenes.at(-1).choices[1].run();o.deal=[p.money,p.bounty,mate.rel,p.status,p.job,scenes[sceneIndex+1]?.key];return o;});
  ok(!j.dead&&j.years.every(y=>y<=3)&&!j.end.남음&&j.end.거래>=4&&j.end.처형>=4&&/임펠다운/.test(j.cause),"3년 안에 끝남 "+JSON.stringify(j));
+ ok(j.chance.every(Boolean),"1년째 준비·2년째 탈옥 기회 "+j.chance);
  ok(j.old.join()==="impel_final"&&j.re==="처형대 앞의 세 갈래"&&j.shape[0]<=14&&j.shape[1]<=260&&j.shape[2].every(x=>x[0]<=16&&x[1]<=32),"오래 갇힌 옛 저장 "+JSON.stringify([j.old,j.shape]));
  ok(j.fc===2&&j.fre&&j.fellow.slice(0,5).every(Boolean)&&j.fellow[5]==="해적"&&j.nick==="지옥을 걸어 나온 자"&&j.full===1,"탈옥 뒤 동료·별명 "+JSON.stringify(j));
  ok(j.deal.join()==="500000,40000000,48,해적,해적,impel_dealt","거래의 대가 "+j.deal);
@@ -68,7 +70,8 @@ const path=require("path"),{chromium}=require("playwright");let n=0;const ok=(v,
  /* 5. 저장했다가 이어하기 */
  await prep();
  for(const kind of ["crisis","prison","fellow"]){
-  const before=await page.evaluate(kind=>{__set({age:kind==="crisis"?28:30,combat:60});if(kind==="prison"){ImpelDownCapture("해군");p.age=32;}
+  const before=await page.evaluate(kind=>{const age=kind==="crisis"?28:30;Object.assign(p,{age,status:"해적",job:"해적",crew:"새벽 해적단",health:90,combat:50,money:1000000,vessel:makeVessel("캐러벨","새벽호")});p.place=places.find(d=>d.name==="로그타운");p.sea=p.place.sea;p.fruit=null;p.race="인간";
+   if(kind==="prison"){ImpelDownCapture("해군");p.age=32;}normalize();
    p.age++;buildResumableYear();if(kind==="fellow"){p.flags.fellow={age:p.age,level:3,cap:true};scenes.splice(1,0,LifeStakes.fellowScene(p));}
    const i=scenes.findIndex(s=>s.key===({crisis:"lst_crisis_29",prison:"impel_final",fellow:"lst_fellow"})[kind]);const s=scenes[i];sceneIndex=i;showScene();saveGame(false);return {i,title:s?.title,body:s?.body};},kind);
   ok(before.i>=0,kind+" 장면이 나옴");
