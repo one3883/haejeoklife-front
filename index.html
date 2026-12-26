@@ -17373,6 +17373,34 @@
         if (notify && (["부모", "배우자", "자녀", "형제"].includes(n.role) || n.rel >= 55))
           schedule("npc_death", 0, { id: n.id });
       }
+      // 인물마다 정해진 재능(0~1). 저장·복구해도 같도록 난수 대신 id와 이름으로 정한다.
+      function npcTalent(n) {
+        let h = 2166136261;
+        for (const ch of String(n.id) + "|" + n.name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+        h = Math.imul(h ^ (h >>> 15), 2246822507);
+        return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+      }
+      // 저절로 자랄 수 있는 전투력의 한계. 무력직은 동료 재능표(CompanionGrowth)와 같은 비율이다.
+      function npcPeak(n) {
+        const t = npcTalent(n);
+        if (n.aff === "민간인") return t < 0.5 ? 28 : t < 0.8 ? 35 : t < 0.95 ? 42 : 50;
+        return t < 0.5 ? 55 : t < 0.8 ? 68 : t < 0.95 ? 80 : t < 0.995 ? 90 : 97;
+      }
+      // 라이벌은 맞수다: 당신보다 10 넘게 앞서 자라지 않고, 재능이 모자라도 뒤처지지 않으려 따라온다.
+      function rivalLimit() {
+        return Math.max(12, Math.round(p.combat) + 10);
+      }
+      // 전투력에 어울리는 현상금(베리): 30 약 2500만 · 50 약 7500만 · 70 약 2억 2천만 · 90 약 6억 5천만
+      function npcBountyPeak(n) {
+        return 5e6 * Math.exp(n.power / 18.5) * (0.7 + 0.6 * ((npcTalent(n) * 7919) % 1));
+      }
+      // 예전 규칙으로 지나치게 강해진 라이벌을 한 번 맞춘다. 원작 인물과 이야기 모드는 건드리지 않는다.
+      function paceRival(n) {
+        if (n.role !== "라이벌" || n.rivalPaced || p.story || n.storyCrew || n.canonId || n.companionGrowth) return;
+        n.rivalPaced = true;
+        n.power = Math.min(n.power, rivalLimit());
+        if (n.aff === "해적") n.bounty = Math.min(n.bounty || 0, Math.round(npcBountyPeak(n) / 1e6) * 1e6);
+      }
       function npcTick() {
         const yrs = Math.max(1, p._turnYears || 1);
         for (let t = 0; t < yrs; t++) npcTickOnce();
@@ -17380,6 +17408,7 @@
       function npcTickOnce() {
         for (const n of p.npcs || []) {
           if (!n.alive || n.dialogueCanonical) continue;
+          paceRival(n);
           n.age++;
           const ea = n.age / (n.scale || 1);
           let risk =
@@ -17419,15 +17448,17 @@
             n.lastSeen=p.age;
           } else if (n.companionGrowth) {
             CompanionGrowth.annual(p,n,()=>{},Math.random,false);
-          } else if (ea >= 12 && ea < 55)
-            n.power = Math.min(
-              100,
-              n.power + (n.aff === "민간인" ? ri(0, 1) : ri(1, 4)),
-            );
+          } else if (ea >= 12 && ea < 55) {
+            const gain = n.aff === "민간인" ? ri(0, 1) : ri(1, 4);
+            const chase = Math.round(p.combat) - (n.aff === "민간인" ? 25 : 10);
+            const peak = p.story ? 100 : n.role === "라이벌" ? Math.min(100, rivalLimit(), Math.max(npcPeak(n), chase)) : npcPeak(n);
+            n.power = Math.max(n.power, Math.min(peak, n.power + gain));
+          }
           else if (ea >= 65) n.power = Math.max(3, n.power - 1);
           if (n.aff === "해적" && ea >= 17 && Math.random() < 0.35) {
-            const b = n.bounty;
-            n.bounty += Math.floor(ri(5, 40) * 1000000 * (1 + n.power / 50));
+            const b = n.bounty || 0;
+            if (p.story) n.bounty = b + Math.floor(ri(5, 40) * 1000000 * (1 + n.power / 50));
+            else n.bounty = b + Math.max(0, Math.round(((npcBountyPeak(n) - b) * ri(15, 45)) / 1e8) * 1e6);
             if (b < 1e8 && n.bounty >= 1e8 && n.rel >= 35)
               addNews(
                 `옛 ${roleLabel(n)} ${n.name}의 현상금이 1억 베리를 넘었다`,
