@@ -4105,6 +4105,11 @@
             },
           },
         };
+        if (fastSailOpen())
+          common["빠른 항해"] = {
+            desc: "다른 섬으로 떠날 일이 자주 생김 · 항해술 조금↑",
+            effect: () => sk("항해술", 1),
+          };
         if ((p.haki || []).some((h) => (p.hakiLv?.[h] || 0) < 100))
           common["패기 수련"] = {
             desc: "패기 숙련도↑",
@@ -13184,7 +13189,7 @@
           p.status !== "천룡인" &&
           !/수감/.test(p.job) &&
           (romanceDest || homeNext ? age - (p.flags.islandOfferAge ?? -99) >= 1 :
-            age - (p.flags.islandOfferAge ?? -99) >= 2 && Math.random() < 0.35)
+            age - (p.flags.islandOfferAge ?? -99) >= (fastSailing() ? 1 : 2) && Math.random() < (fastSailing() ? 0.7 : 0.35))
         ) {
           const pool=travelPlaces(), routes=window.IslandRoutes, origin=p.place.name;
           const sequential=routes?.applies(p)&&(!routes.king(p)||routes.isExpanded(p.place));
@@ -20825,6 +20830,13 @@
           .filter((x, i, a) => a.findIndex((y) => y.name === x.name) === i)
           .slice(0, 4);
       }
+      // 올해의 초점 "빠른 항해": 섬을 옮길 수 있는 처지에서만 고를 수 있고, 고르면 섬 이동 사건이 자주 나온다.
+      function fastSailOpen() {
+        return !p.story && voyagePlanEligible();
+      }
+      function fastSailing() {
+        return p.focus === "빠른 항해" && fastSailOpen();
+      }
       function voyagePlanEligible() {
         return !window.CompanionDream.member(p) && !!p.place?.name && p.age>=16 && !window.WorldMap?.isSettled() &&
           !["해군","사이퍼 폴","천룡인"].includes(p.status) &&
@@ -20889,8 +20901,9 @@
         }
         const returningHome = !!window.WorldMap?.homeNext?.();
         const often = typeof yearTune === "undefined" || yearTune >= 2; // 옛 저장 복구 때만 예전 확률
-        const cooldown = kingRoute || returningHome ? 1 : often ? 4 : 5,
-          rate = returningHome ? 1 : kingRoute && missing.length ? 0.94 : often ? 0.35 : 0.25;
+        const fast = fastSailing();
+        const cooldown = kingRoute || returningHome ? 1 : fast ? 2 : often ? 4 : 5,
+          rate = returningHome ? 1 : kingRoute && missing.length ? 0.94 : fast ? 0.7 : often ? 0.35 : 0.25;
         if (
           !refresh && (p.age - (p.flags.lastVoyagePlan ?? -99) < cooldown ||
           Math.random() >= rate)
@@ -21015,7 +21028,7 @@
           // 일반 항해는 반복 일상 사건과 같은 우선순위. 해적왕 진행과 지정 귀향은 예외.
           cooldown,
           minCooldown: cooldown,
-          keep: kingRoute || returningHome,
+          keep: kingRoute || returningHome || fast,
           minAge: 16,
           major: kingRoute || returningHome,
           title: "항해 계획",
