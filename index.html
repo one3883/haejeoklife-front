@@ -4496,6 +4496,7 @@
                 const _tr = traitFrom(c, _src);
                 normalize();
                 const _la = lastArchive();
+                try { window.LifeStakes?.chose(p, c, sourceChoices, title); } catch (e) {}
                 showResult(c, _b, _tr);
                 if (_la) {
                   _la.pick = c.title;
@@ -23606,6 +23607,8 @@
             if(!x && d.key.startsWith("rumor_")) x=window.Rumors?.restore(d.key)||null;
             if(!x && d.key.startsWith("nobr_")) x=window.NobleRoyal?.restore(d.key)||null;
             if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
+            if(!x && d.key.startsWith("impel_") && !d.key.startsWith("impel_arc_")) x=window.ImpelDown?.restore(d)||null;
+            if(!x && d.key.startsWith("lst_")) x=window.LifeStakes?.restore(d.key)||null;
             if(!x && d.key.startsWith("cnd_")) x=window.SeaDuel?.restore(d.key)||null;
             if(!x && d.key.startsWith("csi_")) x=window.CrewStandIn?.restore(d.key)||null;
             if(!x && d.key.startsWith("ftr_")) x=window.FamilyTrade?.restore(d.key)||null;
@@ -51180,7 +51183,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="companion-battle.js?v=finish1" defer></script>
     <script src="battle-visuals.js?v=beast1" defer></script>
     <script src="canon-intervention.js?v=crewLife2" defer></script>
-    <script src="impel-down.js?v=20261214doubleagent" defer></script>
+    <script src="impel-down.js?v=term1" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
     <script src="companion-events.js?v=lightWages1" defer></script>
     <!-- 건강과 행복: 두 스탯이 사망 위험·싸움·수입에 실제로 영향을 준다. companion-events.js 뒤에 불러온다 -->
@@ -51188,7 +51191,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="marineford.js?v=2" defer></script>
-    <script src="special-islands.js?v=seaduel1" defer></script>
+    <script src="special-islands.js?v=stakes1" defer></script>
     <script src="romance-conversations.js?v=uta1" defer></script>
     <script src="npc-dialogue.js?v=side1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -51242,6 +51245,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="update-news.js?v=1" defer></script>
     <script src="side-dream.js?v=2" defer></script>
     <script src="blade-quest.js?v=1" defer></script>
+    <!-- 인생의 고비·꿈 막대·가지 않은 길. 다른 모듈이 감싼 함수 위를 마지막에 감싼다 -->
+    <script src="life-stakes.js?v=1" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
