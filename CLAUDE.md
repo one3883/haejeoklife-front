@@ -837,3 +837,9 @@ kid: {
 - 일반 항로에는 없다(`RAFTEL`은 `places` 밖). 루피·이무와의 결전이 끝나기 전(`atRaftel`)과 다른 선장의 배를 탄 선원(`CompanionDream.member`)에게는 떠나는 선택이 나오지 않는다. 그 밖에는 엘바프 항구·꽃의 도읍·드레스로자 왕도로 떠난다.
 - `YEAR_TUNE` 7 이전에 저장된 해를 복구할 때는 예전처럼 보통 섬으로 다룬다(`raftelReady`).
 - 검사: `node tools/test-raftel-island.cjs`
+
+## 떠나온 섬의 사건 (`index.html` `stampScenePlaces`)
+
+- 한 해의 사건은 그해가 시작될 때 있던 섬에서 한꺼번에 만든다. 본문·제목에 그 섬 이름이 들어가거나 섬 전용 열쇠(`pl_`·`pe_`·`pk_`·`pf_`)인 사건에는 `bornPlace`를 적고, 도중에 섬을 옮기면 `currentSceneEligibility`가 그 사건을 뺀다. 해적의 습격, 선원 모집, 가게 열기 등이 모두 여기에 걸린다.
+- 멀리서도 듣는 이야기(세계 소식, 가문·계승, 영토 소식, 대화 등)는 `FAR_TALE`에 둔다. 새 사건이 다른 섬에 있어도 나와야 하면 여기에 열쇠를 더한다. 이때 본문에 어디서 온 소식인지 밝힌다.
+- `bornPlace`는 저장에도 남는다. 검사: `node tools/test-stale-place.cjs`
