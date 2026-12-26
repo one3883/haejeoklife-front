@@ -52,9 +52,9 @@
   };
   // Derive a rare yearly roll from persistent life data instead of consuming
   // another Math.random() during annual scene replay (including old saves).
-  function commonRoll(player) {
+  function commonRoll(player, salt = "") {
     let h = 2166136261;
-    const identity = [player.name, player.birthYear, player.birthPlace?.name, player.race, player.gender, player.age].join("|");
+    const identity = [player.name, player.birthYear, player.birthPlace?.name, player.race, player.gender, player.age].join("|") + salt;
     for (let i = 0; i < identity.length; i++) h = Math.imul(h ^ identity.charCodeAt(i), 16777619);
     h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
     h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
@@ -163,7 +163,7 @@
       const s = make(id);
       if (s) return s;
     }
-    // Each year offers one activity until mastery. Alternate simple and paid practice.
+    // One activity until mastery (how often: annualOffer). Alternate simple and paid practice.
     if (value(p) >= 100) return null;
     const practice = ["styling", "hair", "lesson", "cosmetics"];
     for (let i = 0; i < practice.length; i++) {
@@ -172,8 +172,19 @@
     }
     return null;
   }
+  // 미용 사건은 해마다 나오지 않는다. 올해의 초점을 취미·여가에 두면 조금 더 자주 나온다.
+  const RATE = { practice: 0.2, focused: 0.4, milestone: 0.4, switch: 0.15, common: 0.04 };
+  function annualOffer() {
+    const s = offer();
+    if (!s) return null;
+    const id = s.key.split("beauty_")[1], h = existing(p);
+    if (id === "switch" && h.switchAge != null && p.age - h.switchAge < 15) return null;
+    const rate = id === "switch" ? RATE.switch : rows[id].once ? RATE.milestone
+      : hobbyFocus(p) ? RATE.focused : RATE.practice;
+    return commonRoll(p, "|hobby") < rate ? s : null;
+  }
   function offerCommon() {
-    if (!eligible("everyday", p) || commonRoll(p) >= 0.12) return null;
+    if (!eligible("everyday", p) || commonRoll(p) >= RATE.common) return null;
     return make("everyday");
   }
   function restore(k) {
@@ -181,14 +192,14 @@
     if (!m || (m[1] === "toki_future_") !== future()) return null;
     return make(m[2]);
   }
-  root.BeautyHobby = { has, value, annualGrowth, firstImpression, offer, offerCommon, restore, badge: player =>
+  root.BeautyHobby = { has, value, annualGrowth, firstImpression, offer, annualOffer, offerCommon, restore, badge: player =>
     value(player) >= 100 ? TITLE : "" };
   // Append a hobby scene plus a rare ordinary styling opportunity, without replacing island or story progress.
   const oldBuild = buildYearScenes;
   buildYearScenes = function () {
     const result = oldBuild.apply(this, arguments);
     if (!free(p) || scenes.some(s => /^(?:world_flood|tragedy_elegia)$/.test(sceneKey(s)))) return result;
-    for (const s of [offer(), offerCommon()]) {
+    for (const s of [annualOffer(), offerCommon()]) {
       if (!s || !fitScene(s) || scenes.some(x => sceneKey(x) === s.key)) continue;
       const leaveAt = scenes.findIndex(x => /^special_.*_leave$/.test(sceneKey(x)));
       scenes.splice(leaveAt < 0 ? scenes.length : leaveAt, 0, s);
