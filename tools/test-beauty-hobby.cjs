@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const path=require('node:path'),root=path.join(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 function node(id=''){
- const n={after(){},before(){},append(){},prepend(){},parentNode:{insertBefore(){},appendChild(){},removeChild(){}},insertAdjacentHTML(){},id,value:'',style:{},dataset:{},classList:{add(){},remove(){},toggle(){},contains(){return false}},children:[],addEventListener(){},removeEventListener(){},setAttribute(){},getAttribute(){return null},removeAttribute(){},appendChild(c){this.children.push(c);return c},removeChild(){},remove(){},replaceChildren(){this.children=[]},querySelector:()=>node(),querySelectorAll:()=>[],getBoundingClientRect:()=>({x:0,y:0,width:800,height:600,left:0,top:0}),getContext:()=>new Proxy({canvas:{width:800,height:600},measureText:()=>({width:10}),getImageData:()=>({data:new Uint8ClampedArray(4)})},{get:(t,k)=>t[k]??(()=>{})}),innerHTML:'',textContent:'',options:[],focus(){},click(){},scrollIntoView(){},offsetWidth:800,offsetHeight:600};
+ const n={after(){},before(){},append(){},prepend(){},parentNode:{insertBefore(){},appendChild(){},removeChild(){}},insertAdjacentHTML(){},id,value:'',style:{setProperty(){},removeProperty(){}},dataset:{},classList:{add(){},remove(){},toggle(){},contains(){return false}},children:[],addEventListener(){},removeEventListener(){},setAttribute(){},getAttribute(){return null},removeAttribute(){},appendChild(c){this.children.push(c);return c},removeChild(){},remove(){},replaceChildren(){this.children=[]},querySelector:()=>node(),querySelectorAll:()=>[],getBoundingClientRect:()=>({x:0,y:0,width:800,height:600,left:0,top:0}),getContext:()=>new Proxy({canvas:{width:800,height:600},measureText:()=>({width:10}),getImageData:()=>({data:new Uint8ClampedArray(4)})},{get:(t,k)=>t[k]??(()=>{})}),innerHTML:'',textContent:'',options:[],focus(){},click(){},scrollIntoView(){},offsetWidth:800,offsetHeight:600};
  return n;
 }
 const els=new Map(),get=id=>{if(!els.has(id))els.set(id,node(id));return els.get(id)};
@@ -96,7 +96,7 @@ check(B.offer().key==="life_beauty_compliment","age neutral compliment");
 B.offer().choices[0].run();p.age++;check(B.offer()===null,"adult milestone not offered to child");
 setup();p.saga.hobby="미용";p.flags.impelDown=true;check(B.offer()===null,"no prison event");p.flags.impelDown=false;p.story={};check(B.offer()===null,"no story injection");
 for (const future of [false,true]){
- setup(32,future);p.saga.hobby="미용";sk("미모",25);buildResumableYear();
+ setup(32,future);p.saga.hobby="미용";sk("미모",25);while(!B.annualOffer())p.birthYear++;buildResumableYear();
  const k=future?"toki_future_beauty_":"life_beauty_";
  const pending=scenes.filter(x=>String(sceneKey(x)).startsWith(k)&&sceneKey(x)!==k+"everyday");
  check(pending.length===1&&!!fitScene(pending[0]),"integrated one event "+future);
@@ -116,6 +116,9 @@ else {check(B.offer()?.key==="life_beauty_switch"||scenes.some(x=>x.key==="life_
 for (const future of [false,true]) {
  setup(12,future);p.saga.hobby="낚시";p.focus="훈련";
  const k=(future?"toki_future_":"life_")+"beauty_everyday";
+ // 출생 연도에 따라 뽑기가 갈리므로 한 번은 나오는 인생을 고른다
+ const anyOffer=()=>{for(let a=12;a<92;a++){p.age=a;if(B.offerCommon())return true;}return false;};
+ while(!anyOffer())p.birthYear++;
  let offers=0,offeredAge=null;
  for(let age=12;age<92;age++){
    p.age=age;
@@ -123,7 +126,7 @@ for (const future of [false,true]) {
    if(chance){offers++;if(offeredAge===null)offeredAge=age;
      check(B.offerCommon()?.key===k,"deterministic annual chance "+future);}
  }
- check(offers>0&&offers<35,"rare annual opportunity "+future+" "+offers);
+ check(offers>0&&offers<15,"rare annual opportunity "+future+" "+offers);
  p.age=offeredAge;p.money=0;
  const ordinary=B.restore(k);
  check(ordinary&&ordinary.callbackValid(),"general event not gated by beauty hobby "+future);
@@ -144,7 +147,7 @@ for (const future of [false,true]) {
  check(B.value(p)===100&&p.achievements.includes("미모의 아이콘"),"common event capped at 100 "+future);
 
  setup(12,future);p.saga.hobby="낚시";p.focus="훈련";
- while(p.age<92&&!B.offerCommon())p.age++;
+ while(!B.offerCommon()){p.age++;if(p.age>=92){p.age=12;p.birthYear++;}}
  check(p.age<92,"found seeded offer for actual queue "+future);
  buildResumableYear();
  const scene=scenes.find(x=>sceneKey(x)===k);
@@ -158,6 +161,11 @@ for (const future of [false,true]) {
 }
 setup(11);check(!B.restore("life_beauty_everyday"),"under 12 excluded");
 setup(25);p.flags.impelDown=true;check(!B.restore("life_beauty_everyday"),"prison excluded");
+// 해마다 나오지 않고, 취미에 집중할 때 조금 더 자주 나온다
+const rate=(focus,hobby)=>{let n=0,total=0;for(let y=0;y<60;y++)for(let a=20;a<60;a++){setup(a);p.birthYear=1400+y;p.focus=focus;p.saga.hobby=hobby;total++;if(B.annualOffer())n++;}return n/total;};
+const work=rate("훈련","미용"),hobbyRate=rate("취미·여가","미용"),sw=rate("취미·여가","요리");
+check(work>.15&&work<.25,"practice rate "+work);check(hobbyRate>.34&&hobbyRate<.46,"focused rate "+hobbyRate);check(sw>.1&&sw<.2,"switch rate "+sw);
+setup(30);p.flags.beautyHobby={done:{},switchAge:20};check(!!B.offer()&&!B.annualOffer(),"declined hobby is not offered again within 15 years");
 return count;
 })()
 `,'beauty checks');
