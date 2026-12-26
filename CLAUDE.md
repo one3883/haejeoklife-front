@@ -815,3 +815,10 @@ kid: {
 - 한 해에 하나만, 밀린 것은 최근 사건부터 나온다. 난수를 쓰지 않고, 이야기 모드·수감·미래·결말 뒤에는 나오지 않는다. 내가 그 세력 사람이면(`self`, 샬롯 패밀리) 소식도 휴식도 없다. 기록은 `p.flags.canonComeback`이고 자손에게 이어진다.
 - 새 원작 사건으로 세력이 사라지게 할 때는 `LIST`에 재기 소식을 함께 넣는다.
 - 검사: `node tools/test-canon-comeback.cjs`
+
+## 근해 약탈 미니게임의 조작 (`island-actions.js` `startGame`, `island-action-core.js` `game`·`step`)
+
+- 마우스: 가리키는 쪽으로 항해, 왼쪽 버튼(누르고 있기) 포격, 오른쪽 버튼 감속. 키보드: ←→/A·D 선회, ↓/S 감속, Space 포격. 휴대폰은 아래 버튼.
+- 자판은 `e.code`로 받는다. `e.key`로 받으면 한글 입력 상태에서 A·S·D가 안 먹는다. 키를 받는 새 미니게임도 같게 한다.
+- 첫 입력 전과 다른 창으로 갔을 때는 멈춰 있다(`ready`). 포는 배 옆면에서 나가며 컴퓨터에서만 적 쪽으로 조금 돌아간다(`input.arc`: 마우스 0.2, 키보드 0.12라디안, 터치 0). 지금 쏘면 맞을 때 조준선이 금색으로 굵어진다.
+- 검사: `node tools/test-raid-controls.cjs`, `node tools/test-island-actions.cjs`

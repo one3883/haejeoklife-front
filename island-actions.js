@@ -163,28 +163,52 @@ function open(entry,onClose){
  }
  function startGame(spec){
   gameActive=true;closeBtn.disabled=true;tabs.style.display="none";message.textContent="";content.replaceChildren();info.replaceChildren();
-  const g=C.game(spec),input={left:false,right:false,fire:false,brake:false},keyMap={ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"," ":"fire",ArrowDown:"brake",s:"brake"};
+  const g=C.game(spec),input={left:false,right:false,fire:false,brake:false,aim:null,arc:0};
+  // 포가 적 쪽으로 스스로 도는 폭: 마우스는 배를 모는 손으로 함께 겨눠야 해서 조금 더, 키보드는 조금, 터치 버튼은 없음
+  const ARC={mouse:.2,key:.12,touch:0};
+  // 한글 입력 상태에서도 먹도록 글자(e.key)가 아니라 자판 위치(e.code)로 받는다.
+  const keyMap={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",Space:"fire",ArrowDown:"brake",KeyS:"brake",ArrowUp:"none",KeyW:"none"};
+  const pc=!!root.matchMedia?.("(any-hover: hover) and (any-pointer: fine)").matches;
+  let ready=false,begun=false;const held={left:0,right:0};
+  const go=()=>{if(!ready){ready=begun=true;last=null;}};
+  const rest=()=>{ready=false;held.left=held.right=0;input.aim=null;for(const k of ["left","right","fire","brake"])input[k]=false;};
+  const boxWidth=box.style.width;if(pc)box.style.width="min(860px,100%)";
+  el(content,"p",pc?"마우스: 가리키는 쪽으로 배가 갑니다 · 왼쪽 버튼 포격 · 오른쪽 버튼 감속\n키보드: ← → 또는 A D 선회 · ↓ 또는 S 감속 · Space 포격\n포는 배 옆면에서 나갑니다. 조준선이 금색으로 굵어질 때 쏘면 맞습니다.":"좌·우 버튼으로 돌고, 배 옆면이 적을 향할 때 포격하세요.","font-size:13px;margin:4px 0;white-space:pre-line");
   const bar=el(content,"div",undefined,"display:flex;justify-content:space-between;gap:5px;font-size:12px;margin:6px 0");
   const playerLabel=el(bar,"span"),timeLabel=el(bar,"strong"),enemyLabel=el(bar,"span");
-  const canvas=el(content,"canvas",undefined,"display:block;width:100%;max-height:48vh;object-fit:contain;background:#145071;border-radius:8px;touch-action:none");canvas.width=C.W;canvas.height=C.H;
-  const ctx=canvas.getContext("2d");if(!ctx){E.abandonRaid();gameActive=false;closeBtn.disabled=false;tabs.style.display="none";saveGame(false);render();update();return;}
+  const canvas=el(content,"canvas",undefined,"display:block;width:100%;max-height:"+(pc?"54vh":"48vh")+";object-fit:contain;background:#145071;border-radius:8px;touch-action:none");canvas.width=C.W;canvas.height=C.H;
+  const ctx=canvas.getContext("2d");if(!ctx){E.abandonRaid();box.style.width=boxWidth;gameActive=false;closeBtn.disabled=false;tabs.style.display="none";saveGame(false);render();update();return;}
   const controls=el(content,"div",undefined,"display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0;touch-action:none");
-  for(const [k,label] of [["left","↶ 좌회전"],["brake","감속"],["fire","💣 포격"],["right","↷ 우회전"]]){
+  for(const [k,label] of pc?[["left","↶ 좌 (A)"],["brake","감속 (S)"],["fire","💣 포격 (Space)"],["right","↷ 우 (D)"]]:[["left","↶ 좌회전"],["brake","감속"],["fire","💣 포격"],["right","↷ 우회전"]]){
    const b=el(controls,"button",label,"min-height:48px;padding:6px;touch-action:none;user-select:none");b.className="btn secondary";
-   b.onpointerdown=e=>{e.preventDefault();input[k]=true;try{b.setPointerCapture(e.pointerId);}catch{}};
+   b.onpointerdown=e=>{e.preventDefault();go();input.aim=null;input.arc=e.pointerType==="mouse"?ARC.key:ARC.touch;input[k]=true;try{b.setPointerCapture(e.pointerId);}catch{}};
    b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{input[k]=false;};
   }
   const surrender=button(content,"후퇴하기",()=>{if(root.confirm("후퇴하면 약탈에 실패합니다. 후퇴할까요?"))finish(false);});
-  function key(e,on){const k=keyMap[e.key];if(k){e.preventDefault();input[k]=on;}}
-  const down=e=>key(e,true),up=e=>key(e,false),blur=()=>Object.keys(input).forEach(k=>input[k]=false);
+  function key(e,on){
+   const k=keyMap[e.code||(e.key===" "?"Space":e.key)];if(!k||e.ctrlKey||e.metaKey||e.altKey)return;
+   e.preventDefault();if(k==="none"||e.repeat)return;
+   if(on){if(!ready){go();if(k==="fire")return;}input.arc=input.aim&&k==="fire"?ARC.mouse:ARC.key;if(k!=="fire")input.aim=null;}
+   if(k==="left"||k==="right"){held[k]=on?.35:0;input[k]=held[k];}else input[k]=on;
+  }
+  // 마우스: 가리키는 쪽으로 나아가고, 누르는 동안 쏜다. 손가락 터치는 아래 버튼으로 조종한다.
+  const point=e=>{const r=canvas.getBoundingClientRect(),z=Math.min(r.width/C.W,r.height/C.H)||1;return {x:(e.clientX-r.left-(r.width-C.W*z)/2)/z,y:(e.clientY-r.top-(r.height-C.H*z)/2)/z};};
+  canvas.onpointermove=e=>{if(e.pointerType!=="mouse")return;if(ready&&!input.left&&!input.right){input.aim=point(e);input.arc=ARC.mouse;}
+   if(e.buttons!==undefined){input.fire=input.fire&&!!(e.buttons&1);if(e.buttons&2)input.brake=ready;}};
+  canvas.onpointerdown=e=>{e.preventDefault();if(!ready){go();if(e.pointerType==="mouse"){input.aim=point(e);input.arc=ARC.mouse;}return;}
+   if(e.pointerType!=="mouse")return;try{canvas.setPointerCapture(e.pointerId);}catch{}input.aim=point(e);if(e.button===2)input.brake=true;else input.fire=true;};
+  canvas.onpointerup=canvas.onpointercancel=e=>{if(e.pointerType==="mouse"){input.fire=input.brake=false;}};
+  canvas.onpointerleave=e=>{if(e.pointerType==="mouse")input.aim=null;};
+  canvas.oncontextmenu=e=>e.preventDefault();
+  const down=e=>key(e,true),up=e=>key(e,false),blur=rest;
   root.addEventListener("keydown",down);root.addEventListener("keyup",up);root.addEventListener("blur",blur);
-  el(content,"p","키보드: ← → 선회 / ↓ 감속 / Space 포격. 배 옆면을 적에게 향하게 하세요.","font-size:12px");
+  if(!pc)el(content,"p","포는 배 옆면에서 나갑니다. 조준선이 금색으로 굵어질 때 쏘면 맞습니다.","font-size:12px");
   let raf=0,last=null,ended=false;
   function finish(won){
    if(ended)return;ended=true;cancelAnimationFrame(raf);
    root.removeEventListener("keydown",down);root.removeEventListener("keyup",up);root.removeEventListener("blur",blur);
    E.finishRaid(spec.id,{won,damage:g.damage});normalize();render();saveGame(false);
-   gameActive=false;closeBtn.disabled=false;tabs.style.display="none";
+   box.style.width=boxWidth;gameActive=false;closeBtn.disabled=false;tabs.style.display="none";
    message.textContent=won?"약탈 성공! 전리품과 섬의 피해가 기록되었습니다.":"약탈 실패. 전리품 없이 물러났습니다.";
    update();
   }
@@ -201,17 +225,28 @@ function open(entry,onClose){
   function draw(){
    ctx.fillStyle="#184d70";ctx.fillRect(0,0,C.W,C.H);ctx.strokeStyle="#9ae0ee26";ctx.lineWidth=2;
    for(let y=20;y<C.H;y+=36)for(let x=0;x<C.W;x+=49){ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+10,y-5,x+20,y);ctx.stroke();}
-   ctx.strokeStyle="#b9e4ec66";ctx.setLineDash([5,9]);ctx.beginPath();
-   for(const a of [g.player.a+Math.PI/2,g.player.a-Math.PI/2]){ctx.moveTo(g.player.x,g.player.y);ctx.lineTo(g.player.x+Math.cos(a)*90,g.player.y+Math.sin(a)*90);}
-   ctx.stroke();ctx.setLineDash([]);
+   const hit=C.broadside(g,input.arc),loaded=g.cool<=0;
+   for(const side of [1,-1]){
+    const a=C.gun(g,side,input.arc),on=side===hit,len=on?250:120;ctx.strokeStyle=on?(loaded?"#ffd84d":"#ffd84d77"):"#b9e4ec66";ctx.lineWidth=on&&loaded?4:2;ctx.setLineDash(on&&loaded?[]:[5,9]);
+    ctx.beginPath();ctx.moveTo(g.player.x,g.player.y);ctx.lineTo(g.player.x+Math.cos(a)*len,g.player.y+Math.sin(a)*len);ctx.stroke();
+   }
+   ctx.setLineDash([]);
+   if(input.aim){ctx.strokeStyle="#fffc";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(input.aim.x,input.aim.y,6,0,7);ctx.stroke();}
    for(const q of g.shots){ctx.fillStyle=q.owner==="p"?"#ffe097":"#ff8773";ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.fill();}
    ship(g.enemy,true);ship(g.player,false);
    playerLabel.textContent="내 선체 "+Math.ceil(g.player.hp)+"/"+g.player.max;enemyLabel.textContent="적 선체 "+Math.ceil(g.enemy.hp)+"/"+g.enemy.max;
    timeLabel.textContent=Math.max(0,Math.ceil(C.TIME-g.t))+"초";
+   if(!ready){
+    ctx.fillStyle="#0009";ctx.fillRect(0,C.H/2-34,C.W,68);ctx.fillStyle="#fff";ctx.textAlign="center";
+    ctx.font="bold 20px sans-serif";ctx.fillText(begun?"잠시 멈춤":"준비",C.W/2,C.H/2-6);
+    ctx.font="15px sans-serif";ctx.fillText((pc?"화면을 클릭하거나 Space를 누르면 ":"화면이나 버튼을 누르면 ")+(begun?"계속합니다":"시작합니다"),C.W/2,C.H/2+19);
+   }
   }
   function tick(ts){
    if(ended)return;if(last===null)last=ts;const dt=Math.min(.05,(ts-last)/1000);last=ts;
-   if(!document.hidden)C.step(g,input,dt);draw();
+   // 자판은 누른 순간 살짝, 계속 누르면 끝까지 돈다. 짧게 눌러 각도를 맞추기 쉽다.
+   for(const k of ["left","right"])if(held[k]){held[k]=Math.min(1,held[k]+dt*3);input[k]=held[k];}
+   if(ready&&!document.hidden)C.step(g,input,dt);draw();
    if(g.status!=="play"){finish(g.status==="won");return;}raf=requestAnimationFrame(tick);
   }
   draw();raf=requestAnimationFrame(tick);
