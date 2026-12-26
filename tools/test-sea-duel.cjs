@@ -29,6 +29,14 @@ ok(good>=30,"정확히 쏘면 대부분 이김 "+good+"/36");ok(bad<=8,"엉뚱�
 {const s=D.create({sea:"웨스트 블루",gunner:true,navigator:true},4);ok(D.useAid(s,"calm")&&s.wind===0&&!D.useAid(s,"calm")&&D.useAid(s,"scope")&&s.scope,"동료 도움은 한 번씩");D.forfeit(s);ok(!D.result(s).won&&D.validResult(D.result(s)),"물러나면 패배");}
 ok(!D.validResult({won:true,quit:true,hull:50,sea:"신세계"})&&!D.validResult({won:true,hull:0,sea:"신세계"}),"앞뒤가 안 맞는 결과 거부");
 
+// 배 개조: 하나만 적용되고 포격전에서 차이가 난다
+{const mk=refit=>D.create({sea:"신세계",nav:40,hull:100,refit},7),n=mk(null),f=mk("fire"),a=mk("armor"),v=mk("speed");
+ ok(f.ammo.pierce===3&&n.ammo.pierce===1&&f.ships[0].hp===100&&f.fuel===n.fuel,"화력형은 관통탄만");
+ ok(a.ships[0].hp===135&&a.ammo.pierce===1&&a.fuel===n.fuel,"장갑형은 내구도만");ok(v.fuel===n.fuel+60&&v.ships[0].hp===100&&v.ammo.pierce===1,"기동형은 이동력만");
+ const hit=s=>{const z=D.solve(s,0);s.bolt=null;return D.fire(s,0,z.a,z.q,"pierce");},x=hit(mk(null)),y=hit(mk("fire"));ok(x.kind==="hit"&&y.kind==="hit"&&x.dmg===30&&y.dmg===55,"관통탄 위력 "+x.dmg+"/"+y.dmg);
+ ok(mk("nope").refit===null&&mk("toString").refit===null,"모르는 개조 무시");
+ const know=(s,d)=>{s.foeKnown=2;s.fuel=200;s.moved=0;for(let i=0;i<d;i+=10)D.move(s,10);D.fire(s,0,45,20);D.endTurn(s);D.foeTurn(s);return s.foeKnown;};ok(know(mk("speed"),40)===3&&know(mk("speed"),120)<2,"크게 옮겨야 상대 조준이 흐트러짐");}
+
 const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
 for(const t of ["가장 평화로운 바다","혹독한 북쪽 바다","남쪽 바다의 무역선","변덕스러운 날씨"])ok(!html.includes('"'+t+'"'),"삭제한 사건 "+t);
 ok(html.includes("sea_wb_mafia")&&html.includes("sea_gl_logpose")&&html.includes("sea_nw_tribute"),"다른 바다 사건은 그대로");
@@ -82,6 +90,13 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("PASS(mod
   ok(!fit.out&&!fit.side&&fit.fire&&fit.hp===2,"화면 맞춤 "+w+"x"+h+" "+JSON.stringify(fit));
   await page.locator("#cannonDuelOverlay button",{hasText:"물러난다"}).click();await page.locator("#cannonDuelOverlay button",{hasText:"항해를 계속한다"}).click();
  }
+ // 조선소 사건: 세 유형 중 하나, 한 번만, 예전 업그레이드 배도 가능
+ const yard=await page.evaluate(()=>{const o={};const set=(up,refit)=>{__set("해적",true);p.place=places.find(d=>d.name==="워터 세븐");p.sea=p.place.sea;p.vessel.upgraded=up;if(refit)p.vessel.refit=refit;};
+  for(const [i,id] of ["fire","armor","speed"].entries()){set(false);const s=shipUpgradeScene(),m=p.money;p.vessel.hull=5;s.choices[i].run();o[id]=[p.vessel.refit,p.vessel.upgraded,p.vessel.hull===p.vessel.maxHull,m>p.money,shipUpgradeScene()===null,!!JSON.parse(JSON.stringify(p.vessel)).refit];}
+  set(false);const a=shipUpgradeScene();const c1=+a.choices[0].req.money;o.keep=(a.choices[3].run(),p.vessel.refit===undefined);set(true);const b=shipUpgradeScene();o.cheap=b.choices[0].req.money<c1&&b.choices.length===4;o.text=[a.title,a.body.length,a.choices.map(c=>c.title.length)];
+  set(false);p.money=0;const z=shipUpgradeScene();o.poor=z.choices.map(c=>!!lockReason(c));z.choices[0].run();o.poorRefit=p.vessel.refit;return o;});
+ for(const id of ["fire","armor","speed"])ok(yard[id][0]===id&&yard[id].slice(1).every(Boolean),"개조 "+id+" "+JSON.stringify(yard[id]));
+ ok(yard.keep&&yard.cheap&&yard.poor.join()==="true,true,true,false"&&!yard.poorRefit,"미루기·예전 배·돈 부족 "+JSON.stringify(yard));
  const bad2=errors.filter(e=>!/kakao|gtag|Kakao|fetch|NetworkError/i.test(e));ok(!bad2.length,"페이지 오류 "+bad2.join(" | "));
  await browser.close();console.log("PASS: 다른 바다 포격전 "+n+"개");
 })().catch(e=>{console.error(e);process.exit(1);});

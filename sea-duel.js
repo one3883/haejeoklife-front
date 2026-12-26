@@ -45,9 +45,10 @@ const mates=x=>(x.npcs||[]).filter(n=>n?.alive!==false&&n.role==="동료");
 const jobOf=n=>[n.job,n.title,n.rank].join(" ");
 const gunner=x=>mates(x).some(n=>/저격|포수|포격|사격/.test(jobOf(n)));
 const helmsman=x=>mates(x).some(n=>/항해사|조타/.test(jobOf(n)));
+const refitOf=x=>Object.hasOwn(root.CannonDuel?.REFITS||{},x.vessel?.refit||"")?x.vessel.refit:null;
 function hullOf(x){const v=x.vessel;if(!v||!num(v.maxHull))return 100;return Math.round(65+35*clampN(num(v.hull)/v.maxHull,0,1))+(v.upgraded?15:0);}
 /* 굴림 승률: 미니게임을 열 수 없을 때와 포수에게 맡길 때 */
-function odds(x,sea){return clampN(.5+num(x.combat)/400+skill(x)/400+(gunner(x)?.08:0)-DANGER[sea]*.09,.15,.85);}
+function odds(x,sea){return clampN(.5+num(x.combat)/400+skill(x)/400+(gunner(x)?.08:0)+(refitOf(x)?.05:0)-DANGER[sea]*.09,.15,.85);}
 const key=(sea,age)=>"cnd_"+ORDER.indexOf(sea)+"_"+age;
 const queue=s=>{if(s&&typeof scenes!=="undefined"&&!scenes.slice(sceneIndex+1).some(q=>q?.key===s.key))scenes.splice(Math.min(sceneIndex+1,scenes.length),0,s);};
 const lossOf=(x,sea)=>Math.min(Math.max(0,num(x.money)),Math.round(60000*DANGER[sea]));
@@ -94,7 +95,7 @@ function duelScene(x,q=read(x)?.pending){
   choices:[
    {title:"직접 포를 잡고 맞선다",desc:"미니게임 · 이기면 이름을 얻고 지면 배가 상한다",run:()=>{},after:()=>{
      if(!valid()){next();return;}
-     const opened=root.CannonDuel?.open({sea,foe,ship:x.vessel?.name||(x.status==="해군"?"우리 군함":"우리 배"),nav:skill(x),hull:hullOf(x),gunner:gunner(x),navigator:helmsman(x),
+     const opened=root.CannonDuel?.open({sea,foe,ship:x.vessel?.name||(x.status==="해군"?"우리 군함":"우리 배"),nav:skill(x),hull:hullOf(x),refit:refitOf(x),gunner:gunner(x),navigator:helmsman(x),
       look:x.status==="해적"?"pirate":x.status==="해군"?"navy":"plain",foeLook:/해군|정부/.test(foe)?"navy":"enemy",active:()=>P()===x&&!x.story,
       onFinish:r=>{if(valid()&&root.CannonDuel.validResult(r))settle(x,sea,"self",r.won,r.hull);next();}});
      if(!opened){roll("self");next();}}},
