@@ -20576,29 +20576,43 @@
         return s === "신세계" ? 3 : s === "그랜드 라인 전반부" ? 2 : 1;
       }
       function canUpgradeShip(v = p.vessel) {
-        return !window.CompanionDream.member(p)&&!!v && !v.upgraded && ["워터 세븐", "에그헤드"].includes(p.place?.name) && p.age >= 18 && p.job !== "노예" && !p.flags.impelDown;
+        return !window.CompanionDream.member(p)&&!!v && !v.refit && ["워터 세븐", "에그헤드"].includes(p.place?.name) && p.age >= 18 && p.job !== "노예" && !p.flags.impelDown;
       }
       function shipUpgradeScene() {
         if (!canUpgradeShip()) return null;
         const vessel = p.vessel;
         const at = p.place.name;
-        const cost = Math.round((SHIP_TYPES[vessel.type]?.price || SHIP_TYPES["소형 범선"].price) * 0.25);
+        // 예전에 업그레이드만 받은 배는 개조 자리가 비어 있으므로 공임만 내고 특화한다.
+        const first = !vessel.upgraded;
+        const cost = Math.round((SHIP_TYPES[vessel.type]?.price || SHIP_TYPES["소형 범선"].price) * (first ? 0.25 : 0.1));
+        const refit = (id, name, title, effect) => ({
+          title, desc: `${cost.toLocaleString()} 베리 · ${effect}`, req: { money: cost },
+          run: () => {
+            if (p.vessel !== vessel || !canUpgradeShip(vessel) || p.money < cost) return;
+            p.money -= cost;
+            vessel.refit = id;
+            vessel.upgraded = true;
+            vessel.hull = vessel.maxHull;
+            if (first) {
+              sk("항해술", 10);
+              achieve("배 업그레이드");
+            }
+            log(`${at}에서 배를 ${name}으로 개조함`);
+          },
+        });
         return {
           key: "ship_upgrade_" + vessel.type + "_" + vessel.name,
           major: true, keep: true, maxPerLife: 20, cooldown: 4, minAge: 18,
-          title: "배 업그레이드",
+          title: "단 한 번의 배 개조",
           specialPlace: at,
-          body: `${at}의 기술자들이 당신의 배에 새로운 강화 공법을 적용할 수 있다고 제안합니다. 선체가 스스로 손상을 견디도록 보강하고, 더 빠르게 위협을 따돌릴 수 있도록 항해 장비도 손보기로 합니다.`,
+          body: `${at}의 조선공들이 당신의 배를 도크에 올려놓고 설계도 세 장을 펼칩니다. 용골이 버틸 수 있는 특화 개조는 단 하나뿐이고, 한번 손대면 되돌릴 수 없습니다. ${first ? "어느 쪽을 고르든 선체를 함께 보강해 더는 상하지 않고, 도망칠 때도 유리해집니다(항해술 +10)." : "이미 보강을 마친 선체라 공임이 적게 듭니다."}`,
           callbackValid: () => p.vessel === vessel && canUpgradeShip(vessel),
-          choices: [{ title: "배 업그레이드를 한다", desc: `${cost.toLocaleString()} 베리 · 선체 손상 방지 · 항해술 +10 · 해상 도주 성공률 +10%p`, req: {money:cost}, run: () => {
-            if (p.vessel !== vessel || !canUpgradeShip(vessel) || p.money < cost) return;
-            p.money -= cost;
-            vessel.upgraded = true;
-            vessel.hull = vessel.maxHull;
-            sk("항해술", 10);
-            achieve("배 업그레이드");
-            log(`${at}에서 ${cost.toLocaleString()} 베리를 지불하고 배를 업그레이드함`);
-          } }, { title: "다음 기회로 미룬다", desc: "지금의 배를 그대로 사용한다.", run: () => log("배 업그레이드를 미룸") }],
+          choices: [
+            refit("fire", "화력형", "화력형으로 개조한다", "포격전 관통탄 +2, 위력 상승"),
+            refit("armor", "장갑형", "장갑형으로 개조한다", "포격전 내구도 +35"),
+            refit("speed", "기동형", "기동형으로 개조한다", "포격전 이동력 +60"),
+            { title: "다음 기회로 미룬다", desc: "지금의 배를 그대로 사용한다.", run: () => log("배 개조를 미룸") },
+          ],
         };
       }
       function replacePurchasedVessel(type) {
@@ -20921,7 +20935,7 @@
           minAge: 16,
           major: kingRoute || returningHome,
           title: "항해 계획",
-          body: `${v.type} '${v.name}' — 선체 ${v.hull}/${v.maxHull}${v.upgraded ? " (강화 완료 · 수리 불필요 · 도주 +10%p)" : ""} · 고용 선원 ${v.crew}명 · 식량 ${v.food}%\n${gl ? "로그 포스와 해도를 살피며 앞뒤 항로를 확인합니다." : "해도를 펼치고 다음 행선지를 고릅니다."}${kingRoute ? `\n\n해적왕 항해 — 방문한 바다 ${(p.visitedSeas || []).length}/6 · 남은 바다 ${missing.join(", ")}` : ""} 어디로 향할까요?`,
+          body: `${v.type} '${v.name}' — 선체 ${v.hull}/${v.maxHull}${v.upgraded ? " (강화 완료 · 수리 불필요 · 도주 +10%p)" : ""}${window.CannonDuel?.REFITS[v.refit] ? ` · ${window.CannonDuel.REFITS[v.refit].name} 개조` : ""} · 고용 선원 ${v.crew}명 · 식량 ${v.food}%\n${gl ? "로그 포스와 해도를 살피며 앞뒤 항로를 확인합니다." : "해도를 펼치고 다음 행선지를 고릅니다."}${kingRoute ? `\n\n해적왕 항해 — 방문한 바다 ${(p.visitedSeas || []).length}/6 · 남은 바다 ${missing.join(", ")}` : ""} 어디로 향할까요?`,
           choices: ch,
         };
       }
@@ -51195,8 +51209,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="davy-back-fight.js?v=box1" defer></script>
     <script src="named-recruit.js?v=josa1" defer></script>
     <script src="crew-stand-in.js?v=1" defer></script>
-    <script src="cannon-duel.js?v=fit1" defer></script>
-    <script src="sea-duel.js?v=duel1" defer></script>
+    <script src="cannon-duel.js?v=refit1" defer></script>
+    <script src="sea-duel.js?v=refit1" defer></script>
     <script src="holy-knights.js?v=1" defer></script>
     <script src="canon-milestones.js?v=knight1" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>

@@ -33,6 +33,12 @@ const SHELLS={
  water:{name:"물기둥탄",ammo:2,dmg:16,bump:58,help:"피해는 작지만 파도를 크게 일으킴"},
  pierce:{name:"관통탄",ammo:1,dmg:30,pierce:true,help:"파도와 바위를 한 번 뚫음"},
 };
+/* 배 개조(조선소 사건, 배마다 하나): 포격전에서만 차이가 난다 */
+const REFITS={
+ fire:{name:"화력형",pierce:2,pierceDmg:55,help:"관통탄이 2발 늘고 위력이 커집니다."},
+ armor:{name:"장갑형",hull:35,help:"내구도가 35 늘어 한 발을 더 버팁니다."},
+ speed:{name:"기동형",fuel:60,help:"이동력이 60 늘어 상대의 조준을 크게 흩뜨립니다."},
+};
 function rng(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296;}
 
 /* ── 바다 ── */
@@ -53,13 +59,13 @@ function newWind(s){
 const inBolt=(s,x)=>s.bolt!=null&&Math.abs(x-s.bolt)<48;
 function newBolt(s){if(!s.sea.storm)return null;return Math.round(s.ships[rng(s)<.6?0:1].x+(rng(s)*2-1)*42);}
 function create(opts={},seed=1){
- const name=SEAS[opts.sea]?opts.sea:"이스트 블루",sea=SEAS[name],nav=clamp(Number(opts.nav)||0,0,100);
- const s={name,sea,seed:seed>>>0,t:0,round:1,turn:0,done:false,won:false,nav,bumps:[],log:"",last:null,
-  rocks:(sea.rocks||[]).map(r=>({...r})),fuelMax:Math.round(40+nav*.6),aim:0,calm:false,
-  aids:{scope:!!opts.gunner,calm:!!opts.navigator},ammo:Object.fromEntries(Object.entries(SHELLS).map(([k,v])=>[k,v.ammo]))};
+ const name=SEAS[opts.sea]?opts.sea:"이스트 블루",sea=SEAS[name],nav=clamp(Number(opts.nav)||0,0,100),refit=Object.hasOwn(REFITS,opts.refit||"")?opts.refit:null,R=REFITS[refit]||{};
+ const s={name,refit,sea,seed:seed>>>0,t:0,round:1,turn:0,done:false,won:false,nav,bumps:[],log:"",last:null,
+  rocks:(sea.rocks||[]).map(r=>({...r})),fuelMax:Math.round(40+nav*.6)+(R.fuel||0),foeKnown:0,moved:0,aim:0,calm:false,
+  aids:{scope:!!opts.gunner,calm:!!opts.navigator},ammo:Object.fromEntries(Object.entries(SHELLS).map(([k,v])=>[k,v.ammo+(k==="pierce"&&R.pierce||0)]))};
  for(let i=0;i<4;i++)rng(s);
  s.phase=[rng(s)*6.28,rng(s)*6.28,rng(s)*6.28];s.windDir=rng(s)<.5?-1:1;
- const hull=clamp(Math.round(Number(opts.hull)||100),40,120);
+ const hull=clamp(Math.round(Number(opts.hull)||100),40,120)+(R.hull||0);
  s.ships=[{x:110,dir:1,hp:hull,max:hull,shots:0},{x:650,dir:-1,hp:sea.hull,max:sea.hull,shots:0}];
  s.fuel=s.fuelMax;s.wind=newWind(s);s.bolt=newBolt(s);
  return s;
@@ -69,7 +75,7 @@ function move(s,dx){
  if(s.done||s.turn!==0)return false;
  const b=s.ships[0],nx=clamp(b.x+dx,...RANGE[0]),d=Math.abs(nx-b.x);
  if(!d||d>s.fuel)return false;
- b.x=nx;s.fuel-=d;return true;
+ b.x=nx;s.fuel-=d;s.moved+=d;return true;
 }
 function useAid(s,k){
  if(s.done||s.turn!==0||!s.aids[k])return false;
@@ -100,11 +106,11 @@ function fire(s,side,angle,power,shell="normal"){
  if(s.done||s.turn!==side||s.fired)return null;
  const kind=SHELLS[shell],b=s.ships[side],f=s.ships[1-side];
  if(!kind||side===0&&!(s.ammo[shell]>0))return null;
- const r=trace(s,side,angle,power,shell);let dmg=0;
+ const r=trace(s,side,angle,power,shell),full=side===0&&shell==="pierce"&&REFITS[s.refit]?.pierceDmg||kind.dmg;let dmg=0;
  if(side===0)s.ammo[shell]--;
  b.shots++;
- if(r.kind==="hit")dmg=kind.dmg;
- else if(r.kind==="water"){const d=Math.abs(r.x-f.x);if(d<78)dmg=Math.round(kind.dmg*.45*(1-d/78));}
+ if(r.kind==="hit")dmg=full;
+ else if(r.kind==="water"){const d=Math.abs(r.x-f.x);if(d<78)dmg=Math.round(full*.45*(1-d/78));}
  if(r.rock){r.rock.hp--;r.broke=r.rock.hp<=0;}
  f.hp=Math.max(0,f.hp-dmg);
  // 물에 떨어진 포탄은 그 자리의 파도를 솟게 한다
@@ -129,7 +135,7 @@ function endTurn(s){
  if(me.hp<=0||foe.hp<=0||s.round>ROUNDS){s.done=true;s.won=foe.hp<=0?me.hp>0:me.hp<=0?false:me.hp/me.max>foe.hp/foe.max;}
  return s;
 }
-/* 상대: 실제 궤적으로 답을 찾은 뒤 일부러 오차를 섞는다. 쏠수록 정확해진다. */
+/* 상대: 실제 궤적으로 답을 찾은 뒤 일부러 오차를 섞는다. 쏠수록 정확해지고(foeKnown), 내 배가 멀리 옮기면 거리를 다시 재느라 부정확해진다. */
 function solve(s,side,angles=[38,45,52,60,68]){
  let best=null;const f=s.ships[1-side];
  for(const a of angles)for(let q=34;q<=100;q+=2){
@@ -144,7 +150,9 @@ function foeTurn(s){
  const b=s.ships[1],k=s.sea.skill;
  if(inBolt(s,b.x)&&rng(s)<.35+k*.6)b.x=clamp(b.x+(b.x>=s.bolt?60:-60),...RANGE[1]);
  else if(rng(s)<.4)b.x=clamp(b.x+Math.round((rng(s)*2-1)*45),...RANGE[1]);
- const z=solve(s,1),err=(4+(1-k)*13)*Math.pow(.86,b.shots);
+ // 짧은 이동(50까지)은 상대가 따라잡는다
+ const far=Math.max(0,s.moved-50);s.dodged=far>=20;s.foeKnown=Math.max(-3,s.foeKnown-far/32);s.moved=0;
+ const z=solve(s,1),err=(4+(1-k)*13)*Math.pow(.86,s.foeKnown++);
  return fire(s,1,z.a+noise(s)*3,clamp(z.q+noise(s)*Math.max(err,3+(1-k)*4),20,100));
 }
 function forfeit(s){if(!s.done){s.done=true;s.won=false;s.quit=true;}return s;}
@@ -152,11 +160,14 @@ const result=s=>({won:!!s.won,quit:!!s.quit,rounds:Math.min(s.round,ROUNDS),hull
 const validResult=r=>!!r&&typeof r.won==="boolean"&&!!SEAS[r.sea]&&Number.isFinite(r.hull)&&r.hull>=0&&r.hull<=100&&!(r.won&&(r.quit||r.hull<=0));
 
 /* ── 화면 ── */
-function drawShip(c,s,side,x,y,rot,look){
+function drawShip(c,s,side,x,y,rot,look,refit){
  const dir=s.ships[side].dir,U=4,R=(col,a,b,w,h)=>{c.fillStyle=col;c.fillRect(a*U,-(b+h)*U,w*U,h*U);};
  c.save();c.translate(x,y);c.rotate(-rot);c.scale(dir,1);
  R("#4a2d1b",-9,-1,18,2);R("#7a4a28",-11,1,22,2);R("#9b6336",-12,3,24,1);R(look.trim,-11,4,22,1);R("#7a4a28",-12,5,5,2);
  for(const i of [-5,0,5])R("#1c1c22",i,2,1,1);
+ if(refit==="armor"){R("#8b98a6",-12,1,23,2);for(let i=-11;i<11;i+=3)R("#4d5966",i,2,1,1);}
+ if(refit==="fire")for(const i of [-8,-3,2,7]){R("#1c1c22",i,2,2,2);R("#d9ad59",i,4,2,.5);}
+ if(refit==="speed"){R(look.sail,8,6,5,2);R(look.sail,9,8,3,2);R(look.sail,10,10,1,2);R("#58d0c8",-11,1,22,.6);}
  R("#5a3a22",-4,5,1,15);R("#5a3a22",4,5,1,12);
  R(look.sail,-8,9,8,8);R(look.shade,-8,9,8,1);R(look.sail,1,8,7,6);R(look.shade,1,8,7,1);
  if(look.skull){R("#222",-6,12,4,3);R(look.sail,-5,13,1,1);R(look.sail,-3,13,1,1);R("#222",-5,11,2,1);}
@@ -170,10 +181,10 @@ const LOOK={
  plain:{sail:"#e3d1a4",shade:"#bda878",flag:"#4f8a5b",trim:"#4f8a5b"},
  enemy:{sail:"#4b4452",shade:"#332d3a",flag:"#8f1f2c",trim:"#8f1f2c",skull:true},
 };
-function open({sea,foe,ship,nav,hull,gunner,navigator:helm,look,foeLook,active,onFinish}){
+function open({sea,foe,ship,nav,hull,refit,gunner,navigator:helm,look,foeLook,active,onFinish}){
  if(typeof document==="undefined"||!SEAS[sea]||!active?.()||document.getElementById("cannonDuelOverlay"))return false;
  const canvas=document.createElement("canvas"),c=canvas.getContext?.("2d");if(!c)return false;
- const s=create({sea,nav,hull,gunner,navigator:helm},Math.random()*4294967296),M=s.sea;
+ const s=create({sea,nav,hull,refit,gunner,navigator:helm},Math.random()*4294967296),M=s.sea;
  const el=(parent,tag,text,css)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(css)x.style.cssText=css;parent.append(x);return x;};
  const btn=(parent,text,fn,css="")=>{const b=el(parent,"button",text,"min-height:44px;padding:6px 12px;border-radius:10px;border:1px solid #728098;background:#24324a;color:#f4f4f4;font-size:15px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;"+css);b.type="button";if(fn)b.onclick=fn;return b;};
  const ov=document.createElement("div");ov.id="cannonDuelOverlay";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label",sea+" 포격전");
@@ -205,7 +216,7 @@ function open({sea,foe,ship,nav,hull,gunner,navigator:helm,look,foeLook,active,o
   if(s.bolt!=null&&phase!=="done"){c.fillStyle="#ffe45c33";c.fillRect(s.bolt-48,0,96,H);c.fillStyle="#ffe45c";c.font="bold 34px sans-serif";c.textAlign="center";c.fillText("⚡",s.bolt,top+92);}
   if(flash>0){c.fillStyle="#fff";let x=s.struck?.x??0;for(let y=0;y<H-LEVEL;y+=26){const nx=(s.struck?.x??0)+((y/26)%2?14:-14);c.fillRect(Math.min(x,nx)-3,y,Math.abs(nx-x)+6,28);x=nx;}c.fillStyle="rgba(255,255,255,"+flash*.35+")";c.fillRect(0,0,W,H);}
   for(const r of s.rocks)if(r.hp>0){c.fillStyle=r.ice?"#e8f6ff":"#c9785f";for(let y=-60;y<r.h;y+=8){const w=r.w*(1-Math.max(0,y)/r.h*.7);c.fillRect(r.x-w/2,Y(y+8),w,8.5);}c.fillStyle=r.ice?"#a9d2ec":"#8f4c3e";for(let y=-60;y<r.h;y+=8){const w=r.w*(1-Math.max(0,y)/r.h*.7);c.fillRect(r.x+w*.12,Y(y+8),w*.38,8.5);}}
-  s.ships.forEach((b,i)=>{const x=view.xs[i],sink=phase==="done"&&view.hp[i]<=0?34:0;drawShip(c,s,i,x,Y(height(s,x,wt())-sink),slope(s,x,wt())+(sink?.35*b.dir:0),LOOK[i?foeLook||"enemy":look||"pirate"]);});
+  s.ships.forEach((b,i)=>{const x=view.xs[i],sink=phase==="done"&&view.hp[i]<=0?34:0;drawShip(c,s,i,x,Y(height(s,x,wt())-sink),slope(s,x,wt())+(sink?.35*b.dir:0),LOOK[i?foeLook||"enemy":look||"pirate"],i?null:s.refit);});
   // 포신과 조준선
   if(phase==="aim"){
    const steps=s.scope?900:Math.round((12+s.nav*.24)*(M.fog?.55:1)),r=trace(s,0,angle,charge?power:lastPower??70,shell,steps),[x0,y0]=r.path[0],bx=s.ships[0].x+20,by=height(s,s.ships[0].x)+26;
@@ -237,6 +248,10 @@ function open({sea,foe,ship,nav,hull,gunner,navigator:helm,look,foeLook,active,o
   const m=row();const left=btn(m,"◀ 이동",()=>step(-10)),fuel=el(m,"span","","font-size:13px;min-width:92px"),right=btn(m,"이동 ▶",()=>step(10));
   const step=d=>{if(charge)return;if(move(s,d)){view.xs[0]=s.ships[0].x;sync();}};
   if(s.aids.scope||s.aids.calm){const h=row();if(s.aids.scope)btn(h,"저격수의 눈 · 전체 궤적",()=>{if(useAid(s,"scope"))aimUI();},"font-size:12px;padding:6px 8px;background:#5a4a1f");if(s.aids.calm)btn(h,"항해사의 감 · 바람 멎기",()=>{if(useAid(s,"calm"))aimUI();},"font-size:12px;padding:6px 8px;background:#1f5a4a");}
+  // 꾹 누르면 계속 움직인다
+  for(const [b,d] of [[left,-10],[right,10]]){let t=0;const stop=()=>{clearInterval(t);t=0;};
+   b.addEventListener("pointerdown",()=>{stop();const at=performance.now();t=setInterval(()=>{if(closed||phase!=="aim"||!b.isConnected)return stop();if(performance.now()-at>280)step(d);},60);});
+   for(const e of ["pointerup","pointercancel","pointerleave"])b.addEventListener(e,stop);b.addEventListener("contextmenu",e=>e.preventDefault());}
   const g=row();const minus=btn(g,"−",()=>turn(-1),"min-width:48px;font-size:20px"),range=el(g,"input",null,"flex:1;min-width:110px;max-width:300px;min-height:36px"),plus=btn(g,"+",()=>turn(1),"min-width:48px;font-size:20px"),deg=el(g,"b","","min-width:48px");
   range.type="range";range.min=5;range.max=85;range.step=1;range.setAttribute("aria-label","포의 각도");range.oninput=()=>{angle=Number(range.value);sync();};
   minus.setAttribute("aria-label","각도 내리기");plus.setAttribute("aria-label","각도 올리기");
@@ -257,7 +272,7 @@ function open({sea,foe,ship,nav,hull,gunner,navigator:helm,look,foeLook,active,o
   lastPower=power;power=0;if(!(s.ammo[shell]>0))shell="normal";play(r);
  }
  function play(shot){phase="fly";msg.textContent=shot.side?"상대가 포를 쏘았습니다.":SHELLS[shot.shell].name+"을 쏘았습니다.";controls.style.visibility="hidden";anim={shot,k:0,after:0,len:Math.max(500,shot.path.length*DT*1000/1.25)};}
- const say=r=>r.kind==="hit"?(r.side?"상대의 포탄이 배를 때렸습니다!":"명중했습니다!"):r.dmg?(r.side?"포탄이 뱃전 가까이에서 터져 배가 상했습니다.":"가까이 떨어져 상대 배가 상했습니다."):r.kind==="rock"?(r.broke?(M.rocks[0].ice?"빙산이 부서져 가라앉습니다.":"산호 바위가 무너져 내립니다."):"포탄이 가운데에서 막혔습니다."):r.kind==="out"?"포탄이 바다 멀리 사라졌습니다.":(r.side?"상대의 포탄이 빗나갔습니다.":Math.abs(r.x)<s.ships[1].x?"포탄이 상대에게 못 미쳤습니다.":"포탄이 상대를 넘어갔습니다.");
+ const say=r=>(r.side&&s.dodged&&r.kind!=="hit"?"배를 옮긴 덕에 상대가 거리를 놓쳤습니다. ":"")+(r.kind==="hit"?(r.side?"상대의 포탄이 배를 때렸습니다!":"명중했습니다!"):r.dmg?(r.side?"포탄이 뱃전 가까이에서 터져 배가 상했습니다.":"가까이 떨어져 상대 배가 상했습니다."):r.kind==="rock"?(r.broke?(M.rocks[0].ice?"빙산이 부서져 가라앉습니다.":"산호 바위가 무너져 내립니다."):"포탄이 가운데에서 막혔습니다."):r.kind==="out"?"포탄이 바다 멀리 사라졌습니다.":(r.side?"상대의 포탄이 빗나갔습니다.":Math.abs(r.x)<s.ships[1].x?"포탄이 상대에게 못 미쳤습니다.":"포탄이 상대를 넘어갔습니다."));
  function frame(now){
   if(closed)return;
   if(!active?.()){close();return;}
@@ -301,10 +316,11 @@ function open({sea,foe,ship,nav,hull,gunner,navigator:helm,look,foeLook,active,o
  // 시작 전: 바다 설명과 이 바다의 특징
  msg.style.textAlign="left";msg.textContent=M.desc;
  const tip=el(controls,"p",null,"margin:0 0 8px;font-size:14px;line-height:1.5;text-align:left");el(tip,"b","이 바다의 특징 ","color:#ffd24a");tip.append(M.trait);
- el(controls,"p","각도를 맞추고 단추를 꾹 눌러 힘을 모은 뒤 놓으면 발사합니다. 흰 점선은 한 발 뒤의 파도입니다. "+ROUNDS+"턴 안에 상대 배를 가라앉히거나 더 적게 상하면 이깁니다.","margin:0 0 10px;font-size:13px;line-height:1.5;opacity:.85;text-align:left");
+ if(s.refit){const q=el(controls,"p",null,"margin:0 0 8px;font-size:14px;line-height:1.5;text-align:left");el(q,"b","내 배 · "+REFITS[s.refit].name+" 개조 ","color:#58d0c8");q.append(REFITS[s.refit].help);}
+ el(controls,"p","각도를 맞추고 단추를 꾹 눌러 힘을 모은 뒤 놓으면 발사합니다. 흰 점선은 한 발 뒤의 파도입니다. 배를 멀리 옮기면 상대가 거리를 다시 재야 합니다. "+ROUNDS+"턴 안에 상대 배를 가라앉히거나 더 적게 상하면 이깁니다.","margin:0 0 10px;font-size:13px;line-height:1.5;opacity:.85;text-align:left");
  btn(controls,"포격을 시작한다",()=>{msg.style.textAlign="center";note="";next();},"width:100%;min-height:50px;background:#3d6fa8;font-weight:700").id="cannonDuelStart";
  document.body.append(ov);bars();raf=requestAnimationFrame(frame);
  return true;
 }
-return {SEAS,SHELLS,ROUNDS,RANGE,W,create,move,useAid,trace,fire,endTurn,solve,foeTurn,forfeit,result,validResult,height,tilt,inBolt,open};
+return {SEAS,SHELLS,REFITS,ROUNDS,RANGE,W,create,move,useAid,trace,fire,endTurn,solve,foeTurn,forfeit,result,validResult,height,tilt,inBolt,open};
 });
