@@ -41911,6 +41911,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const ctr = tacCounterDmg(st, mods);
         return {
           dmg: c >= 1 ? k : n,
+          blocked: tacHitList(st, a, c >= 1).reduce((x, h) => x + h, 0) - (c >= 1 ? k : n),
           crit: c > 0 && c < 1 ? k : null,
           c,
           exp: n * (1 - c) + k * c + ctr,
@@ -42117,6 +42118,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         let attacked = false;
         if (hits.length) {
           let dealt = 0;
+          const shieldBefore = st.eblock;
           for (const h of hits) dealt += tacDamageFoe(st, h, a.pierce);
           if (a.sx === "quake") st.eblock = 0;
           if (a.dmg >= 0.6) {
@@ -42127,7 +42129,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (a.dmg >= 0.6){st.critNext = false;st.critTurns=0;}
           tacLog(
             st,
-            `${a.icon} ${a.name} — ${dealt} 피해${crit ? " (치명타!)" : ""}${a.chainMult && st.chain ? " (연계!)" : ""}`,
+            `${a.icon} ${a.name} — ${dealt} 피해${shieldBefore > st.eblock ? ` (방어막에 ${shieldBefore - st.eblock} 막힘)` : ""}${crit ? " (치명타!)" : ""}${a.chainMult && st.chain ? " (연계!)" : ""}`,
           );
           st.fx.push(
             crit ? "crit" : a.id === "strong" || a.pierce ? "slash" : "hit",
@@ -42205,7 +42207,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             st.opening=true;
             tacLog(st,"🎯 강력한 공격 직후 빈틈! 다음 턴 공격 피해 +30%");
           }
-          if (it.block && !mods.seastone) st.eblock += it.block;
+          if (it.block && !mods.seastone) {
+            st.eblock += it.block;
+            tacLog(st, `🛡️ 적의 방어막 ${it.block} — 다음 내 공격을 막습니다`);
+          }
           const e = mods.seastone ? {} : (it.eff || {});
           if (e.str){const interrupted=st.lastActionDamage>=st.A0*1.35;st.eStr=Math.min(1.9,st.eStr*(interrupted?1+(e.str-1)*0.5:e.str));if(interrupted)tacLog(st,"⚔️ 강한 공격으로 적의 기세 상승을 약화시켰습니다");}
           if (e.weak && !mods.evade) st.pWeak = Math.max(st.pWeak, e.weak);
@@ -42428,6 +42433,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
 .tac-badges span{background:#0e1b25;border:1px solid #3b5a6d;border-radius:999px;padding:1px 8px}
 .tac-intent{margin-top:8px;background:#0e1b25;border:1px dashed var(--gold);border-radius:10px;padding:8px 10px}
 .tac-intent b{color:var(--gold)}
+.tac-kind{display:inline-block;font-size:12px;font-weight:850;border:1px solid var(--gold);border-radius:999px;padding:0 8px;margin-bottom:2px}
+.tac-box .tac-intent.tac-intent-guard{border:2px solid #3f9fd0}
+.tac-intent-guard .tac-kind{background:#1f6f9c;border-color:#1f6f9c;color:#fff}
+.tac-guardline{font-size:12.5px;font-weight:700;line-height:1.35;margin-top:3px}
+.tac-card.tac-shielded{border-color:#3f9fd0;box-shadow:inset 0 0 0 1px #3f9fd0}
 .tac-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .tac-act{min-height:64px;text-align:left;background:#223b4d;border:1px solid #47667a;border-radius:12px;color:var(--ink);padding:9px 10px;font:inherit;cursor:pointer;touch-action:manipulation}
 .tac-act b{display:block;font-size:14px}
@@ -42511,7 +42521,6 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               : `피해 <b>${raw}</b>${it.hits > 1 ? ` (${it.hits}연타)` : ""}`,
           );
         }
-        if (it.block) bits.push(`방어 ${it.block}`);
         if (e.str) bits.push(`공격력 +${Math.round((e.str - 1) * 100)}% (강한 공격으로 상승량 절반)`);
         if (e.weak) bits.push(`약화 ${e.weak}턴 (내 피해 -30%)`);
         if (e.burn)
@@ -42524,14 +42533,19 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           bits.push(
             `큰 공격(위력 1.4배 이상) 시 반격 ${Math.round(st.E * e.parry * st.eStr * (1 - mods.eWeak))}`,
           );
-        if (e.halfBlock) bits.push("방어 태세 효과 절반");
-        if(e.guardPierce) bits.push("방어 효과 "+Math.round(e.guardPierce*100)+"% 관통");
+        if (e.halfBlock) bits.push("내 방어 효과 절반");
+        if(e.guardPierce) bits.push("내 방어 효과 "+Math.round(e.guardPierce*100)+"% 관통");
         if(e.dodge) bits.push("단발 피해 -"+Math.round(e.dodge*100)+"% (연타·지속 피해 제외)");
         if(tacOpeningAttack(it,st)) bits.push("행동 후 1턴 빈틈 발생");
         if (e.strip) bits.push("집중·치명타 강화·변신·차지 제거 (회피 가능)");
         if (e.disrupt) bits.push("큰 피해를 받으면 집중 약화 · 방어로 대응");
         if (it.note) bits.push(it.note);
-        return `<div class="tac-intent"><span class="tac-sub">다음 적 행동</span><div>${it.icon} <b>${it.name}</b> — ${bits.join(" · ") || "준비"}</div>${st.phases.length > 1 && st.phase < st.phases.length - 1 ? `<div class="tac-sub">이 단계의 체력을 0으로 만들면 적은 행동 대신 다음 단계로 넘어갑니다.</div>` : ""}</div>`;
+        // 적의 방어막은 이번 턴 끝에 생겨 '다음 턴' 내 공격을 막는다. 시점을 꼭 함께 적는다.
+        const shield = it.block && !mods.stun;
+        const tag = mods.stun ? "행동 불가" : it.hits ? (shield ? "공격 + 방어" : it.kind === "heavy" ? "강한 공격" : "공격") : shield ? "방어 · 이번 턴 공격 안 함" : "준비 · 이번 턴 공격 안 함";
+        const chance = shield && !it.hits && !st.eblock && !e.parry && !e.dodge;
+        const guard = shield ? `<div class="tac-guardline">${chance ? "지금 공격하면 막히지 않습니다. " : ""}다음 턴에는 방어막이 내 피해를 <b>${it.block}</b>까지 막습니다.</div>` : "";
+        return `<div class="tac-intent${shield ? " tac-intent-guard" : ""}"><span class="tac-sub">이번 턴 적 행동</span> <span class="tac-kind">${tag}</span><div>${it.icon} <b>${it.name}</b>${bits.length ? " — " + bits.join(" · ") : ""}</div>${guard}${st.phases.length > 1 && st.phase < st.phases.length - 1 ? `<div class="tac-sub">이 단계의 체력을 0으로 만들면 적은 행동 대신 다음 단계로 넘어갑니다.</div>` : ""}</div>`;
       }
       function tacRender(st) {
         const $$ = (id) => document.getElementById(id);
@@ -42542,7 +42556,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           `${TAC_TIER_LABEL[st.tier]} · 기존 계산 승률 ${Math.round(st.ch * 100)}%`;
         const fb = [];
         if(st.opening) fb.push("🎯 빈틈 — 이번 턴 공격 피해 +30%");
-        if (st.eblock > 0) fb.push(`🛡️ 방어 ${st.eblock}`);
+        if (st.eblock > 0) fb.push(`🛡️ 방어막 ${st.eblock} — 이번 턴 내 피해를 막음`);
         if (st.eStr > 1.001)
           fb.push(`🔥 공격력 +${Math.round((st.eStr - 1) * 100)}%`);
         if (st.eBurn.length)
@@ -42554,6 +42568,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           fb.push(st.eBurn.length ? "♻️ 재생 막힘" : "♻️ 매 턴 재생");
         $$("tacFoe").innerHTML =
           `<div class="tac-name"><span>${title}${st.foe}</span><span>${Math.max(0, st.ehp)} / ${st.emax}</span></div>${st.phases.length > 1 ? `<div class="tac-sub">${st.phases[st.phase].name} (${st.phase + 1}/${st.phases.length})</div>` : ""}${tacTraitFor(st) && st.tier !== "normal" ? `<div class="tac-sub">특성 — ${tacTraitFor(st)}</div>` : ""}${tacBar(st.ehp, st.emax, "var(--red)")}<div class="tac-badges">${fb.map((x) => `<span>${x}</span>`).join("")}</div>${tacIntentHTML(st)}`;
+        $$("tacFoe").classList.toggle("tac-shielded", st.eblock > 0 && !st.over);
         const mb = [];
         if(st.guardStreak>0) mb.push("🛡️ 방어 피로: 다음 방어 최대 "+Math.round(tacGuardLimit(st)*100)+"% · 공격/성공한 반격으로 해제");
         if(st.awakeningTurns>0)mb.push("⚡ 각성 강화 "+st.awakeningTurns+"턴");
@@ -42617,7 +42632,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               : a.left > 0
                 ? `재사용까지 ${a.left}턴`
                 : "";
-            b.innerHTML = `<b>${a.icon} ${a.name}</b><small>${a.desc}</small><small class="tac-pv">${lockTxt || [dmgTxt, `받을 피해 ${pv.inc}${pv.parry ? " (간파 반격 포함)" : ""}`,tacRepeatFactor(st,a)<1?"반복 간파 -"+Math.round((1-tacRepeatFactor(st,a))*100)+"%":"",tacGuardAction(a)&&st.guardStreak?"방어 피로: 최대 "+Math.round(tacGuardLimit(st)*100)+"%":"",st.opening&&tacOffensive(a)?"빈틈 +30%":""].filter(Boolean).join(" · ")}</small>`;
+            b.innerHTML = `<b>${a.icon} ${a.name}</b><small>${a.desc}</small><small class="tac-pv">${lockTxt || [dmgTxt, a.dmg > 0 && st.eblock > 0 ? (a.pierce ? "방어막 무시" : `방어막에 ${pv.blocked} 막힘`) : "", `받을 피해 ${pv.inc}${pv.parry ? " (간파 반격 포함)" : ""}`,tacRepeatFactor(st,a)<1?"반복 간파 -"+Math.round((1-tacRepeatFactor(st,a))*100)+"%":"",tacGuardAction(a)&&st.guardStreak?"방어 피로: 최대 "+Math.round(tacGuardLimit(st)*100)+"%":"",st.opening&&tacOffensive(a)?"빈틈 +30%":""].filter(Boolean).join(" · ")}</small>`;
             b.onclick = () => tacClick(st, a.id);
             $$("tacActs").appendChild(b);
           }
@@ -51181,7 +51196,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="canon-life.js?v=knight1" defer></script>
     <script src="pixel-avatar.js?v=daily1" defer></script>
     <script src="companion-battle.js?v=finish1" defer></script>
-    <script src="battle-visuals.js?v=beast1" defer></script>
+    <script src="battle-visuals.js?v=shield1" defer></script>
     <script src="canon-intervention.js?v=crewLife2" defer></script>
     <script src="impel-down.js?v=term1" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
