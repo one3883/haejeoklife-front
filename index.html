@@ -3001,9 +3001,46 @@
         autoEvent = false;
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null, islandAccessLegacyReplay=false;
       // 해마다 사건이 나올 확률의 버전. 저장된 해는 저장 당시 확률로 다시 만들어야 난수 기록과 맞는다.
-      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년. 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
-      const YEAR_TUNE = 2;
-      let yearTune = YEAR_TUNE;
+      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로. 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
+      const YEAR_TUNE = 3;
+      let yearTune = YEAR_TUNE, yearSortMode = "native", yearSortCalls = 0;
+      // 무작위로 섞는다(cmp가 있으면 그 순서를 지키고 같은 것끼리만 섞는다).
+      // sort(() => Math.random() - 0.5)는 쓰지 않는다. 브라우저가 오래 켜지면 정렬 방식을 바꿔 난수를 쓰는 횟수가 달라지고,
+      // 저장된 해를 난수 기록으로 다시 만들 때 어긋난다.
+      function randomOrder(list, cmp) {
+        if (yearTune >= 3) {
+          for (let i = list.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [list[i], list[j]] = [list[j], list[i]];
+          }
+          return cmp ? list.sort(cmp) : list;
+        }
+        // 3 이전 저장의 복구: 저장 당시 브라우저가 쓰던 정렬 방식을 흉내 낸다. 크롬은 자리마다 따로
+        // 이진 삽입에서 단순 삽입으로 바꾸므로, 결과가 갈리는 길이(4~16)의 호출마다 yearSortMode의 비트 하나로 정한다.
+        const by = (a, b) => (cmp ? cmp(a, b) : 0) || Math.random() - 0.5, n = list.length;
+        const split = n >= 4 && n <= 16, call = split ? yearSortCalls++ : 0;
+        if (yearSortMode === "native" || n < 2) return list.sort(by);
+        const insert = split && yearSortMode !== "run" && !(yearSortMode >> call & 1);
+        let from = 1;
+        if (!insert && (yearSortMode === "run" || n >= 16)) {
+          const down = by(list[1], list[0]) < 0;
+          for (from = 2; from < n && by(list[from], list[from - 1]) < 0 === down; from++);
+          if (down) list.splice(0, from, ...list.slice(0, from).reverse());
+        }
+        for (let i = from; i < n; i++) {
+          const x = list[i];
+          let at = i;
+          if (insert) while (at > 0 && by(x, list[at - 1]) < 0) at--;
+          else for (let lo = 0; lo < at; ) {
+            const mid = lo + ((at - lo) >> 1);
+            if (by(x, list[mid]) < 0) at = mid;
+            else lo = mid + 1;
+          }
+          list.splice(i, 1);
+          list.splice(at, 0, x);
+        }
+        return list;
+      }
       const shopTimePaused = () => !!document.getElementById("dailyRewardOverlay") || !!window.IslandActions?.isOpen() || !!document.getElementById("companionManagementOverlay") || !!document.getElementById("shopOverlay") || !!document.getElementById("cannonDuelOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
       const surnames = [
         "몽키",
@@ -9621,7 +9658,7 @@
             allow = p.age < 16 ? 1 : Math.max(1, Math.min(4, Math.floor(yearLimit / 3)));
           if (mi.length > allow) {
             const keep = new Set(
-              mi.sort(() => Math.random() - 0.5).slice(0, allow),
+              randomOrder(mi).slice(0, allow),
             );
             for (let i = out.length - 1; i >= 0; i--)
               if (mi.includes(i) && !keep.has(i)) out.splice(i, 1);
@@ -9636,7 +9673,7 @@
             opt = autos.filter((i) => !out[i].essential && !out[i].promotion && (p.age < 16 || annualScenePriority(out[i]) === 0));
           if (opt.length > allow) {
             const keep = new Set(
-              opt.sort(() => Math.random() - 0.5).slice(0, allow),
+              randomOrder(opt).slice(0, allow),
             );
             for (let i = out.length - 1; i >= 0; i--)
               if (opt.includes(i) && !keep.has(i)) out.splice(i, 1);
@@ -9653,14 +9690,12 @@
         }
         if (optional.length > MAX_YEAR_SCENES) {
           const drop = new Set(
-            optional
-              .sort(
+            randomOrder(optional,
                 (x, y) =>
                   progressionPriority(out[x]) - progressionPriority(out[y]) ||
                   (out[x].kid ? 1 : 0) - (out[y].kid ? 1 : 0) ||
                   // keep 표시가 있는 사건(항해 계획 등)은 되도록 남긴다
-                  (out[x].keep ? 1 : 0) - (out[y].keep ? 1 : 0) ||
-                  Math.random() - 0.5,
+                  (out[x].keep ? 1 : 0) - (out[y].keep ? 1 : 0),
               )
               .slice(0, optional.length - MAX_YEAR_SCENES),
           );
@@ -20708,9 +20743,8 @@
           const romance=window.RomanceRoute?.destination();
           return [...new Map([romance,preferred,...planned].filter(Boolean).map(x=>[x.name,x])).values()];
         }
-        const same = destinations
-          .filter((x) => x.sea === s && x.name !== here)
-          .sort(() => Math.random() - 0.5)
+        const same = randomOrder(destinations
+          .filter((x) => x.sea === s && x.name !== here))
           .slice(0, 2);
         const mapDest = window.WorldMap?.preferred(destinations.filter(x => x.sea === s && x.name !== here));
         if (mapDest && !same.some(x => x.name === mapDest.name)) same.splice(0, 1, mapDest);
@@ -23502,7 +23536,7 @@
           _canonMilestone:d.milestone,_canonLocal:d.local,_canonReserved:d.reserved,_canonExpanded:d.expanded});
         return x;
       }
-      function restoreYearQueue(data, allowPartial=false) {
+      function restoreYearQueue(data, allowPartial=false, sortMode="native") {
         if (!data || data.v!==1 || data.age!==p.age || !data.start || !Array.isArray(data.rolls) || !Array.isArray(data.pending) || !data.pending.length) return false;
         const latest=p, random=Math.random, originalScenes=scenes, originalIndex=sceneIndex;
         // PR #302 changed the future scene recipe. Keep strict replay for ordinary saves,
@@ -23514,7 +23548,7 @@
         let pos=0, success=false, overrun=false, missing=0;
         lifeResumeRestoring=true;
         islandAccessLegacyReplay=data.islandAccess!==1;
-        yearTune=data.tune??1;
+        yearTune=data.tune??1;yearSortMode=sortMode;yearSortCalls=0;
         try {
           // 시작 스냅샷에는 이미 연간 수입·성장 및 지도 상태가 반영되어 있다.
           p=lifeSaveClone(data.start);
@@ -23711,9 +23745,14 @@
           console.warn("Saved scene reconstruction incomplete",e);
         } finally {
           Math.random=random;
-          lifeResumeRestoring=false;islandAccessLegacyReplay=false;yearTune=YEAR_TUNE;
+          lifeResumeRestoring=false;islandAccessLegacyReplay=false;yearTune=YEAR_TUNE;yearSortMode="native";
           if(!success){p=latest;scenes=originalScenes;sceneIndex=originalIndex;lifeYearReplay=null;}
           $("log").innerHTML=p.history.slice(0,30).map(x=>"<div>"+EventTextPolish.html(x)+"</div>").join("");
+        }
+        // randomOrder 이전 저장은 난수 기록과 맞는 정렬 방식을 찾을 때까지 차례로 시도한다.
+        if(!success && (data.tune??1)<3 && sortMode!=="run") {
+          const bits=sortMode==="native"?0:sortMode+1;
+          return restoreYearQueue(data, allowPartial, bits<2**Math.min(6,yearSortCalls)?bits:"run");
         }
         return success;
       }
@@ -46166,9 +46205,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 onShip()
                   ? "배 위에서 남는 시간이면 자꾸 손이 가는 일이 생겼습니다. 누가 시키지 않아도 즐거운 일입니다."
                   : "남는 시간이면 자꾸 손이 가는 일이 생겼습니다. 누가 시키지 않아도 즐거운 일. 평생 곁에 두게 될지도 모릅니다.",
-                [...Object.entries(HOBBIES)
-                  .filter(([k]) => k !== "미용" && !(onShip() && ["원예", "목공"].includes(k)))
-                  .sort(() => Math.random() - 0.5)
+                [...randomOrder(Object.entries(HOBBIES)
+                  .filter(([k]) => k !== "미용" && !(onShip() && ["원예", "목공"].includes(k))))
                   .slice(0, 4), ["미용", HOBBIES.미용]]
                   .map(([k, v]) => ({
                     title: k,
@@ -49564,9 +49602,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           fresh.forEach((x) => (x._ctx = ctx));
           // 필수 장면(갈림길·청혼 등)은 항상, 나머지는 한 해에 1~2개만
           fresh.filter((x) => x.essential).forEach((x) => out.push(x));
-          const opt = fresh
-            .filter((x) => !x.essential)
-            .sort(() => Math.random() - 0.5);
+          const opt = randomOrder(fresh.filter((x) => !x.essential));
           const n =
             p.age < 13
               ? chance(0.35)
@@ -51254,7 +51290,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="toki-future.js?v=berth1" defer></script>
     <script src="future-characters.js?v=luna1" defer></script>
     <script src="future-special-islands.js?v=marineford1" defer></script>
-    <script src="future-event-filter.js?v=revive1" defer></script>
+    <script src="future-event-filter.js?v=order1" defer></script>
     <script src="beauty-hobby.js?v=5" defer></script>
     <script src="special-races.js?v=6" defer></script>
     <script src="charlotte-family.js?v=2" defer></script>

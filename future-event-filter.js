@@ -123,7 +123,7 @@ function trainSword(){
 function travel(){
  const here=p.place?.name, destinations=travelPlaces().filter(x=>x.name!==here&&x.sea===p.sea&&!/임펠|마리조아/.test(x.name));
  const preferred=root.WorldMap?.preferred(destinations);
- const dests=[...new Set([preferred,...destinations.filter(x=>x!==preferred).sort(()=>Math.random()-.5).slice(0,4)].filter(Boolean))];
+ const dests=[...new Set([preferred,...randomOrder(destinations.filter(x=>x!==preferred)).slice(0,4)].filter(Boolean))];
  if(!dests.length||root.WorldMap?.isSettled()||specialHere())return null;
  return scene("travel","다른 섬으로 떠날 기회","같은 바다의 여러 섬으로 향하는 배편을 찾았습니다.",[
  ...dests.map(d=>({...ch(d.name+"으로 향한다","섬 이동",()=>{if(!root.WorldMap?.isSettled()&&root.Marineford?.canEnter(p,d)!==false)arrive(d);}),_lock:()=>root.Marineford?.canEnter(p,d)===false?"군항 출입 제한":null})),
