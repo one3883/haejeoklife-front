@@ -23666,6 +23666,7 @@
                 }
               }
             }
+            const planned=x; // 올해 예정에 실제로 있던 사건
             if(!x && /^(?:elegia_(?:pre|post)_|(?:pe|pk|pf)_p57(?:_|$)|pl_elegia$)/.test(d.key)){
               x=window.restoreElegiaScene?.(d.key)||null;
               if(x&&d.title==="에레지아 — "+x.title)x.title=d.title;
@@ -23745,6 +23746,8 @@
               };
               if(Object.hasOwn(factories,d.key))x=factories[d.key]();
             }
+            // 예정에는 있었지만 앞선 사건으로 신분 등이 바뀌어 이제 나올 수 없는 사건은, 이어서 할 때처럼 그 사건만 건너뛴다.
+            if(!x&&planned){missing++;continue;}
             // Refreshed route plans are not necessarily identical to the year-start recipe.
             // Reconnect their callbacks to the actual current port, never to the old port.
             let descriptor=d;
