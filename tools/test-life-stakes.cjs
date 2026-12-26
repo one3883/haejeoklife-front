@@ -64,7 +64,7 @@ const path=require("path"),{chromium}=require("playwright");let n=0;const ok=(v,
  ok(r.miss?.pick==="해군에 지원한다"&&r.n===3&&/정의의 제복/.test(r.first)&&/'해군에 지원한다'를 고르지/.test(r.first)&&r.pick==="navy"&&r.on==="true,false,false"&&!r.pin,"가지 않은 길 "+JSON.stringify(r));
  await page.reload();await page.waitForTimeout(1200);
  const b=await page.evaluate(()=>{window.confirm=()=>true;const o={note:document.getElementById("nextRoad")?.innerText};window.__rankingChallengePending=true;begin();o.rank=[!!p.flags.road,localStorage.getItem(LifeStakes.KEY)];clearSave();begin();setAutoPlay(false);
-  o.road=p.flags.road?.id;o.sk=p.kid.skills.무투술;o.left=localStorage.getItem(LifeStakes.KEY);p.age=12;const s=LifeStakes.roadScene(p);o.shape=[s.title.length,s.body.length];o.re=LifeStakes.restore("lst_road")?.body===s.body;s.choices[0].run();o.follow=p.flags.road.follow&&LifeStakes.roadScene(p)===null;p.age=18;p.kid.dream=null;o.dream=adultDreamIds()[0];clearSave();begin();o.next=!!p.flags.road;return o;});
+  o.road=p.flags.road?.id;o.sk=p.kid.skills.무투술;o.left=localStorage.getItem(LifeStakes.KEY);p.age=12;const s=LifeStakes.roadScene(p);o.shape=[s.title.length,s.body.length];o.re=LifeStakes.restore("lst_road")?.body===s.body;s.choices[0].run();o.follow=p.flags.road.follow&&LifeStakes.roadScene(p)===null;p.age=18;p.race="인간";p.status="민간인";p.kid.dream=null;o.dream=adultDreamIds()[0];clearSave();begin();o.next=!!p.flags.road;return o;});
  ok(/정의의 제복/.test(b.note)&&!b.rank[0]&&b.rank[1]==="navy"&&b.road==="navy"&&b.sk>=10&&b.left===null&&b.shape[0]<=14&&b.re&&b.follow&&!b.next,"다음 인생의 시작 조건 "+JSON.stringify(b));
  ok(b.dream==="navy_hero"||b.dream===undefined,"따라간 길의 꿈이 먼저 "+b.dream);
  /* 5. 저장했다가 이어하기 */

@@ -38,9 +38,9 @@ assert.equal(priority.progressionCooldown({key:"voyage",major:true}),1);
 const voyageSource=slice("      function voyagePlanEligible()","      // opt.safer:");
 const math=Object.create(Math);let roll=0;math.random=()=>roll;
 const voy=new Function("p","window","CrewPolicy","nextIslands","travelPlaces","seaDanger","Math",voyageSource+";return voyageScene;")(p,{WorldMap:{isSettled:()=>false},CompanionDream:require("../companion-dream.js")},{routeChoices(){},heat:()=>0,longRouteLock:()=>null},()=>[],()=>[],()=>1,math);
-p.flags.lastVoyagePlan=21;roll=0;assert.equal(voy(),null);
-p.flags.lastVoyagePlan=20;roll=.25;assert.equal(voy(),null);
-roll=.24;const normal=voy();assert(normal&&!normal.keep&&normal.minCooldown===5);
+p.flags.lastVoyagePlan=p.age-3;roll=0;assert.equal(voy(),null);
+p.flags.lastVoyagePlan=p.age-4;roll=.35;assert.equal(voy(),null);
+roll=.34;const normal=voy();assert(normal&&!normal.keep&&normal.minCooldown===4);
 console.log("voyage frequency and island art tests passed",catalog.length);
 
 // New scene art: exact paths, tag priority, fallback and WebP encoding.
