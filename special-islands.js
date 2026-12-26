@@ -14,14 +14,22 @@ const data={
  "쿠라이가나 섬":["kurai","폐허와 검의 섬","어두운 숲 너머로 오래된 성의 첨탑이 보입니다. 검을 든 휴먼드릴들이 숲속에서 움직입니다.","성으로 향하는 길을 살핀다","해안가에서 쉬어 간다"],
  "웨더리아":["weatheria","하늘에 떠 있는 기상섬","작은 하늘섬의 학자들이 구름과 바람을 관측하고 있습니다. 여행자를 위한 쉼터도 마련되어 있습니다.","학자들에게 섬을 안내받는다","구름 위 풍경을 감상한다"],
  "카라이 바리 섬":["karai","낯선 깃발이 걸린 항구","해안에 정박한 배들과 물자를 옮기는 사람들의 모습이 보입니다. 섬에 머물며 주변 사정을 알아볼 수 있습니다.","항구 사람들과 이야기를 나눈다","해안에서 휴식을 취한다"],
- "에그헤드":["egg","미래섬의 시설","첨단 시설이 늘어선 섬에서 출입이 통제된 구역을 발견합니다.","허용된 구역을 둘러본다","통제 구역에서 물러난다"]
+ "에그헤드":["egg","미래섬의 시설","첨단 시설이 늘어선 섬에서 출입이 통제된 구역을 발견합니다.","허용된 구역을 둘러본다","통제 구역에서 물러난다"],
+ "라프텔":["raftel","마지막 섬의 해변","파도 소리 말고는 아무것도 들리지 않는 해변입니다. 부두도 등대도 없고, 모래 위에는 당신의 배에서 내린 발자국뿐입니다. 숲 너머로 오래된 돌벽이 살짝 보입니다.","돌벽이 보이는 쪽으로 걷는다","모래밭에 앉아 바다를 본다"]
 };
+const RAFTEL_ISLE="라프텔";
+// 라프텔은 사람이 살지 않는 섬이다. 항구·주민·다른 배가 있어야 하는 사건은 나오지 않는다.
+const RAFTEL_BLOCK=/^(?:voyage$|island_|ship_|loan_|corrupt_|alliance_|occupy_|strong_foe$|fr_market|fruit_crew$|jobx_|cel_|cp_witness$|martial_|fam_meet$|npc_(?:stranger|rival_new)|companion_offer_|saga_(?:pa_|big_order|late_treasure)|sea_(?!rise$)|fight_|rokushiki_|job_(?:recruit|raid|treasure|crewwar|alliance|occupy|business|navy))/;
+// 이 규칙이 생기기 전에 저장된 해를 복구할 때는 예전처럼 보통 섬으로 다룬다.
+const raftelReady=()=>typeof yearTune==="undefined"||yearTune>=7;
+// 루피·이무와의 결전이 끝나기 전에는 섬을 떠날 수 없고, 다른 사람의 배를 탄 선원은 혼자 떠나지 못한다.
+const raftelHeld=()=>(typeof atRaftel==="function"&&atRaftel())||!!window.CompanionDream?.member(p);
 // 신규 출생은 금지하되 기존에 이곳에서 태어난 어린이 저장은 성인이 될 때까지 원래 흐름을 유지한다.
 const legacyChild=()=>p?.age<16&&p?.birthPlace?.name==="쿠라이가나 섬"&&p.place?.name==="쿠라이가나 섬";
 // A newly added travel-only island must never fall into the deny-all filter
 // just because its dedicated event catalogue has not been written yet.
 const genericTravel=["unmapped","낯선 섬의 풍경","처음 보는 해안과 건물 사이로 여행자들이 오갑니다. 안전한 곳에서 주변을 살피거나 다음 항로를 준비할 수 있습니다.","주변의 항로 정보를 모은다","안전한 곳에서 휴식한다"];
-const current=()=>p&&p.place&&!legacyChild()&&(data[p.place.name]||(p.place.travelOnly===true?genericTravel:null));
+const current=()=>p&&p.place&&!legacyChild()&&(p.place.name!==RAFTEL_ISLE||raftelReady())&&(data[p.place.name]||(p.place.travelOnly===true?genericTravel:null));
 const HUB="리버스 마운틴",hubPorts=["위스키 피크","로그타운","꽃의 나라","루브닐 왕국","브리스 왕국"];
 const atHub=()=>p?.place?.name===HUB;
 const oldFit=fitScene;
@@ -33,6 +41,7 @@ function allowedSpecialScene(s,d){
  if(s.specialPlace)return s.specialPlace===p.place.name;
  // Old generic arrival scenes must not replace the dedicated transit events.
  if(/^saga_arr_/.test(k))return false;
+ if(d[0]==="raftel"&&RAFTEL_BLOCK.test(k))return false;
  if(k==="voyage"||k==="island_move_offer")return !s.callbackValid||s.callbackValid();
  if(/^arrive_/.test(k))return !!s.islandPlace&&p.worldMap?.voyage?.to===s.islandPlace;
  if(/^(?:hz_|isle_)/.test(k)&&p.worldMap?.voyage)return true;
@@ -64,6 +73,9 @@ const amazonVisits={
  "배우자":["amazon_spouse","아마존 릴리의 익숙한 항구","접안 줄을 받아 든 쿠자 전사가 여제의 가족에게 인사합니다. 지난번에 쓰던 잔을 궁전에 그대로 두었다는 말도 전해 줍니다.","항구 사람들에게 인사한다","궁전으로 돌아간다"]
 };
 const amazonRelationship=()=>window.NpcDialogue?.relationship("hancock")||null;
+// 해적왕이 된 뒤의 라프텔
+const raftelKingVisit=["raftel_king","해적왕이 된 아침","싸움이 끝난 라프텔에 조용한 아침이 옵니다. 선원들은 모닥불 자리에서 아직 자고 있고, 부러진 검과 찢어진 돛이 해변에 흩어져 있습니다. 이제 이 바다에서 당신을 모르는 사람은 없습니다.","해변에 남은 싸움의 흔적을 치운다","선원들이 깰 때까지 파도를 듣는다"];
+const raftelKing=()=>!!p.flags?.pirateKingAchieved;
 
 const extraEvents={
  reverse:[["갈라지는 물길","산 위로 향하는 물살과 바다로 돌아가는 환승 항로를 확인합니다.","해도를 비교한다","항해 준비를 마친다","knowledge",3,"happiness",1]],
@@ -95,6 +107,15 @@ const extraEvents={
  ["조류가 바뀌는 시각","바다의 물길이 바뀌면서 부두의 작은 짐배가 빙글 돌기 시작합니다. 쿠자 전사가 밧줄 한쪽을 쥐고 손을 흔듭니다.","부두 가장자리에서 밧줄을 받아 당긴다","높은 곳에서 물길을 읽어 전사에게 알려 준다","relationship",3,"health",-2,"knowledge",2],
  ["망루의 젖은 깃발","밤새 내린 비로 망루의 깃발들이 흠뻑 젖었습니다. 수련을 마친 전사들이 햇볕 드는 곳에 깃발을 널고 있습니다.","무거운 깃발을 함께 들어 올린다","깃발마다 다른 신호를 배운다","relationship",3,"health",-1,"knowledge",2],
  ["숲길에 남은 흔적","해안에서 숲으로 이어지는 길에 큰 발자국이 찍혀 있습니다. 지나가던 전사가 발자국 방향을 보고 어느 길이 안전한지 고르고 있습니다.","안전한 거리에서 전사와 흔적을 따라간다","해안 입구의 표지를 고쳐 다른 이에게 알린다","knowledge",3,"health",-2,"relationship",2]],
+ raftel:[
+ ["글자가 새겨진 돌벽","덩굴을 걷어 내자 사람 키보다 높은 돌벽이 나타납니다. 빼곡한 옛 글자는 읽을 수 없지만, 세계정부가 왜 이 섬을 숨기고 싶어 하는지는 알 것 같습니다.","글자를 종이에 옮겨 그린다","손끝으로 글자를 따라가 본다","knowledge",5,"health",-2,"knowledge",2,"눈이 아프도록 오래 걸린다","뜻은 몰라도 마음에 남는다"],
+ ["먼저 다녀간 배의 흔적","풀숲에 오래된 술통과 닻줄이 남아 있습니다. 스무 해도 더 전에 이 섬에 닿은 배는 단 한 척이었다고 합니다. 술통에는 누군가 칼끝으로 새긴 웃는 얼굴이 있습니다.","흔적을 따라 섬 안쪽을 살핀다","빈 술통 옆에서 한 잔 마신다","knowledge",4,"health",-1,"happiness",3,"험한 길이지만 배울 것이 있다","오래된 웃음에 함께 웃는다"],
+ ["지도에 없는 숲","숲에는 어느 바다에서도 본 적 없는 나무가 자랍니다. 가지마다 무거운 열매가 달렸지만 길이 없어, 나무뿌리를 밟고 비탈을 올라야 합니다.","비탈을 올라 열매를 딴다","숲 가장자리에서 쉰다","combat",3,"health",-2,"health",3,"몸은 고되지만 단련이 된다","그늘에서 기운을 차린다"],
+ ["나침반이 멈춘 밤","밤이 되자 나침반 바늘이 한 바퀴 돌더니 그대로 멈춥니다. 어떤 기록지침도 가리키지 않던 섬에 당신이 서 있습니다. 하늘에는 별이 유난히 낮게 떠 있습니다.","별자리를 보고 해도를 고친다","선원들과 모닥불에 둘러앉는다","knowledge",4,"health",-1,"relationship",3,"밤을 새워야 한다","함께 온 길을 이야기한다"]],
+ raftel_king:[
+ ["돌아갈 배에 싣는 것","출항하기 전에 선원들이 이 섬에서 무엇을 가져갈지 묻습니다. 누구는 보물을, 누구는 해변의 돌 하나를 들고 있습니다. 배에 실을 자리는 넉넉하지 않습니다.","보물을 골라 싣는다","해변의 돌을 하나씩 나눈다","money",3000000,"health",-3,"relationship",4,"무겁지만 큰돈이 된다","돈은 안 되지만 모두가 웃는다"],
+ ["이 섬의 이야기를 남길까","당신은 이 섬에서 본 것을 알고 있습니다. 적어 두면 언젠가 누군가 읽겠지만, 다음 사람이 직접 찾아올 즐거움은 줄어들 것입니다.","본 것을 일지에 자세히 적는다","스스로 와서 보라고만 적는다","knowledge",5,"happiness",-1,"happiness",4,"기록은 남지만 어딘가 아쉽다","다음 사람의 모험을 남겨 둔다"],
+ ["왕의 깃발","섬에서 가장 높은 바위 위에 선원들이 당신의 해적 깃발을 세웠습니다. 바람이 거세서 깃대가 금방이라도 넘어질 것 같습니다.","바위를 타고 올라 깃대를 고친다","깃발을 내려 배에 돌려 단다","reputation",4,"health",-4,"relationship",3,"위험하지만 이름이 남는다","선원들과 함께 가져간다"]],
  punk:[
  ["얼어붙은 통로","얼음으로 막힌 연구시설 통로에서 오래된 장비가 보입니다.","안전 장비를 갖추고 회수한다","위험을 피해 돌아간다","knowledge",4,"health",-4],
  ["불타는 대지","뜨거운 지면을 피해 이동할 수 있는 길을 찾아야 합니다.","우회로를 개척한다","기온이 내려갈 때까지 기다린다","combat",3,"health",-3],
@@ -118,7 +139,7 @@ function extraScenes(group,name,valid,isAmazon,restoreKey=null){
  const all=isAmazon?[...rows(group),...rows("amazon_daily")]:rows(group);
  const pool=all.filter(x=>restoreKey?"special_"+x.id===restoreKey:due(x.id));
  const selected=[];
- while(pool.length&&selected.length<(repeat?2:1)){
+ while(pool.length&&selected.length<(repeat||group.startsWith("raftel")?2:1)){
   const oldest=Math.min(...pool.map(x=>lastSeen(x.id)));
   const pick=restoreKey?pool[0]:rand(pool.filter(x=>lastSeen(x.id)===oldest));
   selected.push(pick);pool.splice(pool.indexOf(pick),1);
@@ -128,8 +149,8 @@ function extraScenes(group,name,valid,isAmazon,restoreKey=null){
   const record=()=>{(p.flags.specialEventSeen||={})[id]=p.age;};
   const cost=r[6]==="money"&&r[7]<0?-r[7]:r[4]==="money"&&r[5]<0?-r[5]:0;
   return {key:"special_"+id,specialPlace:name,essential:true,minAge:16,title:r[0],body:r[1],callbackValid:ready,choices:[
-   {title:r[2],desc:cost?cost.toLocaleString()+" 베리 필요":"직접 경험한다",...(cost?{req:{money:cost}}:{}),run:()=>{if(!ready()||(cost&&p.money<cost))return;record();p[r[4]]=(p[r[4]]||0)+r[5];p[r[6]]=(p[r[6]]||0)+r[7];log(r[0]+" — "+r[2]);}},
-   {title:r[3],run:()=>{if(!ready())return;record();const k=r[8]||"happiness";p[k]=(p[k]||0)+(r[9]??1);log(r[0]+" — "+r[3]);}}
+   {title:r[2],desc:cost?cost.toLocaleString()+" 베리 필요":r[10]||"직접 경험한다",...(cost?{req:{money:cost}}:{}),run:()=>{if(!ready()||(cost&&p.money<cost))return;record();p[r[4]]=(p[r[4]]||0)+r[5];p[r[6]]=(p[r[6]]||0)+r[7];log(r[0]+" — "+r[2]);}},
+   {title:r[3],...(r[11]?{desc:r[11]}:{}),run:()=>{if(!ready())return;record();const k=r[8]||"happiness";p[k]=(p[k]||0)+(r[9]??1);log(r[0]+" — "+r[3]);}}
   ]};
  });
 }
@@ -167,16 +188,17 @@ function departureScene(d,restore=null){
  const candidates=(options.length?options:fallback).filter(safe);
  const requested=restore?.choices?.filter(t=>t!=="이곳에 더 머문다")||[];
  const restored=candidates.filter(to=>requested.includes(to.name+ro(to.name)+" 떠난다"));
- const dests=hub?hubPorts.map(n=>travelPlaces().find(x=>x.name===n)).filter(safe):sequential?routes.choices(p,travelPlaces()).map(r=>r.dest).filter(safe):restore?(restored.length?restored:candidates.slice(0,1)):[window.WorldMap?.preferred(candidates)||rand(candidates)].filter(Boolean);
+ const raftel=d[0]==="raftel",raftelPorts=["엘바프 항구","꽃의 도읍","드레스로자 왕도"];
+ const dests=raftel?raftelPorts.map(n=>travelPlaces().find(x=>x.name===n)).filter(safe):hub?hubPorts.map(n=>travelPlaces().find(x=>x.name===n)).filter(safe):sequential?routes.choices(p,travelPlaces()).map(r=>r.dest).filter(safe):restore?(restored.length?restored:candidates.slice(0,1)):[window.WorldMap?.preferred(candidates)||rand(candidates)].filter(Boolean);
  const preferred=window.WorldMap?.preferred(dests);
  if(preferred)dests.sort((a,b)=>Number(b.name===preferred.name)-Number(a.name===preferred.name));
  const dest=dests[0];
  const future=()=>!!window.FutureTimeRoute?.active(p);
  const currentYearOpen=()=>future()?p.flags.futureSpecialDeparted?.[name]!==p.age:d[0]==="marine"&&window.Marineford?p.flags.marinefordDepartedAge!==p.age:!hub||p.flags.reverseMountainStayAge!==p.age;
  const markDeparture=()=>{if(future())(p.flags.futureSpecialDeparted||={})[name]=p.age;else if(d[0]==="marine"&&window.Marineford)p.flags.marinefordDepartedAge=p.age;};
- const canLeave=d=>valid()&&window.Marineford?.canEnter(p,d)!==false&&currentYearOpen()&&(hub||!window.WorldMap?.isSettled())&&(hub?hubPorts.includes(d.name):!sequential||routes.allowed(p,travelPlaces(),d))&&!CrewPolicy.longRouteLock(d,!!routes?.king(p));
- const leave={key:key+"leave",minAge:16,specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:d[0]==="reverse"?"리버스 마운틴 — 다음 바다 선택":name+eul(name)+" 떠날 기회",body:d[0]==="reverse"?"네 바다로 이어지는 환승 항로 또는 그랜드 라인으로 향하는 물길을 선택합니다.":dest?dest.name+" 등 연결된 항로로 떠날 수 있습니다.":"아직 출항할 배편이 없습니다.",callbackValid:()=>valid()&&(hub||!window.WorldMap?.isSettled())&&dests.some(canLeave),choices:[
- ...dests.map(to=>({title:to.name+ro(to.name)+" 떠난다",desc:to.sea+" · "+(sequential?routes.label(p,travelPlaces(),to):"기존 배편"),_routePriority:hub||!!sequential,_lock:()=>canLeave(to)?null:"현재 항로에서는 이동할 수 없습니다",run:()=>{if(canLeave(to)){markDeparture();arrive(to);}}})),
+ const canLeave=d=>valid()&&!(raftel&&raftelHeld())&&window.Marineford?.canEnter(p,d)!==false&&currentYearOpen()&&(hub||!window.WorldMap?.isSettled())&&(hub?hubPorts.includes(d.name):!sequential||routes.allowed(p,travelPlaces(),d))&&!CrewPolicy.longRouteLock(d,!!routes?.king(p));
+ const leave={key:key+"leave",minAge:16,specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:d[0]==="reverse"?"리버스 마운틴 — 다음 바다 선택":name+eul(name)+" 떠날 기회",body:raftel?"섬을 한 바퀴 돌아본 배가 다시 돛을 올릴 준비를 마쳤습니다. 라프텔은 보통 항로로는 닿을 수 없어, 한 번 떠나면 다시 돌아올 수 없습니다.":d[0]==="reverse"?"네 바다로 이어지는 환승 항로 또는 그랜드 라인으로 향하는 물길을 선택합니다.":dest?dest.name+" 등 연결된 항로로 떠날 수 있습니다.":"아직 출항할 배편이 없습니다.",callbackValid:()=>valid()&&(hub||!window.WorldMap?.isSettled())&&dests.some(canLeave),choices:[
+ ...dests.map(to=>({title:to.name+ro(to.name)+" 떠난다",desc:to.sea+" · "+(sequential?routes.label(p,travelPlaces(),to):raftel?"우리 배로 간다":"기존 배편"),_routePriority:hub||!!sequential,_lock:()=>canLeave(to)?null:"현재 항로에서는 이동할 수 없습니다",run:()=>{if(canLeave(to)){markDeparture();arrive(to);}}})),
  {title:"이곳에 더 머문다",desc:hub?"올해 환승을 미루고 다른 사건을 진행한다.":"현재 장소 유지",run:()=>{if(!valid()||!currentYearOpen())return;markDeparture();if(hub)p.flags.reverseMountainStayAge=p.age;log(name+"에 머무름");}}
  ]};
  return leave;
@@ -196,11 +218,15 @@ function dedicated(restore=null){
   return [...(own?[own]:[]),...(leave.callbackValid()?[leave]:[])];
  }
  const relation=d[0]==="amazon"?amazonRelationship():null;
- const visitData=amazonVisits[relation]||d;
- const visitValid=()=>valid()&&(d[0]!=="amazon"||relation===amazonRelationship());
- const visit={key:"special_"+visitData[0]+"_visit",minAge:16,specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:visitData[1],body:visitData[2],callbackValid:()=>visitValid()&&(!hub||p.flags.reverseMountainVisitAge!==p.age),choices:[
- {title:visitData[3],...(d[0]==="baratie"?{desc:"식사비 10,000 베리",req:{money:10000}}:{}),run:()=>{if(!visit.callbackValid())return;if(hub)p.flags.reverseMountainVisitAge=p.age;if(d[0]==="baratie"){if(p.money<10000)return;p.money-=10000;p.health+=2;}else if(relation){p.relationship+=2;}else p.knowledge+=2;log(name+" — "+visitData[3]);}},
- {title:visitData[4],run:()=>{if(!visit.callbackValid())return;if(hub)p.flags.reverseMountainVisitAge=p.age;p.happiness+=1;log(name+" — "+visitData[4]);}}
+ const king=d[0]==="raftel"&&raftelKing();
+ const visitData=king?raftelKingVisit:amazonVisits[relation]||d;
+ // 라프텔의 첫 풍경은 해마다 되풀이하지 않는다
+ const visitSeen=visitData[0]+"_visit",visitDue=()=>d[0]!=="raftel"||p.age-(typeof p.flags.specialEventSeen?.[visitSeen]==="number"?p.flags.specialEventSeen[visitSeen]:-Infinity)>=4;
+ const markVisit=()=>{if(d[0]==="raftel")(p.flags.specialEventSeen||={})[visitSeen]=p.age;};
+ const visitValid=()=>valid()&&(d[0]!=="raftel"||king===raftelKing())&&(d[0]!=="amazon"||relation===amazonRelationship());
+ const visit={key:"special_"+visitData[0]+"_visit",minAge:16,specialPlace:name,...(d[0]==="weatheria"?{tags:["Weatheria"]}:{}),essential:true,title:visitData[1],body:visitData[2],callbackValid:()=>visitValid()&&visitDue()&&(!hub||p.flags.reverseMountainVisitAge!==p.age),choices:[
+ {title:visitData[3],...(d[0]==="baratie"?{desc:"식사비 10,000 베리",req:{money:10000}}:{}),run:()=>{if(!visit.callbackValid())return;markVisit();if(hub)p.flags.reverseMountainVisitAge=p.age;if(d[0]==="baratie"){if(p.money<10000)return;p.money-=10000;p.health+=2;}else if(relation){p.relationship+=2;}else p.knowledge+=2;log(name+" — "+visitData[3]);}},
+ {title:visitData[4],run:()=>{if(!visit.callbackValid())return;markVisit();if(hub)p.flags.reverseMountainVisitAge=p.age;p.happiness+=1;log(name+" — "+visitData[4]);}}
  ]};
  const leave=departureScene(d,restore);
  if(restore){
