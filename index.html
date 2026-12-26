@@ -3001,8 +3001,8 @@
         autoEvent = false;
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null, islandAccessLegacyReplay=false;
       // 해마다 사건이 나올 확률의 버전. 저장된 해는 저장 당시 확률로 다시 만들어야 난수 기록과 맞는다.
-      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로. 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
-      const YEAR_TUNE = 3;
+      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로 · 4: 무너진 세력의 재기 소식(canon-comeback.js). 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
+      const YEAR_TUNE = 4;
       let yearTune = YEAR_TUNE, yearSortMode = "native", yearSortCalls = 0;
       // 무작위로 섞는다(cmp가 있으면 그 순서를 지키고 같은 것끼리만 섞는다).
       // sort(() => Math.random() - 0.5)는 쓰지 않는다. 브라우저가 오래 켜지면 정렬 방식을 바꿔 난수를 쓰는 횟수가 달라지고,
@@ -5467,7 +5467,7 @@
         ["돈키호테 패밀리의 잔당","돈키호테 해적단 잔당",["신세계"],1524,()=>seenCanon("dressrosa"),54],
         ["바르톨로메오","바르토 클럽",["그랜드 라인 전반부","신세계"],1524,()=>seenCanon("return"),68],
         ["캐번디시","아름다운 해적단",["그랜드 라인 전반부","신세계"],1524,()=>seenCanon("return"),75],
-        ...["페이지원","울티","후즈 후","사사키","블랙마리아"].map(name=>[name,"백수 해적단",["신세계"],1520,()=>seenCanon("oden")&&!seenCanon("wano"),82]),
+        ...["페이지원","울티","후즈 후","사사키","블랙마리아"].map(name=>[name,"백수 해적단",["신세계"],1520,()=>seenCanon("oden")&&(!seenCanon("wano")||!!globalThis.CanonComeback?.back(p,"beasts")),82]),
         ["핸콕","쿠자 해적단",["그랜드 라인 전반부"],1524,()=>seenCanon("reverie"),90],
         ["크로커다일","크로스 길드",["신세계"],1524,()=>seenCanon("wano"),92],
         ["미호크","크로스 길드",["신세계"],1524,()=>seenCanon("wano"),108],
@@ -5495,7 +5495,7 @@
           if(!name||!HUNTER_STAGE[name])continue;
           const stage=HUNTER_STAGE[name],basic=byName.get(name);
           const diff=basic?.diff??({1:35,2:48,3:70,4:85,5:100})[stage];
-          const active=()=>canonYear()>=x.f&&canonYear()<=x.t2&&canonFoeActive(x)&&(!x.s||x.s.includes(player.sea))&&
+          const active=()=>(globalThis.CanonComeback?.active(player,x)===true||canonYear()>=x.f&&canonYear()<=x.t2)&&canonFoeActive(x)&&(!x.s||x.s.includes(player.sea))&&
             !(name==="트라팔가 로"&&typeof window!=="undefined"&&window.Warlord?.serving("law"));
           put(name,x.g,stage,diff,active);
         }
@@ -13165,6 +13165,8 @@
       }
       function buildExtraScenes() {
         const age = p.age;
+        const comeback=window.CanonComeback?.scene();
+        if(comeback) scenes.push(comeback);
         scenes.push(...(window.CipherPol?.next() || []));
         const fanLetter=window.FanLetter?.offer();
         if(fanLetter) scenes.push(fanLetter);
@@ -23293,6 +23295,7 @@
               birthYear: canonYear(birthTurn),
               lifeBirthYear: lifeCalendarYear(birthTurn),
               canonHistory: Object.fromEntries(Object.entries(p.canonSeen || {}).filter(([id,age]) => age <= birthTurn).map(([id]) => [id,0])),
+              canonComeback: window.CanonComeback?.inherit(p, birthTurn),
               turnsAtDeath: p.age - birthTurn,
               bornPlace: k.bornPlace || p.place.name,
               ageAtDeath: k.age,
@@ -23342,6 +23345,7 @@
         p.lifeBirthYear = L.child.lifeBirthYear ?? L.child.birthYear;
         if (L.child.canonHistory) {
           p.canonSeen = { ...L.child.canonHistory };
+          if (L.child.canonComeback) p.flags.canonComeback = { ...L.child.canonComeback };
           p.flags.canonTimelineVersion = 1;
           if (p.canonSeen.dressrosa !== undefined) p.flags.doffyArrestNews = true;
           if (p.canonSeen.egghead !== undefined) p.flags.vegapunkBroadcast = true;
@@ -30672,6 +30676,8 @@
         if(window.CompanionDream.member(p)&&x.g===window.CompanionDream.crewName(p))return false;
         if(p.flags?.storyFinale?.completed)return false;
         const y=canonYear(), g=x.g, n=x.n;
+        const comeback=globalThis.CanonComeback?.active(p,x); // 무너진 세력: 재기 소식 뒤에 다시 나온다
+        if(typeof comeback==="boolean")return comeback;
         if (g==="아론 일당") return seenCanon("arlong") && !seenCanon("crocodile");
         if (g==="바로크 워크스") return y>=x.f && !seenCanon("crocodile");
         if (g==="돈키호테 패밀리") return y>=x.f && !seenCanon("dressrosa");
@@ -35169,7 +35175,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (p.status === "해적" || p.job === "해적") {
           add(
             "해적과의 전투",
-            "보물을 노린 백수 해적단의 부대가 당신의 배를 기습했습니다. 백수 해적단원들의 난전 중 적의 칼에 치명상을 입었고, 배는 약탈당했습니다.",
+            window.CanonComeback?.fallen(p,"beasts") ? "보물을 노린 이름 모를 해적단이 당신의 배를 기습했습니다. 난전 중 적의 칼에 치명상을 입었고, 배는 약탈당했습니다." : "보물을 노린 백수 해적단의 부대가 당신의 배를 기습했습니다. 백수 해적단원들의 난전 중 적의 칼에 치명상을 입었고, 배는 약탈당했습니다.",
             5,
           );
           add(
@@ -35229,7 +35235,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
             "섬을 습격한 돈키호테 해적단의 잔당이 저항하는 주민들을 무차별 공격했습니다. 피난처로 이동하던 중 그들의 총격에 맞아 목숨을 잃었습니다.",
             civilianRaidWeight,
           );
-          if (!window.CharlotteFamily?.is(p)) add(
+          if (!window.CharlotteFamily?.is(p) && !window.CanonComeback?.fallen(p,"bigmom")) add(
             "해적의 약탈 중 피살",
             "빅 맘 해적단의 징수 부대가 마을의 재산과 식량을 빼앗으려 들이닥쳤습니다. 가족을 지키려다 샬롯 패밀리의 무장 병력에게 치명상을 입었습니다.",
             civilianRaidWeight,
@@ -51324,7 +51330,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=berth1" defer></script>
     <script src="davy-back-fight.js?v=box1" defer></script>
-    <script src="named-recruit.js?v=josa1" defer></script>
+    <script src="named-recruit.js?v=back1" defer></script>
     <script src="crew-stand-in.js?v=1" defer></script>
     <script src="cannon-duel.js?v=refit1" defer></script>
     <script src="sea-duel.js?v=refit1" defer></script>
@@ -51336,7 +51342,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="future-special-islands.js?v=marineford1" defer></script>
     <script src="future-event-filter.js?v=order1" defer></script>
     <script src="beauty-hobby.js?v=5" defer></script>
-    <script src="special-races.js?v=6" defer></script>
+    <script src="special-races.js?v=7" defer></script>
     <script src="charlotte-family.js?v=2" defer></script>
     <script src="admiral-events.js?v=1" defer></script>
     <script src="family-trade.js?v=2" defer></script>
@@ -51346,6 +51352,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="update-news.js?v=1" defer></script>
     <script src="side-dream.js?v=2" defer></script>
     <script src="blade-quest.js?v=1" defer></script>
+    <script src="canon-comeback.js?v=1" defer></script>
     <!-- 인생의 고비·꿈 막대·가지 않은 길. 다른 모듈이 감싼 함수 위를 마지막에 감싼다 -->
     <script src="life-stakes.js?v=1" defer></script>
     <script>
