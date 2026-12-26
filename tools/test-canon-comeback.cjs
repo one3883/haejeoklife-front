@@ -17,7 +17,7 @@ const { chromium } = require("playwright"), path = require("path"), assert = req
         Object.assign(p, { age, health: 90, fruit: null, race: "인간", status: "해적", job: "해적", combat: 60, family: "평범한 가정" }, o);
         p.place = places.find((d) => d.sea === "신세계"); p.sea = "신세계"; normalize();
         p.canonSeen = {}; for (const e of CANON_EVENTS) { p.canonSeen[e.id] = age; if (e.id === news) break; }
-        p.flags.canonTimelineVersion = 1; delete p.flags.canonComeback;
+        p.flags.canonTimelineVersion = 1; for (const k of ["canonComeback", "pendingDeath", "deathCause", "impelDown"]) delete p.flags[k];
       };
       const on = (g) => CANON_FOES.some((x) => x.g === g && canonFoeActive(x));
       const groups = C.LIST.flatMap((c) => c.groups), state = () => Object.fromEntries(groups.map((g) => [g, on(g)]));
