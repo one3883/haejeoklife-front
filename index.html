@@ -3001,11 +3001,11 @@
         autoEvent = false;
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null, islandAccessLegacyReplay=false;
       // 해마다 사건이 나올 확률의 버전. 저장된 해는 저장 당시 확률로 다시 만들어야 난수 기록과 맞는다.
-      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로 · 4: 무너진 세력의 재기 소식(canon-comeback.js) · 5: 꿈의 사건 간격(paced). 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
-      const YEAR_TUNE = 5;
+      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로 · 4: 무너진 세력의 재기 소식(canon-comeback.js) · 5·6: 꿈의 사건 간격(paced). 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
+      const YEAR_TUNE = 6;
       let yearTune = YEAR_TUNE, yearSortMode = "native", yearSortCalls = 0;
-      // 꿈의 사건이 나올 확률·간격. 5 이전에 저장된 해를 복구할 때만 예전 값을 쓴다.
-      const paced = (now, old) => (yearTune >= 5 ? now : old);
+      // 꿈의 사건이 나올 확률·간격. 예전에 저장된 해를 복구할 때만 그때 값(5판, 그 이전)을 쓴다.
+      const paced = (now, v5, old) => (yearTune >= 6 ? now : yearTune >= 5 ? v5 : old);
       // 무작위로 섞는다(cmp가 있으면 그 순서를 지키고 같은 것끼리만 섞는다).
       // sort(() => Math.random() - 0.5)는 쓰지 않는다. 브라우저가 오래 켜지면 정렬 방식을 바꿔 난수를 쓰는 횟수가 달라지고,
       // 저장된 해를 난수 기록으로 다시 만들 때 어긋난다.
@@ -6157,8 +6157,8 @@
         );
         return ` (예상 승률 ${Math.round(emperorWinChance(Math.max(raw, floor), foe) * 100)}%)`;
       }
-      function pirateKingSagaCooldown(min = 1, max = 3) {
-        const gap = ri(min, max); // 해적왕 루트 사건 사이 간격: 이기면 1~3년, 지면 2~3년, 물러나거나 미루면 1~2년
+      function pirateKingSagaCooldown(min = 2, max = 4) {
+        const gap = ri(min, max); // 해적왕 루트 사건 사이 간격: 이기면 2~4년, 지면 3~4년, 물러나거나 미루면 2~3년
         p.flags.pirateKingSagaNextAge = p.age + gap;
         return gap;
       }
@@ -6199,7 +6199,7 @@
               ),
               ignoreRaftelAutoWin: true,
             });
-            pirateKingSagaCooldown(won ? 1 : 2, 3);
+            pirateKingSagaCooldown(won ? 2 : 3, 4);
             if (won) {
               if (typeof onWin === "function") onWin();
               log(`${foe}와의 전투에서 ${method} 방식으로 승리함`);
@@ -6235,7 +6235,7 @@
             title: "후퇴한다",
             desc: "전투를 피하고 물러난다.",
             run: () => {
-              pirateKingSagaCooldown(1, 2);
+              pirateKingSagaCooldown(2, 3);
               log(`${foe}${wa(foe)}의 결전에서 후퇴함`);
             },
           },
@@ -6286,7 +6286,7 @@
                 title: "아직은 조우로 향하지 않는다",
                 desc: "이번에는 조우로 향하지 않는다.",
                 run: () => {
-                  pirateKingSagaCooldown(1, 2);
+                  pirateKingSagaCooldown(2, 3);
                   log("조우의 깊은 곳으로 향하는 일을 미룸");
                 },
               },
@@ -6456,7 +6456,7 @@
                 title: "출항을 잠시 미룬다",
                 desc: "최종 결전을 앞두고 출항을 미룬다.",
                 run: () => {
-                  pirateKingSagaCooldown(1, 2);
+                  pirateKingSagaCooldown(2, 3);
                   log("라프텔로 향하는 마지막 항해를 미룸");
                 },
               },
@@ -6716,7 +6716,7 @@
           const saga = darkDarkSagaScene();
           if (saga) {
             _saga.push(saga);
-            p.flags.sagaNextAge = p.age + ri(2, 4);
+            p.flags.sagaNextAge = p.age + ri(3, 5);
           }
         }
         // 니드호그 전용 스토리는 한 해에 한 장면씩, 반드시 지정된 순서로 진행한다.
@@ -6735,7 +6735,7 @@
           const saga = nidhoggSagaScene();
           if (saga) {
             _saga.push(saga);
-            p.flags.sagaNextAge = p.age + ri(2, 4);
+            p.flags.sagaNextAge = p.age + ri(3, 5);
           }
         }
         // 해적왕의 꿈을 품은 해적 선장은 인간 기준 나이 30세 이후 전용 루트를 한 단계씩 진행한다.
@@ -6751,7 +6751,7 @@
           if (p.flags.pirateKingSagaStartAge === undefined)
             p.flags.pirateKingSagaStartAge = ri(32, 36);
           // 간격을 줄이기 전에 잡힌 긴 대기도 함께 줄인다
-          if (p.flags.pirateKingSagaNextAge > p.age + 3) p.flags.pirateKingSagaNextAge = p.age + 3;
+          if (p.flags.pirateKingSagaNextAge > p.age + 4) p.flags.pirateKingSagaNextAge = p.age + 4;
           if (
             !_saga.length &&
             p.job !== "노예" &&
@@ -9411,7 +9411,7 @@
       }
       // 대규모 작전: 해군 영웅의 꿈은 지휘 성공이 필요해 더 자주 맡는다
       function bigOpGap() {
-        return dreamActive("navy_hero") ? paced(2, 4) : 4;
+        return dreamActive("navy_hero") ? paced(3, 2, 4) : 4;
       }
       function progressionPriority(s) {
         const k = String(sceneKey(s));
@@ -16652,8 +16652,8 @@
           return null;
         if (
           (p.flags.imuDeclines || 0) >= 2 ||
-          p.age - (p.flags.imuLastOffer ?? -99) < (dreamActive("overthrow") ? paced(3, 5) : 5) ||
-          Math.random() >= (dreamActive("overthrow") ? paced(0.6, 0.3) : 0.3)
+          p.age - (p.flags.imuLastOffer ?? -99) < (dreamActive("overthrow") ? paced(4, 3, 5) : 5) ||
+          Math.random() >= (dreamActive("overthrow") ? paced(0.45, 0.6, 0.3) : 0.3)
         )
           return null;
         p.flags.imuLastOffer = p.age;
@@ -20506,7 +20506,7 @@
           title:noble ? "성지 발전 — 가문의 사업" : "고향 발전 — 새로운 사업",
           body:(noble ? "판게아 성의 연회가 끝난 뒤, 가문의 집사가 올해 성지에 남길 사업 목록을 내밉니다. 다른 가문들은 누가 더 화려한 것을 남기는지 지켜봅니다. 어느 사업에 가문의 재산을 쓰겠습니까?" : home + "의 주민들이 마을의 미래를 의논하기 위해 모였습니다. 당신의 도움으로 새로운 시설을 마련할 수 있습니다. 어느 사업에 투자하겠습니까?") + "\n\n" + (noble ? "성지 발전 점수: " : "고향 발전 점수: ") + (p.flags.hometownDev || 0) + "/15",
           callbackValid:valid,
-          effect:()=>{if(valid())p.flags.hometownProjectNextAge=p.age+ri(1,2);},
+          effect:()=>{if(valid())p.flags.hometownProjectNextAge=p.age+ri(1,3);},
           choices:[
             ...remaining.map(x=>({
               title:x.name+"에 투자한다",
@@ -22632,7 +22632,7 @@
         if (revengeRequirements(p, stage).length) return null;
         if (p.age < (p.flags.revengeNext || 0)) return null;
         if(stage===2&&!dreamTrialDone("revenge",p))return dreamTrialScene("revenge");
-        if (!urgent && Math.random() >= (stage === 4 ? 0.85 : paced(0.75, 0.55))) return null;
+        if (!urgent && Math.random() >= (stage === 4 ? 0.85 : paced(0.65, 0.75, 0.55))) return null;
         const freed = worldFreed();
         const valid = () => revengeAvailable(stage) &&
           !revengeRequirements(p, stage).length && p.age >= (p.flags.revengeNext || 0);
@@ -22671,7 +22671,7 @@
           run:wrap(() => {
             const won = battle({foe,base,loseHp});
             if (won) { if (revengeAdvance(stage,wait)) onWin?.(); }
-            else {delay(ri(2,3));log("복수의 길에서 패배함 — 같은 단계부터 다시 도전");}
+            else {delay(ri(2,4));log("복수의 길에서 패배함 — 같은 단계부터 다시 도전");}
           }),
         });
         if (stage === 1) return scene("천룡인 가문의 경비대",
@@ -22713,7 +22713,7 @@
                 run:wrap(() => {
                   if (skv("항해술") < 60) {delay(1);log("항해 경험이 부족해 추격에서 벗어나지 못함");return;}
                   if (battle({foe,base:-.12,loseHp:[12,30]})) revengeAdvance(4,0);
-                  else {delay(ri(1,3));log("추격을 따돌리지 못함 — 다음 탈출 기회를 노림");}
+                  else {delay(ri(2,3));log("추격을 따돌리지 못함 — 다음 탈출 기회를 노림");}
                 })},
             ]);
         }
@@ -22755,7 +22755,7 @@
         if(["swordsman","navy_hero","rich"].includes(d.id)&&!dreamTrialDone(d.id,p)){
           const trial=dreamTrialScene(d.id);if(trial)return trial;
         }
-        if (d.id === "swordsman" && p.flags.swordDuelNext > p.age + 5) p.flags.swordDuelNext = p.age + 5; // 예전에 잡힌 긴 대기
+        if (d.id === "swordsman" && p.flags.swordDuelNext > p.age + 6) p.flags.swordDuelNext = p.age + 6; // 예전에 잡힌 긴 대기
         if (d.id === "swordsman" && !p.flags.bestSword) {
           const sw = swordPathScene();
           if (sw) return sw;
@@ -22767,7 +22767,7 @@
           p.age >= (p.flags.swordPathNext || 0) &&
           !p.flags.bestSword &&
           p.age >= (p.flags.swordDuelNext || 0) &&
-          Math.random() < paced(0.6, 0.35)
+          Math.random() < paced(0.45, 0.6, 0.35)
         )
           return {
             essential: true,
@@ -22791,14 +22791,14 @@
                     })
                   )
                     { p.flags.bestSword = true; if(p.flags.elderLegacy?.titles?.sword)p.flags.elderLegacy.titles.sword.lost=false; }
-                  else p.flags.swordDuelNext = p.age + ri(3, 5);
+                  else p.flags.swordDuelNext = p.age + ri(4, 6);
                 },
               },
               {
                 title: "아직은 이르다",
                 desc: "더 수련한다.",
                 run: () => {
-                  p.flags.swordDuelNext = p.age + ri(1, 3);
+                  p.flags.swordDuelNext = p.age + ri(2, 3);
                   log("결투를 미룸");
                 },
               },
@@ -32068,14 +32068,14 @@
           title:rival.title || rival.name + "의 도전", body:rival.body, choices:[
             {title:"검술로 결투한다", desc:"승리하면 검호로서의 전적을 쌓는다." + swordOddsText(rival.base),
               run:()=>{
-                p.flags.swordPathNext = p.age + ri(2,3);
+                p.flags.swordPathNext = p.age + ri(2,4);
                 if (battle({foe:rival.name,base:rival.base,swordDuel:true,loseHp:[15,30]})) {
                   (p.flags.swordRivalWins || (p.flags.swordRivalWins = {}))[rival.id] = true;
                   sk("검술", 8); p.reputation += 5;
                   achieve(rival.name + " 격파");
                 }
               }},
-            {title:"아직 수련이 부족하다",desc:"다음 기회에 결투한다.",run:()=>{p.flags.swordPathNext=p.age+ri(1,2);}}
+            {title:"아직 수련이 부족하다",desc:"다음 기회에 결투한다.",run:()=>{p.flags.swordPathNext=p.age+ri(2,3);}}
           ]};
       }
       // 꿈 진행 중 결투 조건을 준비하는 전용 수련. 결투 재도전 대기와 별개로 관리한다.
@@ -32118,7 +32118,7 @@
           ]};
       }
       function swordPathScene() {
-        if (p.age < 18 || p.age < (p.flags.swordPathNext || 0) || Math.random() >= paced(0.8, 0.65))
+        if (p.age < 18 || p.age < (p.flags.swordPathNext || 0) || Math.random() >= paced(0.72, 0.8, 0.65))
           return null;
         if (!p.abilities.includes("만물의 호흡") && p.combat >= 60 && skv("검술") >= 25)
           return {
@@ -32143,7 +32143,7 @@
                   ) {
                     p.abilities.push("만물의 호흡");
                     sk("검술", 15);
-                    p.flags.swordPathNext = p.age + 2;
+                    p.flags.swordPathNext = p.age + ri(2, 3);
                     achieve("만물의 호흡을 깨달음");
                     log("다즈 보네스를 베고 만물의 호흡을 깨달음");
                   } else p.flags.swordPathNext = p.age + ri(2, 3);
@@ -32153,7 +32153,7 @@
                 title: "아직 강철을 벨 수 없다",
                 desc: "수련을 더 한다.",
                 run: () => {
-                  p.flags.swordPathNext = p.age + ri(1, 2);
+                  p.flags.swordPathNext = p.age + ri(2, 3);
                   log("다즈 보네스와의 승부를 미룸");
                 },
               },
@@ -32182,7 +32182,7 @@
                   ) {
                     p.abilities.push("명도•슈스이");
                     sk("검술", 15);
-                    p.flags.swordPathNext = p.age + 2;
+                    p.flags.swordPathNext = p.age + ri(2, 3);
                     achieve("명도 슈스이를 손에 넣음");
                     log("좀비 류마를 쓰러뜨리고 명도 슈스이를 손에 넣음");
                   } else p.flags.swordPathNext = p.age + ri(2, 3);
@@ -32192,7 +32192,7 @@
                 title: "물러난다",
                 desc: "전설의 검호는 아직 버겁다.",
                 run: () => {
-                  p.flags.swordPathNext = p.age + ri(1, 2);
+                  p.flags.swordPathNext = p.age + ri(2, 3);
                   log("좀비 류마와의 승부를 미룸");
                 },
               },
