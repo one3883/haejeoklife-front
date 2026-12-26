@@ -23644,7 +23644,7 @@
           Math.random=random;
           if((overrun||pos!==data.rolls.length)&&!migrating&&!specialMigration)throw Error("scene recipe changed");
           const pool=scenes.filter(Boolean);
-          stampScenePlaces(pool);
+          if(typeof stampScenePlaces==="function")stampScenePlaces(pool);
           // These two fields are newly generated bookkeeping, not player rewards.
           const futureCursor=p.flags?.tokiFuture?.eventMixCursor;
           const futureAdventure=p.flags?.tokiFuture?.adventure;
