@@ -287,7 +287,7 @@ function territoryScene(){
  const info=names[e.kind];if(!info)return null;
  const valid=()=>C.allowed(p)&&C.pending(p)===e;
  const choices=C.eventOptions(p,e).filter(o=>!o.cost||p.money>=o.cost).map(o=>({title:o.title,desc:o.desc||"",run:()=>{if(valid())E.resolveTerritoryEvent(o.id);}}));
- return {key:"island_opportunity_territory",islandPlace:e.place,essential:true,major:e.kind==="raid"||e.kind==="revolt",minAge:16,callbackValid:valid,title:info[0]+" — "+e.place,body:info[1]+(p.place?.name!==e.place?" 전보를 통해 소식을 받았습니다.":""),choices};
+ return {key:"island_opportunity_territory",islandPlace:e.place,essential:true,major:e.kind==="raid"||e.kind==="revolt",minAge:16,callbackValid:valid,title:info[0]+" — "+e.place,body:(p.place?.name!==e.place?"당신의 영토 "+e.place+"에서 전보가 도착했습니다. ":"")+info[1],choices};
 }
 function nationScene(){
  if(!C.nationEligible(p))return null;

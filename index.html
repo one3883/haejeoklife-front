@@ -2508,7 +2508,7 @@
     <script src="island-action-core.js?v=raid2"></script>
     <script src="island-development-grid.js?v=skyIsland1"></script>
     <script src="sky-island-flight.js?v=1"></script>
-    <script src="island-actions.js?v=raid2"></script>
+    <script src="island-actions.js?v=place1"></script>
     <script src="wealth-investments.js?v=side1"></script>
     <script src="family-economy.js?v=uta1"></script>
     <script src="companion-dream-core.js?v=josa4"></script>
@@ -6642,6 +6642,24 @@
           opt("일과 저축에 힘쓴다","재산 +20만 베리",()=>{p.money+=200000;})]);
         scenes=finalizeScenes(scenes);
       }
+      // 한 해의 사건은 그해가 시작될 때 있던 섬에서 한꺼번에 만든다. 본문에 그 섬 이름이 들어간 사건은
+      // 어느 섬 이야기인지 적어 두고(bornPlace), 도중에 다른 섬으로 떠났으면 내지 않는다.
+      // 고향·가문·영토 소식과 세계 소식처럼 멀리서도 듣는 이야기는 빼 둔다.
+      const FAR_TALE = /^(?:arrive_|voyage$|island_|world_|canon_|news_|nobr_|dialogue_|dream_|npc_death_|intervention_|special_|map_reunion_|promise_|year_minimum_event$)/;
+      function stampScenePlaces(list) {
+        const here = p?.place?.name;
+        if (!here || p.story) return;
+        for (const s of list) {
+          if (!s || s.bornPlace !== undefined) continue;
+          const tags = s.tags || [];
+          const far = s.promotion || s.specialPlace || s.islandPlace || tags.includes("world-news") || tags.includes("world") || FAR_TALE.test(String(sceneKey(s)));
+          // '조우'는 섬 이름이면서 '조우했습니다' 같은 낱말이기도 하다
+          const text = (s.title || "") + " " + (s._mapOriginalBody ?? s.body ?? "");
+          const named = here === "조우" ? /조우(?![하한했할함해])/.test(text) : text.includes(here);
+          const local = /^(?:pl_|pe_|pk_|pf_)/.test(String(sceneKey(s))); // 섬 전용 사건은 이름이 없어도 그 섬 이야기다
+          s.bornPlace = !far && (named || local) ? here : "";
+        }
+      }
       // A queued initial-career scene must still be valid after earlier choices in the same year.
       function initialCareerPending(player=p) {
         if(player?.status==="사이퍼 폴")return false;
@@ -6667,6 +6685,7 @@
       }
       function currentSceneEligibility(s) {
         const key=String(sceneKey(s));
+        if(s.bornPlace&&!s.applied&&s.bornPlace!==p.place?.name)return false;
         if(/^arrive_/.test(key)&&s.islandPlace&&window.Marineford?.canEnter(p,s.islandPlace)===false)return false;
         if(s.randomFoe&&window.CanonSD?.canEncounter?.(p,s.randomFoe)===false)return false;
         if(!window.CompanionDream.sceneAllowed(p,key))return false;
@@ -23532,7 +23551,7 @@
         return {
           key:String(sceneKey(x)), title:x.title, body:x._mapOriginalBody??x.body, tags:x.tags,
           summary:x.summary, id:x.id, essential:x.essential, sdId:x.sdId,sdFoe:x.sdFoe,sdFoeName:x.sdFoeName,randomFoe:x.randomFoe,
-          islandPlace:x.islandPlace, specialPlace:x.specialPlace,
+          islandPlace:x.islandPlace, specialPlace:x.specialPlace, bornPlace:x.bornPlace,
           choices:Array.isArray(x.choices)?x.choices.filter(c=>!c._mapInjected).map(c=>c.title):null,
           dreamReroll:Array.isArray(x._dreamReroll)?x._dreamReroll.slice():undefined,
           applied:!!x.applied, dialogueConsumed:!!x._dialogueConsumed, chips:x._chips, counted:!!x._canonGapCounted,
@@ -23587,7 +23606,7 @@
           x.choices=options;
         }
         Object.assign(x,{title:d.title,body:d.body,applied:d.applied,
-          islandPlace:d.islandPlace??x.islandPlace,specialPlace:d.specialPlace??x.specialPlace,randomFoe:d.randomFoe??x.randomFoe,
+          bornPlace:d.bornPlace??x.bornPlace,islandPlace:d.islandPlace??x.islandPlace,specialPlace:d.specialPlace??x.specialPlace,randomFoe:d.randomFoe??x.randomFoe,
           _dialogueConsumed:!!(x._dialogueConsumed||d.dialogueConsumed),_chips:d.chips,_canonGapCounted:d.counted,_canonOfferTried:d.offerTried,
           _annualRecorded:d.annualRecorded,_progressShown:d.progressShown,_historyLogged:d.historyLogged,
           _dreamReroll:Array.isArray(d.dreamReroll)?d.dreamReroll.slice():undefined,
@@ -23625,6 +23644,7 @@
           Math.random=random;
           if((overrun||pos!==data.rolls.length)&&!migrating&&!specialMigration)throw Error("scene recipe changed");
           const pool=scenes.filter(Boolean);
+          stampScenePlaces(pool);
           // These two fields are newly generated bookkeeping, not player rewards.
           const futureCursor=p.flags?.tokiFuture?.eventMixCursor;
           const futureAdventure=p.flags?.tokiFuture?.adventure;
@@ -34587,6 +34607,7 @@
           finishScene();
           return;
         }
+        stampScenePlaces(scenes.slice(sceneIndex));
         let x = scenes[sceneIndex];
         if(x?.key==="voyage"){
           const fresh=refreshQueuedVoyage(x);
