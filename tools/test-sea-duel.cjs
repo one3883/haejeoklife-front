@@ -97,6 +97,12 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("PASS(mod
   set(false);p.money=0;const z=shipUpgradeScene();o.poor=z.choices.map(c=>!!lockReason(c));z.choices[0].run();o.poorRefit=p.vessel.refit;return o;});
  for(const id of ["fire","armor","speed"])ok(yard[id][0]===id&&yard[id].slice(1).every(Boolean),"개조 "+id+" "+JSON.stringify(yard[id]));
  ok(yard.keep&&yard.cheap&&yard.poor.join()==="true,true,true,false"&&!yard.poorRefit,"미루기·예전 배·돈 부족 "+JSON.stringify(yard));
+ // 태엽섬: 유형 개조만. 선체 보강은 나중에 워터 세븐에서 따로 받는다
+ const clock=await page.evaluate(()=>{const at=n=>{p.place=places.find(d=>d.name===n);p.sea=p.place.sea;};__set("해적",true);at("태엽섬");p.vessel.hull=5;const v=p.vessel,o={},nav=()=>skv("항해술"),n0=nav(),a=shipUpgradeScene();o.cost=a.choices[0].req.money;o.n=a.choices.length;o.txt=/태엽 장인/.test(a.body)&&/더 큰 조선소/.test(a.body);
+  a.choices[0].run();o.after=[v.refit,!!v.upgraded,v.hull,nav()===n0,shipUpgradeScene()===null];at("워터 세븐");const b=shipUpgradeScene();o.hull=[b.title,b.choices.length,b.choices[0].req.money>o.cost,/undefined|null/.test(b.body)];b.choices[0].run();o.end=[v.refit,v.upgraded,v.hull===v.maxHull,shipUpgradeScene()===null];
+  __set("해적",true);p.vessel.upgraded=true;at("태엽섬");o.old=!!shipUpgradeScene();at("로그타운");o.other=shipUpgradeScene()===null;return o;});
+ ok(clock.n===4&&clock.txt&&clock.after.join()==="fire,false,5,true,true","태엽섬 유형 개조만 "+JSON.stringify(clock));
+ ok(clock.hull.join()==="남은 선체 보강,2,true,false"&&clock.end.join()==="fire,true,true,true"&&clock.old&&clock.other,"나중에 선체 보강 "+JSON.stringify(clock));
  const bad2=errors.filter(e=>!/kakao|gtag|Kakao|fetch|NetworkError/i.test(e));ok(!bad2.length,"페이지 오류 "+bad2.join(" | "));
  await browser.close();console.log("PASS: 다른 바다 포격전 "+n+"개");
 })().catch(e=>{console.error(e);process.exit(1);});
