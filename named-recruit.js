@@ -19,6 +19,9 @@ const CREWS={
  redhair:{name:"붉은 머리 해적단",aff:"해적",tier:4,minBounty:300000000,groups:["붉은 머리 해적단"]},
  donquixote:{name:"돈키호테 패밀리",aff:"해적",tier:3,minBounty:50000000,groups:["돈키호테 패밀리"],until:"dressrosa"},
  kid:{name:"키드 해적단",aff:"해적",tier:3,minBounty:50000000,groups:["키드 해적단"]},
+ baroque:{name:"바로크 워크스",aff:"해적",tier:2,minBounty:10000000,groups:["바로크 워크스"],until:"crocodile"},
+ sun:{name:"태양 해적단",aff:"해적",tier:3,minBounty:50000000,groups:["태양 해적단"],after:"tiger"},
+ strawhat:{name:"밀짚모자 해적단",aff:"해적",tier:3,minBounty:50000000,groups:["밀짚모자 해적단"],after:"luffy_departure"},
  navy:{name:"해군",aff:"해군",tier:3,minBounty:0,groups:["해군 본부","G-5 지부","SWORD","로그타운 해군"],pattern:/^해군 \d+지부$/},
  cp:{name:"사이퍼 폴",aff:"CP",tier:3,minBounty:0,groups:["CP9","CP0"]}
 };
@@ -26,6 +29,8 @@ const SIDE={해적:"해적",해군:"해군",CP:"사이퍼 폴"};
 
 /* ── 후보 ─────────────────────────────────────────────
  * lock: captain(선장급) · story(스토리 핵심) · romance(전용 연애 루트가 있는 인물) — 영입도 데비백파이트도 불가.
+ * born/from: 태어난 해(합류할 때 나이를 그해에 맞춤)와 만날 수 있는 첫해. moved: 이 소식 뒤에는 옮겨 간 해적단 이름으로 부른다.
+ * tune: 명단에 들어온 YEAR_TUNE. 그 전에 저장된 해의 수소문을 복구할 때는 빼고 골라 같은 인물이 나온다.
  * marry:false는 결혼 해금에서 뺀다. 나이는 게임에서 쓰는 성인 기준 값이다. */
 const R=(id,name,crew,gender,age,job,power,personality,extra={})=>({id,name,crew,gender,age,job,power,personality,tier:CREWS[crew].tier,aff:CREWS[crew].aff,...extra});
 const ROSTER=[
@@ -55,6 +60,12 @@ const ROSTER=[
  R("diamante","디아만테","donquixote","남성",50,"간부 · 검사",76,"교활한"),
  R("trebol","트레볼","donquixote","남성",52,"간부",72,"교활한"),
  R("sugar","슈거","donquixote","여성",22,"간부 · 능력자",48,"교활한",{marry:false}),
+ R("senorpink","세뇨르 핑크","donquixote","남성",46,"간부 · 격투가",68,"다정한",{born:1478,from:1500,tune:8}),
+ R("bonclay","봉쿠레","baroque","남성",32,"오피서 에이전트 · 발레 권법가",62,"다정한",{born:1492,from:1513,tune:8}),
+ R("aladdin","알라딘","sun","남성",52,"선장 대리",66,"성실한",{lock:"captain"}),
+ R("jinbe","징베","sun","남성",46,"어인 가라테의 달인",88,"정의감이 강한",{race:"어인",born:1478,tune:8,moved:{news:"wano",name:"밀짚모자 해적단"}}),
+ R("luffy","몽키 D. 루피","strawhat","남성",19,"해적단 선장",95,"모험심이 강한",{lock:"captain"}),
+ R("usopp","우솝","strawhat","남성",19,"저격수",52,"겁이 많은",{born:1505,tune:8}),
  R("kid","유스타스 키드","kid","남성",23,"해적단 선장",90,"반골 기질의",{lock:"captain"}),
  R("killer","킬러","kid","남성",27,"전투원 · 쌍검",86,"성실한"),
  R("sengoku","센고쿠","navy","남성",60,"해군 원수",97,"정의감이 강한",{lock:"story"}),
@@ -67,6 +78,9 @@ const ROSTER=[
  R("blueno","블루노","cp","남성",36,"CP 요원",76,"성실한")
 ];
 const BYID=new Map(ROSTER.map(c=>[c.id,c]));
+/* 그 인물을 부를 때 쓰는 해적단 이름(배를 옮긴 인물은 새 해적단) */
+const crewNameOf=(P,c)=>c.moved&&P?.canonSeen?.[c.moved.news]!==undefined?c.moved.name:CREWS[c.crew].name;
+const ageOf=(c,year)=>c.born&&Number.isFinite(year)?Math.max(17,year-c.born):c.age;
 const memberOf=crew=>ROSTER.filter(c=>c.crew===crew);
 
 /* 조우 장면의 이름표("흰수염 해적단의 비스타")에서 세력을 찾는다. */
@@ -104,6 +118,9 @@ const recruitPolicy=P=>P?.status==="해적"&&P.flags?.crewPolicy?.id==="recruit"
 /* 방침의 수소문(올해)과 정보상 연줄이 영입 가능성을 조금 올린다. */
 const policyBonus=P=>{const c=P?.flags?.crewPolicy;if(!recruitPolicy(P))return 0;return (num(c.scoutUntil)>P.age?.05:0)+(c.contacts?.05:0);};
 
+/* 영입했거나 다른 길(원작 일당·가족 등)로 이미 아는 그 인물 */
+const known=(P,c,f=()=>true)=>(P?.npcs||[]).some(n=>(n.namedRecruit===c.id||n.canonId===c.id)&&f(n));
+
 /* ── 환경: 게임 쪽 판정을 주입한다(테스트에서는 가짜로 바꾼다) ── */
 function defaults(P){
  const FE=typeof globalThis!=="undefined"?globalThis.FactionEnemies:null;
@@ -111,8 +128,9 @@ function defaults(P){
   gov:s=>FE?FE.governmentSide(s):["해군","사이퍼 폴","천룡인","신의 기사단","오로성"].includes(s),
   opposed:(a,b)=>FE?FE.opposed(a,b):false,
   news:id=>P?.canonSeen?.[id]!==undefined,
-  has:c=>(P?.npcs||[]).some(n=>n.namedRecruit===c.id),
-  gone:c=>(P?.npcs||[]).some(n=>n.namedRecruit===c.id&&n.alive===false),
+  year:()=>typeof canonYear==="function"?canonYear():null,
+  has:c=>known(P,c),
+  gone:c=>known(P,c,n=>n.alive===false),
   toy:c=>P?.flags?.fruitFinisher?.marks?.[c.id]?.kind==="toy",
   capacity:()=>true,
   policy:()=>recruitPolicy(P),
@@ -145,6 +163,8 @@ function affinityOk(P,c,env){
 }
 function eraReason(P,c,env){
  const cr=CREWS[c.crew];
+ const year=env.year?.();
+ if(c.from&&Number.isFinite(year)&&year<c.from)return "아직 만날 수 없는 시기임";
  if(cr.after&&!env.news(cr.after))return "아직 만날 수 없는 시기임";
  if(cr.until&&env.news(cr.until)&&!globalThis.CanonComeback?.back(P,c.crew))return "이 세력은 이미 흩어졌음";
  return null;
@@ -335,7 +355,7 @@ function leaveChance(b,n){return clamp(.15+.004*b.trust+.003*num(n.rel),.1,.6);}
 /* 결정론적 선택(연간 장면을 만들 때는 Math.random을 쓰지 않는다 — 저장 복원이 같은 장면을 다시 만들어야 한다). */
 function pickYear(seed){let h=2166136261;for(const ch of String(seed)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return (h>>>0)/4294967296;}
 
-const model={withdraw,dbfApply,POLICY_NAME,recruitPolicy,policyBonus,CREWS,ROSTER,BYID,memberOf,crewOfLabel,fame,state,read,attemptsThisYear,playerGate,lockReason,dbfLock,chanceParts,recruitChance,chanceWord,attempt,
+const model={crewNameOf,ageOf,withdraw,dbfApply,POLICY_NAME,recruitPolicy,policyBonus,CREWS,ROSTER,BYID,memberOf,crewOfLabel,fame,state,read,attemptsThisYear,playerGate,lockReason,dbfLock,chanceParts,recruitChance,chanceWord,attempt,
  dbfRounds,dbfPlay,dbfPenalty,isCaptain,ensureBond,signalsOf,orbitTick,marriageGate,reunionGate,wantsDeparture,wantsWarning,promiseCheck,spouseGender,leaveChance,pickYear,
  CONST:{MAX_ATTEMPTS,FAIL_COOLDOWN,MAX_PITY,PITY_STEP,CREW_LOCK_WIN,CREW_LOCK_LOSS,DBF_GAP,MIN_FAME,DRIFT_WARN,DRIFT_LEAVE,GRACE_YEARS,STALL_LIMIT,MAX_DEPARTURES,BROKEN_LEAVE}};
 if(typeof document==="undefined"){globalThis.NamedRecruitModel=model;if(typeof module!=="undefined")module.exports=model;return;}
@@ -363,8 +383,9 @@ function env(P){
  return {
   gov:s=>FE.governmentSide(s),opposed:(a,b)=>FE.opposed(a,b),
   news:id=>P.canonSeen?.[id]!==undefined,
-  has:c=>(P.npcs||[]).some(n=>n.namedRecruit===c.id),
-  gone:c=>(P.npcs||[]).some(n=>n.namedRecruit===c.id&&n.alive===false),
+  year:()=>typeof canonYear==="function"?canonYear():null,
+  has:c=>known(P,c),
+  gone:c=>known(P,c,n=>n.alive===false),
   capacity:()=>!!P.story||(CM()?CM().canRecruit():true),
   policy:()=>typeof CrewPolicy!=="undefined"?!!CrewPolicy.recruiting():model.recruitPolicy(P),
   rivalCrew:()=>!!window.CompanionDream?.member?.(P),
@@ -401,14 +422,14 @@ function returnTo(s){
 function join(c){
  const P=cur();
  if(!P.story&&CM()&&!CM().canRecruit())return null;
- const n=makeNpc({role:"동료",name:c.name,gender:c.gender,age:c.age,personality:c.personality,aff:sideAff(P),job:c.job,power:c.power,rel:ri(60,72),beautySkip:true});
+ const n=makeNpc({role:"동료",name:c.name,gender:c.gender,...(c.race?{race:c.race}:{}),age:model.ageOf(c,env(P).year()),personality:c.personality,aff:sideAff(P),job:c.job,power:c.power,rel:ri(60,72),beautySkip:true});
  n.name=c.name;n.namedRecruit=c.id;n.companionFocus=c.job;
  if(globalThis.CanonSD?.list?.some(x=>x.id===c.id))n.canonId=c.id;
  const joined=registerCompanionNpc(n,"네임드 조우",true);
  if(!joined){const i=P.npcs.indexOf(n);if(i>=0)P.npcs.splice(i,1);return null;}
  const b=model.ensureBond(n,P);b.joinedAge=P.age;b.lastProgress=null;
  window.WorldMap?.setFollowing?.(n,true);
- addNews(`${P.name}, ${CREWS[c.crew].name}의 ${c.name}${eul(c.name)} 동료로 영입`);
+ addNews(`${P.name}, ${model.crewNameOf(P,c)}의 ${c.name}${eul(c.name)} 동료로 영입`);
  log(`${c.name}${ga(c.name)} 동료로 합류함`);
  return n;
 }
@@ -440,7 +461,7 @@ function candScene(crewKey,id){
  const dbfL=()=>model.dbfLock(P,c,E)||model.playerGate(P,E);
  const fails=num(model.read(P)?.fails?.[c.id]);
  return {key:"nr_cand_"+crewKey+"_"+id,essential:true,minAge:16,title:c.name+" 영입 제안",
-  body:c.name+eun(c.name)+" "+(c.job.startsWith(crew.name)?"":crew.name+"의 ")+c.job.replace(/^CP /,"")+"입니다. 설득이 통할 가능성은 "+model.chanceWord(parts.chance)+"(약 "+pct+"%)입니다."+(fails?" 지난 거절 덕분에 마음이 조금 열려 있습니다.":"")+(parts.court?" 지난번에 말을 아끼고 물러난 당신을 기억하는 눈치입니다.":"")+"\n\n정면으로 권해 볼지, 승부로 데려올지 정해야 합니다.",
+  body:c.name+eun(c.name)+" "+(c.job.startsWith(crew.name)?"":model.crewNameOf(P,c)+"의 ")+c.job.replace(/^CP /,"")+"입니다. 설득이 통할 가능성은 "+model.chanceWord(parts.chance)+"(약 "+pct+"%)입니다."+(fails?" 지난 거절 덕분에 마음이 조금 열려 있습니다.":"")+(parts.court?" 지난번에 말을 아끼고 물러난 당신을 기억하는 눈치입니다.":"")+"\n\n정면으로 권해 볼지, 승부로 데려올지 정해야 합니다.",
   callbackValid:valid,
   choices:[
    {title:"내 동료가 돼라고 말한다",desc:"명성과 인연에 따라 결과가 갈린다",_lock:talkLock,run:()=>{if(valid())recruit(c);}},
@@ -664,18 +685,19 @@ function annual(){
 }
 /* ── 이름난 인물 수소문: 정보비를 낸 해에 원작 인물 한 명의 행방을 알려 준다 ── */
 const scoutYear=P=>{const c=P?.flags?.crewPolicy;return recruitPolicy(P)&&num(c?.scoutAt)===P.age&&c.scoutAt!==undefined;};
-function scoutPick(P){
+function scoutPick(P,prefer){
  // 말을 걸 수 있는 후보가 있는 세력 중에서 해시로 하나 고른다(연도 큐 복원 때 같은 결과).
  const E=env(P),open=[];
- for(const key of Object.keys(CREWS))for(const c of model.memberOf(key))if(!model.lockReason(P,c,E))open.push(c);
+ for(const key of Object.keys(CREWS))for(const c of model.memberOf(key))if(!(c.tune&&typeof yearTune!=="undefined"&&yearTune<c.tune)&&!model.lockReason(P,c,E))open.push(c);
+ const keep=prefer&&model.BYID.get(prefer);if(keep&&!model.lockReason(P,keep,E))return keep; // 이미 소문으로 들은 인물
  if(!open.length)return null;
  return open[Math.floor(hash(P.name+":scout:"+P.age)*open.length)%open.length];
 }
 /* 방침 대표 사건(crew-policy.js '소문 속의 실력자')에서 바로 찾아갈 원작 인물. 지금 말을 걸 수 없으면 null. */
-function scoutTarget(P){
+function scoutTarget(P,prefer){
  if(!P||P.story||model.playerGate(P,env(P)))return null;
- const c=scoutPick(P);if(!c)return null;
- return {id:c.id,crewKey:c.crew,name:c.name,job:c.job,crew:CREWS[c.crew].name};
+ const c=scoutPick(P,prefer);if(!c)return null;
+ return {id:c.id,crewKey:c.crew,name:c.name,job:c.job,crew:model.crewNameOf(P,c)};
 }
 const queueCandidate=t=>{if(t)queue(candScene(t.crewKey,t.id));};
 /* 방침을 고르면 원작 인물을 모으는 길을 한 번 알려 준다. */
@@ -686,16 +708,16 @@ function guideScene(){
   choices:null,effect:()=>{},summary:"원작 인물을 모으는 길을 알게 됨"};
 }
 const queueGuide=()=>{const s=guideScene();if(s)queue(s);};
-function scoutScene(P){
+function scoutScene(P,prefer){
  if(!P||P.story||!scoutYear(P))return null;
- const turn=P.age,place=P.place?.name,c=scoutPick(P);
+ const turn=P.age,place=P.place?.name,c=scoutPick(P,prefer);
  const valid=()=>p===P&&P.age===turn&&P.place?.name===place&&!P.story;
  if(!c)return {key:"nr_scout_"+turn,minAge:16,title:"헛걸음한 수소문",
   body:"정보상들이 한 해 동안 이름난 인물들의 소문을 모아 왔습니다. 그러나 지금 당신에게 말을 붙여 볼 만한 사람은 없다고 합니다. 명성이 더 오르거나 세상이 바뀌면 다시 길이 열릴 것입니다.",
   choices:null,effect:()=>{},summary:"수소문했지만 말을 걸 만한 인물을 찾지 못함"};
- const crew=CREWS[c.crew],pct=Math.round(model.recruitChance(P,c)*100);
+ const pct=Math.round(model.recruitChance(P,c)*100);
  return {key:"nr_scout_"+turn,minAge:16,title:"소문 속 인물의 행방",callbackValid:valid,
-  body:"정보상이 쪽지 한 장을 건넵니다. "+crew.name+"의 "+c.job+" "+c.name+ga(c.name)+" 근처 바다에 머물고 있다는 소식입니다. 지금 찾아가면 직접 말을 붙여 볼 수 있습니다. 설득이 통할 가능성은 "+model.chanceWord(model.recruitChance(P,c))+"(약 "+pct+"%)입니다.",
+  body:"정보상이 쪽지 한 장을 건넵니다. "+model.crewNameOf(P,c)+"의 "+c.job+" "+c.name+ga(c.name)+" 근처 바다에 머물고 있다는 소식입니다. 지금 찾아가면 직접 말을 붙여 볼 수 있습니다. 설득이 통할 가능성은 "+model.chanceWord(model.recruitChance(P,c))+"(약 "+pct+"%)입니다.",
   choices:[
    {title:"쪽지대로 찾아간다",desc:"직접 만나 동료로 권한다",run:()=>{if(valid()){log("수소문 끝에 "+c.name+eul(c.name)+" 찾아감");queue(candScene(c.crew,c.id));}}},
    {title:"쪽지를 간직해 둔다",desc:"올해 조우에서 영입 가능성이 오른다",run:()=>{if(valid())log(c.name+"의 행방을 적어 두고 때를 기다림");}}
@@ -709,7 +731,7 @@ function restore(d){
  if(!P)return null;
  if(key==="nr_guide")return guideScene();
  if(key.startsWith("nr_result_"))return {key,title:d.title,body:d.body,choices:null,essential:true,effect:()=>{},summary:null};
- if((m=key.match(/^nr_scout_(\d+)$/)))return P.age===Number(m[1])?scoutScene(P):null;
+ if((m=key.match(/^nr_scout_(\d+)$/)))return P.age===Number(m[1])?scoutScene(P,model.ROSTER.find(c=>!c.lock&&String(d?.body||"").includes(" "+c.name+(c.name&&ga(c.name))))?.id):null;
  if((m=key.match(/^nr_list_([a-z]+)$/)))return listScene(m[1]);
  if((m=key.match(/^nr_cand_([a-z]+)_([a-z0-9]+)$/)))return candScene(m[1],m[2]);
  if((m=key.match(/^nr_stake_([a-z]+)_([a-z0-9]+)$/)))return stakeScene(m[1],m[2]);

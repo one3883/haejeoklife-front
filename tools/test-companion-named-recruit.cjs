@@ -15,12 +15,26 @@ const rng=v=>()=>v;
  assert.equal(new Set(M.ROSTER.map(c=>c.id)).size,M.ROSTER.length);
  for(const c of M.ROSTER){assert(M.CREWS[c.crew],c.id);assert(["남성","여성"].includes(c.gender));}
  for(const id of ["nami","zoro","law","hancock","ace","crocodile"]){const c=cand(id);if(c)assert.equal(c.lock,"romance",id);}
- for(const k of Object.keys(M.CREWS)){if(M.CREWS[k].aff==="해적")assert(M.memberOf(k).some(c=>c.lock==="captain"),k+" captain");}
+ for(const k of Object.keys(M.CREWS)){if(k==="baroque")continue;/* 크로커다일은 연애 루트 인물이라 명단에 넣지 않는다 */if(M.CREWS[k].aff==="해적")assert(M.memberOf(k).some(c=>c.lock==="captain"),k+" captain");}
  const P=player();
  for(const c of M.ROSTER.filter(c=>c.lock)){assert(M.lockReason(P,c,env()),c.id+" talk lock");assert(M.dbfLock(P,c,env()),c.id+" dbf lock");}
  assert.match(M.lockReason(P,cand("shanks"),env()),/선장급/);
  assert.match(M.lockReason(P,cand("marco"),env()),/스토리/);
  assert.match(M.lockReason(P,cand("ace"),env()),/연애 루트/);
+}
+
+// 1-1) 세뇨르 핑크·봉쿠레·징베·우솝: 만날 수 있는 시기와 부르는 이름
+{
+ const P=player({reputation:30}),at=(year,...seen)=>env({year:()=>year,news:id=>seen.includes(id)}),free=(id,...a)=>M.lockReason(P,cand(id),at(...a));
+ assert.equal(free("senorpink",1515),null);assert.match(free("senorpink",1525,"dressrosa"),/흩어졌음/);
+ assert.equal(free("bonclay",1518),null);assert.match(free("bonclay",1505),/아직/);assert.match(free("bonclay",1522,"crocodile"),/흩어졌음/);
+ assert.match(free("jinbe",1505),/아직/);assert.equal(free("jinbe",1515,"tiger"),null);assert.equal(free("jinbe",1530,"tiger","wano"),null);
+ assert.match(free("usopp",1515),/아직/);assert.equal(free("usopp",1522,"luffy_departure"),null);
+ for(const id of ["senorpink","bonclay","jinbe","usopp"]){const v=M.recruitChance(player({reputation:20,combat:80}),cand(id));assert(v>=.35&&v<=.6,id+" "+v);}
+ assert.equal(M.crewNameOf({canonSeen:{}},cand("jinbe")),"태양 해적단");assert.equal(M.crewNameOf({canonSeen:{wano:30}},cand("jinbe")),"밀짚모자 해적단");
+ assert.equal(M.ageOf(cand("usopp"),1524),19);assert.equal(M.ageOf(cand("usopp"),1540),35);assert.equal(M.ageOf(cand("vista"),1540),44);
+ assert.match(M.lockReason(player({npcs:[{id:"z",canonId:"usopp",alive:true}]}),cand("usopp"),{...at(1522,"luffy_departure")}),/이미 인연/);
+ assert.equal(M.crewOfLabel("바로크 워크스의 미스터 1"),"baroque");
 }
 
 // 2) 조우 이름표 → 세력
