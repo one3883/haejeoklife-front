@@ -24,7 +24,8 @@ const { chromium } = require("playwright"), path = require("path"), assert = req
     return page;
   };
   const G = (page) => page.evaluate(() => ({ t: __g.t, a: __g.player.a, x: __g.player.x, y: __g.player.y, shots: __g.shots.length, cool: __g.cool }));
-  const at = async (page, x, y) => { const r = await page.locator("canvas[width='520']").boundingBox(), z = Math.min(r.width / 520, r.height / 320); return [r.x + (r.width - 520 * z) / 2 + x * z, r.y + (r.height - 320 * z) / 2 + y * z]; };
+  const boxes = new Map(); // 승부가 나면 그림이 바로 사라지므로 자리는 처음 한 번만 잰다
+  const at = async (page, x, y) => { if (!boxes.has(page)) boxes.set(page, await page.locator("canvas[width='520']").boundingBox()); const r = boxes.get(page), z = Math.min(r.width / 520, r.height / 320); return [r.x + (r.width - 520 * z) / 2 + x * z, r.y + (r.height - 320 * z) / 2 + y * z]; };
   try {
     await Promise.all([(async () => { // 키보드: 한글 입력 상태(e.key가 ㅁ·ㅇ·Process)
       const page = await enter({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: process.argv[2] ? 2 : 1 });
