@@ -3357,7 +3357,7 @@
         const list=fixed?[]:raceBirthPlaces(race,seaEl.value);
         const label=fixed?(family.value==="샬롯 패밀리"?"홀케이크 아일랜드":"성지 마리조아")+" — 출생 고정":home?"무작위 — "+home+" 내 출생 지역":"무작위 — 선택한 바다에서 추첨";
         birth.innerHTML='<option value="random">'+label+'</option>'+
-          list.map(x=>`<option value="${places.indexOf(x)}">${x.name} · ${x.country} (${x.canon})</option>`).join("");
+          list.map(x=>`<option value="${places.indexOf(x)}">${x.name} · ${x.country} (${family.value==="왕족"&&["인간","random"].includes(race)&&window.RoyalHouses?.HOUSES[RoyalHouses.seatHouse(x.name)]?.label||x.canon})</option>`).join("");
         if(!fixed&&[...birth.options].some(o=>o.value===previous))birth.value=previous;
       }
       $("sea").addEventListener("change", updatePlaceOptions);
@@ -3654,6 +3654,8 @@
           p.birthYear = window.CanonLife.birthYear(canonPick);
           window.CanonLife.apply(p, canonPick);
         }
+        // 원작 왕가(royal-houses.js): 알바나·드레스로자 왕도·꽃의 도읍의 왕족은 네펠타리·리쿠·코즈키로 태어난다.
+        if (!STORY_PAGE && !pendingLegacy && !canonPick) window.RoyalHouses?.birth(p, !!chosenName(), firstnames);
         if (STORY_PAGE) { NativeLuffyStory.initialize(p,true); p.flags.familyInit=true; }
         else if (pendingLegacy) {
           applyLegacy();
@@ -3681,7 +3683,7 @@
         render();
         setEvent(
           "당신의 탄생",
-          `당신은 ${p.place.country}의 ${p.place.name}에서 태어났습니다.\n출생 당시 가족 형편은 '${p.family}'이며, 부모의 재산 수준은 '${p.parentProfile.wealth}'입니다. 부모의 직업은 ${p.parentProfile.occupation}, 사회적 지위는 ${p.parentProfile.rank}입니다. ${p.parents}와 함께 살아갑니다. 이곳은 ${p.sea}에 속한 지역입니다.\n\n${placeInfo(p.place)}\n\n${eraLine()}\n\n이 세계에는 해적과 해군, 왕국과 세계정부가 존재합니다. 당신이 태어난 날에도 바다 어딘가에서는 누군가의 모험이 시작되고 있습니다.${window.CanonLife?.birthLine?.(p) || ""}`,
+          `당신은 ${p.place.country}의 ${p.place.name}에서 태어났습니다.\n${window.RoyalHouses?.is(p) ? RoyalHouses.birthLine(p) : `출생 당시 가족 형편은 '${p.family}'이며, 부모의 재산 수준은 '${p.parentProfile.wealth}'입니다. 부모의 직업은 ${p.parentProfile.occupation}, 사회적 지위는 ${p.parentProfile.rank}입니다.`} ${p.parents} 살아갑니다. 이곳은 ${p.sea}에 속한 지역입니다.\n\n${placeInfo(p.place)}\n\n${eraLine()}\n\n이 세계에는 해적과 해군, 왕국과 세계정부가 존재합니다. 당신이 태어난 날에도 바다 어딘가에서는 누군가의 모험이 시작되고 있습니다.${window.CanonLife?.birthLine?.(p) || ""}`,
           null,
           "출생 기록",
         );
@@ -10984,19 +10986,19 @@
         {
           year: 1504,
           id: "oden",
-          title: "와노쿠니 — 광월 오뎅의 처형",
-          body: "와노쿠니에서 광월 오뎅이 처형되고 쿠로즈미 오로치와 백수 해적단의 지배가 시작되었다는 소식이 전해졌습니다.",
+          title: "와노쿠니 — 코즈키 오뎅의 처형",
+          body: "와노쿠니에서 코즈키 오뎅이 처형되고 쿠로즈미 오로치와 백수 해적단의 지배가 시작되었다는 소식이 전해졌습니다.",
           local: () =>
             localIf(
               inCountry("와노쿠니"),
               autoScene(
-                "광월 오뎅의 처형",
-                "와노쿠니의 영웅으로 불리던 광월 오뎅이 끓는 가마솥 형벌로 처형되었습니다. 쿠로즈미 오로치가 쇼군 자리에 오르고, 사황 카이도의 해적단이 나라 곳곳에 자리 잡기 시작했습니다. 와노쿠니의 긴 암흑기가 시작됩니다.",
+                "코즈키 오뎅의 처형",
+                "와노쿠니의 영웅으로 불리던 코즈키 오뎅이 끓는 가마솥 형벌로 처형되었습니다. 쿠로즈미 오로치가 쇼군 자리에 오르고, 사황 카이도의 해적단이 나라 곳곳에 자리 잡기 시작했습니다. 와노쿠니의 긴 암흑기가 시작됩니다.",
                 () => {
                   p.happiness -= 6;
                   shiftWorld("unrest", 1);
                 },
-                "광월 오뎅이 처형되고 오로치·카이도의 지배가 시작됨",
+                "코즈키 오뎅이 처형되고 오로치·카이도의 지배가 시작됨",
               ),
             ),
         },
@@ -11363,7 +11365,7 @@
             [
               revoReverieScene(),
               ...localIf(
-                inCountry("알라바스타 왕국"),
+                inCountry("알라바스타 왕국") && !window.RoyalHouses?.is(p,"nefertari"),
                 autoScene(
                   "국왕의 부고",
                   window.CanonLife?.isSelf?.(p,"vivi") ? "코브라 왕의 사망 소식에 알라바스타 전역이 상복을 입었습니다. 왕궁 앞 광장에는 아버지를 잃은 당신의 얼굴을 보려는 사람들이 모여들었습니다." : "코브라 왕의 사망 소식에 알라바스타 전역이 상복을 입었습니다. 비비 공주의 행방도 알 수 없어 왕궁 앞 광장은 불안한 사람들로 가득했습니다.",
@@ -11401,7 +11403,7 @@
               inCountry("와노쿠니"),
               autoScene(
                 "와노쿠니의 새벽",
-                "카이도와 오로치의 시대가 끝났습니다. 광월 모모노스케가 새 쇼군이 되었고, 굶주리던 마을에도 깨끗한 물과 쌀이 돌기 시작했습니다. 나라 전체가 오랜만에 축제를 열었습니다.",
+                "카이도와 오로치의 시대가 끝났습니다. 코즈키 모모노스케가 새 쇼군이 되었고, 굶주리던 마을에도 깨끗한 물과 쌀이 돌기 시작했습니다. 나라 전체가 오랜만에 축제를 열었습니다.",
                 () => {
                   p.happiness += 15;
                   p.health += 4;
@@ -11568,6 +11570,7 @@
         delete p.flags.canonNewsPending[ev.id];
         window.RomanceRoute?.onCanonMilestone(ev.id);
         queueElegiaAfterNews(ev);
+        window.RoyalHouses?.onNews(ev.id); // 우리 왕가의 소식이면 바로 다음 장면으로 잇는다
         companionDreamRoute.syncWorld();
         const training=companionDreamRoute.training();
         if(training&&!scenes.slice(sceneIndex+1).some(s=>s?.key===training.key))scenes.splice(sceneIndex+1,0,training);
@@ -17228,6 +17231,11 @@
         // 샬롯 패밀리(charlotte-family.js): 어머니 링링과 형제들. 아버지는 없다.
         if (p.family === "샬롯 패밀리" && window.CharlotteFamily) {
           CharlotteFamily.cast(p);
+          return;
+        }
+        // 원작 왕가(royal-houses.js): 코브라·비비, 리쿠 돌드 3세·비올라, 히요리와 가족이 된다.
+        if (window.RoyalHouses?.is(p)) {
+          RoyalHouses.cast(p);
           return;
         }
         const famAff =
@@ -27055,7 +27063,16 @@
               },
               "저택의 무도회를 몰래 구경함",
             ),
-            왕족: KA(
+            왕족: window.NobleRoyal?.palaceChild?.(p) === false ? KA(
+              "e_royal",
+              "이불 속의 문장",
+              "낡은 이불 안쪽에서 낯선 문장이 수놓인 천 조각을 찾았습니다. 어른은 얼른 그것을 빼앗아 숨기고, 아무에게도 말하지 말라며 당신을 꼭 안아 주었습니다. 그 손이 떨리고 있었습니다.",
+              () => {
+                mem("이불 속에 숨긴 문장");
+                p.relationship += 2;
+              },
+              "이불 속에 숨겨 둔 왕가의 문장을 발견함",
+            ) : KA(
               "e_royal",
               "왕궁 발코니의 인사",
               "나라의 축일에 당신은 처음으로 왕궁 발코니에 섰습니다. 광장을 가득 메운 사람들이 당신의 이름을 불렀고, 당신은 무서워서 유모의 치마 뒤에 숨었습니다.",
@@ -29685,12 +29702,12 @@
               ],
             ),
           );
-        if (p.place.country === "와노쿠니")
+        if (p.place.country === "와노쿠니" && !window.RoyalHouses?.is(p,"kozuki"))
           add(
             K(
               "p_wano",
-              "광월 가문의 옛이야기",
-              '할아버지가 문을 닫아걸고 작게 속삭입니다. "예전에 광월 오뎅이라는 대단한 영주님이 계셨지." 그 이름을 입에 올리는 것만으로도 오로치의 관리들에게 끌려갈 수 있습니다.',
+              "코즈키 가문의 옛이야기",
+              '할아버지가 문을 닫아걸고 작게 속삭입니다. "예전에 코즈키 오뎅이라는 대단한 영주님이 계셨지." 그 이름을 입에 올리는 것만으로도 오로치의 관리들에게 끌려갈 수 있습니다.',
               [
                 {
                   title: "몰래 사무라이 흉내를 낸다",
@@ -29705,7 +29722,7 @@
                   title: "이야기를 잊으려 한다",
                   desc: "위험한 이야기다.",
                   run: () => {
-                    log("광월 가문의 이야기를 잊으려 함");
+                    log("코즈키 가문의 이야기를 잊으려 함");
                   },
                 },
               ],
@@ -51315,7 +51332,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="ranking.js?v=notice1" defer></script>
     <script src="ranking-legend.js?v=1" defer></script>
     <script src="rumors.js?v=1" defer></script>
-    <script src="noble-royal.js?v=4" defer></script>
+    <script src="noble-royal.js?v=house1" defer></script>
+    <script src="royal-houses.js?v=1" defer></script>
     <script src="collection.js?v=knight1" defer></script>
     <script src="canon-sd.js?v=pinkbon1" defer></script>
     <script src="beast-sd.js?v=1" defer></script>
