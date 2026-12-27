@@ -12,6 +12,9 @@ find_edge() {
   echo "브라우저(Edge/Chrome)를 찾지 못했습니다. EDGE 환경 변수로 경로를 주세요." >&2; exit 1
 }
 EDGE_BIN="$(find_edge)"
+# 리눅스 root 계정(클라우드·컨테이너)에서는 샌드박스를 켠 크롬이 열리지 않는다
+EDGE_ARGS=()
+[ "$(uname -s)" = Linux ] && [ "$(id -u)" = 0 ] && EDGE_ARGS=(--no-sandbox --disable-dev-shm-usage)
 
 # 경로 → file:// 주소 (Git Bash에서는 C:/… 형태로 바꾼다)
 file_url() {
@@ -26,7 +29,7 @@ urlenc() { printf '%s' "$1" | sed 's/%/%25/g; s/ /%20/g; s/&/%26/g; s/#/%23/g'; 
 dump_pre() {
   local url="$1" id="$2" prof="$3" budget="${4:-600000}"
   local profw; profw="$(cygpath -m "$prof" 2>/dev/null || echo "$prof")"
-  "$EDGE_BIN" --headless=new --disable-gpu --allow-file-access-from-files --user-data-dir="$profw" \
+  "$EDGE_BIN" --headless=new ${EDGE_ARGS[@]+"${EDGE_ARGS[@]}"} --disable-gpu --allow-file-access-from-files --user-data-dir="$profw" \
     --virtual-time-budget="$budget" --timeout=3600000 --dump-dom "$url" 2>/dev/null \
     | sed -n "/<pre id=\"$id\">/,/<\/pre>/{p;/<\/pre>/q}" | sed "s/.*<pre id=\"$id\">//; s/<\/pre>.*//" \
     | sed 's/&lt;/</g; s/&gt;/>/g; s/&quot;/"/g; s/&#39;/'"'"'/g; s/&amp;/\&/g'

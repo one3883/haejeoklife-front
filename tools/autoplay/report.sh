@@ -10,7 +10,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 . "$HERE/lib.sh"
 OUTFILE="${1:-$ROOT/docs/boring-events.md}"
-BASE="$("$HERE/baseline.sh" 100 | tail -1)"
+BASE="$(bash "$HERE/baseline.sh" 100 | tail -1)"
 PARTS=$(grep -o '"parts":[0-9]*' "$BASE/meta.json" | cut -d: -f2)
 COMMIT=$(grep -o '"commit":"[0-9a-f]*' "$BASE/meta.json" | cut -d'"' -f4)
 PROF="$(mktemp -d)"
