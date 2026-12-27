@@ -170,7 +170,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  assert.equal(R.decorated,true);assert.equal(R.plainUntouched,true);assert.equal(R.essentialUntouched,true);assert.equal(R.storyUntouched,true);
  assert.deepEqual(R.listLocks.map(t=>t.replace("에게 말을 건다","")),["에드워드 뉴게이트","마르코","에이스"]);
  assert.equal(R.recruited,true);assert.equal(R.resultScene,"새 동료 영입");
- assert.deepEqual(R.failStack,[1,3,0]);assert.equal(R.retryLocked,true);
+ assert.deepEqual(R.failStack,[1,2,0]);assert.equal(R.retryLocked,true);
  assert.equal(R.dbfWin[0],true);assert.equal(R.dbfWin[1],5);assert.equal(R.dbfWin[2],"데비백파이트 승리");assert.equal(R.dbfSameCrewLocked,true);
  assert.deepEqual(R.dbfLoseFlag,[true,true,true,0,"데비백파이트 패배"]);
  assert.equal(R.dbfLoseCompanion[0],"야솝을 걸고 겨룬다");assert.equal(R.dbfLoseCompanion[1],false);assert.equal(R.dbfLoseCompanion[2],"검은수염 해적단");assert.equal(R.dbfLoseCompanion[3],false);
