@@ -728,6 +728,7 @@
       for (const n of p.npcs || []) {
         const profile = profiles.get(n.dialogueProfile);
         if (n.alive && n.dialogueCanonical && profile?.relationship && profile.age) n.age = profile.age({ p });
+        profile?.onSync?.(n);
       }
     },
     registerGeneral(stages) { generalStages = stages; },
