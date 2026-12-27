@@ -20,6 +20,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
     n.dialogue={visits:5,trust,stages:["border","escort","confidence","respect"],usedAt:{},history:[],conflicts:0,datingAge:25,travel:"stay",lastVisitAge:30,firstVisitAge:24};
     n.mem=[{a:28,t:OLD,tag:"dialogue:hancock_respect",w:3}];n.story=["28세 무렵 · "+OLD];
     n.role=role;if(role==="배우자"){p.spouseId=n.id;p.partner=n.name;p.flags.marriedAge=25;}if(role==="연인")(p.saga||={}).loverId=n.id;
+    if(role==="지인"){p.dream={id:"romance",status:"진행"};p.flags.romanceInterest="hancock";} // 결혼 전 만남은 확률이라 연모 중으로 두어 꼭 열리게 한다
     normalize();render();
     return n;};
    const start=()=>{const n=setup(),s=NpcDialogue.encounterFor("hancock");if(!s)return null;scenes=[s];sceneIndex=0;showScene();
