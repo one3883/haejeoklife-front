@@ -434,6 +434,9 @@ function join(c){
  return n;
 }
 
+/* 전용 도트가 있는 인물이면 영입 장면에 그 모습을 보여 준다 */
+const sdOf=c=>globalThis.CanonSD?.list?.some(x=>x.id===c.id)?{sdId:c.id}:{};
+
 /* ── 장면: 후보 리스트 → 후보 → (영입 | 데비백파이트) ── */
 function listScene(crewKey){
  const P=cur(),crew=CREWS[crewKey];if(!P||!crew)return null;
@@ -460,7 +463,7 @@ function candScene(crewKey,id){
  const talkLock=()=>model.lockReason(P,c,E)||model.playerGate(P,E);
  const dbfL=()=>model.dbfLock(P,c,E)||model.playerGate(P,E);
  const fails=num(model.read(P)?.fails?.[c.id]);
- return {key:"nr_cand_"+crewKey+"_"+id,essential:true,minAge:16,title:c.name+" 영입 제안",
+ return {key:"nr_cand_"+crewKey+"_"+id,essential:true,minAge:16,title:c.name+" 영입 제안",...sdOf(c),
   body:c.name+eun(c.name)+" "+(c.job.startsWith(crew.name)?"":model.crewNameOf(P,c)+"의 ")+c.job.replace(/^CP /,"")+"입니다. 설득이 통할 가능성은 "+model.chanceWord(parts.chance)+"(약 "+pct+"%)입니다."+(fails?" 지난 거절 덕분에 마음이 조금 열려 있습니다.":"")+(parts.court?" 지난번에 말을 아끼고 물러난 당신을 기억하는 눈치입니다.":"")+"\n\n정면으로 권해 볼지, 승부로 데려올지 정해야 합니다.",
   callbackValid:valid,
   choices:[
@@ -716,7 +719,7 @@ function scoutScene(P,prefer){
   body:"정보상들이 한 해 동안 이름난 인물들의 소문을 모아 왔습니다. 그러나 지금 당신에게 말을 붙여 볼 만한 사람은 없다고 합니다. 명성이 더 오르거나 세상이 바뀌면 다시 길이 열릴 것입니다.",
   choices:null,effect:()=>{},summary:"수소문했지만 말을 걸 만한 인물을 찾지 못함"};
  const pct=Math.round(model.recruitChance(P,c)*100);
- return {key:"nr_scout_"+turn,minAge:16,title:"소문 속 인물의 행방",callbackValid:valid,
+ return {key:"nr_scout_"+turn,minAge:16,title:"소문 속 인물의 행방",...sdOf(c),callbackValid:valid,
   body:"정보상이 쪽지 한 장을 건넵니다. "+model.crewNameOf(P,c)+"의 "+c.job+" "+c.name+ga(c.name)+" 근처 바다에 머물고 있다는 소식입니다. 지금 찾아가면 직접 말을 붙여 볼 수 있습니다. 설득이 통할 가능성은 "+model.chanceWord(model.recruitChance(P,c))+"(약 "+pct+"%)입니다.",
   choices:[
    {title:"쪽지대로 찾아간다",desc:"직접 만나 동료로 권한다",run:()=>{if(valid()){log("수소문 끝에 "+c.name+eul(c.name)+" 찾아감");queue(candScene(c.crew,c.id));}}},
