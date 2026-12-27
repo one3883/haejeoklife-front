@@ -92,6 +92,7 @@ function sync(x=P()){
 const bond=(k,n)=>{const q=kin(P(),k);if(q)q.rel=Math.max(-100,Math.min(100,q.rel+n));};
 const pay=(x,n)=>{x.money-=Math.min(Math.max(0,x.money),n);};
 const crownedNow=x=>!!x.flags.nobleRoyal?.royal?.crowned;
+const doneKey=(x,k)=>!!x.flags.royalHouseDone?.[k];
 const recent=(x,id)=>seen(id)&&x.age-(x.canonSeen?.[id]??-99)<=3;
 const E=(id,house,title,body,when,choices)=>({key:"nobr_h_"+id,house,title,body,when,choices});
 const EV=[
@@ -115,10 +116,16 @@ E("cobra","nefertari","돌아오지 않은 아버지",
  ["백성들 앞에 담담히 선다","나라는 버티지만 홀로 운다",x=>{x.reputation+=6;x.happiness-=9;return ["광장에 울린 조종 소리","아버지를 잃은 알라바스타 백성 앞에 섬"];}]]),
 E("night","riku","왕궁을 빼앗긴 밤",
  "아버지 리쿠 왕이 갑자기 백성들에게 칼을 휘둘렀습니다. 아버지는 울면서 자신을 막아 달라고 외쳤지만, 몸은 실에 매달린 인형처럼 움직였습니다. 그 불길 속으로 도플라밍고가 영웅처럼 내려왔습니다. 이제 백성들은 리쿠라는 이름을 저주합니다.",
- x=>x.place?.country==="드레스로자"&&recent(x,"dressrosa_rule")&&!seen("dressrosa"),[
+ x=>x.place?.country==="드레스로자"&&recent(x,"dressrosa_rule")&&!seen("dressrosa")&&!doneKey(x,"nobr_h_far"),[
  ["아버지의 손을 잡고 달아난다","함께 살아남지만 크게 다친다",x=>{x.health-=8;x.relationship+=4;bond("dold",12);return ["불길 속에서 잡은 손","왕궁을 빼앗긴 밤 아버지와 함께 달아남"];}],
  ["실이 보였다고 소리친다","진실을 말하지만 아무도 안 믿는다",x=>{x.knowledge+=4;x.happiness-=8;x.flags.f_riku_threads=true;return ["달빛에 반짝인 실 한 가닥","아버지를 조종한 실을 보았다고 외침"];}],
  ["왕가의 옷을 벗고 숨는다","몸은 지키지만 마음이 무너진다",x=>{x.combat+=2;x.happiness-=6;pay(x,Math.round(Math.max(0,x.money)*.4));return ["화덕에 던진 왕가의 옷","왕가의 옷을 버리고 드레스로자 뒷골목에 숨음"];}]]),
+E("far","riku","멀리서 본 고향의 불길",
+ "신문 한 귀퉁이에서 고향 드레스로자의 이름을 발견했습니다. 아버지 리쿠 왕이 하룻밤 사이에 미쳐 백성을 베었고, 도플라밍고가 나라를 구해 새 왕이 되었다고 합니다. 전쟁을 그토록 싫어하던 아버지가 그랬을 리 없습니다. 이제 돌아갈 왕궁은 없습니다.",
+ x=>x.place?.country!=="드레스로자"&&recent(x,"dressrosa_rule")&&!seen("dressrosa")&&!doneKey(x,"nobr_h_night"),[
+ ["신문이 거짓이라고 외친다","아버지를 믿지만 손가락질받는다",x=>{x.reputation-=4;x.combat+=3;bond("dold",10);return ["구겨 쥔 신문 한 장","아버지가 미쳤다는 신문 기사는 거짓이라고 외침"];}],
+ ["성을 숨기고 살기로 한다","몸은 지키지만 마음이 무너진다",x=>{x.knowledge+=4;x.happiness-=7;return ["지워 버린 성 두 글자","고향의 소식을 듣고 리쿠라는 성을 숨김"];}],
+ ["가족에게 몰래 돈을 보낸다","아버지를 돕지만 빈털터리가 된다",x=>{pay(x,Math.round(Math.max(0,x.money)*.4));x.relationship+=4;x.happiness-=3;bond("dold",12);return ["받는 이를 비운 봉투","숨어 지내는 아버지에게 몰래 돈을 보냄"];}]]),
 E("toy","riku","저녁이면 돌아가는 장난감",
  "드레스로자의 저녁, 종이 울리자 말하는 장난감들이 사람들과 떨어져 저마다 집으로 돌아갑니다. 그런데 외다리 병정 하나가 당신 앞에 멈춰 섭니다. 그는 당신의 얼굴을 한참 보더니, 리쿠 왕은 결코 그런 분이 아니었다고 작게 말합니다.",
  x=>x.age>=20&&x.place?.country==="드레스로자"&&seen("dressrosa_rule")&&!seen("dressrosa")&&!crownedNow(x),[
@@ -165,10 +172,17 @@ function scene(e){
 }
 const offer=(x=P())=>{const e=is(x)&&EV.find(e=>ok(e,x));return e?scene(e):null;};
 const restore=key=>{const e=EV.find(e=>e.key===key);return e&&ok(e)?scene(e):null;};
+// 세계의 소식이 실제로 표시된 직후: 그 소식에 얽힌 왕가 사건을 바로 다음 장면에 넣는다
+const NEWS={alabasta_drought:"nobr_h_drought",reverie:"nobr_h_cobra",dressrosa_rule:"nobr_h_night|nobr_h_far",dressrosa:"nobr_h_flag",wano:"nobr_h_brother"};
+function onNews(id){
+ if(!is(P())||!NEWS[id])return;
+ sync();const s=NEWS[id].split("|").map(restore).find(Boolean);
+ if(s&&!scenes.slice(sceneIndex+1).some(q=>q?.key===s.key))scenes.splice(sceneIndex+1,0,s);
+}
 
 if(typeof buildExtraScenes==="function"){
  const old=buildExtraScenes;
  buildExtraScenes=function(){const r=old.apply(this,arguments);try{if(is(P())){sync();const s=offer();if(s&&!scenes.some(q=>q?.key===s.key))scenes.push(s);}}catch(e){console.warn("Royal houses",e);}return r;};
 }
-root.RoyalHouses={HOUSES,EV,is,houseOf,seatHouse,birth,birthLine,cast,sync,kin,offer,restore};
+root.RoyalHouses={HOUSES,EV,is,houseOf,seatHouse,birth,birthLine,cast,sync,kin,onNews,offer,restore};
 })(globalThis);

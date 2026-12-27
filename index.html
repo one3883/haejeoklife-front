@@ -11570,6 +11570,7 @@
         delete p.flags.canonNewsPending[ev.id];
         window.RomanceRoute?.onCanonMilestone(ev.id);
         queueElegiaAfterNews(ev);
+        window.RoyalHouses?.onNews(ev.id); // 우리 왕가의 소식이면 바로 다음 장면으로 잇는다
         companionDreamRoute.syncWorld();
         const training=companionDreamRoute.training();
         if(training&&!scenes.slice(sceneIndex+1).some(s=>s?.key===training.key))scenes.splice(sceneIndex+1,0,training);

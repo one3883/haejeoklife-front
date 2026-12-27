@@ -44,6 +44,8 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
     }
     for(const n of p.npcs)if(n.royalKin)kin[n.royalKin]=(n.alive?"":"사망 ")+n.job;
     o.life[k+c]=[got,p.job,NobleRoyal.summary(p),kin];}
+   // 소식이 실제로 적용되면 바로 다음 장면에 붙는다
+   start(SEAT.riku);p.age=15;scenes=[{key:"x"},{key:"y"}];sceneIndex=0;(p.flags.canonNewsPending||={}).dressrosa_rule={age:15,completed:[]};applyCanonMilestone(CANON_EVENTS.find(e=>e.id==="dressrosa_rule"));o.news=scenes.map(s=>s.key);const near=RoyalHouses.offer().key;p.place=places.find(x=>x.name==="로그타운");o.news.push(near,RoyalHouses.offer().key);RoyalHouses.offer().choices[2].run();p.place=places.find(x=>x.name==="드레스로자 왕도");o.news.push(RoyalHouses.offer());
    // 4) 저장 왕복과 표시 없는 예전 저장
    start(SEAT.nefertari);p=JSON.parse(JSON.stringify(p));p.age=8;p.place=places.find(x=>x.name==="알바나");o.save=[RoyalHouses.offer()?.key];delete p.flags.royalHouse;o.save.push(RoyalHouses.offer(),NobleRoyal.summary(p),NobleRoyal.palaceChild(p));
    start(SEAT.riku);p.age=5;o.palace=[NobleRoyal.palaceChild(p),familyEarly()?.title];p.canonSeen.dressrosa_rule=9;o.palace.push(NobleRoyal.palaceChild(p));start(SEAT.kozuki);p.age=3;o.palace.push(NobleRoyal.palaceChild(p),familyEarly()?.title);
@@ -59,6 +61,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  for(const k in want)for(let c=0;c<3;c++){const [got,job,sum]=R.life[k+c],t=got.map(x=>x.replace(/^\d+:/,""));for(const w of want[k])assert.equal(t.filter(x=>x===w).length,1,k+c+" "+w+" "+got);assert.equal(job,"왕");assert.match(sum,/의 (왕|쇼군)$/);}
  assert.match(R.life.nefertari0[3].cobra,/^사망/);assert.equal(R.life.nefertari0[3].vivi,"행방을 알 수 없음");
  assert.equal(R.life.riku0[3].dold,"드레스로자의 선왕");assert.equal(R.life.kozuki0[3].momonosuke,"코즈키 가문의 무사");
+ assert.deepEqual(R.news,["x","nobr_h_night","y","nobr_h_night","nobr_h_far",null]);
  assert.deepEqual(R.save,["nobr_h_wall",null,"",true]);assert.deepEqual(R.palace,[true,"왕궁 발코니의 인사",false,false,"이불 속의 문장"]);
- console.log("PASS: 원작 왕가 — 네펠타리·리쿠·코즈키 출생과 가족, 전용 사건 9개, 계승·즉위, 예전 저장");
+ console.log("PASS: 원작 왕가 — 네펠타리·리쿠·코즈키 출생과 가족, 전용 사건 10개, 계승·즉위, 예전 저장");
 })().catch(e=>{console.error(e);process.exit(1);});
