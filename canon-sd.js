@@ -122,6 +122,8 @@ const D=[
 ["kuro","캡틴 크로",["크로","백계의 크로","Kuro","캡틴 쿠로","캡틴 크로","쿠로"],"고양이 발톱","blade"],
 ["krieg","돈 크리크",["크리크","Don Krieg","수수께끼의 해적 돈 크리크","돈 클리크","클리크","돈 크리크"],"대전창","shock"],
 ["mr3","Mr.3",["Mr. 3","미스터 3","갤디노","Galdino"],"캔들 록","mochi"],
+["senorpink","세뇨르 핑크",["세뇨르핑크","Senor Pink","Señor Pink"],"베이비 버스터","shock"],
+["bonclay","봉쿠레",["Mr. 2 봉쿠레","Mr.2","미스터 2","미스터 2 봉쿠레","벤담","Bon Clay","Bentham"],"백조 아라베스크","heel"],
 ["wapol","와포루",["와폴","Wapol"],"먹기먹기 공장","bite"],
 ["bellamy","베라미",["하이에나 베라미","Bellamy"],"스프링 호퍼","shock"],
 ["foxy","폭시",["은여우 폭시","Foxy"],"느릿느릿 빔","laser"],
@@ -340,7 +342,7 @@ function npcId(n){
  if(n.shanksMarineLuffy&&n.canonId==="luffy")return "luffy_marine";
  if(n.shanksMentor==="m")return "miru";
  if(n.shanksMentor==="r")return "ren";
- const explicit=String(n.canonId||n.canonicalId||n.dialogueProfile||"").toLowerCase();
+ const explicit=String(n.canonId||n.canonicalId||n.dialogueProfile||n.namedRecruit||"").toLowerCase();
  if(ids.has(explicit)){
   const age=Number(n.age);
   if(Number.isFinite(age)&&n.age!=null){
@@ -478,7 +480,7 @@ function renderWave3(id,blink=false,breath=false,variant="",doc=document){
  return {c,headTop,hw:10,tw:16,aw:3};
 }
 // Wave 4: individually authored 32x44 story enemy sprites.
-const wave4=new Set(["beckman","yasopp","roux","hongo","limejuice","building_snake","bonk_punch","miru","ren","varga","shanks_baby","shanks_child","shanks_young","buggy_child","mihawk_young","rayleigh_young","gaban_young","ace_child","sabo_child","rocks","bege","hawkins","cavendish","caribou","ulti","page_one","whos_who","sasaki","black_maria","lafitte","van_auger","trebol","diamante","jozu","whitebeard_young","kaido_young","bigmom_young","garp_young","roger_young","shakky","teach_child","loki_child","roger_garp","nezumi","hina","momousagi","onigumo","doberman","gasparde","shuraiya","anaguma"].concat(["uta","uta_child","tot_musica","loki","loki_nidhogg","baccarat","vista","burgess","deuce","sugar","kaku","sentomaru","drake","tashigi","bullet","bullet_armor","bullet_awakened","tesoro","tesoro_giant","pacifista","punk_dragon","isuka","saturn","mars","warcury","nusjuro","jupeter","saturn_gyuki","mars_itsumade","warcury_hoki","nusjuro_bakotsu","jupeter_worm","garling","shamrock","gunko","sommers","killingham","dorry","brogy","dorry_demon","brogy_demon","dorry_brogy_demon","giant_lion","nightmare","colbo_beast","humandrill","helmeppo","pudding","hachi","dadan","kaya","nojiko","makino","rebecca","hiyori","inuarashi","nekomamushi","iceburg","keimi","pell","conis","docq","vasco","devon","pizarro","wolf"]));
+const wave4=new Set(["senorpink","bonclay","beckman","yasopp","roux","hongo","limejuice","building_snake","bonk_punch","miru","ren","varga","shanks_baby","shanks_child","shanks_young","buggy_child","mihawk_young","rayleigh_young","gaban_young","ace_child","sabo_child","rocks","bege","hawkins","cavendish","caribou","ulti","page_one","whos_who","sasaki","black_maria","lafitte","van_auger","trebol","diamante","jozu","whitebeard_young","kaido_young","bigmom_young","garp_young","roger_young","shakky","teach_child","loki_child","roger_garp","nezumi","hina","momousagi","onigumo","doberman","gasparde","shuraiya","anaguma"].concat(["uta","uta_child","tot_musica","loki","loki_nidhogg","baccarat","vista","burgess","deuce","sugar","kaku","sentomaru","drake","tashigi","bullet","bullet_armor","bullet_awakened","tesoro","tesoro_giant","pacifista","punk_dragon","isuka","saturn","mars","warcury","nusjuro","jupeter","saturn_gyuki","mars_itsumade","warcury_hoki","nusjuro_bakotsu","jupeter_worm","garling","shamrock","gunko","sommers","killingham","dorry","brogy","dorry_demon","brogy_demon","dorry_brogy_demon","giant_lion","nightmare","colbo_beast","humandrill","helmeppo","pudding","hachi","dadan","kaya","nojiko","makino","rebecca","hiyori","inuarashi","nekomamushi","iceburg","keimi","pell","conis","docq","vasco","devon","pizarro","wolf"]));
 function renderWave4(id,blink=false,breath=false,variant=""){
  const c=document.createElement("canvas");c.width=32;c.height=44;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
  const I="#202027",B="#34323d",F="#efeadc",S="#edbc94",D="#a66c53",G="#d7a54a",M="#b7c6cc",R0="#b44245";
@@ -1068,6 +1070,39 @@ function renderWave4(id,blink=false,breath=false,variant=""){
    P(11,21,2,1,"#ee9c8c");P(19,21,2,1,"#ee9c8c");P(14,22,4,1,"#b7584f");
    poly([[11,30],[21,30],[24,40],[8,40]],I);poly([[12,30],[20,30],[22,39],[10,39]],"#f0a9b4");P(10,37,12,1,"#fbdcdc");P(13,25,6,2,S);P(10,30,12,2,F);P(15,30,2,4,"#d06f7f");P(7,30,3,4,S);P(22,30,3,4,S);
    P(22,33,9,9,I);P(23,30,7,4,I);P(23,29,2,2,I);P(28,29,2,2,I);P(24,30,1,2,F);P(28,30,1,2,F);P(24,31,5,3,F);P(23,34,7,7,F);P(25,32,1,1,I);P(27,32,1,1,I);P(26,33,1,1,"#d06f7f");P(24,36,2,2,"#cfd8e0");P(27,38,2,2,"#cfd8e0");P(23,40,7,1,"#cfd8e0");break;
+ }
+ case "senorpink":{ // 프릴 보닛·선글라스·공갈젖꼭지·턱받이·기저귀·털 난 근육질 팔다리와 딸랑이
+   const sk="#dfa577",sd="#b0744f",w="#f7f3ea",wd="#cfcad0",pk="#f3a9bf",hair="#2c2a33";
+   for(const x of [9,17]){R(x,34,6,8,sk);P(x+1,36,1,2,sd);P(x+4,37,1,2,sd);P(x,39,6,3,I);P(x+1,39,4,1,w);P(x+1,40,4,1,pk);}
+   R(3,24,6,11,sk);R(23,24,6,11,sk);R(7,24,18,11,sk);P(8,25,1,8,sk);P(23,25,1,8,sk);
+   for(const [x,y] of [[4,29],[6,31],[5,27],[26,28],[25,31],[27,30],[9,30],[22,30],[9,28],[22,28]])P(x,y,1,1,sd);
+   poly([[8,31],[24,31],[24,34],[19,38],[13,38],[8,34]],I);poly([[9,32],[23,32],[23,34],[18,37],[14,37],[9,34]],w);P(9,32,14,1,wd);P(10,33,2,1,pk);P(20,33,2,1,pk);
+   poly([[10,24],[22,24],[23,29],[20,32],[12,32],[9,29]],I);poly([[11,24],[21,24],[22,29],[19,31],[13,31],[10,29]],w);for(let x=11;x<21;x+=2)P(x,30,1,1,pk);P(15,27,1,1,pk);P(17,27,1,1,pk);P(15,28,3,1,pk);P(16,29,1,1,pk);
+   poly([[9,23],[6,20],[5,14],[8,8],[12,5],[20,5],[24,8],[27,14],[26,20],[23,23]],I);
+   poly([[9,22],[7,19],[6,14],[9,9],[12,6],[20,6],[23,9],[26,14],[25,19],[23,22]],w);
+   P(12,7,7,1,"#ffffff");P(9,10,14,1,pk);P(8,11,16,1,pk);P(11,10,10,1,"#f8c6d4");
+   for(let y=13;y<21;y+=2){P(7,y,1,1,pk);P(24,y,1,1,pk);}P(8,12,1,9,wd);P(23,12,1,9,wd);
+   R(9,12,14,12,sk);P(10,13,12,1,"#eebd92");P(14,13,4,1,hair);P(16,14,2,1,hair);P(15,15,1,1,hair);
+   P(11,16,3,1,hair);P(18,16,3,1,hair);R(10,17,6,4,"#33364a");R(17,17,5,4,"#33364a");P(9,18,14,1,I);P(11,18,2,1,"#a9b2d6");P(18,18,2,1,"#a9b2d6");P(12,19,1,1,"#6c7599");P(19,19,1,1,"#6c7599");
+   P(10,21,3,2,"#c58d64");P(19,21,3,2,"#c58d64");P(13,21,6,3,I);P(14,21,4,2,pk);P(15,21,2,1,"#ffe0e8");P(15,23,2,1,G);
+   P(11,24,3,2,pk);P(18,24,3,2,pk);P(14,24,4,1,"#d97b99");
+   L(27,35,27,27,I,2);L(27,35,27,28,w);E(27,24,3,3,I);E(27,24,2,2,pk);P(26,23,2,1,"#ffe0e8");P(25,33,4,2,sk);break;
+ }
+ case "bonclay":{ // 분홍 백조 외투·어깨의 백조 두 마리·짙은 화장·갈라진 턱·하늘색 발레복과 줄무늬 타이츠
+   const pk="#ef9db0",pd="#c96b84",w="#f8f5ee",bl="#8ecbe6",bd="#5b96bd",sk="#f0c6a0",hair="#26252e";
+   poly([[8,24],[24,24],[28,40],[4,40]],I);poly([[9,25],[23,25],[27,39],[5,39]],pk);P(5,37,22,2,w);P(6,37,1,1,pd);P(25,37,1,1,pd);
+   for(const s of [0,1]){const q=(x,ww)=>s?32-x-ww:x;
+    P(q(2,5),7,5,5,I);P(q(1,2),9,2,3,I);P(q(3,4),11,4,12,I);P(q(3,8),21,8,5,I);
+    P(q(3,3),8,3,3,w);P(q(4,2),11,2,11,w);P(q(4,6),22,6,3,w);P(q(1,2),10,2,1,"#f0a13c");P(q(4,1),9,1,1,I);P(q(5,1),12,1,9,"#d5d4dc");}
+   for(const x of [11,17]){R(x,34,4,8,w);for(let y=35;y<39;y+=2)P(x+1,y,2,1,"#e2718c");P(x,39,4,3,I);P(x+1,39,2,2,"#f3a9bf");}
+   R(10,24,12,8,bl);P(11,25,2,5,"#c0e6f3");P(12,25,8,1,"#f2cf5e");P(15,26,2,5,bd);P(15,27,2,1,"#f2cf5e");P(15,29,2,1,"#f2cf5e");
+   poly([[10,30],[22,30],[26,35],[6,35]],I);poly([[10,31],[22,31],[25,34],[7,34]],w);for(let x=9;x<24;x+=3)P(x,33,1,1,bl);P(10,30,12,1,"#f2cf5e");
+   R(6,25,4,9,pk);R(22,25,4,9,pk);P(6,31,4,1,w);P(22,31,4,1,w);P(7,32,2,2,sk);P(23,32,2,2,sk);
+   R(10,12,12,12,sk);P(9,9,14,6,I);P(10,10,12,3,hair);P(10,13,3,2,hair);P(19,13,3,2,hair);P(12,10,5,1,"#5a5b70");P(10,15,1,3,hair);P(21,15,1,3,hair);
+   P(13,8,6,3,I);P(14,8,4,2,"#f2cf5e");P(15,6,2,3,"#f2cf5e");P(15,8,2,1,"#d84d66");
+   P(11,15,4,1,I);P(17,15,4,1,I);P(11,16,4,1,"#4f9ed0");P(17,16,4,1,"#4f9ed0");
+   if(blink){P(11,18,4,1,I);P(17,18,4,1,I);}else{P(11,17,4,2,w);P(17,17,4,2,w);P(13,17,1,2,I);P(18,17,1,2,I);P(11,19,1,1,I);P(20,19,1,1,I);}
+   P(11,20,2,1,"#ee8a94");P(19,20,2,1,"#ee8a94");P(15,19,2,1,"#c98d6c");P(13,21,6,1,"#c62f4c");P(14,22,4,1,"#e4596f");P(15,21,2,1,w);P(15,23,2,1,"#b97a5c");break;
  }
  }
  const img=g.getImageData(0,0,32,44),d=img.data,solid=(x,y)=>x>=0&&x<32&&y>=0&&y<44&&d[(y*32+x)*4+3]>200,mark=[];let headTop=43;
