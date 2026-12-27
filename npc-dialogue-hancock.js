@@ -39,7 +39,18 @@
       p.place?.name === island && present({ p, n });
   }
 
-  function attractedToLuffy() {
+  // 결혼한 뒤에는 루피 이야기를 꺼내지 않는다. 결혼 전에 남긴 기억도 두 사람의 이야기로 바꿔 적는다(예전 저장 포함).
+  const luffyMemory = "루피를 향한 핸콕의 마음을 존중하며 스스로 결정할 시간을 줌";
+  const marriedMemory = "핸콕이 스스로 마음을 정할 때까지 재촉하지 않고 기다려 줌";
+  function settleMemories(n) {
+    if (n?.role !== "배우자") return;
+    for (const entry of n.mem || []) if (entry?.t === luffyMemory) entry.t = marriedMemory;
+    if (Array.isArray(n.story))
+      n.story = n.story.map(line => typeof line === "string" ? line.replace(luffyMemory, marriedMemory) : line);
+  }
+
+  function attractedToLuffy(n) {
+    if (n?.role === "배우자") return false;
     // canonSeen은 뉴스가 예약될 때도 기록되므로 아직 화면에 나오지 않은 장면은 제외한다.
     return !(p.story||p.flags?.storyFinale?.completed) && luffyBondWorld() && canonNewsApplied("sabaody");
   }
@@ -185,6 +196,7 @@
     initialTrust: 28,
     rewardCooldown: 1,
     onDialogueUpdate: updateBoundaries,
+    onSync: settleMemories,
     relationship: {
       eligible: courtshipAllowed,
       ineligibleReason: () => "현재 관계에서는 핸콕에게 고백할 수 없습니다.",
@@ -192,7 +204,7 @@
       allowEarlyConfession: true,
       confessLabel: "핸콕에게 고백한다",
       proposeLabel: "핸콕에게 청혼한다",
-      thresholds: () => attractedToLuffy()
+      thresholds: ({ n } = {}) => attractedToLuffy(n)
         ? { rel: 90, trust: 85, marryRel: 94, marryTrust: 90, minYears: 6 }
         : { rel: 75, trust: 75, marryRel: 90, marryTrust: 85, minYears: 2 },
       lines: {
@@ -205,6 +217,7 @@
         separate: "그대가 정녕 그렇게 바란다면… 쿠자의 여제로 돌아가겠다.",
       },
       onMarry: ({ p, n, data }) => {
+        settleMemories(n);
         delete data.travel;
         const travel = travelScene({ p, n });
         if (travel && !scenes.slice(sceneIndex + 1).some(scene => scene.key === travelKey))
@@ -230,7 +243,7 @@
       if (n.role === "배우자") return "돌아왔군. 바다에서 있었던 일을 들려주겠느냐? 차는 준비해 두었다.";
       if (n.role === "연인") return "이곳에서는 서두를 필요 없다. 그대가 없는 동안 있었던 일부터 들려주마.";
       if (data.separated || n.role === "전 배우자") return "다시 이곳에 왔군. 지난 일까지 잊은 것은 아니다. 그래도 이야기해 보아라.";
-      if (attractedToLuffy() && data.trust < 75) return "밀짚모자에게서 소식이 올 때면, 아무 일도 손에 잡히지 않는구나. …그대의 용건은 무엇이지?";
+      if (attractedToLuffy(n) && data.trust < 75) return "밀짚모자에게서 소식이 올 때면, 아무 일도 손에 잡히지 않는구나. …그대의 용건은 무엇이지?";
       if (n.rel >= 65 && data.trust >= 65) return "오늘은 호위를 물렸다. 그대와는 조금 더 솔직하게 이야기하고 싶구나.";
       if (has(data, "confidence")) return "지난번에 들은 말을 가볍게 옮기지 않았더군. 오늘은 호위 없이 이야기해도 되겠다.";
       if (data.teamUp === "won") return "지붕에서 날아온 화살을 기억한다. 그때처럼 오늘도 그대에게 등을 보여도 되겠구나.";
@@ -247,7 +260,7 @@
           "이 섬에 사는 이들의 두려움도 내 몫이다. 그것을 다른 이에게 넘길 생각은 없다.",
           "오늘 저녁에는 전사들 앞에 서야 한다. 그 뒤에 그대와 함께 있어도 되겠느냐?",
           "섬의 일은 내가 챙긴다. 함께 정할 일이라면 먼저 그대와 의논하마.") },
-        { label: "밀짚모자를 향한 마음을 존중한다", when: () => attractedToLuffy(), rel: 2, trust: 4, reply: "그 마음까지 그대가 존중해 주리라고는 생각지 못했다." },
+        { label: "밀짚모자를 향한 마음을 존중한다", when: ({ n }) => attractedToLuffy(n), rel: 2, trust: 4, reply: "그 마음까지 그대가 존중해 주리라고는 생각지 못했다." },
         { label: "여제라는 지위를 이용해 달라고 한다", when: earlyQuestions, rel: -5, trust: -5, reply: "내 지위만 보고 찾아온 것이냐? 무례하구나." },
         { label: "과거 이야기를 억지로 캐묻는다", when: earlyQuestions, rel: -7, trust: -8, reply: "말하고 싶지 않다고 했다. 그만두어라." },
         { label: "서로의 미래와 여제의 책임을 이야기한다", when: ({ n }) => ["연인", "배우자"].includes(n.role), rel: 2, trust: 4, reply: "쿠자의 안전은 여전히 내 책임이다. 그대와 의논할 수 있어 기쁘구나." },
@@ -313,10 +326,10 @@
       },
       {
         id: "respect", label: "루피를 향한 마음을 존중하며 자신의 마음을 전할 때를 기다린다", romance: true,
-        when: ctx => attractedToLuffy() && courtshipAllowed(ctx) &&
+        when: ctx => attractedToLuffy(ctx.n) && courtshipAllowed(ctx) &&
           !["연인", "배우자"].includes(ctx.n.role) && ctx.data.trust >= 60,
         rel: 3, trust: 4,
-        memory: { id: "hancock_respect", text: "루피를 향한 핸콕의 마음을 존중하며 스스로 결정할 시간을 줌" },
+        memory: { id: "hancock_respect", text: luffyMemory },
         reply: "대답을 재촉하지 않겠다는 말, 기억해 두마. 나도 그대에게 숨기지 않고 대답하겠다.",
       },
     ],
