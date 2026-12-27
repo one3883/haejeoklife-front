@@ -12,7 +12,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
   const out={};
   try{
    window.gtag=()=>{};window.confirm=()=>true;window.alert=()=>{};
-   const start=fam=>{document.getElementById("family").value=fam;document.getElementById("race").value="인간";for(let t=0;t<12;t++){begin();try{setAutoPlay(false);}catch{}stopClock?.();if(!p.flags.deathCause&&p.family===fam)break;}document.getElementById("family").value="random";};
+   const start=fam=>{document.getElementById("family").value=fam;document.getElementById("race").value="인간";for(let t=0;t<12;t++){begin();try{setAutoPlay(false);}catch{}stopClock?.();if(!p.flags.deathCause&&p.family===fam&&!p.flags.royalHouse)break;}document.getElementById("family").value="random";};
    const at=age=>{p.age=age;p.health=90;const s=NobleRoyal.offer();if(s)p.seenScenes[s.key]=age;return s;};
    const pick=(s,i)=>{s.choices[i].run();};
    // 연초 처리(buildExtraScenes)가 실제로 장면을 넣는다

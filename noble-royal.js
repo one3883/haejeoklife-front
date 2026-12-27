@@ -24,8 +24,13 @@ const CANON={
  rebecca:{fallen:true},momonosuke:{fallen:true,shogun:true},hiyori:{fallen:true,shogun:true},
  vivi:{council:1,hide:6},
 };
-const canon=x=>CANON[x?.flags?.canonLife?.id]||{};
-const kingGone=x=>{try{return x?.flags?.canonLife?.id==="vivi"&&canonNewsApplied("reverie");}catch{return false;}};
+/* 원작 왕가로 태어난 왕족(royal-houses.js). lost 이 소식 뒤로 나라를 빼앗김 · back 이 소식 뒤로 나라를 되찾음 */
+const HOUSE={nefertari:{cobra:true},riku:{fallen:true,lost:"dressrosa_rule",back:"dressrosa"},kozuki:{fallen:true,shogun:true,back:"wano"}};
+const canon=x=>(x?.flags?.canonLife?CANON[x.flags.canonLife.id]:HOUSE[x?.flags?.royalHouse])||{};
+const news=id=>{try{return !!id&&canonNewsApplied(id);}catch{return false;}};
+const back=x=>news(canon(x).back); // 왕가가 이미 나라를 되찾았다
+const waiting=(x,r)=>!!canon(x).back&&r.stage===2&&!back(x)&&x.age<45;
+const kingGone=x=>(x?.flags?.canonLife?.id==="vivi"||!!canon(x).cobra)&&news("reverie");
 const crownWord=r=>r.shogun?"쇼군":"왕";
 const kingdomOf=pl=>KINGDOM[pl?.name]||pl?.country||pl?.name||"왕국";
 const sal=()=>{try{return Math.max(400000,typeof annualSalary==="function"?annualSalary():0);}catch{return 400000;}};
@@ -220,24 +225,27 @@ function lordJobScene(){
 
 /* ── 나라를 빼앗긴 왕가(레베카·모모노스케·히요리): 왕좌를 되찾는 4단계 ── */
 function fallenStage(x,r){
- const K=r.kingdom,S=r.shogun?"쇼군 자리":"왕좌",step=n=>{if(r.stage!==n)return false;r.stage=n+1;r.next=x.age+3;return true;};
+ const K=r.kingdom,S=r.shogun?"쇼군 자리":"왕좌",B=back(x),step=n=>{if(r.stage!==n)return false;r.stage=n+1;r.next=x.age+3;return true;};
  if(r.stage===0)return sc("nobr_r_1","숨겨 온 이름",
+  B?"나라는 제 주인을 되찾았지만, 오래 떠나 있던 당신은 아직 숨겨 온 이름으로 살고 있습니다. 오늘 왕가를 섬기는 늙은 신하가 찾아와 무릎을 꿇습니다. 그는 돌아와 "+K+"의 "+S+"를 이을 준비를 해 달라며 가문의 문장이 새겨진 단검을 내밉니다.":
   "나라의 주인이 바뀐 뒤로 당신은 진짜 이름을 숨기고 살았습니다. 오늘 낡은 옷을 입은 노인이 당신 앞에 무릎을 꿇습니다. 옛 왕가를 섬기던 신하입니다. 그는 "+K+"의 "+S+"를 되찾자며 가문의 문장이 새겨진 단검을 내밉니다.",
-  [{title:"단검을 받고 이름을 밝힌다",desc:"길이 열리지만 숨어 살 수 없다",run:()=>{if(!step(0))return;x.combat+=3;x.happiness-=3;M("문장이 새겨진 낡은 단검");L("숨겨 온 이름을 밝히고 "+K+"의 "+S+"를 되찾기로 함");}},
+  [{title:"단검을 받고 이름을 밝힌다",desc:"길이 열리지만 숨어 살 수 없다",run:()=>{if(!step(0))return;x.combat+=3;x.happiness-=3;M("문장이 새겨진 낡은 단검");L("숨겨 온 이름을 밝히고 "+K+"의 "+S+"를 "+(B?"잇기로":"되찾기로")+" 함");}},
    {title:"사람을 잘못 봤다고 말한다",desc:"평온하지만 가문의 이름을 묻는다",run:()=>{if(r.stage!==0)return;r.renounced=true;x.happiness+=5;x.relationship-=3;M("돌아서던 노인의 굽은 등");L("옛 신하를 돌려보내고 이름 없이 살기로 함");}}],{essential:true});
  if(r.stage===1)return sc("nobr_r_2","흩어진 신하들",
-  "옛 신하들은 뿔뿔이 흩어져 저마다 다른 이름으로 살고 있습니다. 누구는 국수를 팔고 누구는 짐을 나릅니다. 모두 당신을 만나고 싶어 하지만, 한꺼번에 모이면 눈에 띕니다. 겨울이 오기 전에 방법을 정해야 합니다.",
+  (B?"나라를 되찾았어도 옛 신하들은 아직 뿔뿔이 흩어져 있습니다. 누구는 국수를 팔고 누구는 짐을 나르며, 왕가가 돌아온 줄도 모릅니다. 옛 지배자의 잔당도 어딘가에 숨어 있습니다. 겨울이 오기 전에 신하들을 불러 모을 방법을 정해야 합니다.":"옛 신하들은 뿔뿔이 흩어져 저마다 다른 이름으로 살고 있습니다. 누구는 국수를 팔고 누구는 짐을 나릅니다. 모두 당신을 만나고 싶어 하지만, 한꺼번에 모이면 눈에 띕니다. 겨울이 오기 전에 방법을 정해야 합니다."),
   [{title:"한 사람씩 몰래 찾아다닌다",desc:"믿음을 얻지만 몸이 지친다",run:()=>{if(!step(1))return;r.support+=1;x.relationship+=5;x.health-=6;M("국숫집 뒷방의 등불");L("흩어진 옛 신하들을 한 사람씩 찾아다님");}},
    {title:"장터에서 가문의 노래를 부른다",desc:"소문이 퍼지지만 쫓기게 된다",run:()=>{if(!step(1))return;r.support+=2;x.reputation+=6;x.happiness-=4;x.flags.f_royal_song=true;L("장터에서 옛 왕가의 노래를 불러 신하들을 모음");}}],{essential:true});
  if(r.stage===2)return sc("nobr_r_3","왕궁의 옆문",
+  B?"옛 지배자의 잔당이 한밤중에 왕궁을 차지했습니다. 당신은 신하들과 왕궁 근처까지 왔지만 정문에는 창이 빽빽합니다. 안에는 아직 빠져나오지 못한 가족이 있습니다. 부엌에서 일하는 아이가 옆문 열쇠를 갖고 있다고 합니다. 날이 밝기까지 두 시간이 남았습니다.":
   "신하들과 함께 왕궁 근처까지 왔습니다. "+S+"를 노리는 무리가 안에서 버티고 있고, 정문에는 창이 빽빽합니다. 부엌에서 일하는 아이 하나가 옆문 열쇠를 갖고 있다고 합니다. 날이 밝기까지 두 시간이 남았습니다.",
   [{title:"앞장서서 정문을 두드린다",desc:"모두가 따르지만 크게 다친다",run:()=>{if(!step(2))return;r.support+=2;x.combat+=5;x.health-=14;M("새벽 정문 앞의 함성");L("앞장서서 왕궁 정문으로 쳐들어감");}},
    {title:"아이의 열쇠로 옆문을 연다",desc:"피는 적지만 뒷말이 남는다",run:()=>{if(!step(2))return;r.support+=1;x.knowledge+=4;x.reputation-=3;L("옆문으로 숨어들어 왕궁을 되찾음");}},
    {title:"무리와 협상해 내보낸다",desc:"아무도 안 다치지만 돈이 든다",run:()=>{if(!step(2))return;x.relationship+=4;x.money-=Math.min(x.money,Math.round(sal()*.6));x.happiness-=2;L("돈을 주고 왕궁을 차지한 무리를 내보냄");}}],{essential:true});
- if(r.stage===3)return sc("nobr_r_4","되찾은 왕궁",
+ if(r.stage===3)return sc("nobr_r_4",B?(r.shogun?"모모노스케의 부탁":"아버지가 벗은 왕관"):"되찾은 왕궁",
+  B?(r.shogun?"쇼군 모모노스케가 당신을 조용히 불렀습니다. 몸은 어른이어도 마음은 아직 소년인 그는, 이 나라에서 숨어 살며 백성과 함께 굶은 당신이 쇼군에 더 어울린다고 합니다. ":"늙은 아버지 리쿠 돌드 3세가 왕관을 벗어 당신 앞에 놓았습니다. 다시는 이 나라가 칼에 기대지 않게 해 달라고 합니다. ")+(r.support>=3?"광장에서는 사람들이 당신의 이름을 부릅니다. ":"신하들은 아직 서로 눈치를 봅니다. ")+"그 자리에 앉으면 평생 이 나라를 떠날 수 없습니다.":
   "왕궁의 먼지 쌓인 방에서 어린 날의 장난감을 찾았습니다. 신하들은 비어 있던 "+S+"를 닦아 놓고 당신을 기다립니다. "+(r.support>=3?"광장에서는 사람들이 옛 왕가의 노래를 부릅니다. ":"광장 사람들은 당신이 누구인지 아직 수군거립니다. ")+"그 자리에 앉으면 다시는 이름을 숨기고 떠날 수 없습니다.",
-  [{title:S+"에 앉는다",desc:"왕이 되지만 텅 빈 곳간을 떠안는다",run:()=>crown(x,r)},
-   {title:"신하들에게 나라를 맡긴다",desc:"자유롭지만 그 자리는 끝이다",run:()=>{if(r.stage!==3)return;r.stage=4;r.renounced=true;x.happiness+=6;x.reputation-=3;M("되찾은 방의 낡은 장난감");L("되찾은 "+K+eul(K)+" 신하들에게 맡기고 떠남");}}],{essential:true,valid:()=>r.stage===3&&civ(x)&&!x.worldMap?.voyage});
+  [{title:S+"에 앉는다",desc:B?"나라를 이끌지만 떠날 수 없다":"왕이 되지만 텅 빈 곳간을 떠안는다",run:()=>crown(x,r)},
+   {title:B?"가족에게 나라를 맡긴다":"신하들에게 나라를 맡긴다",desc:"자유롭지만 그 자리는 끝이다",run:()=>{if(r.stage!==3)return;r.stage=4;r.renounced=true;x.happiness+=6;x.reputation-=3;M("되찾은 방의 낡은 장난감");L("되찾은 "+K+eul(K)+(B?" 가족":" 신하들")+"에게 맡기고 떠남");}}],{essential:true,valid:()=>r.stage===3&&civ(x)&&!x.worldMap?.voyage});
  return null;
 }
 
@@ -246,10 +254,11 @@ function royalStage(x,r){
  if(canon(x).fallen)return fallenStage(x,r);
  const K=r.kingdom;
  if(r.stage===0)return sc("nobr_r_1","왕위 계승 서열",
-  (x.age<=16?"열여섯 생일 밤":"어느 늦은 밤")+", 왕이 당신을 집무실로 불렀습니다. "+K+"의 다음 왕관을 누구에게 물려줄지 슬슬 정해야 한다고 합니다. 계승 서열을 두고 친척들이 벌써 대신들을 줄 세우고 있습니다.",
+  (x.age<=16?"열여섯 생일 밤":"어느 늦은 밤")+(kingGone(x)?", 대신들이 당신을 비어 있는 집무실로 모셨습니다. ":", 왕이 당신을 집무실로 불렀습니다. ")+K+"의 다음 왕관을 누구에게 물려줄지 슬슬 정해야 한다고 합니다. 계승 서열을 두고 친척들이 벌써 대신들을 줄 세우고 있습니다.",
   [{title:"계승자로 나서겠다고 답한다",desc:"길이 열리지만 견제가 시작된다",run:()=>{if(r.stage!==0)return;r.stage=1;r.next=x.age+3;x.knowledge+=3;x.happiness-=2;L(K+"의 왕위 계승자로 나서겠다고 답함");}},
    {title:"왕관 대신 넓은 세상을 원한다",desc:"자유롭지만 왕위를 놓는다",run:()=>{if(r.stage!==0)return;r.renounced=true;x.happiness+=6;x.relationship-=3;M("집무실 창밖의 수평선");L(K+"의 왕위 계승을 사양함");}}],{essential:true});
  if(r.stage===1)return sc("nobr_r_2","세계회의 수행",
+  kingGone(x)?"왕이 돌아오지 못한 자리를 대신해, 대신들과 함께 성지 마리조아의 회의에 나섭니다. 천룡인들의 행렬 앞에서 각국 왕들이 고개를 숙이고, 회의장에서는 천상금 문제가 오갑니다. 늙은 대신은 오늘만큼은 입을 다물고 지켜보자고 속삭입니다.":
   "왕을 수행해 성지 마리조아의 세계회의에 따라갑니다. 천룡인들의 행렬 앞에서 각국 왕들이 고개를 숙이고, 회의장에서는 가맹국의 천상금 문제가 오갑니다. 왕은 오늘만큼은 입을 다물고 지켜보라고 일렀습니다.",
   [{title:"끝까지 지켜보며 배운다",desc:"안전하게 견문을 넓힌다",run:()=>{if(r.stage!==1)return;r.stage=2;r.next=x.age+3;x.knowledge+=5;M("성지의 붉은 흙길");L("세계회의를 수행하며 각국의 정치를 배움");}},
    {title:"천상금을 줄여 달라고 발언한다",desc:"백성이 반기지만 정부의 눈총을 산다",run:()=>{if(r.stage!==1)return;r.stage=2;r.next=x.age+3;r.support+=2;x.reputation+=6;x.happiness-=3;x.flags.f_royal_spoke=true;L("세계회의에서 천상금을 줄여 달라고 발언함");}}],{essential:true});
@@ -285,14 +294,14 @@ function crown(x,r,quiet){
  if(!ok)return;
  r.stage=4;r.crowned=true;r.crownAge=x.age;
  const W=crownWord(r);
- if(!quiet){x.reputation+=8;if(canon(x).fallen){x.happiness-=4;x.money-=Math.min(x.money,Math.round(sal()*.6));}else x.happiness+=6;}
+ if(!quiet){x.reputation+=8;if(canon(x).fallen&&!back(x)){x.happiness-=4;x.money-=Math.min(x.money,Math.round(sal()*.6));}else x.happiness+=6;}
  achieve(r.kingdom+"의 "+W+"이 됨");
  try{addNews(r.kingdom+"에 새 "+W+" 즉위 — "+x.name);}catch{}
  M("즉위식 날의 종소리");
- if(!quiet)L(r.shogun?r.kingdom+"의 쇼군 자리에 오름":canon(x).fallen?r.kingdom+"의 왕좌를 되찾아 왕이 됨":r.kingdom+"의 왕관을 쓰고 왕이 됨");
+ if(!quiet)L(r.shogun?r.kingdom+"의 쇼군 자리에 오름":canon(x).fallen&&!back(x)?r.kingdom+"의 왕좌를 되찾아 왕이 됨":r.kingdom+"의 왕관을 쓰고 왕이 됨");
 }
 const ROYAL_OUT=(x,r)=>sc("nobr_r_envoy","고국에서 온 사절",
- r.kingdom+"의 왕실 사절이 먼 길을 돌아 당신을 찾아왔습니다. "+(canon(x).fallen?"나라를 되찾을 때가 되었으니":kingGone(x)?"왕좌가 비어 있으니":"왕이 늙어 가니")+" 이제 그만 "+(x.status==="해군"?"군복을 벗고":"바다를 접고")+" 돌아와 계승 준비를 하라는 전갈입니다. 사절은 대답을 듣기 전에는 돌아갈 수 없다고 합니다.",
+ r.kingdom+"의 왕실 사절이 먼 길을 돌아 당신을 찾아왔습니다. "+(canon(x).fallen&&back(x)?"나라가 제자리를 찾았으니":canon(x).fallen?"나라를 되찾을 때가 되었으니":kingGone(x)?"왕좌가 비어 있으니":"왕이 늙어 가니")+" 이제 그만 "+(x.status==="해군"?"군복을 벗고":"바다를 접고")+" 돌아와 계승 준비를 하라는 전갈입니다. 사절은 대답을 듣기 전에는 돌아갈 수 없다고 합니다.",
  [{title:"고국으로 돌아간다",desc:"계승의 길로 돌아오지만 지금 길을 접는다",run:()=>{if(r.renounced||r.stage>=4||!["해적","혁명군","해군"].includes(x.status))return;try{setCareer("무직","민간인");}catch{}if(x.status!=="민간인")return;const seat=typeof places!=="undefined"?places.find(q=>q.name===r.seat):null;if(seat&&!x.worldMap?.voyage){x.place=seat;x.sea=seat.sea;}r.home=true;r.next=Math.max(r.next,x.age+1);x.happiness-=3;L("왕실 사절을 따라 "+r.kingdom+ro(r.kingdom)+" 돌아감");}},
   {title:"이 길을 계속 가겠다고 답한다",desc:"지금을 지키지만 왕위를 놓는다",run:()=>{r.renounced=true;x.relationship-=3;x.combat+=2;M("돌아가는 사절의 뒷모습");L("왕실 사절을 돌려보내고 왕위 계승을 포기함");}}],{essential:true});
 
@@ -350,7 +359,9 @@ function offer(){
    if(r.stage>=0&&x.age>=18&&x.age<=40&&!seen(x,"nobr_r_envoy"))return ROYAL_OUT(x,r);
    return null;
   }
-  if(!civ(x)||x.age<r.next)return null;
+  // 리쿠·코즈키(royal-houses.js): 왕궁은 해방 소식이 난 뒤에 되찾는다. 소식이 너무 늦으면(45세) 기다리지 않는다
+  if(waiting(x,r))return null;
+  if(!civ(x)||x.age<(cn.back&&r.stage===2&&back(x)?Math.min(r.next,(x.canonSeen?.[cn.back]??0)+1):r.next))return null;
   if(cn.away?.(x)&&!r.home)return null;
   if(cn.ownFrom<=r.stage)return null; // 이 단계부터는 이정표가 왕좌를 다룬다(와포루)
   const ms=x.flags.canonLife?.ms||{};
@@ -365,6 +376,7 @@ function offer(){
 function mk(x,e,r){return sc(e.key,e.title,e.body(x,r),e.choices(x,r));}
 function restore(key){
  const x=P();if(!x||!/^nobr_/.test(String(key)))return null;
+ if(/^nobr_h_/.test(key))return root.RoyalHouses?.restore(key)||null;
  const all=[...NOBLE,OLD_HEIR,NOBLE_OUT,...KING,...LORD,...LORD_JOB].find(e=>e.key===key);
  if(all)return x.family==="왕족"?mk(x,all,royal(x)):/^nobr_[lj]_/.test(key)?mk(x,all,title(x)):mk(x,all);
  if(x.family==="귀족 가문"){
@@ -380,6 +392,10 @@ function restore(key){
 }
 function summary(x){
  x=x||P();
+ const h=root.RoyalHouses?.houseOf?.(x),t=royalSummary(x);
+ return h?h.label+(t?" · "+t:""):t;
+}
+function royalSummary(x){
  if(x?.family==="귀족 가문"&&x.flags?.nobleRoyal?.title){
   const t=x.flags.nobleRoyal.title;
   if(lord(x,t))return land(t)+"의 "+x.rankTitle+(t.content||(x.rankLevel||0)>=RANKS.length-1?"":" · 승작 공로 "+Math.min(MERIT,t.merit||0)+"/"+MERIT);
@@ -391,7 +407,7 @@ function summary(x){
  const r=x.flags.nobleRoyal.royal;
  if(r.crowned)return r.kingdom+"의 "+crownWord(r);
  if(!r.renounced&&canon(x).away&&!r.home)return r.kingdom+eul(r.kingdom)+" 떠난 왕족";
- if(!r.renounced&&canon(x).fallen)return r.kingdom+" "+(r.shogun?"쇼군 자리":"왕좌")+" 되찾기 "+r.stage+"/4";
+ if(!r.renounced&&canon(x).fallen)return r.kingdom+" "+(r.shogun?"쇼군 자리":"왕좌")+(back(x)?" 잇기 ":" 되찾기 ")+r.stage+"/4"+(waiting(x,r)&&x.age>=r.next?" (때를 기다림)":"");
  if(r.renounced)return r.kingdom+" 왕위 계승 포기";
  return r.kingdom+" 왕위 계승 "+r.stage+"/4";
 }
@@ -400,7 +416,7 @@ if(typeof buildExtraScenes==="function"){
  buildExtraScenes=function(){const res=old.apply(this,arguments);try{const s=offer();if(s&&typeof scenes!=="undefined"&&!scenes.some(q=>q?.key===s.key))scenes.push(s);}catch(e){}return res;};
 }
 // 어린 시절 왕궁·저택 사건이 어울리는가(6~15세). 나라를 빼앗겼거나 집을 떠난 원작 인물에게는 아니다.
-function palaceChild(x){const c=canon(x);return !(c.fallen||c.away&&(x.flags.canonLife.id==="sanji"?x.age>=8:c.away(x)));}
+function palaceChild(x){const c=canon(x);return !(c.fallen&&(!c.lost||news(c.lost))||c.away&&(x.flags.canonLife.id==="sanji"?x.age>=8:c.away(x)));}
 const api={palaceChild,canAscend,ascend,offer,restore,summary,crown,invest,lordJobScene,KINGDOM,NOBLE,KING,RANKS,LORD,LORD_JOB};
 root.NobleRoyal=api;
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
