@@ -200,7 +200,10 @@ function showRoads(x){
   bs.push([b,n,r]);wrap.append(b);
  }
  const paint=()=>{const id=load();for(const [b,n,r] of bs){const on=id===r.id;b.setAttribute("aria-pressed",String(on));b.style.borderColor=on?"var(--gold)":"";n.textContent=(on?"✓ ":"")+r.name+(on?" — 다음 인생으로":"");}};
- paint();box.prepend(wrap);
+ paint();
+ // '새로운 인생 시작하기'가 이 목록 아래에 묻히지 않게 첫 단추 바로 다음에 둔다
+ if(box.firstElementChild)box.firstElementChild.after(wrap);else box.append(wrap);
+ if(typeof nextLifePanel==="function")nextLifePanel();
 }
 function setupNote(){
  const setup=document.getElementById("setup"),old=document.getElementById("nextRoad");old?.remove();
