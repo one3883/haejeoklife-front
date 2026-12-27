@@ -1221,6 +1221,24 @@
       }
       /* 결과 화면 원탭 반응: '더보기 — 상세 인생 기록' 버튼과 같은 너비·높이 */
       /* 결과 화면 '의견 보내기' 카드: 누르면 구글 폼이 새 탭으로 열린다 */
+      #nextLife {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        max-width: 400px;
+        margin: 0 auto 14px;
+      }
+      #nextLife .btn {
+        flex: 1 1 45%;
+        margin: 0;
+        min-height: 44px;
+      }
+      #nextLife .nextLifeMain {
+        flex-basis: 100%;
+        min-height: 54px;
+        font-size: 1.1rem;
+        font-weight: 800;
+      }
       .voyageFb {
         width: 100%;
         max-width: 400px;
@@ -34687,6 +34705,12 @@
         }
         stampScenePlaces(scenes.slice(sceneIndex));
         let x = scenes[sceneIndex];
+        // 백 세 잔치는 그해의 마지막 사건이다. 남은 사건을 먼저 보여 준 뒤 생일을 맞는다.
+        if(x?.key==="saga_centenary"&&!x.applied){
+          ensurePirateKingEnding();
+          if(sceneIndex<scenes.length-1){scenes.push(...scenes.splice(sceneIndex,1));showScene();return;}
+          x._refresh?.();
+        }
         if(x?.key==="voyage"){
           const fresh=refreshQueuedVoyage(x);
           if(fresh!==x){
@@ -34812,6 +34836,15 @@
         }
         ensurePirateKingEnding();
         if (p.health <= 0 && !finished) {
+          die();
+          if (finished || p.flags.pendingDeath) return;
+        }
+        // 백 번째 생일을 보낸 뒤에는 다른 사건을 더하지 않고 바로 생을 마친다.
+        if (!finished && p.age >= 100 && !isHighNoble() &&
+            scenes.slice(0,sceneIndex+1).some(q=>q?.key==="saga_centenary"&&q.applied)) {
+          scenes = [];
+          sceneIndex = 0;
+          render();
           die();
           if (finished || p.flags.pendingDeath) return;
         }
@@ -37913,6 +37946,32 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         card.append(icon, text, btn);
         return card;
       }
+      // ── 결과 화면 맨 위의 '다음 인생' 묶음: 수배서·공유 버튼보다 먼저 보인다 ──
+      // 아래쪽 선택지(자녀로 이어 살기·가지 않은 길)가 있으면 그 자리로 내려가는 단추를 함께 둔다.
+      function nextLifePanel() {
+        const host = document.getElementById("nextLife");
+        if (!host) return;
+        host.innerHTML = "";
+        const add = (label, cls, fn) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = cls;
+          b.textContent = label;
+          b.onclick = () => fn(b);
+          host.append(b);
+        };
+        if (p.flags.revivalPending && canReviveLife()) {
+          add(`부활하기 (${revivalCount()}회 남음)`, "btn nextLifeMain", (b) => { b.disabled = true; reviveLife(); });
+          add("부활하지 않고 인생 마치기", "btn secondary", () => confirmRevivalDeath());
+          return;
+        }
+        add("새로운 인생 시작하기", "btn nextLifeMain", () => location.reload());
+        const go = (e) => e?.scrollIntoView({ behavior: "smooth", block: "center" });
+        const heirs = [...document.querySelectorAll("#choices > .choice")].filter((b) => /이어서 살기/.test(b.textContent));
+        if (heirs.length) add("자녀로 이어 살기 ↓", "btn secondary", () => go(heirs[0]));
+        if (document.getElementById("untakenRoads"))
+          add("가지 않은 길 ↓", "btn secondary", () => go(document.getElementById("untakenRoads")));
+      }
       function wantedPoster(cause) {
         clearWanted();
         const d = posterData(cause),
@@ -37950,7 +38009,6 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         kb.style.background = "#FEE500";
         kb.style.color = "#191919"; // 카카오 공유 버튼 표준 색
         mk("🔗 링크 복사", "btn secondary", (b) => copyShareLink(d, b));
-        if(p.flags.revivalPending && canReviveLife())mk(`부활하기 (${revivalCount()}회 남음)`,"btn",b=>{b.disabled=true;reviveLife();});
         if(!p.story&&!p.flags?.storyMode&&!p.flags?.storyFinale?.completed&&window.CharacterAppearance){
           const code=window.CharacterAppearance.encodeLook(p);if(code){
             const field=document.createElement("input");field.readOnly=true;field.value=code;field.setAttribute("aria-label","외형 공유 코드");field.style.cssText="width:100%;max-width:260px;text-align:center";
@@ -38004,7 +38062,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         caption.textContent = d.headline;
         caption.style.cssText =
           "font-weight:700;margin:0 auto 10px;max-width:400px;word-break:keep-all";
-        box.append(caption, scoreLine, breakdown, img);
+        const next = document.createElement("div");
+        next.id = "nextLife";
+        box.append(caption, scoreLine, next, breakdown, img);
         box.appendChild(row);
         box.appendChild(lifeFeedback(d));
         box.appendChild(more);
@@ -38018,6 +38078,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         setMore(false);
         const art = $("sceneArt");
         art.parentNode.insertBefore(box, art);
+        nextLifePanel();
         setTimeout(() => {
           try {
             box.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -45424,6 +45485,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
         function centenaryScene() {
           if (p.age < 100 || done("centenary") || isHighNoble()) return null;
+          // 그해의 다른 사건 뒤에 보여 주므로, 손님과 지난 일은 보여 주기 직전에 다시 적는다
+          const story = () => {
           const ks = kids(),
             gs = grandkids(),
             sp = spouse();
@@ -45435,16 +45498,18 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               .slice(0, 2)
               .map((n) => n.name),
           ].filter(Boolean);
-          return mk(
-            "centenary",
-            "백 번째 봄",
-            `${realAge()}번째 생일. ${guests.length ? `${guests.join(", ")}${ga(guests.join(", "))} 모여` : "이웃들이 모여"} 작은 잔치를 열어 주었습니다. 촛불을 끄며 당신은 지나온 길을 하나씩 떠올립니다. ${
+          return `${realAge()}번째 생일. ${guests.length ? `${guests.join(", ")}${ga(guests.join(", "))} 모여` : "이웃들이 모여"} 작은 잔치를 열어 주었습니다. 촛불을 끄며 당신은 지나온 길을 하나씩 떠올립니다. ${
               S()
                 .chron.filter((e) => e.w >= 3)
                 .slice(-3)
                 .map((e) => `${e.a}세의 '${e.t}'`)
                 .join(", ") || "평범했던 하루하루"
-            }. 참 길고도 짧은 인생이었습니다.`,
+            }. 참 길고도 짧은 인생이었습니다.`;
+          };
+          const party = mk(
+            "centenary",
+            "백 번째 봄",
+            story(),
             null,
             {
               essential: true,
@@ -45457,6 +45522,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
               summary: "백 세 잔치",
             },
           );
+          if (party) party._refresh = () => { party.body = story(); };
+          return party;
         }
 
         /* ───────────────────────── 인간관계 서사 ───────────────────────── */
@@ -51467,7 +51534,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="blade-quest.js?v=1" defer></script>
     <script src="canon-comeback.js?v=1" defer></script>
     <!-- 인생의 고비·꿈 막대·가지 않은 길. 다른 모듈이 감싼 함수 위를 마지막에 감싼다 -->
-    <script src="life-stakes.js?v=1" defer></script>
+    <script src="life-stakes.js?v=20261227nextLife" defer></script>
     <script>
       /* Cosmetic observers; no changes to age, combat odds, event choices or saves. */
       (() => {
