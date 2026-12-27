@@ -53,7 +53,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
    setup();{const M=NamedRecruit.model,c=M.BYID.get("killer"),ch=()=>M.chanceParts(p,c).court,w=()=>NamedRecruit.candScene("kid","killer").choices.find(q=>q.title==="말을 거두고 물러난다").run();
     const r0=p.reputation;w();const same=ch();p.age++;const next=ch();w();const again=ch(),r1=p.reputation;const body=NamedRecruit.candScene("kid","killer").body;const res=M.attempt(p,c,NamedRecruit.env(p),()=>.999);out.court=[r0-r1,same,next,again,/기억하는/.test(body),!!res.blocked,ch()];}
    // 9) 방침 안내 장면과 조우 선택지 이름
-   const g=NamedRecruit.guideScene();out.guide=[g?.key,g?.title,/원작 인물 영입을 시도한다/.test(g?.body),/이름난 인물 수소문/.test(g?.body),NamedRecruit.restore({key:"nr_guide"})?.title];
+   const g=NamedRecruit.guideScene();out.guide=[g?.key,g?.title,/원작 인물 영입을 시도한다/.test(g?.body),/이름난 인물 수소문/.test(g?.body),NamedRecruit.restore({key:"nr_guide"})?.title,/해군과 사이퍼 폴은 해적을 적으로/.test(g?.body)&&!/해군, 사이퍼 폴/.test(g?.body)&&/2년 뒤에 다시/.test(g?.body)];
    out.listTitle=NamedRecruit.LIST_TITLE;
    // 10) 동료 관리 상자에 영입 방법 줄
    try{updateBox?.();}catch{}
@@ -78,7 +78,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  ok(!/몸값|검객/.test(R.rep.titles.join()+R.rep.descs.join()+R.rep.body)&&/원작 인물/.test(R.rep.descs[0]),"일반 인물 영입 없음 "+JSON.stringify(R.rep));
  ok(!/\(을\)|\(를\)|\(이\)|\(가\)|undefined|NaN/.test(R.rep.body),"대표 사건 본문 "+R.rep.body);
  ok(R.repCand&&R.repCand[0]&&R.repCand[1],"찾아가면 원작 인물 영입 제안 "+JSON.stringify(R.repCand));
- ok(R.guide[0]==="nr_guide"&&R.guide[2]&&R.guide[3]&&R.guide[4]===R.guide[1],"안내 장면 "+JSON.stringify(R.guide));
+ ok(R.guide[0]==="nr_guide"&&R.guide[2]&&R.guide[3]&&R.guide[4]===R.guide[1]&&R.guide[5],"안내 장면 "+JSON.stringify(R.guide));
  ok(R.listTitle==="원작 인물 영입을 시도한다","조우 선택지 이름");
  ok(R.cand[0],"영입 제안으로 이어짐 "+JSON.stringify(R.cand));
  ok(R.nextYear,"다음 해에는 없음");ok(R.otherPolicy,"다른 방침 제외");

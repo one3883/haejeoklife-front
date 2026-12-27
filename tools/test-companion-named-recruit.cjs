@@ -40,8 +40,12 @@ const rng=v=>()=>v;
  assert(M.recruitChance(high,c)>M.recruitChance(low,c));
  assert(M.recruitChance(high,cand("tashigi"))>M.recruitChance(high,cand("vista")));
  const P=player();const base=M.recruitChance(P,c);
- M.state(P).fails[c.id]=2;assert(Math.abs(M.recruitChance(P,c)-base-.10)<1e-9);
+ M.state(P).fails[c.id]=2;assert(Math.abs(M.recruitChance(P,c)-base-2*C.PITY_STEP)<1e-9);
  M.state(P).fails[c.id]=99;assert(Math.abs(M.recruitChance(P,c)-base-C.MAX_PITY)<1e-9);
+ // 사황급도 명성 70·전투력 80이면 해 볼 만하되(1/3 남짓) 거저 되지는 않는다
+ const mid=player({reputation:20,combat:80});
+ for(const [id,lo,hi] of [["yasopp",.33,.41],["killer",.36,.45],["king",.28,.38]]){const v=M.recruitChance(mid,cand(id));assert(v>=lo&&v<=hi,id+" "+v);}
+ assert(M.recruitChance(player({reputation:50,combat:100}),cand("yasopp"))<=.62);
  const kind=player({traits:{용기:0,신중:0,선량:5,야심:0}});assert(M.recruitChance(kind,c)>M.recruitChance(player(),c)); // 정의감 ↔ 선량
  const extremeLow=player({reputation:-50,combat:0});assert(M.recruitChance(extremeLow,cand("jozu"))>=.03);
  const extremeHigh=player({reputation:50,combat:100});assert(M.recruitChance(extremeHigh,cand("tashigi"),{rel:100})<=.85);
@@ -53,9 +57,9 @@ const rng=v=>()=>v;
  const P=player(),c=cand("yasopp"),e=env();
  let r=M.attempt(P,c,e,rng(.999));
  assert.equal(r.ok,false);assert.equal(M.read(P).fails.yasopp,1);assert.equal(M.read(P).until.yasopp,P.age+C.FAIL_COOLDOWN);
- assert.match(M.lockReason(P,c,e),/3년 뒤/);
+ assert.match(M.lockReason(P,c,e),/2년 뒤/);
  r=M.attempt(P,c,e,rng(0));assert.equal(r.blocked,true,"cooldown blocks even a lucky roll");
- P.age+=3;r=M.attempt(P,c,e,rng(0));assert.equal(r.ok,true);assert.equal(M.read(P).fails.yasopp,undefined);
+ P.age+=1;assert.match(M.lockReason(P,c,e),/1년 뒤/);P.age+=1;r=M.attempt(P,c,e,rng(0));assert.equal(r.ok,true);assert.equal(M.read(P).fails.yasopp,undefined);
  // 한 해 2회 제한
  const Q=player();
  M.attempt(Q,cand("roux"),e,rng(.999));M.attempt(Q,cand("vista"),e,rng(.999));

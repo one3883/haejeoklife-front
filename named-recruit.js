@@ -95,7 +95,7 @@ const COURT_BONUS=.03;
 const courtBonus=(P,c)=>{const a=read(P)?.courted?.[c.id];return a!==undefined&&num(a)<P.age?COURT_BONUS:0;};
 function withdraw(P,c){const s=state(P);s.courted&&typeof s.courted==="object"||(s.courted={});s.courted[c.id]??=P.age;P.reputation=clamp(num(P.reputation)-1,-50,50);}
 const attemptsThisYear=P=>{const a=read(P)?.attempts;return a?.age===P.age?num(a.count):0;};
-const MAX_ATTEMPTS=2,FAIL_COOLDOWN=3,MAX_PITY=.20,PITY_STEP=.05,CREW_LOCK_WIN=5,CREW_LOCK_LOSS=6,DBF_GAP=2;
+const MAX_ATTEMPTS=2,FAIL_COOLDOWN=2,MAX_PITY=.24,PITY_STEP=.08,CREW_LOCK_WIN=5,CREW_LOCK_LOSS=6,DBF_GAP=2;
 const MIN_FAME={1:0,2:30,3:50,4:70};
 
 /* 네임드 영입은 '인재를 모으는 해적단' 방침(crew-policy.js)의 선장만 할 수 있다. */
@@ -175,8 +175,8 @@ function chanceParts(P,c,known){
  const t=P?.traits||{};
  const key=AFFINITY[c.personality];
  const trait=key?Math.min(.10,.02*Math.min(5,num(t[key]))):0;
- const fameBase=.08+.55*(fame(P)/100);
- const tierCost=.09*(c.tier-1);
+ const fameBase=.14+.55*(fame(P)/100);
+ const tierCost=.055*(c.tier-1);
  const gap=clamp((num(P?.combat)-c.power)/400,-.10,.10);
  const rel=known?clamp((num(known.rel)-50)/250,-.10,.12):0;
  const fails=num(read(P)?.fails?.[c.id]);
@@ -682,7 +682,7 @@ const queueCandidate=t=>{if(t)queue(candScene(t.crewKey,t.id));};
 function guideScene(){
  const P=cur();if(!P)return null;
  return {key:"nr_guide",essential:true,minAge:16,title:"원작 인물을 모으는 길",
-  body:"이제 당신의 깃발은 흰수염·빅맘·붉은 머리 해적단, 해군, 사이퍼 폴 같은 원작 세력의 이름난 인물을 동료로 끌어들이는 깃발입니다.\n\n· 그런 세력과 마주치면 조우 장면에 '"+LIST_TITLE+"'가 붙습니다. 말로 설득하거나, 해적 세력이면 데비백파이트로 데려올 수 있습니다.\n· 올해의 초점 '"+(typeof CrewPolicy!=="undefined"?CrewPolicy.policies.recruit.focus:"이름난 인물 수소문")+"'을 고르면 그해에 원작 인물 한 명의 행방을 알아 와 바로 찾아갈 수 있습니다.\n· 명성이 높을수록, 실패를 거듭할수록 설득이 쉬워집니다.",
+  body:"이제 당신의 깃발은 흰수염·빅맘·붉은 머리·키드 해적단 같은 원작 해적단의 이름난 인물을 동료로 끌어들이는 깃발입니다. 해군과 사이퍼 폴은 해적을 적으로 여겨 권해도 따라오지 않습니다.\n\n· 그런 해적단과 마주치면 조우 장면에 '"+LIST_TITLE+"'가 붙습니다. 말로 설득하거나 데비백파이트로 데려올 수 있습니다.\n· 올해의 초점 '"+(typeof CrewPolicy!=="undefined"?CrewPolicy.policies.recruit.focus:"이름난 인물 수소문")+"'을 고르면 그해에 원작 인물 한 명의 행방을 알아 와 바로 찾아갈 수 있습니다.\n· 명성이 높을수록 설득이 쉬워집니다. 거절당해도 "+FAIL_COOLDOWN+"년 뒤에 다시 권할 수 있고, 그때는 마음이 조금 더 열려 있습니다.",
   choices:null,effect:()=>{},summary:"원작 인물을 모으는 길을 알게 됨"};
 }
 const queueGuide=()=>{const s=guideScene();if(s)queue(s);};
