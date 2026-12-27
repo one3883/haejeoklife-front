@@ -13,8 +13,9 @@ class Canvas {
 const ctx=vm.createContext({document:{createElement:()=>new Canvas()}});
 vm.runInContext(fs.readFileSync(path.join(__dirname,"../canon-sd.js"),"utf8"),ctx);const A=ctx.CanonSD;
 
-const ids="bege hawkins cavendish caribou ulti page_one whos_who sasaki black_maria lafitte van_auger trebol diamante jozu whitebeard_young kaido_young bigmom_young garp_young roger_young shakky teach_child loki_child roger_garp nezumi hina momousagi onigumo doberman gasparde shuraiya anaguma rocks luffy_marine".split(" ");
-assert.equal(new Set(ids).size,33);
+// 뒤의 12명은 다시 그린 그림이다.
+const ids="satori shiki hody mars doflamingo luffy_boundman nusjuro_bakotsu harald ochoku john silveraxe eris bege hawkins cavendish caribou ulti page_one whos_who sasaki black_maria lafitte van_auger trebol diamante jozu whitebeard_young kaido_young bigmom_young garp_young roger_young shakky teach_child loki_child roger_garp nezumi hina momousagi onigumo doberman gasparde shuraiya anaguma rocks luffy_marine".split(" ");
+assert.equal(new Set(ids).size,45);
 const hashes=new Set();let frames=0,aliases=0;
 for(const id of ids){
  const d=A.list.find(x=>x.id===id);assert.ok(d,id);
