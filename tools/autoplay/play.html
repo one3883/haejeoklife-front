@@ -32,6 +32,8 @@ const L = new Promise((r) => fr.addEventListener("load", r, { once: true }));
       if (d.getElementById("islandActionsOverlay")) d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape" }));
       const fan = d.getElementById("fanLetterOverlay");
       if (fan) [...fan.querySelectorAll("button")].find((b) => b.textContent === "돌아가기")?.click();
+      // 첫 접속에 저절로 뜨는 출석 보상 창: 보상은 받지 않고 Esc로 닫는다
+      if (d.getElementById("dailyRewardOverlay")) d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape" }));
     };
     const openOverlays = () => [...d.body.children].filter((e) => { const c = w.getComputedStyle(e); return c.position === "fixed" && c.display !== "none"; }).map((e) => e.id || e.className).filter(Boolean).join(", ");
     const STD = ["health", "happiness", "knowledge", "relationship", "combat", "reputation"];

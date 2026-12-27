@@ -31,7 +31,7 @@ else
   git -C "$ROOT" worktree add -q --detach "$WT" "$C"
 fi
 echo "main ${C:0:7} 결과가 없어 새로 돌립니다 (${LIVES}판)" >&2
-"$HERE/run.sh" "$D" "$LIVES" --game "$WT/index.html" >&2
+bash "$HERE/run.sh" "$D" "$LIVES" --game "$WT/index.html" >&2
 
 # 오래된 main 결과 정리 (최근 5개만)
 ls -1dt "$CACHE"/main-*-* 2>/dev/null | grep -v main-worktree | tail -n +6 | xargs -r rm -rf

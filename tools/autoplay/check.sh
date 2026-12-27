@@ -27,12 +27,12 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-BASE="$("$HERE/baseline.sh" 100 | tail -1)"
+BASE="$(bash "$HERE/baseline.sh" 100 | tail -1)"
 CACHE="$(cache_dir)"
 GDIR="$(dirname "$GAME")"
 BR="$(git -C "$GDIR" rev-parse --abbrev-ref HEAD | tr '/' '-')"
 OUT="$CACHE/work/$BR-$(date +%Y%m%d-%H%M%S)-$LIVES"
-"$HERE/run.sh" "$OUT" "$LIVES" --keys "$KEYS" --game "$GAME" "${PROCS_ARG[@]}"
+bash "$HERE/run.sh" "$OUT" "$LIVES" --keys "$KEYS" --game "$GAME" "${PROCS_ARG[@]}"
 
 parts_of() { grep -o '"parts":[0-9]*' "$1/meta.json" | cut -d: -f2; }
 GAME_URL="$(file_url "$GAME")"
