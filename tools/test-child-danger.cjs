@@ -8,8 +8,8 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  await g.goto("file://"+path.resolve(__dirname,"../index.html"));
  const r=await g.evaluate(()=>{
   window.confirm=()=>true;window.alert=()=>{};
-  const setup=o=>{do{begin();}while(p.status==="천룡인"||p.job==="노예");setAutoPlay(false);stopClock?.();
-   Object.assign(p,{age:40,health:95,combat:70,status:"해적",job:"해적",crew:"새벽 해적단",bounty:0,bountyIssued:true,npcs:[],spouseId:null,seenScenes:{}},o);
+  const setup=o=>{do{begin();}while(p.race!=="인간"||p.status==="천룡인"||p.job==="노예");setAutoPlay(false);stopClock?.();
+   Object.assign(p,{age:40,health:95,combat:70,status:"해적",job:"해적",crew:"새벽 해적단",bounty:0,bountyIssued:true,npcs:[],spouseId:null,seenScenes:{}},o);delete p.flags.pendingDeath; // 거인족 아이는 10살이어도 사람 나이로 3살이라 대상이 아니다
    for(let i=0;i<4;i++)makeNpcKid(i);return p;};
   const makeNpcKid=i=>{const n=makeNpc({name:["하루","미오","단","세라"][i],role:"자녀",age:10,rel:60});if(!p.npcs.includes(n))p.npcs.push(n);n.alive=true;};
   const open=(o,tune=YEAR_TUNE)=>{setup(o);yearTune=tune;let n=0;for(let i=0;i<2000;i++)if(childDangerOpen())n++;yearTune=YEAR_TUNE;return n/2000;};
@@ -23,7 +23,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
   out.runs=[0,1,2].map(i=>{const x=scene({bounty:2e9}),kid=p.npcs.find(n=>n.role==="자녀"),rel=kid.rel;setTacOn?.(false);x.choices[i].run();return kid.alive&&kid.rel>rel&&!p.flags.pendingDeath;});
   // 저장했다가 다시 열어도 같은 장면
   setup({bounty:2e9});const kid=p.npcs.find(n=>n.role==="자녀");let hit=null;
-  for(let i=0;i<400&&!hit;i++){p.seenScenes={};buildResumableYear();const k=scenes.findIndex(x=>x?.key?.startsWith("fam_danger_"));if(k>=0)hit=scenes[k].title;}
+  for(let i=0;i<800&&!hit;i++){p.seenScenes={};buildResumableYear();const k=scenes.findIndex(x=>x?.key?.startsWith("fam_danger_"));if(k>=0)hit=scenes[k].title;}
   out.hit=hit;return out;});
  console.log(JSON.stringify(r,null,1));
  assert.equal(r.rate.none,1);assert(Math.abs(r.rate.mid-.5)<.06);assert(Math.abs(r.rate.big-.2)<.05);assert.equal(r.rate.old,1);
