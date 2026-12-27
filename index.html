@@ -3001,8 +3001,8 @@
         autoEvent = false;
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null, islandAccessLegacyReplay=false;
       // 해마다 사건이 나올 확률의 버전. 저장된 해는 저장 당시 확률로 다시 만들어야 난수 기록과 맞는다.
-      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로 · 4: 무너진 세력의 재기 소식(canon-comeback.js) · 5·6: 꿈의 사건 간격(paced) · 7: 라프텔 특수 섬(special-islands.js) · 8: 영입 명단에 네 명 추가(named-recruit.js). 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
-      const YEAR_TUNE = 8;
+      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로 · 4: 무너진 세력의 재기 소식(canon-comeback.js) · 5·6: 꿈의 사건 간격(paced) · 7: 라프텔 특수 섬(special-islands.js) · 8: 영입 명단에 네 명 추가(named-recruit.js) · 9: 이름난 사람의 자녀는 덜 노려짐(childDangerOpen). 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
+      const YEAR_TUNE = 9;
       let yearTune = YEAR_TUNE, yearSortMode = "native", yearSortCalls = 0;
       // 꿈의 사건이 나올 확률·간격. 예전에 저장된 해를 복구할 때만 그때 값(5판, 그 이전)을 쓴다.
       const paced = (now, v5, old) => (yearTune >= 6 ? now : yearTune >= 5 ? v5 : old);
@@ -18514,7 +18514,8 @@
         if (
           kid &&
           age >= 22 &&
-          (["해적", "해군", "혁명군"].includes(p.status) || Math.random() < 0.4)
+          (["해적", "해군", "혁명군"].includes(p.status) || Math.random() < 0.4) &&
+          childDangerOpen()
         )
           pool.push(childDangerScene(kid));
         return pool.length ? pickFresh(pool, 4) : null;
@@ -19169,12 +19170,72 @@
         );
         return ready.slice(0, 2).map(childAdultCrewScene).filter(Boolean);
       }
+      // 납치범이 겁낼 만한 이름인가: 0 보통 · 1 정면으로는 못 덤빔(현상금 3억·해군 중장) · 2 건드릴 사람이 없음(현상금 10억·대장)
+      function childDangerFame() {
+        if (p.status === "해군") return isAdmiral() ? 2 : p.rankTitle === "중장" ? 1 : 0;
+        if (p.status === "혁명군" && !worldFreed()) return 0; // 상대가 세계정부라 이름값에 물러서지 않는다
+        const b = p.bountyIssued ? Number(p.bounty) || 0 : 0;
+        return b >= 1e9 ? 2 : b >= 3e8 ? 1 : 0;
+      }
+      // 아이가 여럿이어도 간격은 함께 재고, 이름이 높을수록 드물다. 8판 이전에 저장된 해는 예전처럼 늘 열려 있다.
+      function childDangerOpen() {
+        if (yearTune < 9) return true;
+        const fame = childDangerFame(),
+          last = Math.max(-Infinity, ...Object.entries(p.seenScenes || {}).filter(([k]) => k.startsWith("fam_danger_")).map(([, a]) => Number(a) || 0));
+        return p.age - last >= [5, 8, 12][fame] && Math.random() < [1, 0.5, 0.2][fame];
+      }
+      // 이름난 사람의 아이인 줄 모르고 데려갔다가 스스로 돌려주러 온다
+      function childReturnedScene(n) {
+        const who = p.status === "해군" ? `해군 ${p.rankTitle} ${p.name}` : `현상금 ${Math.floor(p.bounty / 1e8).toLocaleString()}억 베리의 ${p.name}`,
+          name = n.name;
+        return {
+          essential: true,
+          key: "fam_danger_" + n.id,
+          title: `${name}${eul(name)} 돌려주러 온 납치범들`,
+          body: `인신매매 패거리가 ${roleLabel(n)} ${name}${eul(name)} 누구의 자식인지도 모르고 배에 태웠습니다. 부모의 이름을 물은 두목은 대답을 듣고 얼굴이 하얗게 질렸습니다. '${who}'. 그날 저녁, 패거리가 ${name}${eul(name)} 앞세우고 찾아와 당신 앞에 무릎을 꿇습니다. 다친 곳은 없습니다.`,
+          choices: [
+            {
+              title: `말없이 ${name}부터 안아 준다`,
+              desc: "아이가 먼저다. 친밀도와 행복이 오른다.",
+              run: () => {
+                n.rel = Math.min(100, n.rel + 10);
+                p.happiness = clamp(p.happiness + 4);
+                log(`겁먹은 납치범들이 ${name}${eul(name)} 스스로 돌려보냄`);
+              },
+            },
+            {
+              title: "잡아 둔 사람을 모두 풀어 주게 한다",
+              desc: "다른 집 아이들도 돌아간다. 관계와 명성이 오른다.",
+              run: () => {
+                n.rel = Math.min(100, n.rel + 5);
+                p.relationship = clamp(p.relationship + 3);
+                p.reputation += 2;
+                log(`${name}${wa(name)} 함께 잡혀 있던 사람들을 모두 풀어 줌`);
+              },
+            },
+            {
+              title: "다시는 못 하게 소굴을 부순다",
+              desc: "져도 아이는 안전하다." + oddsText(0.3),
+              run: () => {
+                n.rel = Math.min(100, n.rel + 5);
+                if (battle({ foe: "인신매매 패거리", base: 0.3, loseHp: [4, 10], nonFatal: true })) {
+                  p.reputation += 3;
+                  p.money += ri(300000, 900000);
+                  log(`${name}${eul(name)} 데려갔던 패거리의 소굴을 부숨`);
+                } else log("인신매매 패거리가 소굴을 버리고 달아남");
+              },
+            },
+          ],
+        };
+      }
       function childDangerScene(n) {
+        const fame = yearTune < 9 ? 0 : childDangerFame();
+        if (fame === 2) return childReturnedScene(n);
         return {
           essential: true,
           key: "fam_danger_" + n.id,
           title: `${roleLabel(n)} ${n.name}${ga(n.name)} 위험하다`,
-          body: `${p.status === "해적" ? "당신에게 원한을 품은 해적단이" : p.status === "해군" ? "당신에게 쫓기던 해적들이" : p.status === "혁명군" && !worldFreed() ? "세계정부의 요원들이" : "인신매매 해적단이"} ${n.name}${eul(n.name)} 납치했습니다. 몸값을 요구하는 편지가 도착했습니다.`,
+          body: `${fame ? (p.status === "해군" ? "당신을 정면으로는 이길 수 없는 해적들이" : "당신을 정면으로는 이길 수 없는 해적단이") : p.status === "해적" ? "당신에게 원한을 품은 해적단이" : p.status === "해군" ? "당신에게 쫓기던 해적들이" : p.status === "혁명군" && !worldFreed() ? "세계정부의 요원들이" : "인신매매 해적단이"} ${n.name}${eul(n.name)} 납치했습니다. 몸값을 요구하는 편지가 도착했습니다.`,
           choices: [
             {
               title: "직접 구하러 간다",
