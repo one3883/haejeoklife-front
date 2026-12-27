@@ -3019,8 +3019,8 @@
         autoEvent = false;
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null, islandAccessLegacyReplay=false;
       // 해마다 사건이 나올 확률의 버전. 저장된 해는 저장 당시 확률로 다시 만들어야 난수 기록과 맞는다.
-      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로 · 4: 무너진 세력의 재기 소식(canon-comeback.js) · 5·6: 꿈의 사건 간격(paced) · 7: 라프텔 특수 섬(special-islands.js) · 8: 영입 명단에 네 명 추가(named-recruit.js) · 9: 이름난 사람의 자녀는 덜 노려짐(childDangerOpen). 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
-      const YEAR_TUNE = 9;
+      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로 · 4: 무너진 세력의 재기 소식(canon-comeback.js) · 5·6: 꿈의 사건 간격(paced) · 7: 라프텔 특수 섬(special-islands.js) · 8: 영입 명단에 네 명 추가(named-recruit.js) · 9: 이름난 사람의 자녀는 덜 노려짐(childDangerOpen) · 10: 패기 수련 사건 55% → 45%(hk_train). 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
+      const YEAR_TUNE = 10;
       let yearTune = YEAR_TUNE, yearSortMode = "native", yearSortCalls = 0;
       // 꿈의 사건이 나올 확률·간격. 예전에 저장된 해를 복구할 때만 그때 값(5판, 그 이전)을 쓴다.
       const paced = (now, v5, old) => (yearTune >= 6 ? now : yearTune >= 5 ? v5 : old);
@@ -13475,7 +13475,7 @@
                   p.seenScenes?.hk_train ??
                   -99) >=
                 5 ||
-                Math.random() < 0.55)))
+                Math.random() < (yearTune >= 10 ? 0.45 : 0.55))))
         ) {
           const s = hakiScene();
           if (s) scenes.push(s);
@@ -21999,7 +21999,7 @@
                   run: () => {
                     mark();
                     if (L[h] >= 100) return;
-                    L[h] = Math.min(100, L[h] + ri(6, 10));
+                    L[h] = Math.min(100, L[h] + ri(5, 9));
                     p.health -= 2;
                     p.happiness -= 2;
                     p.knowledge += 2;
@@ -22013,7 +22013,7 @@
                   run: () => {
                     mark();
                     const h = rand(trainable);
-                    L[h] = Math.min(100, L[h] + ri(10, 16));
+                    L[h] = Math.min(100, L[h] + ri(9, 14));
                     p.health -= 3;
                     p.combat += 1;
                     log(`실전 속에서 ${h} 패기가 크게 자람 (${L[h]})`);
