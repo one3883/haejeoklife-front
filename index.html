@@ -2410,6 +2410,7 @@
                 >
                   📖 게임 설명</button
                 ><button class="btn secondary" onclick="window.FactionBoard?.open()" id="factionBoardBtn" hidden>⚑ 세력·조직</button
+                ><button class="btn secondary" onclick="window.CelestialEstate?.open()" id="celestialEstateBtn" hidden>🏰 저택 관리</button
                 ><button class="btn secondary action-shop" onclick="openShop()">
                   💰 지출</button
                 ><button
@@ -3780,6 +3781,7 @@
         nobleAfterImu();
         updateFocusUI();
         window.FactionBoard?.refresh();
+        window.CelestialEstate?.refresh();
         window.IslandActions?.refresh();
         $("age").textContent = realAge() + "세";
         $("money").textContent = Math.floor(p.money).toLocaleString() + " 베리";
@@ -4623,7 +4625,7 @@
           armAutoAdvance();
       }
       function continueLife() {
-        if (finished || awaiting || shopTimePaused() || window.FactionBoard?.isOpen()) return;
+        if (finished || awaiting || shopTimePaused() || window.FactionBoard?.isOpen() || window.CelestialEstate?.isOpen()) return;
         if (p?.story) { if (p.story.mode==="rocks" || p.story.mode==="shanks" || p.story.index < LuffyStory.story.length || scenes.length) storyFinish(); return; }
         if (p.flags.pendingDeath || forcedDeathCause()) {
           die();
@@ -4673,7 +4675,7 @@
             stopClock();
             return;
           }
-          if (shopTimePaused() || window.FactionBoard?.isOpen()) return;
+          if (shopTimePaused() || window.FactionBoard?.isOpen() || window.CelestialEstate?.isOpen()) return;
           yearElapsed += 200;
           let pct = Math.min(100, (yearElapsed / (yearMs / rate)) * 100);
           $("yearProgress").style.width = pct + "%";
@@ -4691,7 +4693,7 @@
         }
       }
       function newYear() {
-        if (p?.story || shopTimePaused() || window.FactionBoard?.isOpen()) return;
+        if (p?.story || shopTimePaused() || window.FactionBoard?.isOpen() || window.CelestialEstate?.isOpen()) return;
         if(!finished&&typeof NativeLuffyStory!=="undefined"&&NativeLuffyStory.resumePostWar(p)){document.body.classList.add("story-forced");storyPresent();return;}
         if (finished) return;
         if (p.flags.pendingDeath || forcedDeathCause()) {
@@ -4719,6 +4721,7 @@
         annualDrift();
         if (!worldFreed()) window.ImuTrust?.annual(p);
         const organizationNet=window.FactionBoard?.annual()||0;
+        window.CelestialEstate?.annual?.();
         window.IslandActions?.annual();
         if (p.annualFinances?.age === p.age) {
           p.annualFinances.organization=organizationNet;
@@ -31716,7 +31719,7 @@
           const now = Date.now(),
             el = Math.min(250, now - autoAdvanceLastTick);
           autoAdvanceLastTick = now;
-          if (userPaused || !autoPlay || finished || awaiting || shopTimePaused() || window.FactionBoard?.isOpen()) return;
+          if (userPaused || !autoPlay || finished || awaiting || shopTimePaused() || window.FactionBoard?.isOpen() || window.CelestialEstate?.isOpen()) return;
           autoAdvanceRemaining -= el * rate;
           if (autoAdvanceRemaining <= 0) {
             clearInterval(autoAdvanceTimer);
@@ -51517,7 +51520,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="cannon-duel.js?v=refit1" defer></script>
     <script src="sea-duel.js?v=refit1" defer></script>
     <script src="holy-knights.js?v=1" defer></script>
-    <script src="celestial-events.js?v=1" defer></script>
+    <script src="celestial-events.js?v=3" defer></script>
+    <script src="celestial-estate.js?v=1" defer></script>
     <script src="canon-milestones.js?v=knight1" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
     <script src="toki-future.js?v=berth1" defer></script>

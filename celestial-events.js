@@ -1,4 +1,4 @@
-/* 천룡인 전용 확장 사건: 하계 네임드 아내 발주, 유명 해적 맞다이 포획, 인간 사냥 대회 거물 해적 난입.
+/* 천룡인 전용 확장 사건: 하계 네임드 아내 발주, 유명 해적 맞다이 포획, 인간 사냥 대회 거물(해적·혁명군) 난입.
  * 저장 위치: P.flags.celExt = { wives, slaves, wifeAttempts, slaveAttempts, huntWins, lastRescueAge, lastRevoltAge, lastHuntAge }
  * 저장 복원: 키 접두사 cel_ext_ (special-islands.js의 LIFE_KEYS /^cel_/에 포함).
  * 이무의 빈 왕좌 루트(HolyKnights.throne)나 세계 해방 뒤에는 나오지 않는다. */
@@ -99,279 +99,185 @@
     return null;
   }
 
-  /* 1. 하계 강림 — 네임드 여캐 아내 발주 대상 */
+  /* 1. 하계 강림 — 네임드 여캐 아내 발주 대상 (본편 영향 최소 4명) */
   const WIFE_TARGETS = [
     {
-      id: "hancock",
-      name: "보아 핸콕",
-      race: "인간",
-      place: "아마존 릴리 근해",
-      foe: "보아 핸콕",
-      base: -0.22,
-      cost: 15000000,
-      power: 75,
-      rescuer: "구사 해적단",
-      rescueBase: -0.18,
-      tags: ["Marijoa"],
-      intro: "아마존 릴리 근해를 지나던 당신의 눈에 여제 보아 핸콕이 들어옵니다. 호위들은 칠무해의 기세를 경계하지만, 당신은 그녀를 성지 저택의 아내로 들이려 합니다.",
-    },
-    {
-      id: "shirahoshi",
-      name: "시라호시",
+      id: "camie",
+      name: "케이미",
       race: "인어",
-      place: "세계회의 광장",
-      foe: "징베",
-      base: -0.18,
-      cost: 20000000,
-      power: 35,
-      rescuer: "징베",
-      rescueBase: -0.2,
-      tags: ["Levely"],
-      intro: "세계회의 기간에 성지 광장을 지나던 거대한 인어 공주 시라호시가 눈에 띕니다. 어인섬 왕족의 호위가 겹겹이 감싸고 있지만, 당신은 그녀를 저택에 들일 마음을 굳힙니다.",
+      place: "샤본디 제도",
+      foe: "하치",
+      base: 0.08,
+      cost: 12000000,
+      power: 20,
+      rescuer: "하치",
+      rescueBase: 0.06,
+      tags: ["Marijoa"],
+      intro: "샤본디 제도 경매장 인근을 지나던 당신의 눈에 인어 케이미가 들어옵니다. 곁의 어인 하치가 앞을 가로막지만, 당신은 그녀를 성지 저택의 아내로 들이겠다고 명합니다.",
     },
     {
-      id: "vivi",
-      name: "네펠타리 비비",
+      id: "alvida",
+      name: "알비다",
       race: "인간",
-      place: "판게아 성 회랑",
-      foe: "알라바스타 근위대",
+      place: "하계 항구",
+      foe: "알비다",
       base: 0.05,
+      cost: 10000000,
+      power: 35,
+      rescuer: "알비다",
+      rescueBase: 0.04,
+      tags: ["Marijoa"],
+      intro: "하계 항구를 순방하던 중 매끈매끈 열매로 소문난 여해적 알비다와 마주칩니다. 도도한 태도에 흥미가 동한 당신은 그녀를 성지 저택의 아내로 삼겠다고 선언합니다.",
+    },
+    {
+      id: "baccarat",
+      name: "바카라",
+      race: "인간",
+      place: "그랑 테소로",
+      foe: "바카라",
+      base: -0.05,
+      cost: 15000000,
+      power: 45,
+      rescuer: "길드 테소로",
+      rescueBase: -0.2,
+      tags: ["Marijoa"],
+      intro: "황금의 오락 도시 그랑 테소로를 시찰하던 중 행운을 다루는 안내원 바카라가 눈에 띕니다. 매혹적인 모습에 마음을 뺏긴 당신은 그녀를 성지 아내로 발주하려 합니다.",
+    },
+    {
+      id: "rebecca",
+      name: "레베카",
+      race: "인간",
+      place: "드레스로자",
+      foe: "레베카",
+      base: 0.02,
       cost: 12000000,
-      power: 30,
-      rescuer: "알라바스타 결사대",
+      power: 40,
+      rescuer: "레베카",
       rescueBase: 0.02,
       tags: ["Levely"],
-      intro: "세계회의를 찾은 알라바스타의 공주 네펠타리 비비가 회랑에서 당신과 마주칩니다. 당당한 눈빛에 흥미가 동한 당신은 그녀를 가문의 아내로 발주하겠다고 선언합니다.",
-    },
-    {
-      id: "nami",
-      name: "나미",
-      race: "인간",
-      place: "샤본디 제도",
-      foe: "나미",
-      base: 0.06,
-      cost: 10000000,
-      power: 45,
-      rescuer: "몽키 D. 루피",
-      rescueBase: -0.28,
-      tags: ["Marijoa"],
-      intro: "샤본디 제도를 순방하던 당신의 행렬 앞에 도둑고양이 나미가 스쳐 지나갑니다. 수배서보다 훨씬 눈에 띄는 모습에 당신은 그 자리에서 그녀를 아내로 삼겠다고 명합니다.",
-    },
-    {
-      id: "robin",
-      name: "니코 로빈",
-      race: "인간",
-      place: "샤본디 제도",
-      foe: "니코 로빈",
-      base: -0.08,
-      cost: 15000000,
-      power: 60,
-      rescuer: "몽키 D. 루피",
-      rescueBase: -0.28,
-      tags: ["Marijoa"],
-      intro: "하계 순방 도중 정부가 오래 쫓던 악마의 아이 니코 로빈을 발견합니다. 해군에 넘기는 대신, 당신은 그녀를 성지 저택의 아내로 들여 곁에 두겠다고 마음먹습니다.",
-    },
-    {
-      id: "yamato",
-      name: "야마토",
-      race: "인간",
-      place: "신세계 항구",
-      foe: "야마토",
-      base: -0.28,
-      cost: 18000000,
-      power: 85,
-      rescuer: "야마토",
-      rescueBase: -0.26,
-      tags: ["Marijoa"],
-      intro: "신세계 외곽을 순방하던 당신 앞에 뿔이 돋은 강인한 여전사 야마토가 나타납니다. 사나운 기세에 호위들이 물러서지만, 당신은 도리어 그녀를 아내로 꺾어 들이려 합니다.",
-    },
-    {
-      id: "pudding",
-      name: "샬롯 푸딩",
-      race: "삼안족",
-      place: "토트랜드 접경",
-      foe: "샬롯 카타쿠리",
-      base: -0.28,
-      cost: 18000000,
-      power: 35,
-      rescuer: "샬롯 카타쿠리",
-      rescueBase: -0.26,
-      tags: ["Marijoa"],
-      intro: "토트랜드 접경에서 삼안족의 피를 이은 샬롯 푸딩이 사절로 나와 있는 것을 목격합니다. 희귀한 혈통에 눈독을 들인 당신은 그녀를 성지로 데려와 아내로 삼으려 합니다.",
-    },
-    {
-      id: "uta",
-      name: "우타",
-      race: "인간",
-      place: "하계 공연장",
-      foe: "우타",
-      base: -0.15,
-      cost: 15000000,
-      power: 65,
-      rescuer: "샹크스",
-      rescueBase: -0.32,
-      tags: ["Uta"],
-      intro: "온 바다를 흔드는 가희 우타의 공연장을 순방 중 지나치게 됩니다. 노랫소리에 마음을 빼앗긴 당신은 그녀를 성지 저택의 전속 아내로 발주하겠다고 호위들에게 명합니다.",
+      intro: "콜로세움의 무패 여검투사로 알려진 레베카가 순방 행렬 가까이를 지나갑니다. 날카로운 눈빛에 도리어 흥미를 느낀 당신은 그녀를 가문의 아내로 들이겠다고 명합니다.",
     },
   ];
 
-  /* 2. 유명 해적과 맞다이 → 노예 수집 대상 */
+  /* 2. 유명 해적과 맞다이 → 노예 수집 대상 (5명) */
   const PIRATE_TARGETS = [
     {
-      id: "kid",
-      name: "유스타스 키드",
-      epithet: "최악의 세대",
-      base: -0.18,
-      cost: 12000000,
-      tags: ["Kid"],
-      intro: "샤본디 제도 외곽에서 당신의 행렬을 노려보는 유스타스 키드와 마주칩니다. 그는 버블 헬멧을 비웃으며 쇳덩이를 끌어모읍니다. 당신은 그를 직접 꺾어 노예로 삼을 생각입니다.",
-    },
-    {
-      id: "law",
-      name: "트라팔가 로",
-      epithet: "죽음의 외과의",
-      base: -0.2,
-      cost: 12000000,
+      id: "arlong",
+      name: "아론",
+      epithet: "톱상어",
+      base: 0.06,
+      cost: 8000000,
       tags: ["Marijoa"],
-      intro: "하계 항구에 정박한 잠수함 옆에서 트라팔가 로가 차가운 시선으로 당신을 훑어봅니다. 거만한 천룡인의 자존심이 상한 당신은 그를 직접 제압해 성지 노예로 들일 결심을 합니다.",
+      intro: "하계 해안을 순방하던 당신의 행렬 앞에 톱상어 아론이 적의를 드러내며 나타납니다. 오만한 어인 해적을 직접 꺾어 성지 저택의 노예로 삼을 절호의 기회입니다.",
     },
     {
-      id: "crocodile",
-      name: "크로커다일",
-      epithet: "전 칠무해",
-      base: -0.15,
-      cost: 10000000,
+      id: "krieg",
+      name: "돈 크리크",
+      epithet: "해적 함대 제독",
+      base: 0.04,
+      cost: 9000000,
       tags: ["Marijoa"],
-      intro: "항구 귀빈실에서 시가를 문 크로커다일이 당신의 행차에도 자리에서 일어나지 않습니다. 전 칠무해의 오만을 꺾고 목에 쇠고리를 채워 성지로 끌고 갈 절호의 기회입니다.",
+      intro: "황금 갑옷을 두른 해적 돈 크리크가 항구에서 당신의 행차에 길을 비키지 않습니다. 천룡인의 위엄을 보이기 위해, 당신은 호위를 물리고 그를 직접 제압해 노예로 삼으려 합니다.",
     },
     {
-      id: "ace",
-      name: "포트거스 D. 에이스",
-      epithet: "불주먹",
-      base: -0.18,
-      cost: 13000000,
-      tags: ["Ace"],
-      intro: "하계 섬의 광장에서 불꽃을 두른 사내 포트거스 D. 에이스가 당신의 노예 행렬을 가로막습니다. 호위들은 물러서지만, 당신은 이름난 해적을 직접 꺾어 새 노예로 삼으려 합니다.",
-    },
-    {
-      id: "katakuri",
-      name: "샬롯 카타쿠리",
-      epithet: "스위트 3장성",
-      base: -0.28,
-      cost: 16000000,
-      tags: ["Marijoa"],
-      intro: "신세계 경계 해역에서 사황의 간부 샬롯 카타쿠리가 당신의 함선 앞을 막아섭니다. 천룡인의 위엄을 보이기 위해, 당신은 호위를 물리고 그를 직접 쓰러뜨려 노예로 삼으려 합니다.",
-    },
-    {
-      id: "marco",
-      name: "마르코",
-      epithet: "불사조",
-      base: -0.24,
-      cost: 15000000,
-      tags: ["Marijoa"],
-      intro: "푸른 불꽃을 두른 해적 마르코가 하계 순방 중인 당신의 행차 근처에 모습을 드러냅니다. 전설적인 해적단 대장을 생포해 저택의 노예로 부린다면 성지가 발칵 뒤집힐 것입니다.",
-    },
-    {
-      id: "jinbe",
-      name: "징베",
-      epithet: "바다의 협객",
-      base: -0.16,
+      id: "hody",
+      name: "호디 존스",
+      epithet: "신어인 해적단 선장",
+      base: -0.06,
       cost: 11000000,
       tags: ["Marijoa"],
-      intro: "항구 부두에서 거구의 어인 해적 징베가 노예선을 지켜보며 주먹을 쥐고 있습니다. 이름난 어인을 직접 꺾어 성지 저택의 새 노예로 삼는다면 가문의 권세가 하늘을 찌를 것입니다.",
+      intro: "인간을 증오하는 어인 해적 호디 존스가 당신의 노예선 앞을 가로막고 포효합니다. 사나운 짐승 같은 해적을 직접 쓰러뜨려 목에 쇠고리를 채운다면 성지가 떠들썩할 것입니다.",
     },
     {
-      id: "kuma",
-      name: "바솔로뮤 쿠마",
-      epithet: "폭군",
-      base: -0.22,
+      id: "whoswho",
+      name: "후즈 후",
+      epithet: "전 CP9 · 토비롯포",
+      base: -0.18,
       cost: 14000000,
       tags: ["Marijoa"],
-      intro: "하계 순방 길목에 거대한 몸집의 바솔로뮤 쿠마가 말없이 서 있습니다. 그 어떤 해적보다 튼튼한 노예가 될 것이라 여긴 당신은, 직접 맞서 그를 성지로 끌고 갈 생각입니다.",
+      intro: "신세계 접경 항구에서 옛 정부 요원이었던 해적 후즈 후가 비웃는 눈빛으로 당신을 훑어봅니다. 배신자를 직접 꺾어 성지 저택의 노예로 길들일 때가 왔습니다.",
     },
     {
-      id: "doflamingo",
-      name: "도플라밍고",
-      epithet: "몰락한 귀족",
-      base: -0.22,
-      cost: 14000000,
+      id: "tesoro",
+      name: "길드 테소로",
+      epithet: "황금제",
+      base: -0.24,
+      cost: 18000000,
       tags: ["Marijoa"],
-      intro: "암시장 거래 현장에서 성지를 떠났던 돈키호테 도플라밍고가 비웃는 얼굴로 당신을 바라봅니다. 불손한 전직 귀족을 직접 제압해 성지 저택의 노예로 삼을 때가 왔습니다.",
+      intro: "천상금을 바치러 온 자리에서 황금제 길드 테소로가 숨기지 못한 증오로 당신을 노려봅니다. 과거 성지의 노예였던 자를 다시 직접 꺾어 발밑에 꿇릴 기회입니다.",
     },
   ];
 
-  /* 3. 인간 사냥 대회 — 거물 해적 난입 대상 */
+  /* 3. 인간 사냥 대회 — 거물(생존 해적·혁명군) 난입 대상 (작중 사망자 제외) */
   const HUNT_CRASHERS = [
     {
-      id: "rocks",
-      name: "록스 D. 지벡",
-      crew: "록스 해적단",
-      base: -0.36,
-      prize: "물고기물고기 열매 모델 청룡",
-      fallbackMoney: 35000000,
-      tags: ["God Valley", "Rocks Pirates"],
-    },
-    {
-      id: "roger",
-      name: "골 D. 로저",
-      crew: "로저 해적단",
-      base: -0.35,
-      prize: "수술수술 열매",
-      fallbackMoney: 35000000,
-      tags: ["God Valley"],
-    },
-    {
-      id: "whitebeard",
-      name: "에드워드 뉴게이트",
-      crew: "흰수염 해적단",
-      base: -0.34,
-      prize: "흔들흔들 열매",
-      fallbackMoney: 30000000,
-      tags: ["God Valley"],
-    },
-    {
-      id: "kaido",
-      name: "카이도",
-      crew: "백수 해적단",
-      base: -0.32,
-      prize: "물고기물고기 열매 모델 청룡",
-      fallbackMoney: 30000000,
-      tags: ["God Valley"],
-    },
-    {
-      id: "bigmom",
-      name: "빅 맘",
-      crew: "빅 맘 해적단",
-      base: -0.3,
-      prize: "소울소울 열매",
+      id: "sabo",
+      name: "사보",
+      crew: "혁명군",
+      isRevo: true,
+      base: -0.28,
+      prize: "이글이글 열매",
       fallbackMoney: 28000000,
+      tags: ["God Valley"],
+    },
+    {
+      id: "dragon",
+      name: "몽키 D. 드래곤",
+      crew: "혁명군",
+      isRevo: true,
+      base: -0.34,
+      prize: "수술수술 열매",
+      fallbackMoney: 34000000,
       tags: ["God Valley"],
     },
     {
       id: "shanks",
       name: "샹크스",
       crew: "빨간 머리 해적단",
+      isRevo: false,
       base: -0.33,
       prize: "고무고무 열매",
-      fallbackMoney: 30000000,
+      fallbackMoney: 32000000,
       tags: ["God Valley", "Red Hair Pirates"],
     },
     {
       id: "blackbeard",
       name: "검은수염",
       crew: "검은수염 해적단",
-      base: -0.3,
+      isRevo: false,
+      base: -0.31,
       prize: "어둠어둠 열매",
-      fallbackMoney: 28000000,
+      fallbackMoney: 30000000,
       tags: ["God Valley"],
     },
     {
       id: "luffy",
       name: "몽키 D. 루피",
       crew: "밀짚모자 일당",
+      isRevo: false,
       base: -0.32,
-      prize: "이글이글 열매",
-      fallbackMoney: 28000000,
+      prize: "물고기물고기 열매 모델 청룡",
+      fallbackMoney: 30000000,
+      tags: ["God Valley"],
+    },
+    {
+      id: "shiki",
+      name: "금사자 시키",
+      crew: "금사자 해적단",
+      isRevo: false,
+      base: -0.3,
+      prize: "둥실둥실 열매",
+      fallbackMoney: 30000000,
+      tags: ["God Valley"],
+    },
+    {
+      id: "bullet",
+      name: "더글라스 불릿",
+      crew: "귀신의 후계자",
+      isRevo: false,
+      base: -0.32,
+      prize: "찰강찰강 열매",
+      fallbackMoney: 30000000,
       tags: ["God Valley"],
     },
   ];
@@ -465,10 +371,14 @@
     const key = "cel_ext_wife_raid_" + t.id;
     const valid = () => current() === P && eligible(P) && state(P).wives.includes(t.name);
     const guardCost = 8000000;
+    const samePerson = t.rescuer === t.name;
+    const body = samePerson
+      ? `한밤중 성지 저택 외곽이 소란스럽습니다. 아내로 들였던 ${t.name}${ga(t.name)} 경비병을 뿌리치고 담을 넘으려 합니다. 경비대가 밀리며 정원 앞까지 불길이 번집니다.`
+      : `한밤중 성지 저택 외곽이 소란스럽습니다. 아내로 들였던 ${t.name}${eul(t.name)} 되찾으려 ${t.rescuer}${ga(t.rescuer)} 담을 넘어 들이닥쳤습니다. 경비대가 밀리며 문 앞까지 불길이 번집니다.`;
     return {
       key,
-      title: "성지 저택의 구출 소동",
-      body: `한밤중 성지 저택 외곽이 소란스럽습니다. 아내로 들였던 ${t.name}${eul(t.name)} 되찾으려 ${t.rescuer}${ga(t.rescuer)} 담을 넘어 들이닥쳤습니다. 경비대가 밀리며 문 앞까지 불길이 번집니다.`,
+      title: "성지 저택의 탈출 소동",
+      body,
       tags: ["Marijoa"],
       major: true,
       minAge: 18,
@@ -491,15 +401,15 @@
             });
             if (won) {
               g("gainStanding", 6);
-              g("imuTrustChange", 5, "성지 침입 구출대 격퇴");
-              g("addNews", `${t.rescuer}, 천룡인 저택 습격 실패 후 철수`);
+              g("imuTrustChange", 5, "성지 저택 소동 진압");
+              g("addNews", `성지 저택 소동 진압 — 천룡인, ${t.rescuer}${eul(t.rescuer)} 제압`);
               g("log", `${t.rescuer}${eul(t.rescuer)} 직접 물리치고 저택을 지킴`);
             } else {
               st.wives = st.wives.filter((x) => x !== t.name);
               releaseWifeNpc(P, t.name);
               g("gainStanding", -8);
               P.happiness -= 6;
-              g("addNews", `${t.name}, 구출대와 함께 성지 마리조아 탈출`);
+              g("addNews", `${t.name}, 소동 끝에 성지 마리조아 탈출`);
               g("log", `${t.rescuer}에게 밀려 ${t.name}${eul(t.name)} 놓침`);
             }
           },
@@ -515,7 +425,7 @@
             P.money = Math.max(0, (P.money || 0) - guardCost);
             if (Math.random() < 0.7) {
               g("gainStanding", 2);
-              g("log", `경비대를 동원해 ${t.name} 구출 시도를 막아냄`);
+              g("log", `경비대를 동원해 ${t.name} 탈출 시도를 막아냄`);
             } else {
               st.wives = st.wives.filter((x) => x !== t.name);
               releaseWifeNpc(P, t.name);
@@ -537,7 +447,7 @@
             P.flags.nobleDissent = (P.flags.nobleDissent || 0) + 1;
             g("gainStanding", -4);
             P.happiness += 2;
-            g("log", `구출 소동 끝에 ${t.name}${eul(t.name)} 풀어 줌`);
+            g("log", `소동 끝에 ${t.name}${eul(t.name)} 풀어 줌`);
           },
         },
       ],
@@ -573,6 +483,7 @@
             });
             if (won) {
               if (!st.slaves.includes(t.name)) st.slaves.push(t.name);
+              root.CelestialEstate?.sync?.(P);
               P.flags.nobleOwnedSlave = true;
               P.flags.cruel = (P.flags.cruel || 0) + 2;
               P.combat += 3;
@@ -601,6 +512,7 @@
             const chance = Math.min(0.8, 0.5 + (g("standing") || 0) * 0.0025);
             if (Math.random() < chance) {
               if (!st.slaves.includes(t.name)) st.slaves.push(t.name);
+              root.CelestialEstate?.sync?.(P);
               P.flags.nobleOwnedSlave = true;
               P.flags.cruel = (P.flags.cruel || 0) + 2;
               g("gainStanding", 4);
@@ -630,7 +542,7 @@
   function buildSlaveActScene(P, t) {
     const key = "cel_ext_slave_act_" + t.id;
     const valid = () => current() === P && eligible(P) && state(P).slaves.includes(t.name);
-    const shackledBase = Math.min(0.2, t.base + 0.14);
+    const shackledBase = Math.min(0.22, t.base + 0.14);
     return {
       key,
       title: "포획한 해적의 반항",
@@ -662,6 +574,7 @@
               g("log", `반항하는 ${t.name}${eul(t.name)} 직접 제압해 길들임`);
             } else {
               st.slaves = st.slaves.filter((x) => x !== t.name);
+              root.CelestialEstate?.sync?.(P);
               g("gainStanding", -8);
               P.happiness -= 6;
               g("addNews", `성지 노예로 잡혀 있던 ${t.name}, 쇠사슬을 끊고 탈출`);
@@ -696,6 +609,7 @@
             const st = state(P);
             st.lastRevoltAge = P.age;
             st.slaves = st.slaves.filter((x) => x !== t.name);
+              root.CelestialEstate?.sync?.(P);
             g("gainStanding", -2);
             g("log", `반항하던 ${t.name}${eul(t.name)} 하계로 내쫓음`);
           },
@@ -707,10 +621,14 @@
   function buildHuntCrashScene(P, h) {
     const key = "cel_ext_hunt_" + h.id;
     const valid = () => current() === P && eligible(P);
+    const body = h.isRevo
+      ? `비가맹국 섬에서 열린 인간 사냥 대회가 한창이던 그때, 노예들을 해방하기 위해 ${h.crew}의 ${h.name}${ga(h.name)} 상륙했습니다. 사냥터가 순식간에 전장으로 뒤바뀝니다.`
+      : `비가맹국 섬에서 열린 인간 사냥 대회가 한창이던 그때, 우승 상품인 보물 상자를 노리고 ${h.crew}의 ${h.name}${ga(h.name)} 상륙했습니다. 사냥터가 순식간에 전장으로 뒤바뀝니다.`;
+    const clashTitle = h.isRevo ? "혁명군 거물과 정면으로 맞선다" : "거물 해적과 정면으로 맞선다";
     return {
       key,
       title: "사냥 대회의 거물 난입",
-      body: `비가맹국 섬에서 열린 인간 사냥 대회가 한창이던 그때, 우승 상품인 보물 상자를 노리고 ${h.crew}의 ${h.name}${ga(h.name)} 상륙했습니다. 사냥터가 순식간에 전장으로 뒤바뀝니다.`,
+      body,
       tags: h.tags,
       major: true,
       minAge: 18,
@@ -718,7 +636,7 @@
       callbackValid: valid,
       choices: [
         {
-          title: "거물 해적과 정면으로 맞선다",
+          title: clashTitle,
           desc: "목숨이 걸리지만 전설이 된다." + odds(h.base),
           run: () => {
             if (!valid()) return;
@@ -741,7 +659,7 @@
               P.combat += 5;
               P.happiness += 8;
               g("gainStanding", 15);
-              g("imuTrustChange", 12, "사냥 대회 거물 해적 격퇴");
+              g("imuTrustChange", 12, "사냥 대회 거물 난입 격퇴");
               g("achieve", "사냥 대회의 패자");
               g("addNews", `사냥 대회에 난입한 ${h.name}, 천룡인의 손에 물러나다`);
               grantPrizeFruitOrMoney(P, h.prize, h.fallbackMoney);
@@ -765,7 +683,7 @@
               P.money = (P.money || 0) + ri(12000000, 22000000);
               g("gainStanding", -3);
               g("imuTrustChange", -4, "사냥 대회 중 상품만 챙겨 이탈");
-              g("log", `난전 틈에 사냥 대회의 보물 상자를 챙겨 빠져나옴`);
+              g("log", "난전 틈에 사냥 대회의 보물 상자를 챙겨 빠져나옴");
             } else {
               P.health -= ri(10, 20);
               g("gainStanding", -5);
@@ -812,7 +730,7 @@
     const wifeTarget = pickOne(wifePool, P, "cel_ext_wife_");
     if (wifeTarget) out.push(buildWifeScene(P, wifeTarget));
 
-    // 1-b) 데려온 네임드 아내 구출 소동
+    // 1-b) 데려온 네임드 아내 탈출·구출 소동
     if (st.wives.length && P.age - (st.lastRescueAge ?? -99) >= 6) {
       const ownedWives = WIFE_TARGETS.filter(
         (t) => st.wives.includes(t.name) && canUseCanon(P, t.id, t.rescuer)
@@ -838,7 +756,7 @@
       if (slaveTarget) out.push(buildSlaveActScene(P, slaveTarget));
     }
 
-    // 3) 인간 사냥 대회 — 거물 해적 난입
+    // 3) 인간 사냥 대회 — 거물(해적·혁명군) 난입
     if (P.age - (st.lastHuntAge ?? -99) >= 6) {
       const huntPool = HUNT_CRASHERS.filter((h) => canUseCanon(P, h.id, h.name));
       const crasher = pickOne(huntPool, P, "cel_ext_hunt_");
