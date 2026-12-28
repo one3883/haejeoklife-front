@@ -303,6 +303,7 @@
             if (!valid()) return;
             const st = state(P);
             st.wifeAttempts[t.id] = P.age;
+            st.lastWifeAge = P.age;
             const won = g("battle", {
               foe: t.foe,
               base: t.base,
@@ -335,6 +336,7 @@
             if (!valid()) return;
             const st = state(P);
             st.wifeAttempts[t.id] = P.age;
+            st.lastWifeAge = P.age;
             P.money = Math.max(0, (P.money || 0) - t.cost);
             const chance = Math.min(0.85, 0.55 + (g("standing") || 0) * 0.003);
             if (Math.random() < chance) {
@@ -358,7 +360,9 @@
           desc: "안전하지만 아쉬움이 남는다",
           run: () => {
             if (!valid()) return;
-            state(P).wifeAttempts[t.id] = P.age;
+            const st = state(P);
+            st.wifeAttempts[t.id] = P.age;
+            st.lastWifeAge = P.age;
             P.happiness -= 1;
             g("log", `${t.name} 발주를 관두고 성지로 돌아감`);
           },
@@ -474,6 +478,7 @@
             if (!valid()) return;
             const st = state(P);
             st.slaveAttempts[t.id] = P.age;
+            st.lastDuelAge = P.age;
             const won = g("battle", {
               foe: t.name,
               base: t.base,
@@ -508,6 +513,7 @@
             if (!valid()) return;
             const st = state(P);
             st.slaveAttempts[t.id] = P.age;
+            st.lastDuelAge = P.age;
             P.money = Math.max(0, (P.money || 0) - t.cost);
             const chance = Math.min(0.8, 0.5 + (g("standing") || 0) * 0.0025);
             if (Math.random() < chance) {
@@ -530,7 +536,9 @@
           desc: "몸은 지키지만 자존심이 상한다",
           run: () => {
             if (!valid()) return;
-            state(P).slaveAttempts[t.id] = P.age;
+            const st = state(P);
+            st.slaveAttempts[t.id] = P.age;
+            st.lastDuelAge = P.age;
             P.happiness -= 1;
             g("log", `${t.name}${wa(t.name)} 싸우지 않고 발길을 돌림`);
           },
@@ -720,18 +728,20 @@
     const st = state(P);
     const out = [];
 
-    // 1) 네임드 여캐 아내 발주
-    const wifePool = WIFE_TARGETS.filter(
-      (t) =>
-        !st.wives.includes(t.name) &&
-        P.age - (st.wifeAttempts[t.id] ?? -99) >= 10 &&
-        canUseCanon(P, t.id, t.name, t.foe)
-    );
-    const wifeTarget = pickOne(wifePool, P, "cel_ext_wife_");
-    if (wifeTarget) out.push(buildWifeScene(P, wifeTarget));
+    // 1) 네임드 여캐 아내 발주 (종류 공통 5년 쿨다운 + 낮은 확률)
+    if (P.age - (st.lastWifeAge ?? -99) >= 5 && Math.random() < 0.35) {
+      const wifePool = WIFE_TARGETS.filter(
+        (t) =>
+          !st.wives.includes(t.name) &&
+          P.age - (st.wifeAttempts[t.id] ?? -99) >= 12 &&
+          canUseCanon(P, t.id, t.name, t.foe)
+      );
+      const wifeTarget = pickOne(wifePool, P, "cel_ext_wife_");
+      if (wifeTarget) out.push(buildWifeScene(P, wifeTarget));
+    }
 
     // 1-b) 데려온 네임드 아내 탈출·구출 소동
-    if (st.wives.length && P.age - (st.lastRescueAge ?? -99) >= 6) {
+    if (st.wives.length && P.age - (st.lastRescueAge ?? -99) >= 8 && Math.random() < 0.35) {
       const ownedWives = WIFE_TARGETS.filter(
         (t) => st.wives.includes(t.name) && canUseCanon(P, t.id, t.rescuer)
       );
@@ -739,25 +749,27 @@
       if (raidTarget) out.push(buildWifeRaidScene(P, raidTarget));
     }
 
-    // 2) 유명 해적과 맞다이 -> 노예 수집
-    const piratePool = PIRATE_TARGETS.filter(
-      (t) =>
-        !st.slaves.includes(t.name) &&
-        P.age - (st.slaveAttempts[t.id] ?? -99) >= 10 &&
-        canUseCanon(P, t.id, t.name)
-    );
-    const pirateTarget = pickOne(piratePool, P, "cel_ext_duel_");
-    if (pirateTarget) out.push(buildPirateDuelScene(P, pirateTarget));
+    // 2) 유명 해적과 맞다이 -> 노예 수집 (종류 공통 5년 쿨다운 + 낮은 확률)
+    if (P.age - (st.lastDuelAge ?? -99) >= 5 && Math.random() < 0.35) {
+      const piratePool = PIRATE_TARGETS.filter(
+        (t) =>
+          !st.slaves.includes(t.name) &&
+          P.age - (st.slaveAttempts[t.id] ?? -99) >= 12 &&
+          canUseCanon(P, t.id, t.name)
+      );
+      const pirateTarget = pickOne(piratePool, P, "cel_ext_duel_");
+      if (pirateTarget) out.push(buildPirateDuelScene(P, pirateTarget));
+    }
 
     // 2-b) 포획한 유명 해적 노예 반항/행차
-    if (st.slaves.length && P.age - (st.lastRevoltAge ?? -99) >= 5) {
+    if (st.slaves.length && P.age - (st.lastRevoltAge ?? -99) >= 7 && Math.random() < 0.35) {
       const ownedSlaves = PIRATE_TARGETS.filter((t) => st.slaves.includes(t.name));
       const slaveTarget = pickOne(ownedSlaves, P, "cel_ext_slave_act_");
       if (slaveTarget) out.push(buildSlaveActScene(P, slaveTarget));
     }
 
-    // 3) 인간 사냥 대회 — 거물(해적·혁명군) 난입
-    if (P.age - (st.lastHuntAge ?? -99) >= 6) {
+    // 3) 인간 사냥 대회 — 거물(해적·혁명군) 난입 (9년 쿨다운 + 낮은 확률)
+    if (P.age - (st.lastHuntAge ?? -99) >= 9 && Math.random() < 0.3) {
       const huntPool = HUNT_CRASHERS.filter((h) => canUseCanon(P, h.id, h.name));
       const crasher = pickOne(huntPool, P, "cel_ext_hunt_");
       if (crasher) out.push(buildHuntCrashScene(P, crasher));
