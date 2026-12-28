@@ -1839,11 +1839,11 @@ function playFilmGoldIntro(button,proceed){
   const player=p,story=p.story,step=story.goldStep;
   const overlay=document.createElement("div");overlay.id="filmGoldIntroOverlay";
   overlay.style.cssText="position:fixed;inset:0;z-index:2147483000;background:#050507;display:grid;place-items:center;padding:12px;box-sizing:border-box";
-  overlay.innerHTML='<section role="dialog" aria-modal="true" aria-label="필살기 발동 영상" style="width:min(100%,760px);text-align:center;color:white"><div style="color:#ffe0a0;letter-spacing:.12em;font-weight:bold;margin-bottom:10px">FILM GOLD · FINAL CLASH</div><video data-clip playsinline muted preload="auto" style="display:block;width:100%;max-height:68vh;object-fit:contain;background:black;border-radius:8px"></video><button data-skip style="margin-top:12px;min-height:42px;padding:8px 22px;border:1px solid #aaa;background:#27232e;color:white;border-radius:8px;cursor:pointer">영상 건너뛰기</button></section>';
+  overlay.innerHTML='<section role="dialog" aria-modal="true" aria-label="필살기 발동 영상" style="width:min(100%,760px);text-align:center;color:white"><div style="color:#ffe0a0;letter-spacing:.12em;font-weight:bold;margin-bottom:10px">FILM GOLD · FINAL CLASH</div><video data-clip playsinline webkit-playsinline muted preload="auto" style="display:block;width:100%;max-height:68vh;object-fit:contain;background:black;border-radius:8px"></video><button data-skip style="margin-top:12px;min-height:42px;padding:8px 22px;border:1px solid #aaa;background:#27232e;color:white;border-radius:8px;cursor:pointer">영상 건너뛰기</button></section>';
   const video=overlay.querySelector("[data-clip]"),skip=overlay.querySelector("[data-skip]");
   const active=()=>p===player&&p.story===story&&story.goldStep===step&&button.isConnected&&awaiting;
   let done=false,watchdog=null;
-  const cleanup=()=>{clearTimeout(watchdog);video.pause();video.removeAttribute("src");video.load();overlay.remove();if(button.isConnected)button.disabled=false;};
+  const cleanup=()=>{clearTimeout(watchdog);try{video.pause();video.removeAttribute("src");video.load();}catch(_){}overlay.remove();if(button.isConnected)button.disabled=false;};
   const finish=()=>{if(done)return;done=true;const valid=active();cleanup();if(valid)playFilmGoldClash(button,proceed);};
   // Missing/blocked/stalled media must never prevent the fight.
   const armWatchdog=()=>{clearTimeout(watchdog);watchdog=setTimeout(finish,5000);};
@@ -1854,7 +1854,7 @@ function playFilmGoldIntro(button,proceed){
   skip.onclick=finish;
   overlay.addEventListener("keydown",e=>{if(e.key==="Escape")finish();});
   document.body.appendChild(overlay);button.disabled=true;skip.focus();
-  video.muted=true;video.playsInline=true;
+  video.muted=true;video.playsInline=true;video.setAttribute("webkit-playsinline","");
   video.src="film-gold-clash-start.mp4";
   armWatchdog();
   try{const playing=video.play();if(playing&&typeof playing.catch==="function")playing.catch(finish);}catch(_){finish();}
@@ -1930,7 +1930,7 @@ function playFilmGoldClash(button,proceed){
   el("[data-move]").textContent=name+" ↑";
   const SD=globalThis.CanonSD;
   for(const [sel,id] of [["[data-enemySprite]","tesoro_giant"],["[data-playerSprite]",normal?"luffy_boundman":"luffy"]]){
-    const sprite=SD?.copy(id);if(sprite)el(sel).appendChild(sprite);
+    try{const sprite=SD?.copy(id);if(sprite)el(sel).appendChild(sprite);}catch(_){}
   }
   if(sword){el("[data-playerFist]").style.display="none";el("[data-swordAttack]").style.display="";}
   const svgNS="http://www.w3.org/2000/svg";
@@ -1980,8 +1980,8 @@ function playFilmGoldClash(button,proceed){
   const tick=now=>{if(done)return;if(!active()){cancel();return;}gauge=Math.max(0,gauge-resistance*Math.max(0,now-last)/1000);last=now;paint(now);if(gauge<=0||now-start>=duration){resolve(false);return;}frame=requestAnimationFrame(tick);};
   tap.addEventListener("click",()=>{if(done||!active())return;const now=performance.now();if(now-start>=duration){resolve(false);return;}gauge=Math.max(0,gauge-resistance*Math.max(0,now-last)/1000);last=now;hitAt=now;gauge=Math.min(100,gauge+power);paint(now);if(gauge>=100)resolve(true);});
   tap.addEventListener("keydown",e=>{if(e.repeat)e.preventDefault();});
-  el("[data-cancel]").onclick=cancel;
-  overlay.addEventListener("keydown",e=>{if(e.key==="Escape")cancel();});
+  el("[data-cancel]").onclick=()=>{if(performance.now()-start<400)return;cancel();};
+  overlay.addEventListener("keydown",e=>{if(e.key==="Escape"&&performance.now()-start>=400)cancel();});
   paint(start);frame=requestAnimationFrame(tick);
 }
 /* Film Red: two simultaneous pixel stages, independent of the choice/clock system. */

@@ -7,9 +7,9 @@
 (function(root){
 "use strict";
 const LIST=[
- {id:"krieg",news:"crocodile",wait:2,groups:["크리크 해적단"],title:"돌아온 크리크 해적단",
+ {id:"krieg",afterRaftel:true,news:"crocodile",wait:2,groups:["크리크 해적단"],title:"돌아온 크리크 해적단",
   body:"이스트 블루에서 크게 패하고 함대를 잃었던 돈 크리크가 다시 모습을 드러냈습니다. 흩어졌던 부하들을 모으고 배를 새로 갖춘 크리크 해적단은 이스트 블루에서 약탈을 재개했습니다."},
- {id:"arlong",news:"crocodile",wait:4,groups:["아론 일당"],self:["hachi"],title:"아론, 호송선에서 탈출",
+ {id:"arlong",afterRaftel:true,news:"crocodile",wait:4,groups:["아론 일당"],self:["hachi"],title:"아론, 호송선에서 탈출",
   body:"코노미 제도에서 쓰러져 해군에 붙잡혔던 아론이 호송선을 부수고 달아났습니다. 아론 파크는 이미 무너졌지만, 아론은 남은 어인들을 모아 이스트 블루의 뱃길을 다시 노리고 있습니다."},
  {id:"baroque",news:"marineford",wait:1,groups:["바로크 워크스"],self:["crocodile"],title:"크로커다일의 탈옥과 옛 부하들",
   body:"정상전쟁 때 임펠 다운을 빠져나온 크로커다일은 심복 미스터 1과 함께 자취를 감췄습니다. 최근 그랜드 라인 전반부에서 미스터 1이 바로크 워크스의 옛 부하들을 다시 모으고 있다는 목격담이 이어지고 있습니다."},
@@ -17,11 +17,11 @@ const LIST=[
   body:"선장을 잃고 흩어졌던 흰수염 해적단의 대장들이 다시 움직이기 시작했습니다. 마르코는 상처를 회복했고, 죠즈도 남은 선원들을 모았습니다. 예전만큼 크지는 않지만 신세계에서 흰수염의 깃발이 다시 보인다고 합니다."},
  {id:"cp9",news:"newera",wait:1,groups:[],navy:true,title:"사라졌던 CP9의 복귀",
   body:"에니에스 로비에서 패한 뒤 쫓기는 몸이 되었던 롭 루치와 카쿠가 세계정부로 돌아왔다는 소문이 돕니다. 상처를 회복한 두 사람은 이제 천룡인을 지키는 최고 기관 CP0의 흰옷을 입고 있다고 합니다."},
- {id:"donquixote",news:"dressrosa",wait:2,groups:["돈키호테 패밀리"],self:["doflamingo"],title:"돈키호테 패밀리 간부들의 탈출",
+ {id:"donquixote",afterRaftel:true,news:"dressrosa",wait:2,groups:["돈키호테 패밀리"],self:["doflamingo"],title:"돈키호테 패밀리 간부들의 탈출",
   body:"드레스로자에서 붙잡혔던 간부 트레볼과 디아만테가 옮겨지던 중 달아났습니다. 도플라밍고는 여전히 임펠 다운에 갇혀 있지만, 두 간부는 숨어 지내던 잔당을 모아 신세계에서 어둠의 거래를 재개했습니다."},
- {id:"beasts",news:"wano",wait:3,groups:["백수 해적단"],title:"백수 해적단의 재기",
+ {id:"beasts",afterRaftel:true,news:"wano",wait:3,groups:["백수 해적단"],title:"백수 해적단의 재기",
   body:"와노쿠니에서 무너진 백수 해적단이 다시 깃발을 올렸습니다. '가뭄' 잭이 상처를 회복하고 흩어진 선원들을 모았으며, 킹과 퀸도 합류했다고 합니다. 카이도의 행방은 알 수 없지만, 남은 간부들은 신세계에서 약탈을 재개했습니다."},
- {id:"bigmom",news:"wano",wait:2,groups:["빅맘 해적단"],pause:true,self:["katakuri","pudding"],title:"빅맘 해적단의 재정비",
+ {id:"bigmom",afterRaftel:true,news:"wano",wait:2,groups:["빅맘 해적단"],pause:true,self:["katakuri","pudding"],title:"빅맘 해적단의 재정비",
   body:"와노쿠니에서 선장 빅맘을 잃은 빅맘 해적단이 혼란을 수습했습니다. 샬롯 카타쿠리와 형제들이 토트랜드의 함대를 다시 이끌고, 크래커도 전선에 복귀했습니다. 신세계에서 빅맘 해적단의 활동이 재개되었습니다."},
 ];
 const BY=Object.fromEntries(LIST.map(x=>[x.id,x]));
@@ -41,7 +41,7 @@ function active(x,foe){
 }
 const free=x=>!!x&&x.health>0&&!x.story&&!x.flags?.storyMode&&!x.flags?.storyFinale?.completed&&!x.flags?.tokiFuture&&!x.flags?.impelDown&&!x.flags?.pendingDeath;
 const freed=()=>{try{return !!worldFreed();}catch{return false;}};
-const due=(x,c)=>fallen(x,c.id)&&x.age>=6&&x.age-heard(x,c.news)>=c.wait&&!mine(x,c)&&!(c.navy&&freed());
+const due=(x,c)=>fallen(x,c.id)&&(!c.afterRaftel||heard(x,"luffy_raftel")!==undefined)&&x.age>=6&&x.age-heard(x,c.news)>=c.wait&&!mine(x,c)&&!(c.navy&&freed());
 function make(c){
  return {key:"comeback_"+c.id,essential:true,title:"세계의 소식 — "+c.title,body:c.body,choices:null,
   callbackValid:()=>free(P())&&!back(P(),c.id),

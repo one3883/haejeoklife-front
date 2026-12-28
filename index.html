@@ -11464,6 +11464,20 @@
               ),
             ),
         },
+        {
+          year: 1525,
+          id: "luffy_raftel",
+          title: "루피 라프텔로",
+          body: "• 네 개의 로드 포네그리프를 모두 모은 밀짚모자 루피와 동료들이 마침내 마지막 섬 라프텔을 향해 닻을 올렸다는 호외가 전 세계에 퍼졌습니다.\n• 사황 세력과 해군 본부, 세계정부까지 일제히 비상 태세에 돌입했고, 신세계 곳곳에서 흩어져 있던 옛 세력들마저 다시 움직이기 시작했다는 소문이 돕니다.",
+          effect: () => {
+            shiftWorld("piratePower", 2);
+            shiftWorld("marineAlert", 2);
+            shiftWorld("unrest", 2);
+            p.knowledge += 2;
+            p.flags.luffyToRaftel = true;
+            log("밀짚모자 루피가 라프텔로 향한다는 세계의 소식을 들음");
+          },
+        },
       ];
       // 기존 canonSeen만 완료 기록으로 사용한다. pending은 진행 중인 단 하나의 뉴스 예약이며 완료가 아니다.
       function ensureCanonTimeline(fresh = false) {
@@ -51511,7 +51525,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="rocks-story.js?v=crewFamilyArt1" defer></script>
     <script src="shanks-duel.js?v=3" defer></script>
     <script src="shanks-story.js?v=shanksAges1" defer></script>
-    <script src="story-mode.js?v=orochi1" defer></script>
+    <script src="story-mode.js?v=goldclash1" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=berth1" defer></script>
     <script src="davy-back-fight.js?v=box1" defer></script>
@@ -51520,7 +51534,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="cannon-duel.js?v=refit1" defer></script>
     <script src="sea-duel.js?v=refit1" defer></script>
     <script src="holy-knights.js?v=1" defer></script>
-    <script src="celestial-events.js?v=3" defer></script>
+    <script src="celestial-events.js?v=4" defer></script>
     <script src="celestial-estate.js?v=1" defer></script>
     <script src="canon-milestones.js?v=knight1" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
@@ -51539,7 +51553,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="update-news.js?v=1" defer></script>
     <script src="side-dream.js?v=2" defer></script>
     <script src="blade-quest.js?v=1" defer></script>
-    <script src="canon-comeback.js?v=1" defer></script>
+    <script src="canon-comeback.js?v=2" defer></script>
     <!-- 인생의 고비·꿈 막대·가지 않은 길. 다른 모듈이 감싼 함수 위를 마지막에 감싼다 -->
     <script src="life-stakes.js?v=20261227nextLife" defer></script>
     <script>
