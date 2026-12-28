@@ -23823,6 +23823,7 @@
             if(!x && d.key.startsWith("srace_")) x=window.SpecialRaces?.restore(d.key)||null;
             if(!x && d.key.startsWith("nr_")) x=window.NamedRecruit?.restore(d)||null;
             if(!x && d.key.startsWith("hkn_")) x=window.HolyKnights?.restore(d.key)||null;
+            if(!x && d.key.startsWith("cel_ext_")) x=window.CelestialEvents?.restore(d.key)||null;
             if(!x && d.key.startsWith("cl_")) x=window.CanonMilestones?.restore(d.key)||null;
             if(!x && d.key.startsWith("ff_")) x=window.FruitFinisher?.restore(d)||null;
             if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
@@ -24320,7 +24321,7 @@
             .filter(([k, v]) => v > 0)
             .map(([k, v]) => `${STANDING_NAME[k]} ${v}`)
             .join(" · ");
-          db.innerHTML = `<b>꿈과 평판</b><br>${window.CanonMilestones?.summary?.(p) ? `<span class="small">${window.CanonMilestones.summary(p)}</span><br>` : ""}${window.NobleRoyal?.summary?.(p) ? `<span class="small">${window.NobleRoyal.summary(p)}</span><br>` : ""}${civilianHint ? `<span class="small">${civilianHint}</span><br>` : ""}${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? (D.count ? D.count() : `진행 ${pr}%`) : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}${window.SideDream?.line() ? `<div class="small side-dream-line" style="opacity:.8">${window.SideDream.line()}</div>` : ""}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
+          db.innerHTML = `<b>꿈과 평판</b><br>${window.CanonMilestones?.summary?.(p) ? `<span class="small">${window.CanonMilestones.summary(p)}</span><br>` : ""}${window.NobleRoyal?.summary?.(p) ? `<span class="small">${window.NobleRoyal.summary(p)}</span><br>` : ""}${window.CelestialEvents?.summary?.(p) ? `<span class="small">${window.CelestialEvents.summary(p)}</span><br>` : ""}${civilianHint ? `<span class="small">${civilianHint}</span><br>` : ""}${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? (D.count ? D.count() : `진행 ${pr}%`) : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}${window.SideDream?.line() ? `<div class="small side-dream-line" style="opacity:.8">${window.SideDream.line()}</div>` : ""}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
             p.traits
               ? `<br><span class="small">성향: ${Object.entries(p.traits)
                   .map(([k, v]) => `${k} ${v}`)
@@ -26697,6 +26698,7 @@
             },
           ],
         });
+        if (window.CelestialEvents?.jobScenes) pool.push(...window.CelestialEvents.jobScenes(p));
         const m = celestialMajorScene();
         if (m) pool.push(m);
         return pickMajorFirst(pool, 4);
@@ -51515,6 +51517,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="cannon-duel.js?v=refit1" defer></script>
     <script src="sea-duel.js?v=refit1" defer></script>
     <script src="holy-knights.js?v=1" defer></script>
+    <script src="celestial-events.js?v=1" defer></script>
     <script src="canon-milestones.js?v=knight1" defer></script>
     <script src="fruit-finisher.js?v=1" defer></script>
     <script src="toki-future.js?v=berth1" defer></script>
