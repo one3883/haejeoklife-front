@@ -98,7 +98,17 @@
     const timer = setTimeout(() => controller.abort(), 12000);
     try {
       const response = await fetch(url, { credentials: 'include', ...options, signal: controller.signal, cache: options.cache || 'no-store', headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) } });
-      if (!response.ok) throw Object.assign(new Error(`서버 응답 오류 (${response.status})`), {status: response.status});
+      if (!response.ok) {
+        // 서버가 거절한 이유를 함께 보여 준다. 본문이 없거나 HTML이면 상태 번호만 표시한다.
+        let detail = '';
+        try {
+          const body = (await response.text()).trim();
+          try { const j = JSON.parse(body); detail = [j.message, j.error, j.detail].find(v => typeof v === 'string' && v) || body; }
+          catch { if (!body.startsWith('<')) detail = body; }
+        } catch {}
+        console.warn('랭킹 요청 실패', response.status, detail, options.body || '');
+        throw Object.assign(new Error(`서버 응답 오류 (${response.status})${detail ? ': ' + clean(detail, 200) : ''}`), {status: response.status});
+      }
       return await response.json();
     } finally { clearTimeout(timer); }
   }
