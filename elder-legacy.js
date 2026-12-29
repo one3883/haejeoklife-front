@@ -162,7 +162,7 @@ function pathFor(P,skillOf){
 /* 저장된 제자의 길(없으면 예전 제자 = 해적)을 실제 표로 바꾼다. */
 const pathOf=x=>!x?.path||x.path.kind==="pirate"?PATHS.pirate:x.path.kind==="craft"?craftPath(x.path.art,x.path.label):PATHS[x.path.kind]||PATHS.pirate;
 function eligible(P){
- return !!P&&P.age>=60&&!P.story&&!P.flags?.storyMode&&!P.flags?.storyFinale?.completed&&!P.flags?.cpInfiltration&&!P.flags?.cpDispatch&&!P.flags?.pendingDeath&&!P.flags?.impelDown&&!/노예|수감/.test(P.job||"")&&P.health>0&&P.dream?.status!=="진행";
+ return !!P&&P.age>=60&&!P.story&&!P.flags?.storyMode&&!P.flags?.storyFinale?.terminal&&!P.flags?.cpInfiltration&&!P.flags?.cpDispatch&&!P.flags?.pendingDeath&&!P.flags?.impelDown&&!/노예|수감/.test(P.job||"")&&P.health>0;
 }
 function state(P){
  P.flags||={};const s=P.flags.elderLegacy||={v:1,turn:0,nextAge:P.age,focus:null,pupil:null,business:null,crew:null,visited:[],titles:{},defenses:0,record:[]};
