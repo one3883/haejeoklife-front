@@ -6803,7 +6803,7 @@
       // 한 해의 사건은 그해가 시작될 때 있던 섬에서 한꺼번에 만든다. 본문에 그 섬 이름이 들어간 사건은
       // 어느 섬 이야기인지 적어 두고(bornPlace), 도중에 다른 섬으로 떠났으면 내지 않는다.
       // 고향·가문·영토 소식과 세계 소식처럼 멀리서도 듣는 이야기는 빼 둔다.
-      const FAR_TALE = /^(?:arrive_|voyage$|island_|world_|canon_|news_|nobr_|dialogue_|dream_|npc_death_|intervention_|special_|map_reunion_|promise_|year_minimum_event$)/;
+      const FAR_TALE = /^(?:arrive_|voyage$|island_|world_|canon_|news_|nobr_|dialogue_|dream_|npc_death_|intervention_|special_|map_reunion_|promise_|nyr_|year_minimum_event$)/;
       function stampScenePlaces(list) {
         const here = p?.place?.name;
         if (!here || p.story) return;
@@ -6836,7 +6836,7 @@
         if(!window.CompanionDream.sceneAllowed(p,key)||key.startsWith("companion_dream_"))return true;
         if(/^saga_(?:arr_|elder_)/.test(key))return true;
         if(s.specialPlace||/^special_|^pl_weatheria_|^arrive_/.test(key))return true;
-        if(/^(?:goro_funding_|dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
+        if(/^(?:nyr_|goro_funding_|dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
         return key.startsWith("world_control_") || key==="alliance_betray" || key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("dream_trial_") || key==="goro_preflight" || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
@@ -24070,6 +24070,7 @@
         if(!x && d.key.startsWith("ftr_")) x=window.FamilyTrade?.restore(d.key)||null;
         if(!x && d.key.startsWith("cft_")) x=window.CharlotteFamily?.restore(d.key)||null;
         if(!x && d.key.startsWith("adm_")) x=window.AdmiralEvents?.restore(d.key)||null;
+        if(!x && d.key.startsWith("nyr_")) x=window.NewYear?.restore(d.key)||null;
         if(!x && d.key.startsWith("srace_")) x=window.SpecialRaces?.restore(d.key)||null;
         if(!x && d.key.startsWith("nr_")) x=window.NamedRecruit?.restore(d)||null;
         if(!x && d.key.startsWith("hkn_")) x=window.HolyKnights?.restore(d.key)||null;
@@ -51802,7 +51803,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="canon-sd.js?v=redraw12" defer></script>
     <script src="beast-sd.js?v=1" defer></script>
     <script src="canon-life.js?v=knight1" defer></script>
-    <script src="pixel-avatar.js?v=daily1" defer></script>
+    <script src="pixel-avatar.js?v=newyear1" defer></script>
     <script src="companion-battle.js?v=finish1" defer></script>
     <script src="battle-visuals.js?v=shield1" defer></script>
     <script src="canon-intervention.js?v=crewLife2" defer></script>
@@ -51814,7 +51815,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="marineford.js?v=2" defer></script>
-    <script src="special-islands.js?v=raftel1" defer></script>
+    <script src="special-islands.js?v=newyear1" defer></script>
     <script src="romance-conversations.js?v=uta1" defer></script>
     <script src="npc-dialogue.js?v=sync1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -51866,7 +51867,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="admiral-events.js?v=1" defer></script>
     <script src="family-trade.js?v=2" defer></script>
     <script src="coming-of-age.js?v=2" defer></script>
-    <script src="daily-reward.js?v=orochi2" defer></script>
+    <script src="daily-reward.js?v=newyear1" defer></script>
+    <script src="new-year.js?v=1" defer></script>
     <script src="pc-size.js?v=1" defer></script>
     <script src="update-news.js?v=1" defer></script>
     <script src="side-dream.js?v=2" defer></script>
