@@ -33,7 +33,7 @@ function claim(){
 /* ── 영구 복장: 인생마다 옷장에 넣어 준다 ── */
 const costumes=(d=load())=>[...(d.days>=UNLOCK.chopper?[HAT]:[]),...d.picked];
 function grant(P){if(P&&!P.story)for(const id of costumes())window.CharacterAppearance?.grantLoot(P,id);}
-const choices=(d=load())=>Object.values(window.CharacterAppearance?.lootCatalog||{}).filter(x=>x.id!==HAT&&!d.picked.includes(x.id));
+const choices=(d=load())=>Object.values(window.CharacterAppearance?.lootCatalog||{}).filter(x=>x.id!==HAT&&x.id!=="newyear"&&!d.picked.includes(x.id));
 function pick(id){
  const d=load();if(!d.ticket||!choices(d).some(x=>x.id===id))return false;
  d.ticket--;d.picked.push(id);store(d);if(life()){grant(p);saveGame(false);}return true;
