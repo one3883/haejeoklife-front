@@ -368,6 +368,8 @@ const api={model,isSettled:()=>isSettled(current()),hancockReunionHint:n=>hancoc
 window.WorldMap=api;
 // Reconstructing a saved annual queue must use the same map hooks as live generation.
 api.rebuildYear=build=>{const before=initializing;initializing=false;try{return build();}finally{initializing=before;}};
+// 저장된 해를 복구할 때 지도에서 끼운 사건과 선택지를 같은 방식으로 다시 만든다.
+api.queueReunion=queueReunion;api.decorate=decorateMove;
 function update(opts){if(initializing)return null;const P=current();if(P&&typeof syncVisitedPlaces==="function")syncVisitedPlaces();return sync(P,opts);}
 function catalog(P){
  const list=[...places];
@@ -493,7 +495,7 @@ buildYearScenes=function(){const v=oldBuild.apply(this,arguments);update();queue
 const oldShow=showScene;
 showScene=function(){update();decorateMove(scenes?.[sceneIndex]);return oldShow.apply(this,arguments);};
 const oldFinish=finishScene;
-finishScene=function(){if(overlay)return;update();queueReunion();return oldFinish.apply(this,arguments);};
+finishScene=function(){if(overlay)return;update();if(current()?.worldMap?.reunionAt||current()?.npcs?.some(n=>separatedHancock(current(),n)))recordYearStep("call",null,{name:"reunion"},queueReunion);return oldFinish.apply(this,arguments);};
 const oldSave=saveGame;
 saveGame=function(){update();return oldSave.apply(this,arguments);};
 const oldContinue=continueLife;

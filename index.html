@@ -4331,7 +4331,7 @@
         return `<button type="button" class="${compact ? "fm-chip" : "focusChoice"}" title="${description}" onclick="startFruitChallenge()"${reason ? " disabled" : ""}>${content}</button>`;
       }
       function startFruitChallenge() {
-        const challenge = FruitUtility.challengeScene();
+        const challenge = recordYearStep("call",null,{name:"fruit_challenge"},()=>FruitUtility.challengeScene());
         if (!challenge || !fitScene(challenge)) return;
         p.flags.fruitChallengeAt = p.age;
         (p.seenScenes ||= {})[challenge.key] = p.age;
@@ -4693,18 +4693,12 @@
               awaiting = false;
               // v66 전략 전투: 선택 안에서 전투가 시작되면 턴제 전투를 먼저 치르고 같은 선택을 다시 실행한다
               const _proceed = () => {
-                p.recentChoices.unshift(c.title);
-                p.recentChoices = p.recentChoices.slice(0, 8);
-                const _b = snapLife(),
-                  _src = String(c.run);
-                if (typeof tacRunChoice === "function") tacRunChoice(c);
-                else c.run();
-                eventIncomeBonus(_b.m, [sceneKey(scenes[sceneIndex] || {}), title, c.title].join(" "),p,_b.huntPaid);
-                const _tr = traitFrom(c, _src);
-                normalize();
-                const _la = lastArchive();
-                try { window.LifeStakes?.chose(p, c, sourceChoices, title); } catch (e) {}
-                showResult(c, _b, _tr);
+                const _la = recordYearStep(
+                  "choice",
+                  phase === "올해의 사건" ? scenes[sceneIndex] : null,
+                  { pick: c.title, title, outcome: c.outcome },
+                  () => applySceneChoice(c, title, sourceChoices),
+                );
                 if (_la) {
                   _la.pick = c.title;
                   const lr = $("lastResult");
@@ -23789,6 +23783,162 @@
         try {buildYearScenes();}
         finally {Math.random=random;lifeResumeRestoring=false;}
       }
+      // ── 해 중간에 끼어든 사건의 출처 ──
+      // 선택·자동 효과·재회가 끼워 넣은 사건은 올해 초 목록에 없다. 그 사건을 만든 단계의
+      // 직전 상태·난수·전략 전투 결과를 적어 두었다가, 불러올 때 그 단계만 다시 돌려 같은 사건을 얻는다.
+      function applySceneChoice(c, title, sourceChoices) {
+        p.recentChoices.unshift(c.title);
+        p.recentChoices = p.recentChoices.slice(0, 8);
+        const _b = snapLife(),
+          _src = String(c.run);
+        if (typeof tacRunChoice === "function") tacRunChoice(c);
+        else c.run();
+        eventIncomeBonus(_b.m, [sceneKey(scenes[sceneIndex] || {}), title, c.title].join(" "),p,_b.huntPaid);
+        const _tr = traitFrom(c, _src);
+        normalize();
+        const _la = lastArchive();
+        try { window.LifeStakes?.chose(p, c, sourceChoices, title); } catch (e) {}
+        showResult(c, _b, _tr);
+        return _la;
+      }
+      // 장면을 만드는 함수만 다시 부르면 되는 단계. 이름은 저장에 남으므로 바꾸지 않는다.
+      const YEAR_STEP_CALLS = {
+        reunion:()=>window.WorldMap?.queueReunion?.(),
+        voyage:arg=>voyageScene({refresh:true,passageName:arg?.passageName}),
+        fruit_challenge:()=>FruitUtility.challengeScene(),
+        canon_news:id=>{const ev=CANON_EVENTS.find(e=>e.id===id);return ev?expandCanonNews(canonNewsScene(ev)):[];},
+      };
+      function recordYearStep(kind, parent, info, run) {
+        const replay=lifeYearReplay;
+        if (lifeResumeRestoring || p.story || !replay || replay.owner!==p || replay.age!==p.age || (kind!=="call"&&!parent)) return run();
+        const owner=p, random=Math.random, known=new Set(scenes);
+        const step={...info,kind,seq:replay.seq=(replay.seq||0)+1,parent:parent?lifeSceneDescriptor(parent):null,
+          parentStep:parent?._yearStep||null,before:lifeSaveClone(p),rolls:[],tac:[]};
+        Math.random=()=>{const v=random();step.rolls.push(v);return v;};
+        try {
+          const result=run();
+          if (kind==="call" && result && typeof result==="object" && !known.has(result)) result._yearStep=step;
+          return result;
+        } finally {
+          Math.random=random;
+          if (typeof TAC!=="undefined" && TAC.probe) step.tac=lifeSaveClone(TAC.results||[]);
+          if (p===owner) for (const s of scenes) if (s && !known.has(s) && !s._yearStep) s._yearStep=step;
+        }
+      }
+      // 상태는 거의 같으므로 앞 단계와 달라진 부분만 저장한다. null이면 같다.
+      function yearStateDelta(a, b) {
+        if (Object.is(a,b)) return null;
+        if (!a || !b || typeof a!=="object" || typeof b!=="object" || Array.isArray(a)!==Array.isArray(b)) return {v:b};
+        if (Array.isArray(a)) {
+          // 기록·지난 사건은 한쪽 끝에 새 줄이 쌓이고 반대쪽이 밀려난다. 가장 잘 겹치는 자리를 찾아 달라진 줄만 적는다.
+          const shift=k=>{
+            const o={};
+            for (let i=0;i<b.length;i++) {
+              const from=i-k, d=from>=0&&from<a.length?yearStateDelta(a[from],b[i]):{v:b[i]};
+              if (d) o[i]=d;
+            }
+            return o;
+          };
+          const few=8, plain=a.length===b.length?shift(0):null;
+          if (plain && !Object.keys(plain).length) return null;
+          if (a.length>5) for (const k of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6]) {
+            const o=shift(k);
+            if (Object.keys(o).length<=few) return {k,n:b.length,o};
+          }
+          if (plain) return {o:plain};
+          const same=(x,y)=>!yearStateDelta(x,y), max=Math.min(a.length,b.length);
+          let head=0, tail=0;
+          while (head<max && same(a[head],b[head])) head++;
+          while (tail<max-head && same(a[a.length-1-tail],b[b.length-1-tail])) tail++;
+          return {h:head,t:tail,m:b.slice(head,b.length-tail)};
+        }
+        const o={}, x=Object.keys(a).filter(k=>!Object.hasOwn(b,k));
+        for (const k of Object.keys(b)) {
+          const d=Object.hasOwn(a,k)?yearStateDelta(a[k],b[k]):{v:b[k]};
+          if (d) o[k]=d;
+        }
+        return x.length?{o,x}:Object.keys(o).length?{o}:null;
+      }
+      function applyYearDelta(a, d) {
+        if (!d) return a;
+        if (Object.hasOwn(d,"v")) return d.v;
+        if (Object.hasOwn(d,"k")) return Array.from({length:d.n},(_,i)=>d.o[i]?applyYearDelta(a[i-d.k],d.o[i]):a[i-d.k]);
+        if (d.m) return [...a.slice(0,d.h),...d.m,...(d.t?a.slice(-d.t):[])];
+        const r=Array.isArray(a)?a.slice():{...a};
+        for (const k of d.x||[]) delete r[k];
+        for (const k of Object.keys(d.o)) r[k]=applyYearDelta(a[k],d.o[k]);
+        return r;
+      }
+      function packYearSteps(list, start) {
+        const used=new Set(), add=s=>{for(;s&&!used.has(s);s=s.parentStep)used.add(s);};
+        list.forEach(x=>add(x._yearStep));
+        let base=start;
+        return [...used].sort((a,b)=>a.seq-b.seq).map(({before,parentStep,...s})=>{
+          const d=yearStateDelta(base,before);
+          base=before;
+          return {...s,from:parentStep?.seq,d};
+        });
+      }
+      function unpackYearSteps(steps, start) {
+        const made=new Map();
+        let base=start;
+        for (const {d,from,...s} of steps||[]) {
+          base=applyYearDelta(base,d);
+          made.set(s.seq,{...s,before:lifeSaveClone(base),parentStep:made.get(from)||null});
+        }
+        return made;
+      }
+      // 한 단계를 그 직전 상태에서 다시 돌려, 끼어든 사건들을 돌려준다. 결과로 바뀐 능력치는 뒤에서 최신 저장으로 덮인다.
+      function replayYearStep(step, pool, made) {
+        const before=lifeSaveClone(step.before), random=Math.random, d=step.parent;
+        (before.mods||[]).forEach(restoreModYearly);
+        p=mergeResumeState(p,before);
+        relinkPlaces();
+        let parent=null, choice=null;
+        if (d) {
+          const same=x=>String(sceneKey(x))===d.key&&x.title===d.title;
+          parent=(made.get(step.parentStep)||[]).find(same)||pool.find(same)||window.NpcDialogue?.restoreMeeting(d)||restoreCanonScene(d)||restoreSceneByKey(d);
+          if (!parent) return [];
+          parent.applied=false;
+          scenes=[parent];sceneIndex=0;
+          if (step.kind==="choice") {
+            const find=()=>[...(parent.choices||[]),...(parent._allChoices||[])].find(c=>c.title===step.pick);
+            choice=find();
+            if (!choice) {
+              const fitted=fitScene(parent);
+              if (fitted) {parent=scenes[0]=fitted;window.RomanceRoute?.prepareMove(parent);window.WorldMap?.decorate?.(parent);choice=find();}
+            }
+            if (!choice) return [];
+            if (step.outcome!==undefined) choice.outcome=step.outcome;
+          }
+        } else {scenes=[];sceneIndex=0;}
+        let pos=0, called=null;
+        const keepTac={on:tacOn,probe:TAC.probe,results:TAC.results,idx:TAC.idx};
+        const box=$("lastResult"), shown=box&&{html:box.innerHTML,display:box.style.display};
+        Math.random=()=>pos<step.rolls.length?step.rolls[pos++]:random();
+        try {
+          if (step.tac?.length) {tacOn=true;TAC.probe=true;TAC.results=lifeSaveClone(step.tac);TAC.idx=0;}
+          else TAC.probe=false;
+          if (step.kind==="choice") applySceneChoice(choice,step.title,parent.choices);
+          else if (step.kind==="auto") applyAutoEffect(parent);
+          else called=YEAR_STEP_CALLS[step.name]?.(step.arg);
+        } finally {
+          Math.random=random;
+          tacOn=keepTac.on;TAC.probe=keepTac.probe;TAC.results=keepTac.results;TAC.idx=keepTac.idx;
+          if (box) {box.innerHTML=shown.html;box.style.display=shown.display;}
+        }
+        return [called,...scenes].flat().filter(x=>x&&typeof x==="object"&&x!==parent);
+      }
+      function replayYearSteps(steps, pool) {
+        const made=new Map();
+        for (const step of steps.values()) {
+          let list=[];
+          try {list=replayYearStep(step,pool,made);}
+          catch(e) {console.warn("Year step replay incomplete",step.kind,step.parent?.key||step.name,e);}
+          made.set(step,list);
+        }
+        return made;
+      }
       function lifeSceneDescriptor(x) {
         return {
           key:String(sceneKey(x)), title:x.title, body:x._mapOriginalBody??x.body, tags:x.tags,
@@ -23801,13 +23951,15 @@
           progressShown:!!x._progressShown, historyLogged:!!x._historyLogged,
           milestone:x._canonMilestone, local:x._canonLocal, reserved:!!x._canonReserved,
           expanded:!!x._canonExpanded,
-          voyageOrigin:x._voyageOrigin, voyagePassage:x._voyagePassage,
+          voyageOrigin:x._voyageOrigin, voyagePassage:x._voyagePassage, step:x._yearStep?.seq,
         };
       }
       function lifeYearSave() {
         if (p.story || !scenesPending() || !lifeYearReplay || lifeYearReplay.owner!==p || lifeYearReplay.age!==p.age) return null;
+        const list=scenes.slice(sceneIndex).filter(Boolean), steps=packYearSteps(list,lifeYearReplay.start);
         return {v:1,age:p.age,start:lifeYearReplay.start,rolls:lifeYearReplay.rolls,islandAccess:lifeYearReplay.islandAccess||0,tune:lifeYearReplay.tune,specialRecipe:4,
-          pending:scenes.slice(sceneIndex).filter(Boolean).map(lifeSceneDescriptor)};
+          seq:lifeYearReplay.seq,...(steps.length?{steps}:{}),
+          pending:list.map(lifeSceneDescriptor)};
       }
       // 생성한 선택지의 NPC/자산 참조를 유지하면서 최신 저장 상태를 복원한다.
       // 이미 사라진 NPC나 교체된 배를 이전 객체로 되살리지 않는다.
@@ -23855,6 +24007,103 @@
           _canonMilestone:d.milestone,_canonLocal:d.local,_canonReserved:d.reserved,_canonExpanded:d.expanded});
         return x;
       }
+      // 뉴스는 ID가 안정적이며 기존 미완료 예약/지역 사건을 다시 구성할 수 있다.
+      function restoreCanonScene(d) {
+        if(d.reserved && d.milestone && !seenCanon(d.milestone)){
+          const ev=CANON_EVENTS.find(e=>e.id===d.milestone);
+          if(ev)return canonNewsScene(ev);
+        }
+        if(d.local && canonMilestoneInProgress(d.local)){
+          const ev=CANON_EVENTS.find(e=>e.id===d.local);
+          if(ev)return expandCanonNews(canonNewsScene(ev)).find(v=>String(sceneKey(v))===d.key&&v.title===d.title)||null;
+        }
+        return null;
+      }
+      // 열쇠만으로 다시 만들 수 있는 사건. x는 올해 초 목록에서 찾은 장면, false는 이제 나올 수 없는 사건이다.
+      function restoreSceneByKey(d, x=null) {
+        if(!x && /^(?:elegia_(?:pre|post)_|(?:pe|pk|pf)_p57(?:_|$)|pl_elegia$)/.test(d.key)){
+          x=window.restoreElegiaScene?.(d.key)||null;
+          if(x&&d.title==="에레지아 — "+x.title)x.title=d.title;
+        }
+        if(!x && /^(annual_extra_|pl_weatheria_)/.test(d.key)){
+          x=annualSupplementPool().find(s=>s.key===d.key)||window.SpecialIslands?.supplements().find(s=>s.key===d.key)||null;
+          if(x){x._annualQueued=true;if(d.title==="웨더리아 — "+x.title)x.title=d.title;}
+        }
+        if(d.key.startsWith("special_")&&d.choices!==null&&d.specialPlace===p.place?.name){
+          x=window.SpecialIslands?.restore(d)||x;
+        }
+        if(d.key.startsWith("goro_funding_")) x=window.GoroFunding?.restore(d.key)||null;
+        if(!x&&d.key==="goro_preflight")x=window.GoroFunding?.restoreTrial(d.key)||null;
+        if(d.key.startsWith("dream_wealth_")) x=wealthMilestoneScene(d.key.slice("dream_wealth_".length));
+        if(!x&&d.key.startsWith("blade_"))x=window.BladeQuest?.restore(d.key)||null;
+        if(!x&&d.key.startsWith("side_dream_"))x=window.SideDream?.restore(d.key)||null;
+        if(!x&&d.key.startsWith("dream_trial_"))x=dreamTrialScene(d.key.slice("dream_trial_".length));
+        if(!x&&d.key==="companion_dream_sanji_training")x=sanjiScene({restore:true});
+         if(!x&&d.key.startsWith("companion_dream_"))x=companionDreamRoute.restore(d.key);
+        if(d.key.startsWith("imu_trust_")) {const candidate=imuPurgeScene();x=candidate?.key===d.key?candidate:null;}
+        if(d.key==="imu_exile_future") x=imuExileScene();
+        if(d.key==="imu_trust_rebellion_final") x=imuTrustRebellionFinal();
+        if(!x && /^toki_future_(?:cast|reuse)_result_/.test(d.key) && d.choices===null) x={key:d.key,title:d.title,body:d.body,choices:null,essential:true,sdId:d.sdId,sdFoe:d.sdFoe,sdFoeName:d.sdFoeName};
+        if(!x && /^(?:life_|toki_future_)beauty_/.test(d.key))x=window.BeautyHobby?.restore(d.key)||null;
+        if(!x && /^(toki_future_|canon_future_|toki_practice$|toki_departure$)/.test(d.key))x=window.FutureTimeRoute?.restore(d.key)||null;
+        if(/^island_(?:governance$|opportunity_)/.test(d.key)){
+          x=window.IslandActions?.restore(d.key)||null;
+          if(!x||x.title!==d.title||(d.islandPlace&&d.islandPlace!==x.islandPlace))return false;
+        }
+        if(d.key==="warlord_offer") x=window.Warlord?.offerScene()||null;
+        if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
+        if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
+        if(d.key==="cp_witness") x=window.CipherPol?.restoreWitness(d)||null;
+        if(!x && d.key.startsWith("cp_dispatch_")) x=window.CipherPol?.restoreDispatch(d.key)||null;
+        if(d.key==="fan_letter_sabaody") x=window.FanLetter?.restore(d.key)||null;
+        if(d.key==="ranking_legend") x=window.RankingLegend?.restore()||null;
+        if(!x && d.key.startsWith("rumor_")) x=window.Rumors?.restore(d.key)||null;
+        if(!x && d.key.startsWith("nobr_")) x=window.NobleRoyal?.restore(d.key)||null;
+        if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
+        if(!x && d.key.startsWith("impel_") && !d.key.startsWith("impel_arc_")) x=window.ImpelDown?.restore(d)||null;
+        if(!x && d.key.startsWith("lst_")) x=window.LifeStakes?.restore(d.key)||null;
+        if(!x && d.key.startsWith("cnd_")) x=window.SeaDuel?.restore(d.key)||null;
+        if(!x && d.key.startsWith("csi_")) x=window.CrewStandIn?.restore(d.key)||null;
+        if(!x && d.key.startsWith("ftr_")) x=window.FamilyTrade?.restore(d.key)||null;
+        if(!x && d.key.startsWith("cft_")) x=window.CharlotteFamily?.restore(d.key)||null;
+        if(!x && d.key.startsWith("adm_")) x=window.AdmiralEvents?.restore(d.key)||null;
+        if(!x && d.key.startsWith("srace_")) x=window.SpecialRaces?.restore(d.key)||null;
+        if(!x && d.key.startsWith("nr_")) x=window.NamedRecruit?.restore(d)||null;
+        if(!x && d.key.startsWith("hkn_")) x=window.HolyKnights?.restore(d.key)||null;
+        if(!x && d.key.startsWith("cel_ext_")) x=window.CelestialEvents?.restore(d.key)||null;
+        if(!x && d.key.startsWith("eld_ev_")) x=window.ElderEvents?.restore(d.key)||null;
+        if(!x && d.key.startsWith("cl_")) x=window.CanonMilestones?.restore(d.key)||null;
+        if(!x && d.key.startsWith("ff_")) x=window.FruitFinisher?.restore(d)||null;
+        if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
+        if(!x && d.key.startsWith("dialogue_crocodile_")) x=window.CrocodileRoute?.restore(d.key)||null;
+        if(!x && d.key.startsWith("dialogue_uta_")) x=window.UtaRoute?.restore(d.key)||null;
+        if(!x && d.key.startsWith("dialogue_nami_")) x=window.NamiRoute?.restore(d.key)||null;
+        if(!x && /^dialogue_(hancock|zoro|law|ace|nami|crocodile|uta)_/.test(d.key)) {
+          const id=d.key.match(/^dialogue_(hancock|zoro|law|ace|nami|crocodile|uta)_/)[1];
+          const candidate=window.NpcDialogue?.encounterFor(id);
+          if(candidate?.key===d.key) x=candidate;
+        }
+        if(!x) {
+          // 자주 발생하는 동적 후속 사건은 현재 상태에서 실행 가능한 팩토리를 재연결한다.
+          const factories = {
+            tragedy_elegia:()=>elegiaDestructionScene(),
+            job_recruit:()=>recruitScene(),
+            fruit_crew:()=>fruitCrewScene(),
+            crew_policy_found:()=>CrewPolicy.selection(),
+            crew_policy_switch:()=>CrewPolicy.switchScene(),
+            pirate_king_ending:()=>pirateKingEndingScene(),
+            rokushiki_special_training:()=>rokushikiTrainingScene(true),
+            kid_dream:()=>kidDreamScene(),
+             dream_pick:()=>dreamPickScene(false),
+             dream_repick:()=>dreamPickScene(true),
+             dream_after_completion:()=>d.choices?.includes("은퇴하고 조용히 여생을 보낸다") && p.dream && p.age<60
+               ? dreamRetireScene(DREAMS[p.dream.id]) : newDreamAfterCompletion(),
+          };
+          if(Object.hasOwn(factories,d.key))x=factories[d.key]();
+          else if(/^ship_job(?:_|$)/.test(d.key))x=shipJobScene();
+        }
+        return x;
+      }
       function restoreYearQueue(data, allowPartial=false, sortMode="native") {
         if (!data || data.v!==1 || data.age!==p.age || !data.start || !Array.isArray(data.rolls) || !Array.isArray(data.pending) || !data.pending.length) return false;
         const latest=p, random=Math.random, originalScenes=scenes, originalIndex=sceneIndex;
@@ -23890,6 +24139,8 @@
           // These two fields are newly generated bookkeeping, not player rewards.
           const futureCursor=p.flags?.tokiFuture?.eventMixCursor;
           const futureAdventure=p.flags?.tokiFuture?.adventure;
+          const steps=data.steps?.length?unpackYearSteps(data.steps,data.start):null;
+          const made=steps&&replayYearSteps(steps,pool);
           p=mergeResumeState(p,latest);
           if(migrating){
             const state=p.flags.tokiFuture;
@@ -23898,6 +24149,7 @@
           }
           relinkPlaces();
           const queue=[];
+          let seq=data.seq||0;
           // 이미 표시된 자동 사건은 설명만 복원한다. 효과/보상은 최신 p에 들어 있다.
           for(let i=0;i<data.pending.length;i++){
             const d=data.pending[i];
@@ -23915,103 +24167,21 @@
                 const meeting=window.NpcDialogue?.restoreMeeting(d);
                 if(meeting)x=meeting;
               }
-              // 뉴스는 ID가 안정적이며 기존 미완료 예약/지역 사건을 다시 구성할 수 있다.
-              if(!x && d.reserved && d.milestone && !seenCanon(d.milestone)){
-                const ev=CANON_EVENTS.find(e=>e.id===d.milestone);
-                if(ev)x=canonNewsScene(ev);
-              }
-              if(!x && d.local && canonMilestoneInProgress(d.local)){
-                const ev=CANON_EVENTS.find(e=>e.id===d.local);
-                if(ev){
-                  const locals=expandCanonNews(canonNewsScene(ev));
-                  x=locals.find(v=>String(sceneKey(v))===d.key&&v.title===d.title)||null;
-                }
-              }
+              if(!x)x=restoreCanonScene(d);
             }
             const planned=x; // 올해 예정에 실제로 있던 사건
-            if(!x && /^(?:elegia_(?:pre|post)_|(?:pe|pk|pf)_p57(?:_|$)|pl_elegia$)/.test(d.key)){
-              x=window.restoreElegiaScene?.(d.key)||null;
-              if(x&&d.title==="에레지아 — "+x.title)x.title=d.title;
-            }
-            if(!x && /^(annual_extra_|pl_weatheria_)/.test(d.key)){
-              x=annualSupplementPool().find(s=>s.key===d.key)||window.SpecialIslands?.supplements().find(s=>s.key===d.key)||null;
-              if(x){x._annualQueued=true;if(d.title==="웨더리아 — "+x.title)x.title=d.title;}
-            }
-            if(d.key.startsWith("special_")&&d.choices!==null&&d.specialPlace===p.place?.name){
-              x=window.SpecialIslands?.restore(d)||x;
-            }
-            if(d.key.startsWith("goro_funding_")) x=window.GoroFunding?.restore(d.key)||null;
-            if(!x&&d.key==="goro_preflight")x=window.GoroFunding?.restoreTrial(d.key)||null;
-            if(d.key.startsWith("dream_wealth_")) x=wealthMilestoneScene(d.key.slice("dream_wealth_".length));
-            if(!x&&d.key.startsWith("blade_"))x=window.BladeQuest?.restore(d.key)||null;
-            if(!x&&d.key.startsWith("side_dream_"))x=window.SideDream?.restore(d.key)||null;
-            if(!x&&d.key.startsWith("dream_trial_"))x=dreamTrialScene(d.key.slice("dream_trial_".length));
-            if(!x&&d.key==="companion_dream_sanji_training")x=sanjiScene({restore:true});
-             if(!x&&d.key.startsWith("companion_dream_"))x=companionDreamRoute.restore(d.key);
-            if(d.key.startsWith("imu_trust_")) {const candidate=imuPurgeScene();x=candidate?.key===d.key?candidate:null;}
-            if(d.key==="imu_exile_future") x=imuExileScene();
-            if(d.key==="imu_trust_rebellion_final") x=imuTrustRebellionFinal();
-            if(!x && /^toki_future_(?:cast|reuse)_result_/.test(d.key) && d.choices===null) x={key:d.key,title:d.title,body:d.body,choices:null,essential:true,sdId:d.sdId,sdFoe:d.sdFoe,sdFoeName:d.sdFoeName};
-            if(!x && /^(?:life_|toki_future_)beauty_/.test(d.key))x=window.BeautyHobby?.restore(d.key)||null;
-            if(!x && /^(toki_future_|canon_future_|toki_practice$|toki_departure$)/.test(d.key))x=window.FutureTimeRoute?.restore(d.key)||null;
-            if(/^island_(?:governance$|opportunity_)/.test(d.key)){
-              x=window.IslandActions?.restore(d.key)||null;
-              if(!x||x.title!==d.title||(d.islandPlace&&d.islandPlace!==x.islandPlace)){missing++;continue;}
-            }
-            if(d.key==="warlord_offer") x=window.Warlord?.offerScene()||null;
-            if(!x && d.key.startsWith("intervention_")) x=window.CanonIntervention?.restoreScene(d.key)||null;
-            if(!x && d.key.startsWith("job_navy_warship_")) x=navyWarshipMissions()?.restore(d.key)||null;
-            if(d.key==="cp_witness") x=window.CipherPol?.restoreWitness(d)||null;
-            if(!x && d.key.startsWith("cp_dispatch_")) x=window.CipherPol?.restoreDispatch(d.key)||null;
-            if(d.key==="fan_letter_sabaody") x=window.FanLetter?.restore(d.key)||null;
-            if(d.key==="ranking_legend") x=window.RankingLegend?.restore()||null;
-            if(!x && d.key.startsWith("rumor_")) x=window.Rumors?.restore(d.key)||null;
-            if(!x && d.key.startsWith("nobr_")) x=window.NobleRoyal?.restore(d.key)||null;
-            if(!x && d.key.startsWith("cm_departure_")) x=window.CompanionManagement?.restore(d.key)||null;
-            if(!x && d.key.startsWith("impel_") && !d.key.startsWith("impel_arc_")) x=window.ImpelDown?.restore(d)||null;
-            if(!x && d.key.startsWith("lst_")) x=window.LifeStakes?.restore(d.key)||null;
-            if(!x && d.key.startsWith("cnd_")) x=window.SeaDuel?.restore(d.key)||null;
-            if(!x && d.key.startsWith("csi_")) x=window.CrewStandIn?.restore(d.key)||null;
-            if(!x && d.key.startsWith("ftr_")) x=window.FamilyTrade?.restore(d.key)||null;
-            if(!x && d.key.startsWith("cft_")) x=window.CharlotteFamily?.restore(d.key)||null;
-            if(!x && d.key.startsWith("adm_")) x=window.AdmiralEvents?.restore(d.key)||null;
-            if(!x && d.key.startsWith("srace_")) x=window.SpecialRaces?.restore(d.key)||null;
-            if(!x && d.key.startsWith("nr_")) x=window.NamedRecruit?.restore(d)||null;
-            if(!x && d.key.startsWith("hkn_")) x=window.HolyKnights?.restore(d.key)||null;
-            if(!x && d.key.startsWith("cel_ext_")) x=window.CelestialEvents?.restore(d.key)||null;
-            if(!x && d.key.startsWith("eld_ev_")) x=window.ElderEvents?.restore(d.key)||null;
-            if(!x && d.key.startsWith("cl_")) x=window.CanonMilestones?.restore(d.key)||null;
-            if(!x && d.key.startsWith("ff_")) x=window.FruitFinisher?.restore(d)||null;
-            if(!x && d.key.startsWith("fam_route_")) x=window.FamilyRoute?.restore(d.key)||null;
-            if(!x && d.key.startsWith("dialogue_crocodile_")) x=window.CrocodileRoute?.restore(d.key)||null;
-            if(!x && d.key.startsWith("dialogue_uta_")) x=window.UtaRoute?.restore(d.key)||null;
-            if(!x && d.key.startsWith("dialogue_nami_")) x=window.NamiRoute?.restore(d.key)||null;
-            if(!x && /^dialogue_(hancock|zoro|law|ace|nami|crocodile|uta)_/.test(d.key)) {
-              const id=d.key.match(/^dialogue_(hancock|zoro|law|ace|nami|crocodile|uta)_/)[1];
-              const candidate=window.NpcDialogue?.encounterFor(id);
-              if(candidate?.key===d.key) x=candidate;
-            }
-            if(!x) {
-              // 자주 발생하는 동적 후속 사건은 현재 상태에서 실행 가능한 팩토리를 재연결한다.
-              const factories = {
-                tragedy_elegia:()=>elegiaDestructionScene(),
-                job_recruit:()=>recruitScene(),
-                ship_job:()=>shipJobScene(),
-                fruit_crew:()=>fruitCrewScene(),
-                crew_policy_found:()=>CrewPolicy.selection(),
-                crew_policy_switch:()=>CrewPolicy.switchScene(),
-                pirate_king_ending:()=>pirateKingEndingScene(),
-                rokushiki_special_training:()=>rokushikiTrainingScene(true),
-                kid_dream:()=>kidDreamScene(),
-                 dream_pick:()=>dreamPickScene(false),
-                 dream_repick:()=>dreamPickScene(true),
-                 dream_after_completion:()=>d.choices?.includes("은퇴하고 조용히 여생을 보낸다") && p.dream && p.age<60
-                   ? dreamRetireScene(DREAMS[p.dream.id]) : newDreamAfterCompletion(),
-              };
-              if(Object.hasOwn(factories,d.key))x=factories[d.key]();
-            }
+            const restored=restoreSceneByKey(d,x);
+            if(restored===false){missing++;continue;}
+            x=restored;
             // 예정에는 있었지만 앞선 사건으로 신분 등이 바뀌어 이제 나올 수 없는 사건은, 이어서 할 때처럼 그 사건만 건너뛴다.
             if(!x&&planned){missing++;continue;}
+            const step=steps?.get(d.step);
+            if(!x&&step)x=made.get(step).find(v=>String(sceneKey(v))===d.key&&v.title===d.title)||null;
+            if(x&&step)x._yearStep=step;
+            // 떠나온 특수 섬에 묶인 사건은 보여 줄 차례가 와도 빠지므로 그 사건만 건너뛴다.
+            if(!x&&!d.counted&&d.specialPlace&&d.specialPlace!==p.place?.name){missing++;continue;}
+            // 이미 보여 준 이동 제안은 연모 상대에게 가는 뱃길로 바뀌어 있을 수 있다.
+            if(x&&i===0&&d.counted)window.RomanceRoute?.prepareMove?.(x);
             // Refreshed route plans are not necessarily identical to the year-start recipe.
             // Reconnect their callbacks to the actual current port, never to the old port.
             let descriptor=d;
@@ -24021,8 +24191,12 @@
             if(d.key==="voyage"&&d.choices!==null&&(!x||x._voyageOrigin!==p.place.name||x._voyageVessel!==p.vessel)){
               if(!p.vessel||!voyagePlanEligible()){missing++;continue;}
               const samePort=d.voyageOrigin===p.place.name;
-              x=voyageScene({refresh:true,passageName:samePort?d.voyagePassage:undefined});
+              const arg={passageName:samePort?d.voyagePassage:undefined}, rolls=[];
+              const redo={kind:"call",name:"voyage",arg,seq:seq+1,parent:null,parentStep:null,before:lifeSaveClone(p),rolls,tac:[]};
+              Math.random=()=>{const v=random();rolls.push(v);return v;};
+              try{x=voyageScene({refresh:true,...arg});}finally{Math.random=random;}
               if(x?.key!=="voyage"){missing++;continue;}
+              seq++;x._yearStep=redo; // 새로 만든 항해 계획에서 고른 뱃길도 다음 저장에서 이어진다
               descriptor={...d,body:x.body,choices:samePort&&d.choices.every(t=>x.choices.some(c=>c.title===t))?d.choices:x.choices.map(c=>c.title)};
             }
             if(!x || String(sceneKey(x))!==d.key || (x.title!==descriptor.title && !(d.reserved&&d.milestone==="marineford")) || !resumeSceneFromDescriptor(x,descriptor)){
@@ -24064,7 +24238,7 @@
           const warlordOffer=window.Warlord?.offerScene();
           if(warlordOffer&&!scenes.some(s=>s?.key===warlordOffer.key))
             scenes.splice(Math.min(1,scenes.length),0,warlordOffer);
-          lifeYearReplay={owner:p,age:p.age,start:data.start,rolls:(migrating||specialMigration)?replayRolls:data.rolls,islandAccess:data.islandAccess||0,tune:data.tune??1};
+          lifeYearReplay={owner:p,age:p.age,start:data.start,rolls:(migrating||specialMigration)?replayRolls:data.rolls,islandAccess:data.islandAccess||0,tune:data.tune??1,seq};
           success=true;
         } catch(e) {
           console.warn("Saved scene reconstruction incomplete",e);
@@ -34870,7 +35044,7 @@
           x._refresh?.();
         }
         if(x?.key==="voyage"){
-          const fresh=refreshQueuedVoyage(x);
+          const fresh=recordYearStep("call",null,{name:"voyage"},()=>refreshQueuedVoyage(x));
           if(fresh!==x){
             if(fresh)scenes[sceneIndex]=fresh;
             else scenes.splice(sceneIndex,1);
@@ -34915,7 +35089,7 @@
         }
         // 확률 통과는 예약에 불과하다. 지역 전투를 먼저 실제 위치에서 진행한 뒤 결과 뉴스로 확정한다.
         if (x._canonReserved && !x._canonExpanded) {
-          scenes.splice(sceneIndex,1,...expandCanonNews(x));
+          recordYearStep("call",null,{name:"canon_news",arg:x._canonMilestone},()=>{scenes.splice(sceneIndex,1,...expandCanonNews(x));});
           showScene();
           return;
         }
@@ -34926,7 +35100,7 @@
         }
         let body = x.body;
         if (x.effect && !x.applied) {
-          if (!x.choices) applyAutoEffect(x);
+          if (!x.choices) recordYearStep("auto",x,{},()=>applyAutoEffect(x));
           else {
             const beforeEffect = p.money,huntBefore=Number(p.flags?.hunterPayoutTotal)||0;
             x.effect();
@@ -51656,7 +51830,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="world-map-artwork.js?v=1" defer></script>
     <script src="island-routes.js?v=marineford1" defer></script>
     <script src="visit-history.js?v=1"></script>
-    <script src="world-map.js?v=marineford1" defer></script>
+    <script src="world-map.js?v=yearstep1" defer></script>
     <script src="warlord.js?v=srace1" defer></script>
     <script src="story-final-data.js?v=existingArt1" defer></script>
     <script src="dead-end-race.js?v=1" defer></script>
