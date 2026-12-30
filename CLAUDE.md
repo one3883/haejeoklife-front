@@ -716,6 +716,12 @@ kid: {
 - 랭킹 서버(`api.haejeoklife.com`)가 오류를 내거나 연결되지 않으면 랭킹 자리에 "랭킹 점검 중" 안내(`.ranking-maintenance`)가 뜨고, 다시 응답하면 저절로 사라진다. 손으로 켜고 끄는 값은 없다. 플레이어의 인터넷이 끊긴 때는 띄우지 않는다.
 - 검수: `node tools/test-ranking-maintenance.cjs`.
 
+### 등록하지 못한 기록 보관 (`ranking.js`)
+
+- 등록을 보내기 전에 기록을 `haejeoklife_ranking_retry_v1`(최대 10개)에 보관하고, 성공하면 지운다. 실패했거나 답을 기다리다 창을 닫으면 첫 화면 랭킹 위 "등록하지 못한 기록"에서 닉네임을 고쳐 다시 등록하거나 지울 수 있다.
+- `unsure`는 서버 답을 받지 못해 이미 등록됐을 수도 있는 기록이다. 겹쳐 등록되지 않게 저절로 다시 보내지 않고, 랭킹을 먼저 확인하라고 알린다. 서버가 거절한(4xx) 기록에는 붙지 않는다.
+- 검수: `node tools/test-ranking-retry.cjs`.
+
 
 ## 이런 사람이 있었다 (`ranking-legend.js`)
 

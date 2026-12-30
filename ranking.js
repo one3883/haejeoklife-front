@@ -160,6 +160,7 @@
     if (!lastPayload) return;
     submitted = false;
     submitting = false;
+    keepId = `${Date.now().toString(36)}-${Math.floor(performance.now() * 1000).toString(36)}`;
     // 단계 줄이기: 닉네임 입력칸을 처음부터 펼치고 캐릭터 이름을 미리 채워, '랭킹 등록' 한 번만 누르면 되게 한다.
     // (휴대폰 키보드가 갑자기 올라오지 않도록 자동 포커스는 하지 않는다)
     $('ranking-form').hidden = false;
@@ -171,6 +172,93 @@
     panel.hidden = false;
     panel.style.display = '';
     refreshRankings();
+  }
+  // 등록하지 못한 기록 보관함: 새로고침하거나 창을 닫아도 첫 화면에서 다시 등록할 수 있다.
+  // 항목 {id, nickname, entry, at, unsure}. unsure = 서버 답을 받지 못해 이미 등록됐을 수도 있음.
+  const KEEP_KEY = 'haejeoklife_ranking_retry_v1', KEEP_MAX = 10;
+  const retrying = new Set();
+  let keepId = null;
+  function keptRecords() {
+    try {
+      const list = JSON.parse(localStorage.getItem(KEEP_KEY) || '[]');
+      return Array.isArray(list) ? list.filter(x => x && typeof x.id === 'string' && x.entry && typeof x.entry === 'object' && !Array.isArray(x.entry)) : [];
+    } catch { return []; }
+  }
+  function writeKept(list) {
+    try {
+      if (list.length) localStorage.setItem(KEEP_KEY, JSON.stringify(list.slice(-KEEP_MAX))); else localStorage.removeItem(KEEP_KEY);
+      return true;
+    } catch { return false; }
+  }
+  function keepRecord(item) {
+    const list = keptRecords(), at = list.findIndex(x => x.id === item.id);
+    if (at >= 0) list[at] = item; else list.push(item);
+    return writeKept(list);
+  }
+  const dropRecord = id => writeKept(keptRecords().filter(x => x.id !== id));
+  // 서버가 이유를 들어 거절한 것(4xx)만 '확실히 등록 안 됨'으로 본다.
+  const rejected = error => error.status >= 400 && error.status < 500;
+  const failText = error => error.name === 'AbortError' ? '응답 시간이 초과되었습니다. 등록 여부를 확인한 후 다시 시도해 주세요.' : navigator.onLine !== false && (error.name === 'TypeError' || error.status >= 500) ? '랭킹 점검 중이라 등록하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' : `등록에 실패했습니다. ${error.message}`;
+  const sendRecord = (nickname, entry) => request(API, { method: 'POST', body: JSON.stringify({ ...entry, nickname }) });
+  const rankText = data => `오늘 ${format(data.myRank)}위 · 역대 ${format(data.myAllTimeRank)}위`;
+  function showNewRanks(entry, data) {
+    ++generations.today;
+    if (entry.scoreVersion === 3) panelsFor('today').forEach(el => renderRanking(el, data));
+    else refreshBoard('today');
+    refreshBoard('all-time');
+  }
+  function renderKept(notice = '', failedId = null) {
+    const home = $('ranking-home');
+    if (!home) return;
+    let box = $('ranking-retry');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'ranking-retry';
+      box.addEventListener('submit', retryRecord);
+      box.addEventListener('click', event => {
+        const id = event.target.closest('[data-retry-drop]')?.dataset.retryDrop;
+        if (!id || retrying.has(id) || !confirm('이 기록을 지울까요? 지우면 다시 등록할 수 없습니다.')) return;
+        dropRecord(id);
+        renderKept();
+      });
+      home.querySelector('.ranking-head').after(box);
+    }
+    // 다른 기록에 적던 닉네임이 다시 그릴 때 사라지지 않게 한다.
+    const typed = new Map([...box.querySelectorAll('form')].map(f => [f.dataset.retryId, f.elements.nickname.value]));
+    const list = keptRecords();
+    box.hidden = !list.length && !notice;
+    box.innerHTML = (list.length ? `<strong>📌 등록하지 못한 기록 ${list.length}개</strong>` : '') + list.map(x => `<form class="ranking-form" data-retry-id="${esc(x.id)}">
+      <span class="small">${esc(clean(x.entry.title, 40) || '칭호 없음')} · ${format(x.entry.age)}세 · ${format(x.entry.totalScore)}점</span>
+      ${x.unsure ? '<span class="small">서버의 답을 받지 못한 기록입니다. 이미 등록되었을 수 있으니 랭킹을 먼저 확인해 주세요.</span>' : ''}
+      <div class="ranking-formline"><input name="nickname" type="text" maxlength="12" required aria-label="등록할 닉네임 (최대 12자)" value="${esc(typed.get(x.id) ?? nicknameClean(x.nickname))}"><button class="btn" type="submit" ${retrying.has(x.id) ? 'disabled' : ''}>다시 등록</button><button class="btn secondary" type="button" data-retry-drop="${esc(x.id)}" ${retrying.has(x.id) ? 'disabled' : ''}>지우기</button></div>
+      <p class="ranking-message" role="status">${retrying.has(x.id) ? '기록을 등록하는 중입니다…' : x.id === failedId ? esc(notice) : ''}</p>
+    </form>`).join('') + (notice && !failedId ? `<p class="ranking-message" role="status">${esc(notice)}</p>` : '');
+  }
+  async function retryRecord(event) {
+    event.preventDefault();
+    const form = event.target, id = form.dataset.retryId;
+    if (retrying.has(id)) return;
+    const item = keptRecords().find(x => x.id === id);
+    // 다른 창에서 이미 등록했거나 지운 기록
+    if (!item) { renderKept('이미 등록했거나 지운 기록입니다.'); return; }
+    const nick = nicknameClean(form.elements.nickname.value).trim();
+    if (!nick) { renderKept('닉네임을 1~12자로 입력해 주세요.', id); return; }
+    form.elements.nickname.value = nick;
+    retrying.add(id);
+    keepRecord({ ...item, nickname: nick, unsure: true });
+    renderKept();
+    try {
+      const data = await sendRecord(nick, item.entry);
+      retrying.delete(id);
+      dropRecord(id);
+      renderKept(`랭킹 등록이 완료되었습니다! ${rankText(data)}`);
+      showNewRanks(item.entry, data);
+    } catch (error) {
+      retrying.delete(id);
+      // 앞서 답을 못 받은 적이 있으면, 이번에 거절됐어도 그때 등록됐을 수 있다.
+      keepRecord({ ...item, nickname: nick, unsure: !!item.unsure || !rejected(error) });
+      renderKept(failText(error), id);
+    }
   }
   function showRankingForm() {
     if (!challengeActive() || !lastPayload || submitted || submitting) { if (!challengeActive()) hideDeathRanking(); return; }
@@ -190,22 +278,27 @@
     submitting = true;
     $('ranking-submit').disabled = true;
     message.textContent = '기록을 등록하는 중입니다…';
+    // 답을 기다리는 동안 창이 닫혀도 남도록 보내기 전에 먼저 보관한다.
+    const item = { id: keepId, nickname: nick, entry, at: Date.now(), unsure: true };
+    const before = keptRecords().find(x => x.id === item.id);
+    keepRecord(item);
     try {
-      const data = await request(API, { method: 'POST', body: JSON.stringify({ nickname: nick, ...entry }) });
+      const data = await sendRecord(nick, entry);
+      dropRecord(item.id);
+      renderKept();
       if (entry !== lastPayload) return;
       submitted = true;
       $('ranking-form').hidden = true;
       $('ranking-register-open').hidden = true;
       $('ranking-my-rank').hidden = false;
-      $('ranking-my-rank').textContent = `오늘 ${format(data.myRank)}위 · 역대 ${format(data.myAllTimeRank)}위`;
+      $('ranking-my-rank').textContent = rankText(data);
       message.textContent = '랭킹 등록이 완료되었습니다!';
-      ++generations.today;
-      if (entry.scoreVersion === 3) panelsFor('today').forEach(el => renderRanking(el, data));
-      else refreshBoard('today');
-      refreshBoard('all-time');
+      showNewRanks(entry, data);
     } catch (error) {
+      const kept = keepRecord({ ...item, unsure: !!before?.unsure || !rejected(error) });
+      renderKept();
       if (entry !== lastPayload) return;
-      message.textContent = error.name === 'AbortError' ? '응답 시간이 초과되었습니다. 등록 여부를 확인한 후 다시 시도해 주세요.' : navigator.onLine !== false && (error.name === 'TypeError' || error.status >= 500) ? '랭킹 점검 중이라 등록하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' : `등록에 실패했습니다. ${error.message}`;
+      message.textContent = failText(error) + (kept ? ' 기록은 이 기기에 보관했습니다. 첫 화면의 랭킹에서도 다시 등록할 수 있습니다.' : '');
       // 타임아웃이나 연결 끊김 시 서버에 등록됐을 수 있으므로 무조건 재전송하지 않도록 안내합니다.
     } finally {
       if (entry === lastPayload) {
@@ -215,6 +308,7 @@
     }
   }
   hideDeathRanking();
+  renderKept();
   $('ranking-register-open')?.addEventListener('click', showRankingForm);
   $('ranking-nickname')?.addEventListener('input', event => { event.target.value = nicknameClean(event.target.value); });
   // 미리 채운 캐릭터 이름을 바꾸고 싶을 때 바로 새로 쓸 수 있게, 입력칸을 누르면 전체 선택한다.
