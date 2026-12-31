@@ -2309,6 +2309,7 @@
                   background: #0b1622;
                 "
               ></div>
+              <div class="notice small" id="healthWarn" role="status" hidden></div>
               <h2 class="eventtitle" id="eventTitle">당신의 탄생</h2>
               <div class="scene" id="scene"></div>
               <div id="sceneFruitAvatar" class="fruit-avatar-strip" hidden></div>
@@ -3830,6 +3831,7 @@
         const lover = window.NpcDialogue?.canonLover();
         $("familyline").textContent =
           `${p.race} · ${p.family} · 부모: ${p.parentProfile?.occupation || "미상"} (${p.parentProfile?.rank || "미상"}) · 재산 ${p.parentProfile?.wealth || "미상"} · ${p.parents}${p.partner ? " · 배우자: " + p.partner : ""}${lover ? " · 연인: " + lover.name : ""}${p.children ? " · 자녀 " + p.children + "명" : ""}`;
+        renderHealthWarning();
         $("stats").innerHTML =
           stat("건강", p.health, maxHealth() < 100 ? "/" + maxHealth() : "") +
           stat("행복", p.happiness) +
@@ -4355,6 +4357,20 @@
         p.focus = name;
         log(`올해의 초점을 '${name}'(으)로 변경함`);
         render();
+      }
+      // 사망 위험이 뛰는 건강(30 미만·15 미만, deathRiskBase)에서 미리 알린다.
+      function healthWarning(q = p) {
+        if (!q || q.story || finished || q.flags?.impelDown || q.flags?.pendingDeath || q.health <= 0 || q.health >= 30) return "";
+        return q.health < 15
+          ? "🆘 목숨이 위태로운 상태입니다. 작은 부상이나 병에도 죽을 수 있습니다."
+          : "⚠️ 몸이 위험한 상태입니다. 무리하면 목숨을 잃을 수 있으니 건강을 먼저 돌보세요.";
+      }
+      function renderHealthWarning() {
+        const el = $("healthWarn"), text = healthWarning();
+        if (!el) return;
+        el.hidden = !text;
+        if (el.textContent !== text) el.textContent = text;
+        el.style.borderColor = el.style.color = text ? "var(--red)" : "";
       }
       function stat(n, v, max = "") {
         return `<div class="stat"><div class="stathead"><span>${n}</span><b>${Math.round(v)}${max}</b></div><div class="bar"><div class="fill" style="width:${clamp(v)}%"></div></div></div>`;
@@ -12855,6 +12871,7 @@
         const hp = (n) => {
           p.health += n;
         };
+        const revengeCost = (rate) => Math.max(5000, Math.round(annualSalary() * rate));
         const seeds = [
           [
             "hungry_child",
@@ -13227,8 +13244,27 @@
             0.2,
             null,
             "해적의 복수",
-            (n) => `밤길에서 흉터가 남은 ${n}가 칼을 뽑아 당신을 공격했다.`,
-            () => hp(-30),
+            (n) =>
+              `밤길 모퉁이에서 흉터 진 얼굴이 앞을 막아섭니다. 오래전 폭풍 뒤 해변에서, 당신이 현상금을 확인하러 간 사이 달아났던 해적 ${n}입니다. "그날 나를 팔려고 했지." 그 사람이 칼을 뽑고, 골목에는 당신 말고 아무도 없습니다.`,
+            null,
+            // 이 사건만으로는 죽지 않는다: 건강은 10 아래로 깎지 않는다.
+            [
+              ["칼을 맞받아 싸운다", "원한은 끝나지만 크게 다친다", "칼을 맞대고 묵은 원한을 끝냄", () => {
+                hp(-Math.max(0, Math.min(15, p.health - 10)));
+                p.combat += 4;
+                p.flags.f_scar_pirate_fought = true;
+              }],
+              ["짐을 던지고 달아난다", "몸은 성하지만 두고두고 분하다", "짐을 버리고 밤길을 빠져나옴", () => {
+                money(-revengeCost(0.1));
+                p.happiness -= 6;
+                p.flags.f_scar_pirate_fled = true;
+              }],
+              ["그날 일을 사과한다", "큰돈을 물어 주고 원한을 푼다", "돈을 물어 주고 지난 일을 사과함", () => {
+                money(-revengeCost(0.25));
+                p.relationship += 5;
+                p.flags.f_scar_pirate_peace = true;
+              }, () => p.money < revengeCost(0.25) ? "물어 줄 돈이 모자람" : null],
+            ],
           ],
           [
             "tavern_tab",
@@ -13307,10 +13343,15 @@
             minAge: 0,
             callbackValid: () => !m.resolved[id] && (!cond || cond()),
             choices: options
-              ? options.map(([title, result, fn]) => ({
+              ? options.map(([title, desc, result, fn, lock]) => typeof result === "string" ? ({
                   title,
-                  desc: result,
+                  desc,
+                  ...(lock ? { _lock: lock } : {}),
                   run: () => done(result, fn),
+                }) : ({
+                  title,
+                  desc,
+                  run: () => done(desc, result),
                 }))
               : null,
             ...(!options ? { effect: () => done("", effect) } : {}),
@@ -23789,6 +23830,21 @@
       // ── 해 중간에 끼어든 사건의 출처 ──
       // 선택·자동 효과·재회가 끼워 넣은 사건은 올해 초 목록에 없다. 그 사건을 만든 단계의
       // 직전 상태·난수·전략 전투 결과를 적어 두었다가, 불러올 때 그 단계만 다시 돌려 같은 사건을 얻는다.
+      // 사건으로 건강이 0이 되면 어느 사건이었는지 적어 둔다. 사인을 따로 정하지 않은 사건도 실제 원인으로 기록된다.
+      function noteFatalEvent(title, pick = "") {
+        if (!p || p.story) return;
+        if (p.health <= 0 && title) p.flags.fatalEvent = { title: String(title), pick: String(pick || "") };
+        else delete p.flags.fatalEvent;
+      }
+      function fatalEventCause() {
+        const e = p.health <= 0 && p.flags?.fatalEvent;
+        if (!e?.title) return null;
+        return {
+          type: `'${e.title}' 사건의 여파`,
+          detail: `'${e.title}' 사건에서 ${e.pick ? `'${e.pick}'${eul(e.pick)} 고른 뒤 ` : ""}몸이 더는 버티지 못했습니다. 바닥난 건강은 끝내 돌아오지 않았습니다.`,
+          fromEvent: true,
+        };
+      }
       function applySceneChoice(c, title, sourceChoices) {
         p.recentChoices.unshift(c.title);
         p.recentChoices = p.recentChoices.slice(0, 8);
@@ -23802,6 +23858,7 @@
         const _la = lastArchive();
         try { window.LifeStakes?.chose(p, c, sourceChoices, title); } catch (e) {}
         showResult(c, _b, _tr);
+        noteFatalEvent(String(title || "").replace(ageLabel() + " — ", ""), c.title);
         return _la;
       }
       // 장면을 만드는 함수만 다시 부르면 되는 단계. 이름은 저장에 남으므로 바꾸지 않는다.
@@ -32665,6 +32722,7 @@
       function finishCause(c) {
         if (!c) return c;
         c = { ...c, detail: c.detail || "" };
+        if (c.fromEvent) return c; // 실제 사건이 원인이므로 무기나 상대를 덧붙이지 않는다
         // Prison-specific causes already describe the actual circumstances.
         if (p.flags?.impelDown) return c;
         const t = c.type + " " + c.detail;
@@ -35112,6 +35170,7 @@
             eventIncomeBonus(beforeEffect, [sceneKey(x), x.title, x.summary].join(" "),p,huntBefore);
           }
           x.applied = true;
+          noteFatalEvent(x.title);
           if (x.summary) log(x.summary);
         }
         if (p.ship) {
@@ -35507,9 +35566,14 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       function deathDetails() {
         if (p.flags?.impelDown) return prisonDeathDetails();
         if (p.flags?.deathCause) return p.flags.deathCause;
+        const fromEvent = fatalEventCause();
+        if (fromEvent) return fromEvent;
         {
           let d = deathDetailsRaw();
           const a = p.age;
+          // 사건 없이 몸이 약해져 건강이 바닥났으면 전투나 습격을 사인으로 지어내지 않는다.
+          if (p.health <= 0 && !/^(?:병|질병|돌림병|노환)$/.test(d.type))
+            d = { type: "질병", detail: "약해진 몸이 한 해를 넘기지 못했습니다. 치료를 받았지만 바닥난 건강은 끝내 돌아오지 않았습니다." };
           if (VIOLENT.test(d.type) && Math.random() >= rankSafety())
             d = peacefulDeath();
           // 오인 사격·학살·약탈: 나이가 들수록 덜 휘말린다 (30세부터 줄어 75세 이후 8%)
@@ -35832,7 +35896,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           // 부활부활은 되살아난 순간 능력이 눈을 뜬다. 다른 열매가 먹을 때 얻는 전투력을 이때 얻는다.
           p.flags.revivalUsed=true;p.combat=clamp(p.combat+ri(...DevilFruits.acquisition[fruitGrade(power.name)]));
         }
-        delete p.flags.revivalPending;delete p.flags.pendingDeath;delete p.flags.deathCause;
+        delete p.flags.revivalPending;delete p.flags.pendingDeath;delete p.flags.deathCause;delete p.flags.fatalEvent;
         delete p.finalScore;delete p.lifeHeadline;
         p.health=Math.min(70,maxHealth());
         finished=false;paused=true;awaiting=false;
@@ -35898,13 +35962,15 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           !fatal &&
           !p.flags.revivalPending &&
           cause &&
-          !VIOLENT.test(cause.type) &&
+          (cause.fromEvent || (!VIOLENT.test(cause.type) &&
           !/살해|총격|독살|전투|교전|처형|공격|습격|총을 들/.test(
             cause.detail || "",
-          )
+          )))
         ) {
-          const type = cause.type;
-          const body = /노환/.test(type)
+          const type = cause.fromEvent ? "사건의 여파" : cause.type;
+          const body = cause.fromEvent
+            ? "방금 겪은 일로 몸이 한계를 넘었습니다. 상처와 피로가 한꺼번에 밀려오고, 일어서려 해도 다리에 힘이 들어가지 않습니다."
+            : /노환/.test(type)
             ? "오랜 세월을 견딘 몸이 급격히 쇠약해집니다. 이제 남은 시간이 얼마 없다는 것을 느낍니다."
             : /병|합병증/.test(type)
               ? "병세가 급격히 악화됩니다. 치료에도 몸은 회복되지 않고, 생명이 위태로운 상태입니다."
@@ -35921,7 +35987,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
                 : /병|합병증/.test(type)
                   ? "위독해진 병세"
                   : "생사의 갈림길"),
-            body + "\n\n위기의 원인: " + type,
+            body + "\n\n위기의 원인: " + cause.type,
             null,
             "마지막 순간",
           );
@@ -51800,7 +51866,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="rumors.js?v=1" defer></script>
     <script src="noble-royal.js?v=house1" defer></script>
     <script src="royal-houses.js?v=1" defer></script>
-    <script src="collection.js?v=knight1" defer></script>
+    <script src="collection.js?v=deathcause1" defer></script>
     <script src="canon-sd.js?v=redraw12" defer></script>
     <script src="beast-sd.js?v=1" defer></script>
     <script src="canon-life.js?v=knight1" defer></script>
