@@ -3024,8 +3024,8 @@
         autoEvent = false;
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null, islandAccessLegacyReplay=false;
       // 해마다 사건이 나올 확률의 버전. 저장된 해는 저장 당시 확률로 다시 만들어야 난수 기록과 맞는다.
-      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로 · 4: 무너진 세력의 재기 소식(canon-comeback.js) · 5·6: 꿈의 사건 간격(paced) · 11: 엘바프 연속 이야기(elbaf-saga.js) · 7: 라프텔 특수 섬(special-islands.js) · 8: 영입 명단에 네 명 추가(named-recruit.js) · 9: 이름난 사람의 자녀는 덜 노려짐(childDangerOpen) · 10: 패기 수련 사건 55% → 45%(hk_train). · 12: 산하 해적단은 모시는 사황과 우연히 싸우지 않음(yonko-vassal.js). 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
-      const YEAR_TUNE = 12;
+      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로 · 4: 무너진 세력의 재기 소식(canon-comeback.js) · 5·6: 꿈의 사건 간격(paced) · 11: 엘바프 연속 이야기(elbaf-saga.js) · 7: 라프텔 특수 섬(special-islands.js) · 8: 영입 명단에 네 명 추가(named-recruit.js) · 9: 이름난 사람의 자녀는 덜 노려짐(childDangerOpen) · 10: 패기 수련 사건 55% → 45%(hk_train). · 12: 산하 해적단은 모시는 사황과 우연히 싸우지 않음(yonko-vassal.js) · 13: 해군 영웅의 원작 강적 토벌 명령(navy-hunts.js). 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
+      const YEAR_TUNE = 13;
       let yearTune = YEAR_TUNE, yearSortMode = "native", yearSortCalls = 0;
       // 꿈의 사건이 나올 확률·간격. 예전에 저장된 해를 복구할 때만 그때 값(5판, 그 이전)을 쓴다.
       const paced = (now, v5, old) => (yearTune >= 6 ? now : yearTune >= 5 ? v5 : old);
@@ -4293,7 +4293,7 @@
             ([name, v]) =>
               `<button class="focusChoice ${p.focus === name ? "active" : ""}" onclick="setFocus('${name}')"><b>${name}</b><small>${v.desc}</small></button>`,
           )
-          .join("") + fruitChallengeButton();
+          .join("") + fruitChallengeButton() + navyHuntButton();
         const mini = $("focusMiniPc");
         if (mini) mini.innerHTML = focusMiniHTML();
       }
@@ -4322,6 +4322,7 @@
             )
             .join("") +
           fruitChallengeButton(true) +
+          navyHuntButton(true) +
           `</div>`
         );
       }
@@ -4335,10 +4336,27 @@
           : `<b>${label}</b><small>${description}</small>`;
         return `<button type="button" class="${compact ? "fm-chip" : "focusChoice"}" title="${description}" onclick="startFruitChallenge()"${reason ? " disabled" : ""}>${content}</button>`;
       }
+      // 해군 원수만 보이는 단추: 원작 강적을 골라 도전한다 (navy-hunts.js)
+      function navyHuntButton(compact = false) {
+        if (!window.NavyHunts?.visible()) return "";
+        const reason = NavyHunts.blockReason(), label = "강적에게 도전";
+        const description = reason || "원수의 토벌 명부에서 원작 강적을 직접 골라 도전합니다.";
+        const countdown = reason.match(/^\d+년/)?.[0];
+        const content = compact ? label + (countdown ? ` · ${countdown} 남음` : "") : `<b>${label}</b><small>${description}</small>`;
+        return `<button type="button" class="${compact ? "fm-chip" : "focusChoice"}" title="${description}" onclick="startNavyHunt()"${reason ? " disabled" : ""}>${content}</button>`;
+      }
+      function startNavyHunt() {
+        if (!window.NavyHunts || NavyHunts.blockReason()) return;
+        const list = recordYearStep("call",null,{name:"navy_hunt"},()=>NavyHunts.listScene());
+        if (list && fitScene(list)) openChallengeScene(list);
+      }
       function startFruitChallenge() {
         const challenge = recordYearStep("call",null,{name:"fruit_challenge"},()=>FruitUtility.challengeScene());
         if (!challenge || !fitScene(challenge)) return;
         p.flags.fruitChallengeAt = p.age;
+        openChallengeScene(challenge);
+      }
+      function openChallengeScene(challenge) {
         (p.seenScenes ||= {})[challenge.key] = p.age;
         if (scenesPending()) {
           // 현재 자동 사건의 효과는 이미 반영됐다. 남은 사건들은 도전 뒤에 이어진다.
@@ -4379,7 +4397,7 @@
         if (!choices) return null;
         const recent = new Set((p.recentChoices || []).slice(0, 8));
         const fresh = choices.filter(
-          (c) => c._hometownProject || c._romancePriority || !recent.has(c.title) || KEEP_CHOICE.test(c.title),
+          (c) => c._keep || c._hometownProject || c._romancePriority || !recent.has(c.title) || KEEP_CHOICE.test(c.title),
         );
         const pool = fresh.length >= 2 ? fresh : choices;
         const seen = new Set();
@@ -6852,7 +6870,7 @@
         if(!window.CompanionDream.sceneAllowed(p,key)||key.startsWith("companion_dream_"))return true;
         if(/^saga_(?:arr_|elder_)/.test(key))return true;
         if(s.specialPlace||/^special_|^pl_weatheria_|^arrive_/.test(key))return true;
-        if(/^(?:nyr_|elb_|yv_|goro_funding_|dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
+        if(/^(?:nyr_|elb_|yv_|nvh_|goro_funding_|dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
         return key.startsWith("world_control_") || key==="alliance_betray" || key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("dream_trial_") || key==="goro_preflight" || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
@@ -23849,6 +23867,7 @@
         reunion:()=>window.WorldMap?.queueReunion?.(),
         voyage:arg=>voyageScene({refresh:true,passageName:arg?.passageName}),
         fruit_challenge:()=>FruitUtility.challengeScene(),
+        navy_hunt:()=>window.NavyHunts?.listScene()||null,
         canon_news:id=>{const ev=CANON_EVENTS.find(e=>e.id===id);return ev?expandCanonNews(canonNewsScene(ev)):[];},
       };
       function recordYearStep(kind, parent, info, run) {
@@ -24112,6 +24131,7 @@
         if(!x && d.key.startsWith("elb_")) x=window.ElbafSaga?.restore(d.key)||null;
         if(!x && d.key.startsWith("yv_")) x=window.YonkoVassal?.restore(d.key)||null;
         if(!x && d.key.startsWith("adm_")) x=window.AdmiralEvents?.restore(d.key)||null;
+        if(!x && d.key.startsWith("nvh_")) x=window.NavyHunts?.restore(d.key)||null;
         if(!x && d.key.startsWith("nyr_")) x=window.NewYear?.restore(d.key)||null;
         if(!x && d.key.startsWith("srace_")) x=window.SpecialRaces?.restore(d.key)||null;
         if(!x && d.key.startsWith("nr_")) x=window.NamedRecruit?.restore(d)||null;
@@ -24609,7 +24629,7 @@
           case "navy_hero":
             condition(p.status==="해군","해군 신분");condition(["중장","대장","원수"].includes(p.rankTitle),"중장 이상 (현재 "+(p.rankTitle||p.job)+")");
             need("해군 공적",p.standing?.해군||0,90);need("주요 전공",Object.keys(f.navyDistinguishedWins||{}).length+(f.navyCommandVictories||0),6);need("지휘 성공",f.navyCommandVictories||0,2);
-            next=p.status!=="해군"?"해군에 입대하세요.":dreamTrialHint("navy_hero",missing)&&navyHeroBaseReady(p)?"영웅의 선택 사건에서 주민 구출 작전을 해결하세요.":"해군 임무와 지휘 작전을 성공시키고 승진하세요.";break;
+            next=p.status!=="해군"?"해군에 입대하세요.":dreamTrialHint("navy_hero",missing)&&navyHeroBaseReady(p)?"영웅의 선택 사건에서 주민 구출 작전을 해결하세요.":"해군 임무와 지휘 작전, 원작 강적의 토벌 명령을 성공시키고 승진하세요.";break;
           case "hometown": {
             need("고향 발전 점수",f.hometownDev||0,15);need("인간 기준 나이",p.age,16);condition(p.place?.name===p.birthPlace?.name&&!p.worldMap?.voyage,"고향에 머물기");
             condition(p.job!=="노예"&&!f.impelDown&&!/수감/.test(p.job||""),"자유로운 신분");
@@ -24697,7 +24717,7 @@
             .filter(([k, v]) => v > 0)
             .map(([k, v]) => `${STANDING_NAME[k]} ${v}`)
             .join(" · ");
-          db.innerHTML = `<b>꿈과 평판</b><br>${window.CanonMilestones?.summary?.(p) ? `<span class="small">${window.CanonMilestones.summary(p)}</span><br>` : ""}${window.NobleRoyal?.summary?.(p) ? `<span class="small">${window.NobleRoyal.summary(p)}</span><br>` : ""}${window.CelestialEvents?.summary?.(p) ? `<span class="small">${window.CelestialEvents.summary(p)}</span><br>` : ""}${civilianHint ? `<span class="small">${civilianHint}</span><br>` : ""}${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? (D.count ? D.count() : `진행 ${pr}%`) : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}${window.SideDream?.line() ? `<div class="small side-dream-line" style="opacity:.8">${window.SideDream.line()}</div>` : ""}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
+          db.innerHTML = `<b>꿈과 평판</b><br>${window.NavyHunts?.summary?.(p) ? `<span class="small">${window.NavyHunts.summary(p)}</span><br>` : ""}${window.CanonMilestones?.summary?.(p) ? `<span class="small">${window.CanonMilestones.summary(p)}</span><br>` : ""}${window.NobleRoyal?.summary?.(p) ? `<span class="small">${window.NobleRoyal.summary(p)}</span><br>` : ""}${window.CelestialEvents?.summary?.(p) ? `<span class="small">${window.CelestialEvents.summary(p)}</span><br>` : ""}${civilianHint ? `<span class="small">${civilianHint}</span><br>` : ""}${rankHint ? `<span class="small">${rankHint}</span><br>` : ""}${D ? `<span class="small">${D.name} — ${p.dream.status === "진행" ? (D.count ? D.count() : `진행 ${pr}%`) : p.dream.status}</span><div class="bar" style="margin:4px 0 6px"><div class="fill" style="width:${p.dream.status === "달성" ? 100 : pr}%"></div></div>` : `<span class="small">아직 꿈을 정하지 않았습니다.</span><br>`}${window.SideDream?.line() ? `<div class="small side-dream-line" style="opacity:.8">${window.SideDream.line()}</div>` : ""}<span class="small">평판: ${st || "없음"} <span style="opacity:.7">(현상금과 별개)</span></span>${
             p.traits
               ? `<br><span class="small">성향: ${Object.entries(p.traits)
                   .map(([k, v]) => `${k} ${v}`)
@@ -31345,6 +31365,7 @@
         };
       }
       function traitFrom(c, src) {
+        if (c._noTrait) return null; // 명부를 넘기는 것처럼 성향을 남기지 않는 선택
         if (p.flags?.shanksStory && p.story && Object.prototype.hasOwnProperty.call(c,"shanksTrait")) {
           if (!c.shanksTrait) return null;
           const t=p.traits||={용기:0,신중:0,선량:0,야심:0};
@@ -34555,7 +34576,7 @@
           )
             return "pirate";
           if (
-            /^(job_navytrain|job_superior|job_faction|job_bigop|job_admiral|adm_)/.test(
+            /^(job_navytrain|job_superior|job_faction|job_bigop|job_admiral|adm_|nvh_)/.test(
               k,
             )
           )
@@ -51866,7 +51887,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="marineford.js?v=2" defer></script>
-    <script src="special-islands.js?v=vassal1" defer></script>
+    <script src="special-islands.js?v=hunts1" defer></script>
     <script src="romance-conversations.js?v=uta1" defer></script>
     <script src="npc-dialogue.js?v=sync1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -51916,6 +51937,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="special-races.js?v=7" defer></script>
     <script src="charlotte-family.js?v=2" defer></script>
     <script src="admiral-events.js?v=1" defer></script>
+    <script src="navy-hunts.js?v=1" defer></script>
     <script src="elbaf-saga.js?v=1" defer></script>
     <script src="family-trade.js?v=2" defer></script>
     <script src="coming-of-age.js?v=2" defer></script>
@@ -51923,7 +51945,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="new-year.js?v=1" defer></script>
     <script src="pc-size.js?v=1" defer></script>
     <script src="update-news.js?v=1" defer></script>
-    <script src="side-dream.js?v=2" defer></script>
+    <script src="side-dream.js?v=3" defer></script>
     <script src="blade-quest.js?v=1" defer></script>
     <script src="canon-comeback.js?v=2" defer></script>
     <!-- 사황의 산하 해적단: 모시는 해적단과의 싸움, 산하 가입, 사황이 쓰러진 뒤 -->
