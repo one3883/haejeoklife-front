@@ -326,6 +326,8 @@ function canEncounter(P,name){
  if(globalThis.CanonLife?.isSelf?.(P,name))return false;
  // 샬롯 패밀리로 태어났으면 어머니와 형제들을 적으로 만나지 않는다.
  if(globalThis.CharlotteFamily?.hostile?.(P,name))return false;
+ // 사황의 산하 해적단은 모시는 해적단과 우연히 싸우지 않는다.
+ if(globalThis.YonkoVassal?.hostile?.(P,name))return false;
  const id=encounterId(name);
  if(!id)return true;
  if(globalThis.CanonLife?.isSelf?.(P,id))return false;

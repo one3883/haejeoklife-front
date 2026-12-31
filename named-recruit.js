@@ -179,6 +179,7 @@ function lockReason(P,c,e){
  const env=envOf(P,e);
  const b=baseLock(c);if(b)return b;
  const k=knownLock(c,env);if(k)return k;
+ if(globalThis.YonkoVassal?.hostile?.(P,CREWS[c.crew].name))return "모시는 해적단의 사람이라 데려올 수 없음";
  const era=eraReason(P,c,env);if(era)return era;
  if(!affinityOk(P,c,env))return "소속이 적대적이라 권유할 수 없음";
  const s=read(P);
@@ -230,6 +231,7 @@ function dbfLock(P,c,e){
  if(!isCaptain(P))return "자기 해적단을 가진 선장만 신청할 수 있음";
  if(!P.vessel)return "배가 있어야 신청할 수 있음";
  const k=knownLock(c,env);if(k)return k;
+ if(globalThis.YonkoVassal?.hostile?.(P,CREWS[c.crew].name))return "모시는 해적단의 사람이라 데려올 수 없음";
  const era=eraReason(P,c,env);if(era)return era;
  if(num(P.bounty)<cr.minBounty)return "현상금이 부족함 ("+cr.minBounty.toLocaleString("ko-KR")+" 베리 필요)";
  const s=read(P);

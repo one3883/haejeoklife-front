@@ -4746,9 +4746,9 @@
       img: "솜사탕 같은 구름 아래 과자 모양 섬들이 보이는 바다, 작은 해적선 옆으로 다가오는 화려한 순찰선",
       choices: [
         { title: "과자와 통행세를 바친다", desc: "비싸지만 무사히 지나간다", effect: { money: -80000, health: 1, log: "토트랜드 바다에 통행세를 바쳤다" } },
-        { title: "밤바다로 몰래 빠져나간다", desc: "성공하면 해적들 사이에 이름이 난다", effect: { reputation: 3, happiness: 2, log: "토트랜드 순찰선을 따돌리고 빠져나갔다" },
+        { title: "밤바다로 몰래 빠져나간다", desc: "성공하면 해적들 사이에 이름이 난다", effect: { reputation: 3, happiness: 2, memory: "과자 섬 사이로 숨죽인 밤", log: "토트랜드 순찰선을 따돌리고 빠져나갔다" },
           risk: { chance: 0.35, effect: { health: -12, log: "순찰선에 붙잡혀 혼쭐이 났다" } } },
-        { title: "산하 해적단이 되겠다고 한다", desc: "든든한 뒷배가 생기지만 대가가 있다", effect: { money: 100000, reputation: 2, happiness: -4, log: "토트랜드 해적단 산하로 들어갔다" },
+        { title: "산하 해적단이 되겠다고 한다", desc: "든든한 뒷배가 생기지만 대가가 있다", effect: { money: 100000, reputation: 2, happiness: -4, vassal: "빅맘", log: "빅맘의 산하 해적단이 됨" },
           risk: { chance: 0.25, effect: { health: -5, log: "충성의 증표로 수명 일부를 바쳤다" } } }
       ]
     },
@@ -6143,6 +6143,8 @@
     if (typeof ef.money === "number") p.money = Math.max(0, (p.money || 0) + ef.money);
     if (ef.skills && typeof sk === "function")
       for (const [k, v] of Object.entries(ef.skills)) if (SKILLS.includes(k) && typeof v === "number") sk(k, v);
+    // 사황의 산하에 들어간다 (yonko-vassal.js). 들어갈 수 없는 처지면 makeChoice가 선택지를 잠근다
+    if (ef.vassal) window.YonkoVassal?.join(ef.vassal);
     // 플래그: 한 번 세우면 지우지 않는다 (when.flags / when.notFlags와 회수 사건의 조건)
     if (Array.isArray(ef.flags) && p.flags) for (const f of ef.flags) p.flags[f] = true;
     // 신분별 평판: 반드시 gainStanding()으로 (14세 미만·노예는 게임이 막는다)
@@ -6195,6 +6197,7 @@
     const out = { title: c.title, desc: c.desc || "", run: runChoice(c), _pe: { traits: traitPlan(c) } };
     // result: 고른 뒤 '지난 선택' 상자에 보여 줄 결과 문장 (기록 한 줄보다 긴 장면 설명)
     if (c.result) out._result = c.result;
+    if (c.effect && c.effect.vassal) out._lock = () => window.YonkoVassal?.joinLock(c.effect.vassal);
     if (c.req) {
       const { traits, ...rest } = c.req; // 스탯·기술 조건은 게임의 req 그대로, 성향 조건은 따로 잠근다
       if (Object.keys(rest).length) out.req = rest;
