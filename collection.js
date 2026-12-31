@@ -44,7 +44,7 @@
     "니드호그의 힘으로 이무를 쓰러뜨림", "이무와 신의 기사단을 쓰러뜨림", "이무를 쓰러뜨린 오로성",
   ];
   const DEATHS = [
-    "노환", "병", "질병", "돌림병", "사고", "난파", "영아 사망", "가혹한 노동", "암살", "악마의 열매",
+    "노환", "병", "질병", "돌림병", "사고", "사건의 여파", "난파", "영아 사망", "가혹한 노동", "암살", "악마의 열매",
     "해적의 습격", "해군과의 교전", "해왕류의 습격", "부패 해군의 보복", "세계정부의 처형",
     "해군·정부 인물에게 피살", "탈출 실패", "천룡인의 변덕", "천룡인 습격 실패", "전직 천룡인에 대한 보복",
     "정상전쟁 전사", "해적 나포 작전 중 전사", "마리조아 습격 작전 중 전사", "CP0의 열매 회수 작전",
@@ -157,7 +157,7 @@
       if (m) add("dream", m[1]);
       else add("achievement", a);
     }
-    add("death", (cause && cause.type) || (p.flags && p.flags.deathCause && p.flags.deathCause.type));
+    add("death", (cause && (cause.fromEvent ? "사건의 여파" : cause.type)) || (p.flags && p.flags.deathCause && p.flags.deathCause.type));
     const seen = new Set();
     if (p.birthPlace && p.birthPlace.name) seen.add(p.birthPlace.name);
     if (p.place && p.place.name) seen.add(p.place.name);

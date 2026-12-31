@@ -688,6 +688,15 @@ kid: {
 - 검수: `node tools/test-new-year.cjs`. 자동 플레이로 보려면 `START`를 앞당긴 복사본을 `check.sh --game`으로 돌린다.
 
 
+## 사인과 건강 경고 (`index.html`)
+
+- 사건으로 건강이 0이 되면 `noteFatalEvent`가 `p.flags.fatalEvent`에 사건 제목과 고른 선택을 적고, `deathDetails()`가 "'○○' 사건의 여파"를 사인으로 쓴다(`fromEvent`). 사건이 `p.flags.deathCause`를 직접 정하면 그것이 먼저다. 회복하면 지운다. 도감에는 "사건의 여파" 한 칸으로 모인다.
+- 사건 없이 건강이 바닥나면 병·질병·노환만 사인이 된다. 해마다 하는 사망 추첨(`deathRisk`)의 확률과 사인은 그대로다.
+- 건강이 30 미만·15 미만이면 사건 제목 위에 경고(`#healthWarn`)가 뜬다. 스토리 모드·임펠다운에서는 뜨지 않는다.
+- "해적의 복수"(`callback_pay_healed_pirate`)는 싸운다·달아난다·사과한다 가운데 고르며, 건강을 10 아래로 깎지 않는다.
+- 검수: `node tools/test-death-cause.cjs`.
+
+
 ## 어른이 되기 전 (`coming-of-age.js`)
 
 - 15세 진로 선택은 전체 후보(`comingOfAge()`의 목록) 가운데 3~4개만 보인다(`ComingOfAge.pick`). 잠긴 길은 숨기고, 같은 신분·직업으로 가는 일반 진로는 하나만 남긴다.
