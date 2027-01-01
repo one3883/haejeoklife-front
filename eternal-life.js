@@ -1,14 +1,14 @@
 /* 불사의 삶과 그 끝: 신의 기사단·오로성(이무 본인 포함)이 100세를 넘긴 뒤. 일반 모드 전용.
- * - 100세부터는 한 턴에 10년이 흐르고 '영원의 시간' 사건(etn_decade_*)이 하나씩 나온다. 일반 사건은 나오지 않는다.
+ * - 100세가 넘어도 한 턴에 1년씩 흐르고 일반 사건도 그대로 나온다. '영원의 시간' 사건(etn_decade_*) 9개는 갈림길까지 몇 해에 하나씩, 한 인생에 한 번만 더해진다.
  * - 사람마다 다른 나이(CROSS, 125~170세)에 '영원의 갈림길'(etn_cross)이 온다. 그 전에도 '영원의 끝을 생각한다'로 앞당길 수 있다.
  * - 길 셋(rest 권능을 내려놓음 · rebel 이무에게 맞섬 · stay 영원히 남음)은 한 턴에 1년씩, 고른 일에 따라 다른 사건이 이어지다가 결말에 닿는다.
  *   길이는 사람마다 다르다(가운데 사건 3~6개).
- * 장면을 고를 때 난수를 쓰지 않는다(해시). YEAR_TUNE 14 이전에 저장된 해를 다시 만들 때는 나서지 않는다.
- * 상태: p.flags.eternal={cross,early,seen:[],lost:[],alive:[],jump,route,start,step,len,story:[],marks:{},prep,phase}. */
+ * 장면을 고를 때 난수를 쓰지 않는다(해시). YEAR_TUNE 14 이전에 저장된 해를 다시 만들 때는 나서지 않고, 14~17에 저장된 해(한 턴에 10년씩 흐르던 때)는 legacyYear로 다시 만든다.
+ * 상태: p.flags.eternal={cross,early,seen:[],at,route,start,step,len,story:[],marks:{},prep,phase}. */
 (function(root){
 "use strict";
 const P=()=>typeof p!=="undefined"?p:null;
-const FROM=100,STEP=10,CROSS=[125,170];
+const FROM=100,CROSS=[125,170];
 const g=(n,...a)=>typeof root[n]==="function"?root[n](...a):undefined;
 const tuned=()=>typeof yearTune==="undefined"||yearTune>=14;
 const freed=()=>{try{return worldFreed();}catch{return false;}};
@@ -21,7 +21,7 @@ const read=x=>x?.flags?.eternal||{};
 function state(x){
  const f=x.flags||={};
  if(!f.eternal){const s=f.eternal={seed:hash(seed(x))};s.cross=CROSS[0]+s.seed%(CROSS[1]-CROSS[0]+1);}
- const s=f.eternal;s.seen||=[];s.lost||=[];s.story||=[];s.marks||={};s.prep||=0;return s;
+ const s=f.eternal;s.seen||=[];s.story||=[];s.marks||={};s.prep||=0;return s;
 }
 const pick=(s,list,salt)=>list[hash(s.seed+"|"+salt)%list.length];
 const elder=x=>x.rankLevel>=5;
@@ -217,11 +217,8 @@ const wrap=(x,key,title,body,choices,extra={})=>{
 };
 function decadeScene(x,id){
  const d=DECADE[id],s=read(x);if(!d||s.route)return null;
- const lost=(s.lost||[]).slice(0,2),many=(s.lost||[]).length>2;
- const opening=(s.jump||0)>=STEP?"어느새 열 해가 흘렀습니다. ":(s.jump||0)>1?"몇 해가 더 흘렀습니다. ":"";
- const gone=lost.length?"\n\n그사이 "+lost.join(", ")+(many?" 등 여러 사람이":g("ga",lost[lost.length-1])||"이")+" 세상을 떠났습니다.":"";
- const go=o=>()=>{const q=state(x);q.seen.push(id);if(o===THINK)q.early=true;apply(x,o.e,o.log);};
- return wrap(x,"etn_decade_"+id,d[0],opening+d[1]+gone,[d[2],d[3],THINK].map(o=>({...o,go:go(o)})));
+ const go=o=>()=>{const q=state(x);q.seen.push(id);q.at=x.age;if(o===THINK)q.early=true;apply(x,o.e,o.log);};
+ return wrap(x,"etn_decade_"+id,d[0],d[1],[d[2],d[3],THINK].map(o=>({...o,go:go(o)})));
 }
 function crossScene(x){
  const s=read(x),take=(route,log)=>()=>{const q=state(x);Object.assign(q,{route,start:x.age,len:3+hash(q.seed+"|len|"+route)%4,story:[],marks:{},prep:0});delete q.phase;g("log",log);};
@@ -302,23 +299,28 @@ function decadeId(x){
  const s=read(x),all=Object.keys(DECADE),fresh=all.filter(k=>!s.seen.includes(k));
  return pick(s,fresh.length?fresh:all.filter(k=>k!==s.seen[s.seen.length-1]),"d"+s.seen.length);
 }
-function yearScenes(x){
+// 갈림길까지 남은 세월에 아홉 사건을 고르게 나눈다(3~8년 간격)
+const gap=s=>Math.max(3,Math.round((s.cross-FROM)/Object.keys(DECADE).length));
+const decadeDue=x=>{const s=read(x);return s.seen.length<Object.keys(DECADE).length&&x.age>=(s.at??FROM-1)+gap(s);};
+/* 길을 고르기 전에는 보통 한 해(build)를 그대로 살고, 사건 하나만 더한다. */
+function yearScenes(x,build){
+ const s=state(x);
+ if(!s.route&&freed()){Object.assign(s,{route:"rest",start:x.age,len:3+s.seed%3,story:[],marks:{},prep:0});}
+ if(s.route)return [storyScene(x)];
+ build();
+ const list=scenes.filter(Boolean);
+ if(!on(x)||list.some(k=>/^(?:imu_trust_(?!warning)|hkn_imu_final)/.test(k.key||"")))return list; // 이무의 소환·심판과 왕좌의 마지막 싸움이 먼저다
+ if(s.early||x.age>=s.cross)list.push(crossScene(x));
+ else if(decadeDue(x))list.push(decadeScene(x,decadeId(x)));
+ return list;
+}
+function legacyYear(x){
  const s=state(x);
  if(!s.route&&freed()){Object.assign(s,{route:"rest",start:x.age,len:3+s.seed%3,story:[],marks:{},prep:0});}
  if(s.route)return [storyScene(x)];
  const hand=root.HolyKnights?.finalScene?.(x);if(hand)return [hand];
- s.lost=(s.alive||[]).filter(id=>(x.npcs||[]).some(n=>n.id===id&&!n.alive)).map(id=>(x.npcs||[]).find(n=>n.id===id).name);
- const purge=g("imuPurgeScene");if(purge)return [purge]; // 소환과 심판은 해마다 이어진다
- const list=[g("nobleDuelScene")];
- list.push(s.early||x.age>=s.cross?crossScene(x):decadeScene(x,decadeId(x)));
- return list;
-}
-/* 이번 턴에 흐를 햇수. 길을 고르기 전에만 10년씩 흐르고, 갈림길의 나이를 넘기지 않는다. */
-function turnYears(x){
- if(!on(x))return 1;
- const s=state(x);s.alive=(x.npcs||[]).filter(n=>n.alive&&!n.dialogueCanonical).map(n=>n.id);
- const trust=x.flags.imuTrust?.stage;s.jump=s.route||s.early||freed()||(trust&&trust!=="normal"&&!imu(x))?1:Math.max(1,Math.min(STEP,s.cross-x.age));
- return s.jump;
+ const purge=g("imuPurgeScene");if(purge)return [purge];
+ return [g("nobleDuelScene"),s.early||x.age>=s.cross?crossScene(x):decadeScene(x,decadeId(x))];
 }
 function restore(key){
  const x=P();if(!on(x))return null;
@@ -329,23 +331,24 @@ function restore(key){
 const ROUTE={rest:"권능을 내려놓는 길",rebel:"이무에게 맞서는 길",stay:"영원히 남는 길"};
 function summary(x=P()){
  if(!on(x))return "";const s=read(x);
- return s.route?"영원의 끝: "+ROUTE[s.route]+(s.route==="rebel"?" · 결전 준비 "+Math.max(0,s.prep||0):""):"영원의 시간: 한 턴에 열 해씩 흐름";
+ return s.route?"영원의 끝: "+ROUTE[s.route]+(s.route==="rebel"?" · 결전 준비 "+Math.max(0,s.prep||0):""):"";
 }
 /* 한 해를 마칠 때의 안내 */
 function nextText(x=P()){
  if(!on(x)||!read(x).cross)return "";const s=read(x);
- return s.route||s.early?"마지막 길이 이어집니다. '다음 장면'을 누르면 다음 해로 넘어갑니다.":x.age>=s.cross?"":"이제 한 해는 너무 짧습니다. '다음 장면'을 누르면 긴 세월이 한꺼번에 흐릅니다.";
+ return s.route||s.early?"마지막 길이 이어집니다. '다음 장면'을 누르면 다음 해로 넘어갑니다.":"";
 }
-const api={nextText,on,state,turnYears,yearScenes,decadeScene,crossScene,storyScene,restore,summary,finalOdds,DECADE,R,THINK,CROSS,FROM};
+const api={nextText,on,state,gap,yearScenes,decadeScene,crossScene,storyScene,restore,summary,finalOdds,DECADE,R,THINK,CROSS,FROM};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 root.EternalLife=api;
 if(typeof buildYearScenes==="function"){
  const old=buildYearScenes;
  buildYearScenes=function(){
   if(!tuned()||!on(P()))return old.apply(this,arguments);
-  scenes=yearScenes(P()).filter(Boolean);sceneIndex=0;
+  const a=arguments;
+  scenes=(typeof yearTune!=="undefined"&&yearTune<18?legacyYear(P()):yearScenes(P(),()=>old.apply(this,a))).filter(Boolean);sceneIndex=0;
  };
 }
-// 이 시기에는 모자란 사건을 일반 사건으로 채우지 않는다
-if(typeof annualMinimum==="function"){const old=annualMinimum;annualMinimum=function(x=P()){return tuned()&&on(x)&&read(x).cross?0:old.apply(this,arguments);};}
+// 마지막 길을 걷는 동안에는 모자란 사건을 일반 사건으로 채우지 않는다
+if(typeof annualMinimum==="function"){const old=annualMinimum;annualMinimum=function(x=P()){return tuned()&&on(x)&&(read(x).route||read(x).cross&&typeof yearTune!=="undefined"&&yearTune<18)?0:old.apply(this,arguments);};}
 })(globalThis);
