@@ -233,6 +233,7 @@ function createAdapter(A={}){
    if(cost)P.money-=cost;
    run();return true;
   }});
+  const other=(c,...names)=>c&&Object.assign(c,{_rawGain:names}); // 제자에게 가는 수치
   const menu=()=>choice("다른 활동을 살펴본다","진행 중인 기록은 유지한다.",()=>{done(null,1)});
   const ev=(key,title,body,choices,opts={})=>({key:"saga_elder_"+key+"_"+age+"_"+turn,title,body,choices:choices.filter(Boolean),essential:true,major:true,saga:true,minAge:60,valid,callbackValid:valid,...opts});
   const open=key=>{done(key,0);const next=scene(P);if(next&&A.followUp)A.followUp(next);};
@@ -294,17 +295,17 @@ function createAdapter(A={}){
    }
    const visit=x.legacy&&x.rank>=0&&x.legacy.seen!==x.rank&&choice("제자의 "+shopOf(x.legacy.art).place+"에 들른다",shopOf(x.legacy.art).board+"과 "+shopOf(x.legacy.art).guest+"들의 반응을 본다",()=>{x.visiting=true;done("pupil",0);A.followUp?.(scene(P));});
    if(x.rank<0)return ev("pupil_train","제자의 독립 준비",stats+"\n\n"+W.prep,[
-    choice(W.teach[0],W.skill+" +14",()=>train("skill",14)),
+    other(choice(W.teach[0],W.skill+" +14",()=>train("skill",14)),W.skill),
     choice(W.teach[1],W.haki+" +12",()=>train("haki",12)),
     !x.ship&&choice(W.gear.title,W.gear.desc,()=>{x.ship=true;say(P,s,W.gear.log(n.name));done("pupil",1)},300000),
     x.skill>=35&&choice(W.launch.title,x.ship?W.launch.ready:W.launch.bare,()=>{if(!W.combat){x.launching=true;done("pupil",0);A.followUp?.(scene(P));return;}x.rank=0;updatePupil(P,x,n);if(W.launch.news)news(W.launch.news(n.name));say(P,s,W.launch.log(n.name));done("pupil",2)}),menu()],{dialogueNpcId:n.id});
    if(x.rank===4){
     const F=W.final;
-    if(x.final)return ev("pupil_completed",F.done,stats+"\n\n이제 제자는 자신의 시대를 살아가고 있습니다.",[choice("제자의 방문을 반갑게 맞는다","행복 +6 · 관계 +6",()=>{P.happiness=cap(num(P.happiness)+6);n.rel=cap(num(n.rel)+6);done(null,4)}),visit,menu()]);
+    if(x.final)return ev("pupil_completed",F.done,stats+"\n\n이제 제자는 자신의 시대를 살아가고 있습니다.",[other(choice("제자의 방문을 반갑게 맞는다","행복 +6 · 관계 +6",()=>{P.happiness=cap(num(P.happiness)+6);n.rel=cap(num(n.rel)+6);done(null,4)}),"관계"),visit,menu()]);
     return ev("pupil_final",F.title,stats+"\n\n"+F.body,[
      W.combat?P.health>=30&&choice("마지막 대련을 받아들인다","비치명적 실전 전투",()=>{const win=A.battle?.(n.name+" (제자)",-.26,true);x.final=true;n.rel=cap(num(n.rel)+6);say(P,s,win?F.win:F.lose,"두 세대의 마지막 승부");done(null,3)})
       :choice("마지막 솜씨 겨루기를 받아들인다","지면 스승의 체면이 깎인다",()=>{const win=rand()<.35;x.final=true;n.rel=cap(num(n.rel)+6);if(!win)P.happiness=cap(num(P.happiness)-3);say(P,s,win?F.win:F.lose,"두 세대의 마지막 승부");done(null,3)}),
-     choice("꿈을 이룬 제자를 축하한다","행복 +10 · 관계 +10",()=>{x.final=true;P.happiness=cap(num(P.happiness)+10);n.rel=cap(num(n.rel)+10);say(P,s,F.cheer);done(null,3)})],{dialogueNpcId:n.id});
+     other(choice("꿈을 이룬 제자를 축하한다","행복 +10 · 관계 +10",()=>{x.final=true;P.happiness=cap(num(P.happiness)+10);n.rel=cap(num(n.rel)+10);say(P,s,F.cheer);done(null,3)}),"관계")],{dialogueNpcId:n.id});
    }
    const target=W.trials[x.rank],danger=x.failStreak>=2;
    const chance=Math.max(.05,cap(28+x.skill*.42+x.haki*.25+(x.ship?10:0)-x.rank*13,93)/100+legacyBonus(x));

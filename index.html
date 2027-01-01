@@ -2516,7 +2516,7 @@
     </div>
     <script src="event-text-polish.js?v=2"></script>
     <script src="devil-fruits.js?v=daibutsu1"></script>
-    <script src="elder-legacy.js?v=elderStage1"></script>
+    <script src="elder-legacy.js?v=gain1"></script>
     <script src="faction-enemies.js?v=1"></script>
     <script src="fruit-avatar.js?v=daibutsu1"></script>
     <script src="fruit-utility.js?v=daibutsu1"></script>
@@ -4291,7 +4291,7 @@
         holder.innerHTML = Object.entries(options)
           .map(
             ([name, v]) =>
-              `<button class="focusChoice ${p.focus === name ? "active" : ""}" onclick="setFocus('${name}')"><b>${name}</b><small>${v.desc}</small></button>`,
+              `<button class="focusChoice ${p.focus === name ? "active" : ""}" onclick="setFocus('${name}')"><b>${name}</b><small>${gainText(v.desc)}</small></button>`,
           )
           .join("") + fruitChallengeButton() + navyHuntButton();
         const mini = $("focusMiniPc");
@@ -4318,7 +4318,7 @@
           Object.entries(options)
             .map(
               ([name, v]) =>
-                `<button type="button" class="fm-chip${p.focus === name ? " active" : ""}" aria-pressed="${p.focus === name}" title="${esc(v.desc)}" onclick="setFocus(${esc(JSON.stringify(name))})">${esc(name)}</button>`,
+                `<button type="button" class="fm-chip${p.focus === name ? " active" : ""}" aria-pressed="${p.focus === name}" title="${esc(gainText(v.desc))}" onclick="setFocus(${esc(JSON.stringify(name))})">${esc(name)}</button>`,
             )
             .join("") +
           fruitChallengeButton(true) +
@@ -4695,11 +4695,11 @@
               b.appendChild(label);
               if (c.desc) {
                 const description = document.createElement("small");
-                description.textContent = EventTextPolish.plain(c.desc);
+                description.textContent = EventTextPolish.plain(gainText(c.desc, c));
                 b.appendChild(description);
               }
             } else {
-              b.innerHTML = `<b>${lock ? "🔒 " : ""}${EventTextPolish.html(c.title)}</b><small>${EventTextPolish.html(c.desc || "")}${lock ? `<br><span style="color:var(--red)">${lock}</span>` : ""}${chipsHTML(c)}</small>`;
+              b.innerHTML = `<b>${lock ? "🔒 " : ""}${EventTextPolish.html(c.title)}</b><small>${EventTextPolish.html(gainText(c.desc || "", c))}${lock ? `<br><span style="color:var(--red)">${lock}</span>` : ""}${chipsHTML(c)}</small>`;
             }
             b.onclick = () => {
               if (!awaiting || lock) return;
@@ -24840,6 +24840,10 @@
       }
 
       // ── 지식·명성: 높을수록 오르기 어렵다 ──
+      const SLOW_RATE = {
+        knowledge: (v) => Math.max(0.08, 0.45 * (1 - v / 120)),
+        reputation: (v) => Math.max(0.1, 0.4 * (1 - Math.max(0, v) / 100)),
+      };
       function slowGain(key, prev, fn) {
         if (p[prev] === undefined) {
           p[prev] = p[key];
@@ -24850,12 +24854,33 @@
         p[prev] = p[key];
       }
       function slowStats() {
-        slowGain("knowledge", "_pk", (v) =>
-          Math.max(0.08, 0.45 * (1 - v / 120)),
-        );
-        slowGain("reputation", "_pr", (v) =>
-          Math.max(0.1, 0.4 * (1 - Math.max(0, v) / 100)),
-        );
+        slowGain("knowledge", "_pk", SLOW_RATE.knowledge);
+        slowGain("reputation", "_pr", SLOW_RATE.reputation);
+      }
+      // ── 글에 적힌 "지식 +4"를 지금 실제로 오를 값으로 바꿔 보여 준다 ──
+      // 이벤트 글에는 적는 값(감쇠 전)을 그대로 두고, 화면에 그릴 때만 이 함수를 거친다.
+      // 내가 아니라 다른 인물에게 가는 수치는 선택지에 _rawGain:["관계"]처럼 적어 그대로 둔다.
+      const GAIN_TEXT = { 지식: ["knowledge", "_pk"], 명성: ["reputation", "_pr"], 행복: ["happiness"], 관계: ["relationship"], 전투력: ["combat"], 건강: ["health"], 검술: null, 무투술: null, 요리: null, 의술: null, 장사: null, 제작: null, 항해술: null };
+      const SMALL_GAIN = "소폭 상승";
+      function realGain(name, n, c) {
+        const g = GAIN_TEXT[name];
+        if (g && SLOW_RATE[g[0]]) {
+          const v = Number(p[g[1]] ?? p[g[0]]) || 0,
+            // 지식을 clamp()로 올리는 사건은 100에서 먼저 잘린 뒤 덜 오른다
+            add = g[0] === "knowledge" && !/knowledge\s*\+=/.test(String(c?.run)) ? Math.min(n, Math.max(0, 100 - v)) : n;
+          return g[0] === "knowledge" ? Math.min(add * SLOW_RATE.knowledge(v), Math.max(0, 100 - v)) : add * SLOW_RATE.reputation(v);
+        }
+        const now = g ? Number(p[g[0]]) || 0 : Number(p.kid?.skills?.[name]) || 0,
+          cap = name === "건강" ? maxHealth() : name === "검술" && p.flags?.ragnir ? 150 : 100;
+        return Math.min(n, Math.max(0, cap - now));
+      }
+      function gainLabel(name, x) {
+        return Math.round(x) > 0 ? `${name} +${Math.round(x)}` : x > 0.01 ? `${name} ${SMALL_GAIN}` : `${name} 최대`;
+      }
+      function gainText(text, c) {
+        if (!p || !text || !/\+\d/.test(text)) return text;
+        return String(text).replace(/(^|[·,(]\s*)(지식|명성|행복|관계|전투력|건강|검술|무투술|요리|의술|장사|제작|항해술) ?\+(\d+)(?![\d.,]*\s*[%~–-])/g, (all, lead, name, n) =>
+          c?._rawGain?.includes(name) ? all : lead + gainLabel(name, realGain(name, +n, c)));
       }
 
       // ── 직업 조건 ──
@@ -31408,6 +31433,7 @@
         const n = (v, l, f = (x) => Math.round(x)) => {
           const x = f(v);
           if (x) d.push(`${l} ${x > 0 ? "+" : ""}${x.toLocaleString()}`);
+          else if (v > 0.01 && (l === "지식" || l === "명성")) d.push(`${l} ${SMALL_GAIN}`);
         };
         n(a.h - b.h, "건강");
         n(a.ha - b.ha, "행복");
@@ -51942,9 +51968,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="holy-knights.js?v=1" defer></script>
     <script src="celestial-events.js?v=4" defer></script>
     <script src="celestial-estate.js?v=1" defer></script>
-    <script src="elder-events.js?v=1" defer></script>
+    <script src="elder-events.js?v=gain1" defer></script>
     <script src="canon-milestones.js?v=knight1" defer></script>
-    <script src="fruit-finisher.js?v=1" defer></script>
+    <script src="fruit-finisher.js?v=2" defer></script>
     <script src="toki-future.js?v=berth1" defer></script>
     <script src="future-characters.js?v=luna1" defer></script>
     <script src="future-special-islands.js?v=marineford1" defer></script>
