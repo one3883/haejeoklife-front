@@ -3706,7 +3706,7 @@
         render();
         setEvent(
           "당신의 탄생",
-          `당신은 ${p.place.country}의 ${p.place.name}에서 태어났습니다.\n${window.RoyalHouses?.is(p) ? RoyalHouses.birthLine(p) : `출생 당시 가족 형편은 '${p.family}'이며, 부모의 재산 수준은 '${p.parentProfile.wealth}'입니다. 부모의 직업은 ${p.parentProfile.occupation}, 사회적 지위는 ${p.parentProfile.rank}입니다.`} ${p.parents} 살아갑니다. 이곳은 ${p.sea}에 속한 지역입니다.\n\n${placeInfo(p.place)}\n\n${eraLine()}\n\n이 세계에는 해적과 해군, 왕국과 세계정부가 존재합니다. 당신이 태어난 날에도 바다 어딘가에서는 누군가의 모험이 시작되고 있습니다.${window.CanonLife?.birthLine?.(p) || ""}`,
+          `당신은 ${p.place.country === p.place.name ? "" : p.place.country + "의 "}${p.place.name}에서 태어났습니다.\n${window.RoyalHouses?.is(p) ? RoyalHouses.birthLine(p) : `출생 당시 가족 형편은 '${p.family}'이며, 부모의 재산 수준은 '${p.parentProfile.wealth}'입니다. 부모의 직업은 ${p.parentProfile.occupation}, 사회적 지위는 ${p.parentProfile.rank}입니다.`} ${p.parents} 살아갑니다. 이곳은 ${p.sea}에 속한 지역입니다.\n\n${placeInfo(p.place)}\n\n${eraLine()}\n\n이 세계에는 해적과 해군, 왕국과 세계정부가 존재합니다. 당신이 태어난 날에도 바다 어딘가에서는 누군가의 모험이 시작되고 있습니다.${window.CanonLife?.birthLine?.(p) || ""}`,
           null,
           "출생 기록",
         );
@@ -13859,6 +13859,8 @@
       /* ===================== v16 추가 시스템 ===================== */
       // ── 섬 소개 ──
       const PLACE_INFO = {
+        "아마존 릴리":
+          "아마존 릴리는 그랜드 라인 전반부의 캄 벨트 안에 있는 여인섬입니다. 바람이 불지 않는 바다와 해왕류가 섬을 지키고, 둥근 바위산 안쪽 마을에서 쿠자 전사들이 뱀을 활로 삼아 살아갑니다. 본래 바깥의 남자를 들이지 않는 섬입니다.",
         "후샤 마을":
           "후샤 마을은 이스트 블루 고아 왕국의 변두리에 있는 작고 조용한 풍차 마을입니다. 언덕마다 풍차가 돌고, 항구 앞 주점에는 마을 사람들과 이따금 들르는 선원들이 모입니다. 뒤로는 산적이 산다는 콜보산이 펼쳐져 있습니다.",
         "그레이 터미널":
