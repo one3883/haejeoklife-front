@@ -25,7 +25,8 @@ const raftelReady=()=>typeof yearTune==="undefined"||yearTune>=7;
 // 루피·이무와의 결전이 끝나기 전에는 섬을 떠날 수 없고, 다른 사람의 배를 탄 선원은 혼자 떠나지 못한다.
 const raftelHeld=()=>(typeof atRaftel==="function"&&atRaftel())||!!window.CompanionDream?.member(p);
 // 신규 출생은 금지하되 기존에 이곳에서 태어난 어린이 저장은 성인이 될 때까지 원래 흐름을 유지한다.
-const legacyChild=()=>p?.age<16&&p?.birthPlace?.name==="쿠라이가나 섬"&&p.place?.name==="쿠라이가나 섬";
+// 보아 핸콕으로 살 때의 아마존 릴리(hancock-life.js)도 같다.
+const legacyChild=()=>p?.age<16&&(p?.birthPlace?.name==="쿠라이가나 섬"&&p.place?.name==="쿠라이가나 섬"||!!window.HancockLife?.child(p));
 // A newly added travel-only island must never fall into the deny-all filter
 // just because its dedicated event catalogue has not been written yet.
 const genericTravel=["unmapped","낯선 섬의 풍경","처음 보는 해안과 건물 사이로 여행자들이 오갑니다. 안전한 곳에서 주변을 살피거나 다음 항로를 준비할 수 있습니다.","주변의 항로 정보를 모은다","안전한 곳에서 휴식한다"];
@@ -70,9 +71,11 @@ fitScene=function(s){
 };
 const amazonVisits={
  "연인":["amazon_lover","쿠자 전사들의 반가운 인사","해안의 순찰대가 당신을 먼저 알아보고 손을 흔듭니다. 어느 길로 가면 핸콕을 만날 수 있는지 당연하다는 듯 알려 줍니다.","전사들과 안부를 나눈다","약속한 망루로 향한다"],
+ // 보아 핸콕으로 살 때: 외부인이 아니라 섬의 가족으로 맞는다
+ "본인":["amazon_self","섬이 부르는 이름","해안의 망루에서 뿔나팔이 울립니다. 쿠자 전사들이 일손을 멈추고 당신의 이름을 부릅니다. 커다란 뱀이 물가까지 마중 나와 머리를 숙입니다.","전사들의 안부를 묻는다","뱀의 머리에 기대어 쉰다"],
  "배우자":["amazon_spouse","아마존 릴리의 익숙한 항구","접안 줄을 받아 든 쿠자 전사가 여제의 가족에게 인사합니다. 지난번에 쓰던 잔을 궁전에 그대로 두었다는 말도 전해 줍니다.","항구 사람들에게 인사한다","궁전으로 돌아간다"]
 };
-const amazonRelationship=()=>window.NpcDialogue?.relationship("hancock")||null;
+const amazonRelationship=()=>window.HancockLife?.is(p)?"본인":window.NpcDialogue?.relationship("hancock")||null;
 // 해적왕이 된 뒤의 라프텔
 const raftelKingVisit=["raftel_king","해적왕이 된 아침","싸움이 끝난 라프텔에 조용한 아침이 옵니다. 선원들은 모닥불 자리에서 아직 자고 있고, 부러진 검과 찢어진 돛이 해변에 흩어져 있습니다. 이제 이 바다에서 당신을 모르는 사람은 없습니다.","해변에 남은 싸움의 흔적을 치운다","선원들이 깰 때까지 파도를 듣는다"];
 const raftelKing=()=>!!p.flags?.pirateKingAchieved;
@@ -99,6 +102,10 @@ const extraEvents={
  ["망루까지 안내하는 전사","쿠자 전사가 핸콕과 약속한 길을 먼저 비켜 주고, 돌아오는 길에 들러 차 한잔 하라고 권합니다.","전사와 함께 차를 마신다","약속 장소에 먼저 가서 기다린다","relationship",2,"happiness",1],
  ["쿠자와 나란히 활시위를 당기다","지나가던 전사가 연습용 활을 내밉니다. 바닷바람을 읽는 법을 보여 주겠다며 옆자리를 내어 줍니다.","사대에서 한 발 쏘아 본다","바람을 읽는 요령을 듣는다","knowledge",3,"health",-1],
  ["둘이 먹을 저녁거리","부두에서 낚시를 마친 전사가 핸콕과 함께 먹으라며 바구니를 건넵니다.","감사 인사를 하고 손질을 돕는다","핸콕에게 이웃의 안부도 전한다","relationship",2,"happiness",1]],
+ amazon_self:[
+ ["전사들의 아침 겨루기","투기장에서 젊은 전사들이 새벽부터 땀을 흘리고 있습니다. 당신이 들어서자 모두가 자세를 고쳐 잡고, 누가 먼저 나설지 서로 눈치를 봅니다.","한 사람씩 모두 상대해 준다","전사들의 자세를 말로 고쳐 준다","combat",3,"health",-3,"relationship",2,"몸은 고되지만 단련이 된다","다치지 않고 믿음을 얻는다"],
+ ["가장 큰 생선 한 마리","부엌에서 저녁 준비가 한창입니다. 전사들은 당신의 몫으로 가장 큰 생선을 남겨 두었다며 웃고, 곁에서는 아이들이 그 생선을 부러운 눈으로 바라봅니다.","생선을 아이들에게 나누어 준다","모두의 정성을 혼자 다 먹는다","relationship",3,"health",-1,"health",3,"배는 고프지만 웃음이 번진다","든든하게 기운을 차린다"],
+ ["섬을 지키는 그림자","섬을 둘러싼 바다에 커다란 그림자가 여럿 지나갑니다. 외부의 배를 막아 주는 해왕류지만, 쿠자의 배도 길을 잘못 들면 무사하지 못합니다.","뱀을 타고 나가 물길을 살핀다","망루에서 그림자의 수를 센다","knowledge",4,"health",-3,"knowledge",2,"위험하지만 길을 알게 된다","멀리서도 배울 것이 있다"]],
  amazon_spouse:[
  ["궁전에 익숙한 찻잔","궁전의 전사들이 당신이 자주 쓰던 잔을 내옵니다. 오후에는 임무를 마친 핸콕도 돌아올 거라고 합니다.","핸콕 몫의 찻물을 올려 둔다","함께 지내는 전사들과 이야기를 나눈다","happiness",2,"relationship",1],
  ["아침 순찰을 마친 사람들","익숙한 얼굴들이 해안 순찰을 끝내고 돌아옵니다. 전사들은 여제의 가족인 당신에게 부두 식탁의 빈자리를 내어 줍니다.","순찰대와 아침을 먹는다","여제에게 전할 항구 소식을 듣는다","relationship",2,"happiness",1],
@@ -274,7 +281,7 @@ window.SpecialIslands={active:()=>!!current()&&free(),handlesArrival:()=>!!curre
  return x;
 }};
 // Future mode draws only the approved subset, without the original timeline's named encounters.
-window.FutureSpecialIslands=()=>dedicated().filter(x=>/_leave$/.test(x.key)||!/^special_(?:kurai_mihawk|amazon_lover_|amazon_spouse_|thriller_)/.test(x.key));
+window.FutureSpecialIslands=()=>dedicated().filter(x=>/_leave$/.test(x.key)||!/^special_(?:kurai_mihawk|amazon_lover_|amazon_spouse_|amazon_self_|thriller_)/.test(x.key));
 // Future annual reservations use the exact same route, settlement and crew locks.
 window.SpecialIslands.futureDeparture=()=>{
  const d=current();if(!d||!free()||!window.FutureTimeRoute?.active(p)||window.Marineford?.canEnter(p,p.place)===false)return null;

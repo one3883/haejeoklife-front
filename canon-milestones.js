@@ -343,6 +343,44 @@ const MS={
    ["복수의 날을 기다리며 칼을 간다","뜻을 지키지만 오래 숨어야 한다",P=>{P.combat+=5;sk("검술",3);P.happiness-=5;},"주군의 원수를 갚을 날을 기다리며 칼을 감"],
    ["바다 밖으로 몸을 피한다","살아남지만 뜻을 접는다",P=>{P.happiness+=2;P.combat+=2;},"주군을 잃고 바다 밖으로 몸을 피함","pirate"]),
  ],
+ hancock:[
+  m(8,"낯선 배의 그림자","바다로 나간 쿠자의 배를 낯선 배들이 둘러쌌습니다. 어른들은 싸우느라 손이 모자라고, 낯선 이들은 아이들을 찾아 배 안을 뒤집니다. 빈 물통에는 당신 하나가 숨을 자리뿐인데, 두 동생이 당신의 옷자락을 꼭 쥡니다.",
+   ["동생들 앞을 막아선다","함께 있지만 먼 곳으로 끌려간다",P=>{P.health-=4;P.happiness-=8;P.relationship+=4;mem("옷자락을 쥔 작은 손들");root.HancockLife?.capture(P);},"동생들 곁을 지키다 함께 성지로 끌려감"],
+   ["작은 배를 풀어 함께 달아난다","붙잡히지 않지만 바다에서 헤맨다",P=>{P.health-=7;sk("항해술",3);mem("노를 젓던 추운 밤");},"동생들과 작은 배로 달아나 섬에 돌아옴"]),
+  m(9,"강제로 건네받은 열매","성지의 높은 담 안에서 당신과 동생들은 이름 대신 번호로 불립니다. 어느 날 낯선 무늬의 열매가 세 아이 앞에 하나씩 놓입니다. 먹으면 바다가 당신을 거부하게 되고, 먹지 않으면 벌을 받는다고 합니다. 동생들이 당신의 얼굴만 봅니다.",
+   ["가장 먼저 삼킨다","힘이 깃들지만 바다를 잃는다",P=>{P.happiness-=4;P.health-=2;mem("쓰디쓴 열매의 맛");if(!P.fruit&&typeof eatFirstFruit==="function")eatFirstFruit("매료매료 열매");},"동생들보다 먼저 낯선 열매를 삼킴"],
+   ["삼키는 척 몰래 뱉어 낸다","몸은 지키지만 벌을 받는다",P=>{P.health-=6;P.knowledge+=4;mem("소매 속에 감춘 조각");},"낯선 열매를 삼키는 척하고 뱉어 냄"]),
+  m(10,"고향으로 가는 바닷길","불타는 밤에 성지의 문이 열렸고, 당신은 동생들의 손을 잡고 뛰었습니다. 낯선 섬에서 은퇴한 뱃사람과 술집 주인, 고향을 떠나온 노파가 세 아이를 돌봐 줍니다. 그들은 고향까지 데려다주겠다고 하지만, 당신은 아직 어른을 믿기 어렵습니다.",
+   ["은인들의 배를 얻어 탄다","고향에 닿지만 빚진 마음이 남는다",P=>{P.relationship+=6;P.happiness+=8;P.combat-=1;mem("따뜻한 국 한 그릇");root.HancockLife?.home(P);},"은인들의 도움으로 동생들과 고향에 돌아옴"],
+   ["우리 힘으로 돌아간다","떳떳하지만 길이 험하다",P=>{P.combat+=4;P.health-=7;P.happiness+=3;sk("항해술",3);mem("별을 보고 정한 뱃길");root.HancockLife?.home(P);},"어른의 도움 없이 동생들과 고향에 돌아옴"]),
+  m(12,"등에 감춘 비밀","고향 사람들은 세 자매가 먼 바다에서 괴물을 이기고 왔다고 믿습니다. 괴물의 저주가 등에 남아, 보는 사람은 돌이 된다는 이야기까지 퍼졌습니다. 진짜로 등에 남은 것은 성지에서 찍힌 낙인입니다. 동생들이 어떻게 할지 묻습니다.",
+   ["저주 이야기를 지켜 낸다","비밀은 지키지만 마음을 닫는다",P=>{P.knowledge+=3;P.reputation+=3;P.happiness-=5;P.flags.cl_hancock_secret=true;mem("셋이서 나눈 약속");},"등의 낙인을 괴물의 저주라고 감추기로 함"],
+   ["섬의 어른에게 털어놓는다","짐을 덜지만 소문이 걱정된다",P=>{P.happiness+=6;P.relationship+=4;P.reputation-=4;mem("말없이 덮어 준 망토");},"등에 남은 낙인의 사연을 섬의 어른에게 말함"]),
+  m(14,"강한 이가 아름답다","쿠자 마을에서는 강한 사람이 곧 아름다운 사람입니다. 올해의 겨루기에 당신의 이름이 올랐습니다. 상대는 당신보다 머리 둘은 큰 전사입니다. 동생들은 걱정스러운 얼굴로 붕대를 챙기고, 투기장 둘레에는 벌써 사람들이 모였습니다.",
+   ["투기장 한가운데로 나간다","강해지지만 온몸이 멍든다",P=>{P.combat+=6;P.health-=7;sk("무투술",4);mem("발밑이 울리던 함성");},"쿠자의 겨루기에서 자기보다 큰 전사와 맞섬"],
+   ["동생들의 수련을 돕는다","동생들이 크지만 이름은 묻힌다",P=>{P.relationship+=5;P.knowledge+=3;P.reputation-=3;mem("셋이서 맞춘 발걸음");},"겨루기를 사양하고 동생들의 수련을 도움"]),
+  m(18,"비어 있는 여제의 자리","아마존 릴리에서 사람이 와서 여제의 자리가 비었다고 알립니다. 새 여제는 나라를 다스리고 쿠자 해적단을 이끌어 바다로 나가야 합니다. 전사들은 당신의 이름을 부르고, 동생들은 어떤 대답이든 따르겠다고 합니다.",
+   ["여제의 자리에 오른다","나라를 얻지만 약한 모습을 감춘다",P=>{P.reputation+=8;P.combat+=4;P.happiness-=4;mem("뱀 위에서 내려다본 섬");},"아마존 릴리의 여제가 되어 쿠자 해적단을 이끎","captain"],
+   ["전사로 남겠다고 한다","홀가분하지만 기대를 저버린다",P=>{P.happiness+=6;P.relationship+=3;P.reputation-=5;},"여제의 자리를 사양하고 전사로 남음"]),
+  m(20,"정부의 금빛 봉투","첫 원정이 끝나자 바다에 당신의 수배서가 돌았습니다. 얼마 지나지 않아 세계정부의 사자가 금빛 봉투를 들고 옵니다. 왕하칠무해가 되면 군함이 섬에 다가오지 않습니다. 하지만 그 정부는 성지의 주인들이 세운 것입니다.",
+   ["섬을 위해 제안을 받는다","섬은 지키지만 속이 쓰리다",P=>{P.reputation+=5;P.relationship+=3;P.happiness-=6;},"섬을 지키려고 왕하칠무해의 자리를 받아들임"],
+   ["봉투를 눈앞에서 찢는다","속은 후련하지만 군함이 몰려온다",P=>{P.happiness+=7;P.combat+=3;P.health-=8;},"왕하칠무해 제안이 든 봉투를 찢어 버림"]),
+  m(24,"여제의 높은 턱","당신이 길을 막은 상자를 발로 차도 전사들은 환호합니다. 무슨 짓을 해도 용서받는 여제, 그것이 당신이 쓴 가면입니다. 밤이 되면 성지의 꿈을 꾸다 깨고, 문밖에서는 동생들이 잠들지 못한 채 서 있습니다.",
+   ["아침마다 턱을 더 높이 든다","위엄은 서지만 홀로 앓는다",P=>{P.reputation+=7;P.combat+=3;P.happiness-=6;mem("아무도 모르는 새벽");},"약한 모습을 감추고 오만한 여제로 지냄"],
+   ["동생들과 밤새 이야기한다","마음은 풀리지만 위엄이 옅어진다",P=>{P.happiness+=7;P.relationship+=4;P.reputation-=5;mem("문밖에 놓인 담요");},"잠 못 드는 밤을 동생들에게 털어놓음"]),
+  m(22,"하늘에서 떨어진 소년","외부의 남자가 들어올 수 없는 아마존 릴리에 밀짚모자를 쓴 소년이 떨어졌습니다. 붙잡힌 소년은 자기보다 다친 전사를 먼저 살펴 달라고 머리를 숙입니다. 그러고는 천룡인을 때려눕힌 적이 있다고 아무렇지 않게 말합니다.",
+   ["등의 비밀까지 들려준다","믿을 사람을 얻지만 비밀이 샌다",P=>{P.happiness+=8;P.relationship+=5;P.reputation-=3;P.flags.knewLuffy=true;mem("밀짚모자를 쓴 바보");},"섬에 떨어진 밀짚모자 소년을 믿고 과거를 말함"],
+   ["배를 내주고 곧장 내보낸다","규율은 서지만 물음이 남는다",P=>{P.reputation+=6;P.knowledge+=2;P.happiness-=3;},"섬에 떨어진 소년에게 배를 내주고 돌려보냄"]),
+  m(22,"군함에 숨긴 손님","해군이 큰 전쟁을 앞두고 이름난 해적들을 불러 모읍니다. 군함이 아마존 릴리 앞바다까지 와서 당신을 기다립니다. 그때 밀짚모자 소년이 형을 구하러 대감옥에 가고 싶다고 합니다. 그곳에 닿을 배는 이 군함뿐입니다.",
+   ["망토 속에 소년을 숨긴다","은혜를 갚지만 들키면 끝이다",P=>{P.relationship+=6;P.happiness+=4;P.health-=6;P.flags.cl_hancock_ship=true;mem("망토 밑의 숨죽인 숨소리");},"소년을 망토에 숨겨 대감옥으로 가는 군함에 오름"],
+   ["부름도 부탁도 거절한다","섬은 조용하지만 마음이 무겁다",P=>{P.happiness-=6;P.health+=4;P.knowledge+=3;},"해군의 부름과 소년의 부탁을 모두 거절함"]),
+  m(22,"섬에 들인 부상자","큰 전쟁이 끝난 뒤, 잠수함 한 척이 여인섬 앞바다에 떠올랐습니다. 안에는 형을 잃고 크게 다친 밀짚모자 소년이 누워 있습니다. 해군은 그를 찾고 있고, 섬의 법은 남자를 들이지 말라고 합니다. 전사들이 당신의 말을 기다립니다.",
+   ["해안을 비워 머물게 한다","소년을 살리지만 해군을 속여야 한다",P=>{P.relationship+=6;P.happiness+=3;P.reputation-=5;mem("해안에 쌓아 올린 음식");},"다친 밀짚모자 소년을 여인섬 해안에 숨겨 줌"],
+   ["약과 식량만 실어 보낸다","법은 지키지만 잠이 오지 않는다",P=>{P.reputation+=4;P.money=Math.max(0,P.money-100000);P.happiness-=5;},"다친 소년에게 약과 식량을 주어 떠나보냄"]),
+  m(26,"사라진 금빛 증서","세계회의가 칠무해 제도를 없앴습니다. 어제까지 섬을 비켜 가던 군함들이 오늘은 아마존 릴리를 둘러쌉니다. 그 틈에 당신의 힘을 노리는 해적들까지 다가옵니다. 전사들은 활시위를 당긴 채 당신을 돌아봅니다.",
+   ["맨 앞에서 섬을 지킨다","섬은 지키지만 크게 다친다",P=>{P.combat+=8;P.reputation+=6;P.health-=18;mem("물러가던 군함의 돛");},"군함과 해적에게서 아마존 릴리를 지켜 냄"],
+   ["사람들을 데리고 몸을 피한다","모두 살지만 고향을 비운다",P=>{P.relationship+=8;P.health-=5;P.happiness-=8;mem("불 꺼진 고향의 창문");},"섬사람들을 이끌고 군함을 피해 몸을 숨김"]),
+ ],
  mihawk:[
   m(9,"처음 쥔 검","섬의 낡은 무기고에서 당신은 몸보다 큰 검 한 자루를 찾았습니다. 그 검을 쥐자 바람 소리까지 갈라지는 것 같았습니다. 마을 어른들은 장난감 칼부터 휘두르라고 합니다.",
    ["몸보다 큰 검을 매일 휘두른다","강해지지만 손이 망가진다",P=>{sk("검술",4);P.health-=3;mem("무기고의 큰 검");},"몸보다 큰 검을 매일 휘두르기 시작함"],
@@ -633,7 +671,8 @@ function aceNews(P,id,ev){
  // 사보·사카즈키로 살 때 자기 이야기가 남의 일처럼 나오지 않게 한 문장만 바꾼다.
  const swap=(who,news,from,to)=>CL()?.isSelf?.(P,who)&&id===news&&ev?.body?.includes(from)?{title:ev.title,body:ev.body.replace(from,to)}:null;
  const own=swap("sabo","reverie","혁명군 참모총장 사보를 범인으로",P.status==="혁명군"?"혁명군인 당신을 범인으로":"혁명군을 범인으로")
-  ||swap("akainu","newera","해군 원수 센고쿠가 물러나고 대장 사카즈키(아카이누)가 새 원수가 되었습니다. 그와 원수 자리를 두고 싸운 쿠잔(아오키지)은 해군을 떠났습니다.","해군 원수 센고쿠가 물러났고, 새 원수 자리를 두고 본부가 술렁입니다. 대장 쿠잔(아오키지)은 해군을 떠났습니다.");
+  ||swap("akainu","newera","해군 원수 센고쿠가 물러나고 대장 사카즈키(아카이누)가 새 원수가 되었습니다. 그와 원수 자리를 두고 싸운 쿠잔(아오키지)은 해군을 떠났습니다.","해군 원수 센고쿠가 물러났고, 새 원수 자리를 두고 본부가 술렁입니다. 대장 쿠잔(아오키지)은 해군을 떠났습니다.")
+  ||(CL()?.isSelf?.(P,"hancock")&&id==="tiger"&&held(P)?{title:ev.title,body:ev.body+"\n\n그날 밤 당신과 두 동생의 사슬도 끊어졌습니다. 당신은 동생들의 손을 놓지 않고 붉은 벽 아래까지 달렸습니다."}:null);
  if(own)return own;
  // 이무로서 사막의 왕에게 진실을 들려주었으면(다른 길) 왕의 죽음은 오로성이 한 일로 나온다.
  if(CL()?.isSelf?.(P,"imu")&&id==="reverie"&&state(P)?.ms?.[5]==="if")return {title:ev.title,body:ev.body.replace("네펠타리 코브라 왕이 사망했다는 소식이 전해졌습니다. 세계정부는","네펠타리 코브라 왕이 사망했다는 소식이 전해졌습니다. 당신이 보내 준 왕을 오로성이 몰래 막아선 것입니다. 세계정부는")};
@@ -647,6 +686,15 @@ function aceNews(P,id,ev){
   :{title:"정상전쟁 발발 — 흰수염 사망",body:"• 흰수염 해적단과 해군 본부가 마린포드에서 정면으로 충돌했습니다.\n• 흰수염 에드워드 뉴게이트가 전장에서 숨을 거두었습니다.\n• 원작이라면 이 전쟁의 한가운데 있었을 당신은 그 자리에 없었습니다."};
  return null;
 }
+// 핸콕: 성지에 붙잡힌 동안(held)과 돌아온 뒤, 여제가 된 뒤, 세계의 소식에 맞춰 나오는 이정표. 소식을 기다리는 이정표는 until까지 나올 수 있다.
+const fresh=(P,id,n)=>seen(id)&&P.age-(P.canonSeen?.[id]??-99)<=n; // 소식이 나온 지 n년 안
+const held=P=>!!P.flags?.cl_hancockHeld,empress=P=>took(P,5,"canon")&&job(P,"해적");
+when("hancock",0,()=>!seen("tiger"));when("hancock",1,P=>held(P)&&!seen("tiger"));when("hancock",2,P=>held(P)&&seen("tiger"));
+when("hancock",3,P=>!!P.flags?.cl_hancockReturned);
+when("hancock",6,P=>empress(P)&&!seen("reverie"));when("hancock",7,empress);
+when("hancock",8,P=>empress(P)&&!!P.flags?.cl_hancockReturned&&seen("sabaody")&&!seen("marineford"));when("hancock",9,P=>empress(P)&&took(P,8,"canon")&&!seen("marineford"));
+when("hancock",10,P=>empress(P)&&took(P,8,"canon")&&fresh(P,"marineford",2));when("hancock",11,P=>empress(P)&&fresh(P,"reverie",3));
+for(const i of [8,9,10,11])MS.hancock[i].until=75;
 // 왕위를 사양한 와포루에게는 '왕좌에 오른 당신' 이정표가 나오지 않는다.
 MS.wapol[1].when=P=>!P.flags?.nobleRoyal?.royal?.renounced;
 // 신분 변화: 16세 이상이고 이미 그 신분이 아닐 때만. 천룡인·노예·밀짚모자 동료 꿈 중에는 바꾸지 않는다.
@@ -686,6 +734,7 @@ const ENDINGS={
  garp:{canon:"주먹 하나로 바다를 지킨 영웅",alt:"원작과 다른 정의를 택한 해군",mixed:"두 갈래 길 사이의 해군"},
  koby:{canon:"겁쟁이에서 영웅이 된 해군",alt:"원작과 다른 길에서 정의를 찾은 해군",mixed:"두 갈래 길 사이의 젊은 해군"},
  ace:{canon:"동생을 위해 불꽃을 태운 해적왕의 아들",alt:"원작과 다른 바다를 태운 불꽃",mixed:"두 갈래 길 사이의 불꽃"},
+ hancock:{canon:"두려움을 딛고 섬을 지킨 해적 여제",alt:"원작과 다른 바다에서 마음을 연 쿠자의 전사",mixed:"두 갈래 길 사이의 쿠자의 딸"},
  mihawk:{canon:"세계 최강의 자리를 지킨 검사",alt:"원작과 다른 검을 휘두른 검호",mixed:"두 갈래 길 사이의 검호"},
  doflamingo:{canon:"하늘에서 떨어져 새장을 친 왕",alt:"원작과 다른 길을 고른 몰락한 천룡인",mixed:"두 갈래 길 사이의 몰락한 천룡인"},
  loki:{canon:"쇠사슬을 끊고 일어선 엘바프의 왕자",alt:"원작과 다른 운명을 고른 거인의 왕자",mixed:"두 갈래 길 사이의 거인 왕자"},
@@ -709,12 +758,12 @@ function build(P,i){
  return {key,title:x.title,body:x.body+"\n\n— 원작 이정표: 원작의 그 인물은 앞쪽 길을 걸었습니다. 당신은 어느 길을 걷겠습니까?",
   choices:[pick(x.canon,"canon"),pick(x.alt,"if")],essential:true,major:true,kid:x.age<13,minAge:x.age,cooldown:99,tags:[...(x.title==="바나로 섬의 결투"?["Banaro Island"]:[]),"원작 이정표"]};
 }
-// 지금 나이에 나올 이정표(나이부터 2년 안, 아직 고르지 않은 것 중 가장 앞)
+// 지금 나이에 나올 이정표(나이부터 2년 안 또는 until까지, 아직 고르지 않은 것 중 가장 앞)
 function due(P){
  if(blocked(P))return null;
  const L=list(P);if(!L)return null;const ms=state(P).ms||{};
  let best=-1;
- for(let i=0;i<L.length;i++){if(ms[i])continue;const a=L[i].age;if(P.age>=a&&P.age<=a+2&&L[i].when?.(P)!==false&&(best<0||a<L[best].age))best=i;}
+ for(let i=0;i<L.length;i++){if(ms[i])continue;const a=L[i].age;if(P.age>=a&&P.age<=(L[i].until??a+2)&&L[i].when?.(P)!==false&&(best<0||a<L[best].age))best=i;}
  return best<0?null:build(P,best);
 }
 function restore(key){

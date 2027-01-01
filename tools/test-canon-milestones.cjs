@@ -20,6 +20,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
     start(id);
     for(const i of L.map((_,k)=>k).sort((a,b)=>L[a].age-L[b].age||a-b)){
      const before=yearAt(L[i].age-1).length;
+     const tell=id==="hancock"&&{2:"tiger",8:"sabaody",10:"marineford",11:"reverie"}[i];if(tell)p.canonSeen[tell]=L[i].age; // 핸콕은 소식에 맞춰 나온다
      const at=yearAt(L[i].age);
      const s=at[0];if(!s){out.err="missing "+id+i+" "+JSON.stringify([p.place?.name,scenes.map(x=>x?.title).join("/"),p.status,p.job,p.health,p.flags.pendingDeath,p.flags.impelDown,p.story,before]);return out;}
      const rest=s&&CanonMilestones.restore(s.key);
@@ -72,7 +73,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
   assert.match(c.summary,/원작 이정표 (\d+)\/\1( · A등급)? \(원작대로 \1 · 다른 길 0\)/);
  }
  assert.equal(R.cast.zoro.r[0].kid,true);assert.equal(R.cast.zoro.r[1].kid,false);
- assert.equal(Object.keys(R.cast).length,33);assert.equal(R.kobyAlt,"해적");assert.doesNotMatch(R.usoppHint,/ — /);assert.equal(R.saboKid,"민간인");assert.equal(R.normal,0);assert.equal(R.late,0);
+ assert.equal(Object.keys(R.cast).length,34);assert.equal(R.kobyAlt,"해적");assert.doesNotMatch(R.usoppHint,/ — /);assert.equal(R.saboKid,"민간인");assert.equal(R.normal,0);assert.equal(R.late,0);
  assert.equal(R.panel,true,"꿈과 평판 표시");
  assert.deepEqual(R.aceNews,["마린포드의 긴장 — 비어 있는 처형대","정상전쟁 발발 — 흰수염 사망","당신의 공개 처형 발표","정상전쟁 — 처형대에서 살아 나온 해적왕의 아들"]);
  assert.equal(R.aceWar,null);assert.equal(R.aceBanaro,0);assert.equal(R.zoroNews,"원래 처형");

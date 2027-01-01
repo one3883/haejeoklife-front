@@ -35,6 +35,51 @@
   /* ───────────── 사건 데이터 ───────────── */
 
   /* ── 묶음 1 ── */
+  // 아마존 릴리에서 자라는 아이는 보아 핸콕으로 사는 사람뿐이다(hancock-life.js).
+  P("아마존 릴리", { events: [], kid: [
+    { key: "pk_lily_snake", when: { minAge: 6, maxAge: 8 }, title: "활이 된 뱀",
+      body: "쿠자의 아이는 저마다 뱀 한 마리와 친구가 됩니다. 뱀은 몸을 곧게 펴서 활이 되어 주지만, 믿지 않는 사람의 손에서는 흐물흐물 풀어집니다. 당신 앞의 작은 뱀이 고개를 갸웃거립니다.",
+      choices: [
+        { title: "팔에 감고 하루를 보낸다", desc: "친해지지만 팔이 저리다", effect: { happiness: 4, health: -2, memory: "팔을 감던 작은 뱀", log: "작은 뱀과 온종일 함께 지냄" } },
+        { title: "될 때까지 활시위를 당긴다", desc: "솜씨는 늘지만 뱀이 토라진다", effect: { combat: 2, happiness: -2, memory: "흐물흐물 풀린 활", log: "뱀으로 만든 활을 거듭 당김" } },
+        { title: "어른의 뱀을 지켜본다", desc: "배우지만 내 뱀이 샘을 낸다", effect: { knowledge: 3, relationship: -1, memory: "곧게 선 커다란 뱀", log: "어른들이 뱀을 다루는 법을 살핌" } }] },
+    { key: "pk_lily_jungle", when: { minAge: 6, maxAge: 9 }, title: "정글의 버섯 바구니",
+      body: "비가 그치자 정글에 버섯이 돋았습니다. 먹을 수 있는 것과 배탈이 나는 것이 꼭 닮았습니다. 마을 언니들은 바구니를 가득 채우는 아이에게 꿀을 준다고 합니다.",
+      choices: [
+        { title: "깊은 곳까지 들어간다", desc: "가득 따지만 무릎이 까진다", effect: { skills: { "요리": 3 }, health: -4, memory: "꿀 바른 손가락", log: "정글 깊은 곳에서 버섯을 가득 땀" }, risk: { chance: 0.2, effect: { health: -3, log: "버섯을 잘못 먹고 배탈이 남" } } },
+        { title: "버섯의 무늬를 외운다", desc: "배우지만 바구니는 가볍다", effect: { knowledge: 4, happiness: -1, memory: "점박이 버섯 그림", log: "먹을 수 있는 버섯의 무늬를 외움" } },
+        { title: "친구와 바구니를 합친다", desc: "꿀을 나누지만 몫이 준다", effect: { relationship: 4, happiness: 1, memory: "둘이 든 바구니", log: "친구와 버섯 바구니를 합침" } }] },
+    { key: "pk_lily_sea", when: { minAge: 6, maxAge: 12 }, title: "원정에서 돌아온 배",
+      body: "두 마리 바다뱀이 끄는 쿠자의 배가 돌아왔습니다. 전사들은 바깥 바다에서 얻은 천과 책, 처음 보는 과일을 모래밭에 늘어놓습니다. 아이들에게는 한 가지씩만 고르게 해 줍니다.",
+      choices: [
+        { title: "그림이 많은 책을 고른다", desc: "바깥을 알지만 배는 고프다", effect: { knowledge: 4, health: -1, memory: "소금 냄새 밴 그림책", log: "원정대가 가져온 그림책을 고름" } },
+        { title: "과일을 골라 나눠 먹는다", desc: "모두 웃지만 금세 사라진다", effect: { relationship: 4, memory: "처음 먹은 바깥 과일", log: "바깥에서 온 과일을 나눠 먹음" } },
+        { title: "짐을 나르며 모험담을 듣는다", desc: "설레지만 어깨가 아프다", effect: { skills: { "항해술": 3 }, health: -3, memory: "전사들의 원정 이야기", log: "원정대의 짐을 나르며 이야기를 들음" } }] },
+    { key: "pk_lily_wall", when: { minAge: 8, maxAge: 12 }, title: "마을을 두른 바위산",
+      body: "마을을 둥글게 감싼 바위산 꼭대기에서는 섬 전체가 보인다고 합니다. 또래 아이들이 누가 먼저 오르는지 내기를 걸었습니다. 바위는 아직 새벽 이슬에 젖어 있습니다.",
+      choices: [
+        { title: "맨손으로 가장 먼저 오른다", desc: "이름이 나지만 손이 까진다", effect: { combat: 3, health: -5, memory: "꼭대기에서 본 바다", log: "젖은 바위산을 맨손으로 먼저 오름" } },
+        { title: "늦은 아이를 끌어 올린다", desc: "고마움을 사지만 내기에 진다", effect: { relationship: 5, happiness: -1, memory: "마주 잡은 흙투성이 손", log: "바위산에서 늦은 아이를 끌어 올림" } },
+        { title: "돌아가는 길을 찾아낸다", desc: "똑똑하지만 놀림을 받는다", effect: { knowledge: 4, relationship: -2, memory: "덤불 뒤의 좁은 길", log: "바위산을 오르는 샛길을 찾음" } }] },
+    { key: "pk_lily_cook", when: { minAge: 10, maxAge: 14 }, title: "백 사람의 저녁밥",
+      body: "내일은 겨루기가 열리는 날이라 온 마을이 한자리에서 저녁을 먹습니다. 부엌에는 솥이 여섯 개, 일손은 셋뿐입니다. 당신이 지나가자 국자를 든 전사가 반갑게 손짓합니다.",
+      choices: [
+        { title: "불 앞을 끝까지 지킨다", desc: "솜씨가 늘지만 땀에 젖는다", effect: { skills: { "요리": 4 }, health: -3, memory: "솥 여섯 개의 김", log: "겨루기 전날 백 사람의 저녁을 지음" } },
+        { title: "맛보기만 잔뜩 한다", desc: "배부르지만 눈총을 산다", effect: { health: 4, relationship: -3, memory: "국자로 먹은 저녁", log: "잔칫날 부엌에서 맛보기만 함" } },
+        { title: "친구들을 모아 줄을 세운다", desc: "일은 빠르지만 목이 쉰다", effect: { relationship: 3, knowledge: 1, health: -1, memory: "길게 늘어선 그릇들", log: "친구들을 모아 저녁 나르기를 이끎" } }] },
+    { key: "pk_lily_armor", when: { minAge: 12, maxAge: 15 }, title: "화살에 깃든 힘",
+      body: "쿠자의 전사가 쏜 화살은 바위를 꿰뚫습니다. 어른들은 몸속의 힘을 화살에 싣는 것이라고 말하지만, 당신의 화살은 바위에 부딪혀 툭 떨어집니다. 화살통에는 아직 서른 발이 남았습니다.",
+      choices: [
+        { title: "서른 발을 모두 쏜다", desc: "힘을 느끼지만 손끝이 터진다", effect: { combat: 4, health: -5, memory: "바위에 남은 작은 흠", log: "손끝이 터지도록 바위에 활을 쏨" } },
+        { title: "눈을 감고 숨부터 고른다", desc: "더디지만 깊이 배운다", effect: { knowledge: 3, combat: 1, happiness: -1, memory: "화살 끝의 고요함", log: "숨을 고르며 화살에 힘을 싣는 법을 익힘" } },
+        { title: "친구와 번갈아 쏜다", desc: "즐겁지만 집중은 흩어진다", effect: { relationship: 3, happiness: 2, combat: -1, memory: "둘이 센 화살 서른 발", log: "친구와 번갈아 바위에 활을 쏨" } }] },
+    { key: "pk_lily_outside", when: { minAge: 13, maxAge: 15 }, title: "바깥을 묻는 아이들",
+      body: "어린아이들이 당신을 둘러싸고 바깥 바다는 어떤 곳이냐고 묻습니다. 아이들의 눈에는 무서움보다 궁금함이 가득합니다. 당신은 잠시 말을 고릅니다.",
+      choices: [
+        { title: "무서운 곳이라고 겁을 준다", desc: "아이들은 안전하지만 시무룩하다", effect: { reputation: 3, relationship: -2, memory: "조용해진 아이들", log: "아이들에게 바깥 바다는 무섭다고 말함" } },
+        { title: "아름다운 곳만 들려준다", desc: "아이들은 웃지만 마음이 쓰인다", effect: { relationship: 4, happiness: -2, memory: "반짝이던 아이들의 눈", log: "아이들에게 아름다운 바다 이야기만 함" } },
+        { title: "지도를 그리며 함께 배운다", desc: "배우지만 모르는 것이 많다", effect: { knowledge: 4, happiness: -1, memory: "모래 위에 그린 지도", log: "아이들과 모래 위에 바다 지도를 그림" } }] },
+  ] });
   P("후샤 마을", {
     events: [
       {

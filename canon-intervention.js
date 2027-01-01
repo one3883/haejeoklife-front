@@ -33,7 +33,9 @@ const here=a=>!!p.place&&(a[0]==="dress"?p.place.name==="드레스로자 왕도"
 const openingNews=Object.freeze({crocodile:"luffy_departure",enies:"crocodile",sabaody:"enies",ace_exec:"sabaody",dressrosa:"return",totland:"dressrosa",wano:"reverie",egghead:"wano"});
 const eligible=a=>seenCanon(openingNews[a[1]])&&!seenCanon(a[1]);
 const canOffer=()=>!blocked()&&!p.story&&p.health>0&&p.age>=13&&!p.flags.storyFinale?.completed;
-const available=a=>eligible(a)&&here(a)&&!state().done[a[0]];
+// 핸콕으로 살 때 여인섬의 소동은 이정표가 다룬다(상대가 내 동생들이다).
+const own=a=>a[0]==="amazon"&&!!window.HancockLife?.is(p);
+const available=a=>eligible(a)&&here(a)&&!state().done[a[0]]&&!own(a);
 const alive=name=>!!name&&!(p.npcs||[]).some(n=>n.name===name&&!n.alive)&&!(name==="몽키 D. 루피"&&p.flags.luffyDead);
 const wanted=()=>["해적","혁명군"].includes(p.status);
 const choice=(title,desc,run)=>({title,desc,run});

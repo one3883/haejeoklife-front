@@ -1349,7 +1349,7 @@ function renderFuture(id,blink=false,breath=false){
 }
 // 원작 인물로 살기 어린이(4~15세) 도트 42명. render(id,…,"kid")로 부르고, 에이스·사보·우타·로키는 원래 있던 어린 시절 그림을 쓴다.
 const KID_OLD={ace:"ace_child",sabo:"sabo_child",uta:"uta_child",loki:"loki_child"};
-const KIDS=new Set("zoro nami usopp robin franky jinbe law bonney katakuri yamato koby smoker garp vivi shirahoshi wapol carrot kinemon sanji tashigi helmeppo pudding hachi dadan kaya nojiko makino rebecca momonosuke hiyori inuarashi nekomamushi iceburg keimi dorry brogy pell conis mihawk doflamingo akainu crocodile garling shamrock gunko sommers killingham imu".split(" "));
+const KIDS=new Set("zoro nami usopp robin franky jinbe law bonney katakuri yamato koby smoker garp vivi shirahoshi wapol carrot kinemon sanji tashigi helmeppo pudding hachi dadan kaya nojiko makino rebecca momonosuke hiyori inuarashi nekomamushi iceburg keimi dorry brogy pell conis mihawk doflamingo akainu crocodile garling shamrock gunko sommers killingham imu hancock".split(" "));
 function kidForm(id){return KID_OLD[id]?{id:KID_OLD[id],variant:""}:KIDS.has(id)?{id,variant:"kid"}:null;}
 function renderKid(id,blink=false,breath=false){
  const c=document.createElement("canvas");c.width=32;c.height=44;const g=c.getContext("2d");g.imageSmoothingEnabled=false;
@@ -1388,6 +1388,8 @@ function renderKid(id,blink=false,breath=false){
   {const sk="#c08a5e";body("#8d6b48","#c9a868",sk,sk);head(B,"#5b5360",null,sk);for(const [x,y] of [[10,18],[14,16],[18,16],[22,18],[8,22],[24,22]]){E(x,y,2,2,I);}for(const [x,y] of [[10,18],[14,16],[18,16],[22,18],[8,22],[24,22]])E(x,y,1,1,"#4a4150");
   P(9,20,14,3,"#d8c270");P(10,20,12,1,"#f0e09a");P(15,27,2,2,sk);P(15,28,7,1,"#e0ad7d");P(21,27,2,2,"#e0ad7d");P(13,30,5,1,"#7a3f36");L(12,33,19,37,"#e8d9a8");
   P(25,32,2,7,W);P(23,28,2,5,W);P(28,28,2,5,W);P(24,32,5,1,W);P(24,28,5,1,"#e9dcc2");break;}
+ case "hancock": // 긴 검은 머리·붉은 쿠자 옷·금 뱀 귀걸이
+  back(B,39);dress("#b8324a","#dfae4c");head(B,"#57525f","side");bob(B,38);Q(8,24,1,12,"#57525f");Q(8,27,2,2,G);Q(7,29,1,2,G);Q(9,31,1,1,G);blush();smile();P(11,35,10,2,"#7c2f48");P(15,35,2,2,G);L(19,37,22,40,G);P(12,39,2,1,"#e9bd63");P(17,40,2,1,"#e9bd63");break;
  case "robin": // 검은 단발·보라 원피스·두꺼운 책
   bob(B,31);dress("#7a5a94","#c9b2d6");head(B,"#5e5a70","full");bob(B,31);P(14,29,3,1,"#a55b55");
   P(14,33,4,1,F);R(11,33,10,7,"#a6533f");P(13,35,6,1,G);P(13,37,6,1,G);P(12,34,1,5,"#d3806a");Q(10,35,2,2,S);break;
