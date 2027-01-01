@@ -51,6 +51,19 @@ const assert=require("node:assert/strict"),path=require("node:path");let chromiu
   const k=year(15);o.old=[k.includes("darkdark_crew"),k.some(x=>/^dkp_/.test(x))];
   life();eatFirstFruit("어둠어둠 열매");o.eat=[p.status,scenes.some(s=>/해적단/.test(s?.title||""))];return o;});
  console.log(JSON.stringify(r));assert.deepEqual(r.err,[]);assert.ok(r.now>=17,"루트가 해에 잡힘 "+r.now);assert.deepEqual(r.old,[true,false]);assert.deepEqual(r.eat,["민간인",false]);
+ // 선장이 된 뒤의 이야기: 해적이면 원래 글, 아니면 신분별 글. 중간에 신분이 바뀌어도 맞는 글
+ const sg=await g.evaluate(()=>{const bad=[],keys=["luffy_meet","ace_battle","impel_down","whitebeard_battle","law_battle","luffy_battle"].map(k=>"darkdark_"+k);
+  const at=(st,i,tune)=>{life({status:st,job:JOB[st]},st==="천룡인"?"성지 마리조아":"로그타운");if(st==="해적"){p.flags.ownCrew=true;p.crew="검수 해적단";}p.flags.darkdarkSagaStage=i+1;p.flags.sagaNextAge=0;if(tune)yearTune=tune;buildYearScenes();yearTune=YEAR_TUNE;return scenes.find(s=>s?.key===keys[i]);};
+  for(let i=0;i<6;i++){const q=at("해적",i),base={title:q.title,body:q.body},seen=new Set([base.body]);if(/어둠/.test(base.title)||i===2&&base.title!=="임펠 다운 습격")bad.push("해적 글 "+keys[i]);
+   for(const st of ["해군","혁명군","천룡인","민간인"]){const s=at(st,i);if(!s){bad.push("없음 "+st+keys[i]);continue;}seen.add(s.body);const got={title:s.title,body:s.body};
+    if(s.body.length<100||s.body.length>200||!/니다\.$/.test(s.body)||s.title!==base.title&&(s.title.length<4||s.title.length>14))bad.push("글 "+st+keys[i]+s.body.length);if(/해적단|상관/.test(s.title+s.body+(s.summary||"")))bad.push("해적 말 "+st+keys[i]);
+    if(s.effect){const news=(p.news||[]).length,c=p.combat;s.effect();if(p.flags.darkdarkSagaStage!==i+2||i===2&&(p.flags.impelDownRaid||p.combat<=c))bad.push("효과 "+st+keys[i]);}
+    const old=at(st,i,16);if(old?.body!==base.body)bad.push("예전 해 "+st+keys[i]);
+    const m=at("해적",i);Object.assign(p,{status:st,job:JOB[st]});if(m.body!==got.body||m.title!==got.title)bad.push("중간에 바뀐 신분 "+st+keys[i]);}
+   if(seen.size!==5)bad.push("같은 글 "+keys[i]);}
+  return bad;});assert.deepEqual(sg,[]);
+ for(const st of ["해군","민간인"]){const a=await g.evaluate(st=>{for(let i=0;i<30;i++){life({status:st,job:JOB[st]});p.flags.darkdarkSagaStage=3;p.flags.sagaNextAge=0;buildResumableYear();const n=scenes.findIndex(s=>s?.key==="darkdark_impel_down");if(n<0)continue;sceneIndex=n;saveGame(false);return {title:scenes[n].title,body:scenes[n].body};}return null;},st);
+  assert.ok(a);await g.reload();await g.waitForFunction(()=>window.DarkCaptain);const z=await g.evaluate(()=>{loadGame();stopClock?.();const s=scenes[sceneIndex];return {title:s?.title,body:s?.body};});assert.deepEqual(z,a);console.log("복원",st,a.title);}
  // 저장 복원
  for(const step of [0,1,2,3,"return","flag"]){
   const a=await g.evaluate(step=>{for(let i=0;i<30;i++){life();if(typeof step==="number")p.flags.darkPath={step,lean:1,crew:3,ship:"raise"};else if(step==="return")p.flags.darkPath={step:3,end:"stay",back:25};else{becomeCaptain("검수 ");CrewPolicy&&(p.flags.crewPolicyFounding=false);}
