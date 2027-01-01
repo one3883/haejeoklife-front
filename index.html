@@ -2052,7 +2052,7 @@
             <a id="storyModeLink" href="index.html?mode=story" style="background:var(--sea);color:#0c1721;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">루피 스토리 모드 · 해적왕</a>
             <a id="rocksModeLink" href="index.html?mode=rocks" style="background:#692e41;color:#fff;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">록스 D. 지벡 · 세계의 왕</a>
             <a href="index.html?mode=shanks" style="background:#902e28;color:white;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">샹크스 · 내일의 선장들</a>
-            <a id="canonLifeLink" href="index.html?mode=canon" style="background:#2f5d3a;color:#fff;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">원작 인물로 살기 · 52명</a>
+            <a id="canonLifeLink" href="index.html?mode=canon" style="background:#2f5d3a;color:#fff;border-radius:8px;padding:10px 14px;font-weight:800;text-decoration:none">원작 인물로 살기 · 53명</a>
           </div>
           <div class="small muted" style="margin-top:6px">스토리 모드는 별도로 저장되며 자유 인생과 랭킹에 영향을 주지 않습니다. 원작 인물로 살기는 자유 인생과 같은 저장을 씁니다.</div>
         </nav>
@@ -2523,7 +2523,7 @@
     <script src="life-score.js?v=3"></script>
     <script src="life-headline.js?v=2"></script>
     <script src="companion-growth.js?v=1"></script>
-    <script src="crew-policy.js?v=four1"></script>
+    <script src="crew-policy.js?v=hancock1"></script>
     <script src="civilian-career-events.js?v=2"></script>
     <script src="navy-warship-missions.js?v=2warship"></script>
     <script src="faction-board-core.js?v=1"></script>
@@ -3706,7 +3706,7 @@
         render();
         setEvent(
           "당신의 탄생",
-          `당신은 ${p.place.country}의 ${p.place.name}에서 태어났습니다.\n${window.RoyalHouses?.is(p) ? RoyalHouses.birthLine(p) : `출생 당시 가족 형편은 '${p.family}'이며, 부모의 재산 수준은 '${p.parentProfile.wealth}'입니다. 부모의 직업은 ${p.parentProfile.occupation}, 사회적 지위는 ${p.parentProfile.rank}입니다.`} ${p.parents} 살아갑니다. 이곳은 ${p.sea}에 속한 지역입니다.\n\n${placeInfo(p.place)}\n\n${eraLine()}\n\n이 세계에는 해적과 해군, 왕국과 세계정부가 존재합니다. 당신이 태어난 날에도 바다 어딘가에서는 누군가의 모험이 시작되고 있습니다.${window.CanonLife?.birthLine?.(p) || ""}`,
+          `당신은 ${p.place.country === p.place.name ? "" : p.place.country + "의 "}${p.place.name}에서 태어났습니다.\n${window.RoyalHouses?.is(p) ? RoyalHouses.birthLine(p) : `출생 당시 가족 형편은 '${p.family}'이며, 부모의 재산 수준은 '${p.parentProfile.wealth}'입니다. 부모의 직업은 ${p.parentProfile.occupation}, 사회적 지위는 ${p.parentProfile.rank}입니다.`} ${p.parents} 살아갑니다. 이곳은 ${p.sea}에 속한 지역입니다.\n\n${placeInfo(p.place)}\n\n${eraLine()}\n\n이 세계에는 해적과 해군, 왕국과 세계정부가 존재합니다. 당신이 태어난 날에도 바다 어딘가에서는 누군가의 모험이 시작되고 있습니다.${window.CanonLife?.birthLine?.(p) || ""}`,
           null,
           "출생 기록",
         );
@@ -9753,7 +9753,7 @@
         return s;
       }
       function annualMinimumScene(slot) {
-        const captive = p.job === "노예" || p.flags.impelDown || /수감/.test(p.job || "");
+        const captive = p.job === "노예" || window.HancockLife?.held(p) || p.flags.impelDown || /수감/.test(p.job || "");
         const entries = captive ? [
           ["잠깐의 휴식", "힘겨운 시간을 보내고 잠시 몸을 쉬게 합니다."]
         ] : p.age < 6 ? [
@@ -13859,6 +13859,8 @@
       /* ===================== v16 추가 시스템 ===================== */
       // ── 섬 소개 ──
       const PLACE_INFO = {
+        "아마존 릴리":
+          "아마존 릴리는 그랜드 라인 전반부의 캄 벨트 안에 있는 여인섬입니다. 바람이 불지 않는 바다와 해왕류가 섬을 지키고, 둥근 바위산 안쪽 마을에서 쿠자 전사들이 뱀을 활로 삼아 살아갑니다. 본래 바깥의 남자를 들이지 않는 섬입니다.",
         "후샤 마을":
           "후샤 마을은 이스트 블루 고아 왕국의 변두리에 있는 작고 조용한 풍차 마을입니다. 언덕마다 풍차가 돌고, 항구 앞 주점에는 마을 사람들과 이따금 들르는 선원들이 모입니다. 뒤로는 산적이 산다는 콜보산이 펼쳐져 있습니다.",
         "그레이 터미널":
@@ -17448,6 +17450,11 @@
           CharlotteFamily.cast(p);
           return;
         }
+        // 보아 핸콕으로 살기(hancock-life.js): 섬의 보호자와 산다. 두 여동생은 나중에 태어난다.
+        if (window.HancockLife?.is(p)) {
+          HancockLife.cast(p);
+          return;
+        }
         // 원작 왕가(royal-houses.js): 코브라·비비, 리쿠 돌드 3세·비올라, 히요리와 가족이 된다.
         if (window.RoyalHouses?.is(p)) {
           RoyalHouses.cast(p);
@@ -19566,7 +19573,7 @@
               run: () => {
                 if(window.CompanionDream.member(p))return;
                 const old = p.crew;
-                p.crew = `${p.name} 해적단`;
+                p.crew = window.CanonLife?.current?.(p)?.crew || `${p.name} 해적단`;
                 const L = careerLadder();
                 p.rankLevel = L.length - 1;
                 p.rankTitle = L[p.rankLevel];
@@ -25394,7 +25401,7 @@
         const L = careerLadder();
         p.rankLevel = L.length - 1;
         p.rankTitle = L[p.rankLevel];
-        p.crew = `${p.name} 해적단`;
+        p.crew = window.CanonLife?.current?.(p)?.crew || `${p.name} 해적단`;
         p.bounty = p.bounty || 0;
         p.bountyIssued = p.bountyIssued || false;
         if (!p.vessel) {
@@ -27692,7 +27699,7 @@
         ].filter(Boolean);
         out.push(pickFresh(pool, 99));
         if (age >= 4 && !bestFriend(false) && Math.random() < 0.6) {
-          const g = rand(["남성", "여성"]),
+          const g = rand(window.HancockLife?.child(p) ? ["여성"] : ["남성", "여성"]),
             nm = npcName(g),
             pers = rand(PERSONALITIES);
           out.push(
@@ -41024,6 +41031,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         };
       }
       function expoMeetScene() {
+        // 원작 인물로 살 때 나 자신은 박람회의 손님으로 나오지 않는다.
+        const stars = EXPO_STARS.filter((s) => !window.CanonLife?.isSelf?.(p, s.id));
         return {
           essential: true,
           major: true,
@@ -41032,9 +41041,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           title: "강자들과의 만남",
           body:
             "박람회장 한가운데에는 이름만 들어도 바다가 술렁이는 강자들이 모여 있습니다.\n\n" +
-            EXPO_STARS.map((s) => `• ${s.line} — ${s.name}`).join("\n") +
+            stars.map((s) => `• ${s.line} — ${s.name}`).join("\n") +
             "\n\n누구에게 다가가겠습니까?",
-          choices: EXPO_STARS.map((st) => ({
+          choices: stars.map((st) => ({
             title: `${st.name}에게 다가간다`,
             desc: st.line,
             run: () => {
@@ -51903,7 +51912,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
       })();
     </script>
-    <script src="place-events.js?v=vassal1" defer></script>
+    <script src="place-events.js?v=hancock1" defer></script>
     <!-- 회수 사건: 어린 시절 선택이 남긴 플래그(f_*)가 몇 년 뒤 돌아온다. place-events.js의 CB()를 쓰므로 그 뒤에 불러온다 -->
     <script src="callback-events.js?v=blade1" defer></script>
     <script src="seed-events.js?v=20261227seedText3" defer></script>
@@ -51914,13 +51923,13 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="noble-royal.js?v=house1" defer></script>
     <script src="royal-houses.js?v=1" defer></script>
     <script src="collection.js?v=eternal1" defer></script>
-    <script src="canon-sd.js?v=vassal1" defer></script>
+    <script src="canon-sd.js?v=hancock1" defer></script>
     <script src="beast-sd.js?v=1" defer></script>
-    <script src="canon-life.js?v=knight1" defer></script>
+    <script src="canon-life.js?v=hancock1" defer></script>
     <script src="pixel-avatar.js?v=newyear1" defer></script>
     <script src="companion-battle.js?v=finish1" defer></script>
     <script src="battle-visuals.js?v=shield1" defer></script>
-    <script src="canon-intervention.js?v=crewLife2" defer></script>
+    <script src="canon-intervention.js?v=hancock1" defer></script>
     <script src="impel-down.js?v=term1" defer></script>
     <!-- 동료와 관계: 관계 스탯의 효과, 싸움에서 동료의 구조, 동료가 있을 때·없을 때의 사건. impel-down.js 뒤에 불러와 그 위를 감싼다 -->
     <script src="companion-events.js?v=lightWages1" defer></script>
@@ -51929,7 +51938,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <!-- 인연 줄기: 고른 선택이 다음 장면을 정하고 꼬리에 꼬리를 무는 3~4단계 이야기. place-events.js의 ARC()를 쓴다 -->
     <script src="arc-events.js?v=20261126e" defer></script>
     <script src="marineford.js?v=2" defer></script>
-    <script src="special-islands.js?v=dark1" defer></script>
+    <script src="special-islands.js?v=hancock1" defer></script>
     <script src="romance-conversations.js?v=uta1" defer></script>
     <script src="npc-dialogue.js?v=sync1" defer></script>
     <script src="npc-dialogue-data.js?v=1" defer></script>
@@ -51942,7 +51951,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-uta.js?v=healbal1" defer></script>
     <script src="romance-route.js?v=nami15" defer></script>
     <script src="fan-letter.js?v=fanFrequency1" defer></script>
-    <script src="family-route.js?v=side1" defer></script>
+    <script src="family-route.js?v=hancock1" defer></script>
     <script src="cipher-pol.js?v=luna1" defer></script>
     <script src="imu-trust.js?v=knight1" defer></script>
     <script src="world-map-artwork.js?v=1" defer></script>
@@ -51969,7 +51978,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="celestial-events.js?v=4" defer></script>
     <script src="celestial-estate.js?v=1" defer></script>
     <script src="elder-events.js?v=gain1" defer></script>
-    <script src="canon-milestones.js?v=knight1" defer></script>
+    <script src="canon-milestones.js?v=hancock1" defer></script>
+    <script src="hancock-life.js?v=hancock1" defer></script>
     <script src="fruit-finisher.js?v=2" defer></script>
     <script src="toki-future.js?v=berth1" defer></script>
     <script src="future-characters.js?v=luna1" defer></script>

@@ -11,7 +11,7 @@ const CrewPolicy = (() => {
   const scoutBonus = () => active() && state().id === "recruit" ? (state().scoutUntil > p.age ? .05 : 0) + (state().contacts ? .05 : 0) : 0;
   // Explicit known ports, rather than treating inland villages or restricted facilities as ports.
   const ports = new Set(["후샤 마을", "시모츠키 마을", "오렌지 마을", "시롭 마을", "코코야시 마을", "발라티에", "미니언 섬", "루브닐 왕국", "바테리라", "소르베 왕국", "토리노 왕국", "나노하나", "드럼섬", "워터 세븐", "롱 링 롱 랜드", "어인섬", "드레스로자 왕도", "프로덴스 왕국", "엘바프 항구", "스파 아일랜드"]);
-  const owns = () => !!p && p.status === "해적" && p.rankTitle === "선장" && p.age >= 16 && p.crew === `${p.name} 해적단` && !p.flags?.retired && !p.flags?.impelDown && p.job !== "노예" && !p.flags?.storyMode;
+  const owns = () => !!p && p.status === "해적" && p.rankTitle === "선장" && p.age >= 16 && (p.crew === `${p.name} 해적단` || !!p.crew && p.crew === window.CanonLife?.current?.(p)?.crew) && !p.flags?.retired && !p.flags?.impelDown && p.job !== "노예" && !p.flags?.storyMode;
   const state = () => p?.flags?.crewPolicy;
   const active = () => owns() && !!policies[state()?.id] && state().crew === p.crew;
   const safe = (d = p.place) => !!d && ports.has(d.name) && !["해군", "세계정부"].includes(getControl(d.name)) && !p.flags?.impelDown;
