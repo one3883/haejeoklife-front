@@ -18,7 +18,8 @@ const { chromium } = require("playwright"), path = require("path"), assert = req
         for (const k of ["pendingDeath", "deathCause", "impelDown"]) delete p.flags[k];
         Object.assign(p, { age: 40, race: "인간", fruit: "어둠어둠 열매", status: "민간인", job: "상인", money: 5e8, combat: 100, health: 95 });
         p.place = places.find((d) => d.name === "로그타운"); p.sea = p.place.sea; normalize();
-        buildResumableYear(); showScene(); saveGame(false);
+        // 강제 결성으로 신분이 바뀌던 해(YEAR_TUNE 15 이전 저장)를 재현한다. 지금은 dark-captain.js의 선택 루트가 대신한다.
+        yearTune = 15; buildResumableYear(); yearTune = YEAR_TUNE; lifeYearReplay.tune = 15; showScene(); saveGame(false);
         const before = keys(), title = text(), money = p.money, stage = p.flags.darkdarkSagaStage;
         out.total++; if (!before.includes("cp_witness")) continue;
         out.witness++; loadGame();
