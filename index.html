@@ -3025,7 +3025,7 @@
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null, islandAccessLegacyReplay=false;
       // 해마다 사건이 나올 확률의 버전. 저장된 해는 저장 당시 확률로 다시 만들어야 난수 기록과 맞는다.
       // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로 · 4: 무너진 세력의 재기 소식(canon-comeback.js) · 5·6: 꿈의 사건 간격(paced) · 11: 엘바프 연속 이야기(elbaf-saga.js) · 7: 라프텔 특수 섬(special-islands.js) · 8: 영입 명단에 네 명 추가(named-recruit.js) · 9: 이름난 사람의 자녀는 덜 노려짐(childDangerOpen) · 10: 패기 수련 사건 55% → 45%(hk_train). · 12: 산하 해적단은 모시는 사황과 우연히 싸우지 않음(yonko-vassal.js) · 13: 해군 영웅의 원작 강적 토벌 명령(navy-hunts.js) · 14: 불사의 삶과 세 갈래 결말, 결투 120세부터(eternal-life.js). 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
-      const YEAR_TUNE = 14;
+      const YEAR_TUNE = 15;
       let yearTune = YEAR_TUNE, yearSortMode = "native", yearSortCalls = 0;
       // 꿈의 사건이 나올 확률·간격. 예전에 저장된 해를 복구할 때만 그때 값(5판, 그 이전)을 쓴다.
       const paced = (now, v5, old) => (yearTune >= 6 ? now : yearTune >= 5 ? v5 : old);
@@ -9617,6 +9617,7 @@
         if (/^cel_exam_/.test(k)) return s.cooldown ?? 2;
         if (/^(cel_knight_up|cel_gorousei)$/.test(k)) return 3;
         if (/^(cel_knight|cel_duty|job_formcrew|직업을 바꿀 기회)$/.test(k)) return 3;
+        if (k === "island_move_offer" && yearTune >= 15 && window.RomanceRoute?.yearlyFerry?.()) return 1;
         if (/^(ship_offer|island_move_offer|job_recruit|job_bigbounty|현상금 의뢰|slave_escape|slave_crew_rescue|void_offer|void_progress_|martial_|companion_offer_|fr_work|hk_train|rokushiki_special_training)/.test(k)) return 2;
         if (/^(fr_awaken|powerpower_awaken|hk_ryuo|hk_foresight|hk_coat|dream_|fruit_crew|sword_daz|sword_ryuma|blade_|pirate_king_route_ship)/.test(k)) return 0;
         return null;
@@ -21737,6 +21738,7 @@
         log(`${dest.name}에 도착함`);
         window.ZoroRoute?.onArrival(dest);
         window.AceRoute?.onArrival(dest);
+        window.NamiRoute?.onArrival(dest);
         window.CrocodileRoute?.onArrival(dest);
         window.RomanceRoute?.syncArrival();
         CrewPolicy.onArrival(dest);
@@ -51907,10 +51909,10 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="npc-dialogue-law.js?v=healbal1" defer></script>
     <script src="npc-dialogue-zoro.js?v=side1" defer></script>
     <script src="npc-dialogue-ace.js?v=healbal1" defer></script>
-    <script src="npc-dialogue-nami.js?v=healbal1" defer></script>
+    <script src="npc-dialogue-nami.js?v=nami15" defer></script>
     <script src="npc-dialogue-crocodile.js?v=healbal1" defer></script>
     <script src="npc-dialogue-uta.js?v=healbal1" defer></script>
-    <script src="romance-route.js?v=side1" defer></script>
+    <script src="romance-route.js?v=nami15" defer></script>
     <script src="fan-letter.js?v=fanFrequency1" defer></script>
     <script src="family-route.js?v=side1" defer></script>
     <script src="cipher-pol.js?v=luna1" defer></script>
@@ -51959,7 +51961,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="eternal-life.js?v=1" defer></script>
     <script src="pc-size.js?v=1" defer></script>
     <script src="update-news.js?v=1" defer></script>
-    <script src="side-dream.js?v=3" defer></script>
+    <script src="side-dream.js?v=nami15" defer></script>
     <script src="blade-quest.js?v=1" defer></script>
     <script src="canon-comeback.js?v=2" defer></script>
     <!-- 사황의 산하 해적단: 모시는 해적단과의 싸움, 산하 가입, 사황이 쓰러진 뒤 -->
