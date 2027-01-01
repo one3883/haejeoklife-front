@@ -135,7 +135,7 @@ function toyScene(P,id){
   choices:[
    {title:"곁에 두고 지켜본다",desc:"앞을 막는 자는 없지만 마음이 무겁다",run:()=>{if(!valid())return;state(P).toyAge=turn;P.happiness=clamp(num(P.happiness)-2,0,100);say("장난감이 된 "+n+eul(n)+" 곁에 둠");}},
    {title:"능력을 풀어 원래대로 되돌린다",desc:"마음은 가벼워지지만 다시 적이 될 수 있다",run:()=>{if(!valid())return;state(P).toyAge=turn;release(P,id);P.happiness=clamp(num(P.happiness)+3,0,100);P.reputation=num(P.reputation)+2;say(n+eul(n)+" 장난감에서 원래 모습으로 되돌림");
-    queue(result("ff_result_toy_"+id+"_"+turn,"돌아온 "+n,"인형이 빛에 싸이더니 "+n+ga(n)+" 원래 모습으로 바닥에 주저앉습니다. 그와 동시에 세상 사람들의 기억 속에 "+n+"의 이름이 돌아옵니다. "+n+eun(n)+" 한참 동안 당신을 노려보다가 말없이 떠나갑니다.\n\n(행복 +3 · 명성 +2)"));}}
+    queue(result("ff_result_toy_"+id+"_"+turn,"돌아온 "+n,"인형이 빛에 싸이더니 "+n+ga(n)+" 원래 모습으로 바닥에 주저앉습니다. 그와 동시에 세상 사람들의 기억 속에 "+n+"의 이름이 돌아옵니다. "+n+eun(n)+" 한참 동안 당신을 노려보다가 말없이 떠나갑니다.\n\n"+gainText("(행복 +3 · 명성 +2)")));}}
   ]};
 }
 
@@ -160,7 +160,7 @@ function addHeart(s,w){
   if(cur()!==P||P.age!==turn||!hasHeart(P,w.id))return;
   const m=markOf(P,w.id),n=m.name;
   if(hash(w.id+":heart:"+turn)<.25){m.lost=true;say(n+"에게 심장을 도로 빼앗김");queue(result("ff_result_heart_"+w.id+"_"+turn,"빼앗긴 심장","심장을 꺼내 들자 "+n+ga(n)+" 눈빛을 바꾸고 순식간에 거리를 좁힙니다. 정신을 차렸을 때 손바닥 위의 심장은 사라지고 없었습니다. "+n+eun(n)+" 자기 가슴을 움켜쥐고 웃으며 물러갑니다.\n\n이제 "+n+"의 심장은 당신 손에 없습니다."));}
-  else{P.reputation=num(P.reputation)+1;say(n+"의 심장을 쥐고 물러나게 함");queue(result("ff_result_heart_"+w.id+"_"+turn,"손끝의 심장","당신이 네모난 막에 싸인 심장을 들어 올리자 "+n+"의 얼굴이 굳어집니다. 손에 조금 힘을 주는 시늉만으로도 "+n+eun(n)+" 이를 갈며 물러납니다.\n\n(명성 +1)"));}
+  else{P.reputation=num(P.reputation)+1;say(n+"의 심장을 쥐고 물러나게 함");queue(result("ff_result_heart_"+w.id+"_"+turn,"손끝의 심장","당신이 네모난 막에 싸인 심장을 들어 올리자 "+n+"의 얼굴이 굳어집니다. 손에 조금 힘을 주는 시늉만으로도 "+n+eun(n)+" 이를 갈며 물러납니다.\n\n"+gainText("(명성 +1)")));}
  }}];
 }
 function decorate(s){

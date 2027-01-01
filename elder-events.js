@@ -72,7 +72,7 @@
     if (!x || !delta) return;
     if (delta.health) x.health = cap(x.health + delta.health);
     if (delta.happiness) x.happiness = cap(x.happiness + delta.happiness);
-    if (delta.reputation) x.reputation = cap(x.reputation + delta.reputation);
+    if (delta.reputation) x.reputation = Math.max(-50, Math.min(100, x.reputation + delta.reputation)); // 명성은 음수일 수 있다
     if (delta.relationship) x.relationship = cap(x.relationship + delta.relationship);
     if (delta.knowledge) x.knowledge = cap(x.knowledge + delta.knowledge);
     if (delta.combat) x.combat = cap(x.combat + delta.combat);
