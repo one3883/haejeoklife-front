@@ -116,6 +116,8 @@ function onCanonMilestone(id){
  const s=window.NpcDialogue?.encounter();
  if(s?.key==="dialogue_zoro_meeting"&&!scenes.slice(sceneIndex+1).some(x=>x?.key===s.key))scenes.splice(sceneIndex+1,0,s);
 }
+// 나미는 소식마다 섬을 옮기므로, 쫓는 동안에는 배편을 해마다 보여 준다.
+const yearlyFerry=()=>interest()==="nami"&&!!destination();
 const interestName=()=>interest()?names[interest()]:null;
-window.RomanceRoute={interestName,priorityProfile,destination,recommended,queueIntro,introScene,syncArrival,prepareMove,onCanonMilestone,training};
+window.RomanceRoute={yearlyFerry,interestName,priorityProfile,destination,recommended,queueIntro,introScene,syncArrival,prepareMove,onCanonMilestone,training};
 })();

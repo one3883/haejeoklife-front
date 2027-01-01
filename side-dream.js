@@ -44,7 +44,7 @@ function lastEvent(P=cur()){
  const put=a=>{if(Number.isFinite(a)&&a>d.since&&(last===null||a>last))last=a;};
  if(r)for(const [k,a] of Object.entries(P.seenScenes||{}))if(r.test(k))put(a);
  if(d.id==="family")put(P.flags?.familyGeneralOfferAge);
- if(d.id==="romance")put((P.npcs||[]).find(n=>n.dialogueProfile&&n.dialogueProfile===P.flags?.romanceInterest)?.dialogue?.lastVisitAge);
+ if(d.id==="romance"){const t=(P.npcs||[]).find(n=>n.dialogueProfile&&n.dialogueProfile===P.flags?.romanceInterest)?.dialogue;put(t?.lastVisitAge);if(typeof yearTune==="undefined"||yearTune>=15)put(t?.namiLastEvent);}
  return last;
 }
 /* 곁꿈으로 품은 꿈의 전용 사건을 올해 낼 수 있는가 */

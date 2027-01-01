@@ -674,6 +674,14 @@ kid: {
 - 검수: `node tools/test-uta-romance.cjs`.
 
 
+## 나미 미연시의 만남 (`npc-dialogue-nami.js`)
+
+- 전용 사건(지도·폭풍·귤나무 등)은 평범한 "나미와의 만남" **대신** 먼저 나온다(`eventScene`, 공용 엔진의 `pendingScene`). 사건 사이는 2년이라 보통 사건과 만남이 한 해씩 번갈아 나오고, 한 해의 만남 횟수는 늘지 않는다. 안 본 사건부터, 그다음은 오래된 것부터이며 난수를 쓰지 않는다. 곁꿈일 때는 만남이 한 번 있어야 다음 사건이 나온다.
+- 나미를 쫓는 동안 나미가 있는 섬에 닿으면 그해에 바로 만난다(`onArrival`, `arrive()`가 부름). 특수 섬은 `special-islands.js`가 맡는다.
+- 나미는 소식마다 섬을 옮기므로, 쫓는 동안에는 "다른 섬으로 떠날 기회"가 해마다 나온다(`RomanceRoute.yearlyFerry` → `progressionCooldown` 1년). 다른 상대는 2년 그대로다.
+- `YEAR_TUNE` 14 이전에 저장된 해는 예전 규칙으로 복구한다. 검수: `node tools/test-nami-meetings.cjs`.
+
+
 ## 출석 보상 (`daily-reward.js`)
 
 - 하루에 한 번, 들어온 날에 7일치 보상을 차례로 준다. 한 기기에서 한 번짜리이고 빠진 날이 있어도 이어서 받는다. 저장은 인생 저장과 따로 `localStorage`의 `haejeoklife_daily_v1`(`days`·`last`·`picked`·`ticket`·`pack`·`lotto`). 날짜는 기기 날짜다.

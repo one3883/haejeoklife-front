@@ -77,7 +77,24 @@ function events(ctx){
  warm("각자의 항해를 이어가며 공동 가계를 관리한다","거처 변경 없이 연간 생활비 15% 절감(최대 100만)","나미와 공동 가계를 관리하기로 함",5,5,()=>{d.namiBudget=true;})],()=>married()&&!d.namiBudget,10)
  ].filter(Boolean);
 }
-function parallelEncounter(ctx){const pool=events(ctx);return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;}
+// 전용 사건이 평범한 만남에 밀려 묻히지 않게, 볼 수 있는 해에는 만남 대신 먼저 내보낸다. 난수를 쓰지 않는다.
+const newRules=()=>typeof yearTune==="undefined"||yearTune>=15;
+function eventScene(ctx){
+ const {p:P,n}=ctx,d=n?.dialogue;if(!newRules()||!d?.visits)return null;
+ // 곁꿈은 만남이 드물어 사건만 이어지면 고백할 기회가 없다. 만남과 번갈아 낸다.
+ if(window.SideDream?.on("romance",P)&&(d.namiLastEvent??-Infinity)>=(d.lastVisitAge??-Infinity))return null;
+ const pool=events(ctx),id=s=>s.key.slice("dialogue_nami_".length),seen=d.namiEvents||{};if(!pool.length)return null;
+ const mix=s=>{let h=7;for(const c of (P.name||"")+(P.birthYear||"")+id(s))h=(h*31+c.charCodeAt(0))%100003;return h;};
+ const weather=pool.find(s=>id(s)==="weather"&&seen.weather===undefined);if(weather)return weather;
+ return pool.sort((a,b)=>(seen[id(a)]??-1)-(seen[id(b)]??-1)||mix(a)-mix(b))[0];
+}
+// 나미가 있는 섬에 닿은 해에 바로 만난다. 특수 섬은 special-islands.js가 도착 장면과 함께 넣는다.
+function onArrival(){
+ if(!newRules()||!priority()||window.SpecialIslands?.handlesArrival?.()||typeof scenes==="undefined"||!present({p,n:npc()}))return;
+ const s=window.NpcDialogue?.encounterFor("nami");
+ if(s&&!scenes.slice(sceneIndex+1).some(x=>/^dialogue_nami_/.test(x?.key||"")&&(!x.callbackValid||x.callbackValid())))scenes.splice(sceneIndex+1,0,s);
+}
+function parallelEncounter(ctx){if(newRules())return null;const pool=events(ctx);return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;}
 function restore(key){const n=npc();if(key===meeting)return encounter({p,n});return events({p,n}).find(s=>s.key===key)||null;}
 NpcDialogue.register({id:"nami",name,scenes:[meeting],exclusiveRomance:true,age,present,initialTrust: 26,rewardCooldown:1,encounterChance:.25,
  annualInvitation:({n})=>priority()||!!n?.dialogue?.visits,
@@ -96,7 +113,7 @@ NpcDialogue.register({id:"nami",name,scenes:[meeting],exclusiveRomance:true,age,
  dream:{when:({n})=>n.rel>=40,rel:4,trust:7,reply:"네가 하고 싶은 일이 뭔지 알고 싶어. 내 꿈만 중요한 건 아니니까."},
  date:{label:"나미와 항구를 산책한다",when:({n})=>bonded(n),rel:5,trust:4,reply:"오늘은 돈 걱정도 잠깐 잊고 같이 걷자."},
  affection:{label:"나미와 애정행각",when:({n})=>bonded(n),options:[{label:"손을 잡는다",rel:3,trust:2,reply:"좋아. 놓치지 마!"},{label:"포옹한다",rel:4,trust:2,reply:"오늘은 조금 더 이렇게 있자."},{label:"입맞춘다",rel:4,trust:2,reply:"…이번만 특별히 허락해 줄게."}]}},
- encounter,parallelEncounter
+ encounter,pendingScene:eventScene,parallelEncounter
 });
-window.NamiRoute={npc,age,alive,training,routePlaces,present,bonded,restore,spouseNearby:n=>bonded(n)&&n.role==="배우자"&&present({p,n})};
+window.NamiRoute={onArrival,npc,age,alive,training,routePlaces,present,bonded,restore,spouseNearby:n=>bonded(n)&&n.role==="배우자"&&present({p,n})};
 })();
