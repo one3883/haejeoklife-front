@@ -48,7 +48,8 @@ function allowed(P,s){
  if(/^(?:cl_|battle_|year_minimum_event$|world_flood$|npc_death_)/.test(k)||isCanonNewsScene(s))return true;
  if(held(P))return false;
  if(P.place?.name===HOME&&/^impact_/.test(k))return false; // 해군 지부·세금이 있는 보통 섬의 사건
- if(child(P)&&(OFF.test(k)||/^천룡인의 사냥감/.test(s.title||"")))return false;
+ if(child(P)&&(OFF.test(k)||/^(?:천룡인의 사냥감|노예 수송선)/.test(s.title||"")))return false; // 붙잡히는 일은 이정표가 맡는다
+ if(P.age<10&&/^악마의 열매를 발견하다/.test(s.title||""))return false; // 첫 열매는 9세 이정표에서 정한다
  if(child(P)&&/^(?:kid_|pk_|seed_|callback_seed_|fam_|arc_|saga_|sea_|npc_)/.test(k)&&!/^(?:kid_dream|kid_train|pk_lily_)/.test(k)&&MEN.test(textOf(s)))return false;
  return true;
 }
@@ -56,7 +57,7 @@ if(typeof fitScene==="function"){const old=fitScene;fitScene=function(s){return 
 // 성지로 끌려간 해에 먼저 만들어 둔 사건도 뺀다.
 if(typeof currentSceneEligibility==="function"){const old=currentSceneEligibility;currentSceneEligibility=function(s){return allowed(cur(),s)&&old.apply(this,arguments);};}
 // 섬에서 사귀는 친구와 라이벌은 모두 여자아이다.
-if(typeof makeNpc==="function"){const old=makeNpc;makeNpc=function(o){return old.call(this,o&&!o.gender&&!o.name&&child(cur())?{...o,gender:"여성"}:o);};}
+if(typeof makeNpc==="function"){const old=makeNpc;makeNpc=function(o){return old.call(this,o&&!o.gender&&!o.name&&(child(cur())||held(cur()))?{...o,gender:"여성"}:o);};}
 if(typeof buildExtraScenes==="function"){const old=buildExtraScenes;buildExtraScenes=function(){try{sync();}catch(e){console.warn("Hancock life",e);}return old.apply(this,arguments);};}
 root.HancockLife={is,held,child,cast,sync,capture,home,allowed};
 })(globalThis);

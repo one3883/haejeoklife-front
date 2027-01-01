@@ -27699,7 +27699,7 @@
         ].filter(Boolean);
         out.push(pickFresh(pool, 99));
         if (age >= 4 && !bestFriend(false) && Math.random() < 0.6) {
-          const g = rand(["남성", "여성"]),
+          const g = rand(window.HancockLife?.child(p) ? ["여성"] : ["남성", "여성"]),
             nm = npcName(g),
             pers = rand(PERSONALITIES);
           out.push(

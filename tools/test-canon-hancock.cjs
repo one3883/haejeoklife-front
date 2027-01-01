@@ -13,7 +13,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
   const out={ms:[],held:[],men:[],restored:[]};
   for(;;){
    const r=await g.evaluate(([pick,until])=>{
-    const o={held:[],men:[]};
+    const o={held:[],men:[]};deathRisk=()=>0; // 어릴 때 병으로 죽는 드문 경우는 빼고 본다
     for(let i=0;i<400;i++){
      if(finished||p.age>=until)return {...o,done:true,age:p.age,dead:finished};
      document.querySelector(".setupWarnOv button")?.click();
@@ -38,11 +38,12 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  await start();
  const birth=await g.evaluate(()=>[p.name,p.place.name,p.birthPlace.name,p.gender,p.parents,p.npcs.map(n=>n.title+n.gender).join()]);
  assert.deepEqual(birth,["보아 핸콕","아마존 릴리","아마존 릴리","여성","보호자와 함께","보호자여성"]);
- const canon=await live(0,15);
- assert.deepEqual(canon.ms,[0,1,2,3,4].map(i=>"cl_hancock_"+i));assert.deepEqual(canon.held,[]);assert.deepEqual(canon.men,[]);
+ const canon=await live(0,13); // 14세부터는 섬을 떠날 수도 있다
+ assert.deepEqual(canon.ms,[0,1,2,3].map(i=>"cl_hancock_"+i));assert.deepEqual(canon.held,[]);assert.deepEqual(canon.men,[]);
  const st=await g.evaluate(()=>({place:p.place.name,fruit:p.fruit,held:!!p.flags.cl_hancockHeld,mark:p.flags.slaveMark,sis:p.npcs.filter(n=>n.canonId).map(n=>[n.name,p.age-n.age]),
   peers:p.npcs.filter(n=>/친구|라이벌/.test(n.role)).every(n=>n.gender==="여성")}));
  assert.deepEqual(st,{place:"아마존 릴리",fruit:"매료매료 열매",held:false,mark:true,sis:[["보아 썬더소니아",1],["보아 마리골드",3]],peers:true});
+ assert.deepEqual((await live(0,15)).ms,["cl_hancock_4"]);
  const adult=await g.evaluate(()=>{
   const o={};p.age=18;p.job="무직";p.status="민간인";const s=CanonMilestones.build(p,5);s.choices[0].run();
   o.crew=[p.crew,p.status,p.rankTitle];p.age=30;
@@ -56,8 +57,10 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
  const news=await g.evaluate(()=>{const ev=CANON_EVENTS.find(e=>e.id==="tiger"),a=canonNewsText(ev).body;p.flags.cl_hancockHeld=true;const b=canonNewsText(ev).body;delete p.flags.cl_hancockHeld;return [/두 동생의 사슬/.test(a),/두 동생의 사슬/.test(b)];});
  assert.deepEqual(news,[false,true]);
  // 다른 길: 붙잡히지 않는다
- await start();const alt=await live(1,15);assert.deepEqual(alt.ms,["cl_hancock_0","cl_hancock_4"]);assert.deepEqual(alt.men,[]);
+ await start();const alt=await live(1,13);assert.deepEqual(alt.ms,["cl_hancock_0"]);assert.deepEqual(alt.men,[]);
  assert.deepEqual(await g.evaluate(()=>[p.place.name,!!p.flags.slaveMark]),["아마존 릴리",false]);
+ // 어린 시절에는 일반 사건으로 먼저 열매를 먹거나 붙잡히지 않는다
+ assert.deepEqual(await g.evaluate(()=>{p.age=8;const f=t=>HancockLife.allowed(p,{title:t,body:""}),a=[f("악마의 열매를 발견하다"),f("노예 수송선에서 벌어진 소동"),f("천룡인의 사냥감이 되다")];p.age=20;return [...a,f("악마의 열매를 발견하다"),f("노예 수송선에서 벌어진 소동")];}),[false,false,false,true,true]);
  // 다른 인생은 그대로
  const other=await g.evaluate(()=>{clearSave();CanonLife.setPending("zoro");begin();setAutoPlay(false);stopClock();return [HancockLife.is(p),HancockLife.allowed(p,{key:"kid_t_love",title:"",body:"소년"}),expoMeetScene().choices.length];});
  assert.deepEqual(other.slice(0,2),[false,true]);
