@@ -3024,8 +3024,8 @@
         autoEvent = false;
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null, islandAccessLegacyReplay=false;
       // 해마다 사건이 나올 확률의 버전. 저장된 해는 저장 당시 확률로 다시 만들어야 난수 기록과 맞는다.
-      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로 · 4: 무너진 세력의 재기 소식(canon-comeback.js) · 5·6: 꿈의 사건 간격(paced) · 11: 엘바프 연속 이야기(elbaf-saga.js) · 7: 라프텔 특수 섬(special-islands.js) · 8: 영입 명단에 네 명 추가(named-recruit.js) · 9: 이름난 사람의 자녀는 덜 노려짐(childDangerOpen) · 10: 패기 수련 사건 55% → 45%(hk_train). · 12: 산하 해적단은 모시는 사황과 우연히 싸우지 않음(yonko-vassal.js) · 13: 해군 영웅의 원작 강적 토벌 명령(navy-hunts.js) · 14: 불사의 삶과 세 갈래 결말, 결투 120세부터(eternal-life.js) · 15: 나미 루트의 만남(npc-dialogue-nami.js) · 16: 어둠어둠 열매의 선장 루트(dark-captain.js). 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
-      const YEAR_TUNE = 16;
+      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로 · 4: 무너진 세력의 재기 소식(canon-comeback.js) · 5·6: 꿈의 사건 간격(paced) · 11: 엘바프 연속 이야기(elbaf-saga.js) · 7: 라프텔 특수 섬(special-islands.js) · 8: 영입 명단에 네 명 추가(named-recruit.js) · 9: 이름난 사람의 자녀는 덜 노려짐(childDangerOpen) · 10: 패기 수련 사건 55% → 45%(hk_train). · 12: 산하 해적단은 모시는 사황과 우연히 싸우지 않음(yonko-vassal.js) · 13: 해군 영웅의 원작 강적 토벌 명령(navy-hunts.js) · 14: 불사의 삶과 세 갈래 결말, 결투 120세부터(eternal-life.js) · 15: 나미 루트의 만남(npc-dialogue-nami.js) · 16: 어둠어둠 열매의 선장 루트(dark-captain.js) · 17: 어둠어둠 이야기의 신분별 글. 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
+      const YEAR_TUNE = 17;
       let yearTune = YEAR_TUNE, yearSortMode = "native", yearSortCalls = 0;
       // 꿈의 사건이 나올 확률·간격. 예전에 저장된 해를 복구할 때만 그때 값(5판, 그 이전)을 쓴다.
       const paced = (now, v5, old) => (yearTune >= 6 ? now : yearTune >= 5 ? v5 : old);
@@ -6927,7 +6927,7 @@
           age >= 16 &&
           sagaReady()
         ) {
-          const saga = darkDarkSagaScene();
+          const saga = yearTune >= 17 ? window.DarkCaptain.dress(darkDarkSagaScene()) : darkDarkSagaScene(); // 해적이 아니면 신분별 글
           if (saga) {
             _saga.push(saga);
             p.flags.sagaNextAge = p.age + ri(3, 5);
@@ -51956,7 +51956,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="admiral-events.js?v=1" defer></script>
     <script src="navy-hunts.js?v=1" defer></script>
     <script src="elbaf-saga.js?v=1" defer></script>
-    <script src="dark-captain.js?v=1" defer></script>
+    <script src="dark-captain.js?v=2" defer></script>
     <script src="family-trade.js?v=2" defer></script>
     <script src="coming-of-age.js?v=2" defer></script>
     <script src="daily-reward.js?v=newyear1" defer></script>
