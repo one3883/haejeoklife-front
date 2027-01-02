@@ -18,7 +18,7 @@ const URL="file://"+path.resolve(__dirname,"../index.html"),KEY="haejeoklife_dai
   assert.ok(await g.evaluate(()=>{const x=document.querySelector(".dr-box");return x.scrollWidth<=x.clientWidth;}));
   await g.click(".dr-claim");assert.match(await g.textContent(".dr-msg"),/획득권을 받았습니다/);
   assert.ok(await g.locator(".dr-claim").isDisabled());
-  g.on("dialog",d=>d.accept());await g.selectOption(".dr-item select","shanks");await g.click("text=이 복장으로 정하기");
+  g.on("dialog",d=>d.accept());await g.selectOption(".dr-item select","shanks");await g.click("text=이 복장으로 정하기");await g.locator("#gameDialogOverlay button").last().click();
   assert.match(await g.textContent(".dr-box"),/영구 복장: 샹크스의 검은 망토/);
   if(process.env.SHOT)await g.screenshot({path:process.env.SHOT+size.width+".png"});
   await g.keyboard.press("Escape");assert.equal(await g.locator("#dailyRewardOverlay").count(),0);

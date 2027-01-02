@@ -121,10 +121,13 @@ function openPicker(){
   box.addEventListener("click",e=>{
    if(e.target===box||e.target.closest(".canon-life-close")){box.hidden=true;return;}
    const b=e.target.closest(".canon-life-pick");if(!b)return;
-   const c=setPending(b.dataset.id);if(!c)return;
-   box.hidden=true;
-   if(typeof root.begin==="function")root.begin();
-   if(pending)pending=null; // 시작을 취소했으면 다음 일반 인생에 남지 않게
+   const start=()=>{
+    if(!setPending(b.dataset.id))return;
+    box.hidden=true;
+    if(typeof root.begin==="function")root.begin();
+    if(pending)pending=null; // 시작을 취소했으면 다음 일반 인생에 남지 않게
+   };
+   if(typeof root.askNewLife==="function")root.askNewLife(start);else start();
   });
  }
  box.hidden=false;

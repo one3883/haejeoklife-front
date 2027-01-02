@@ -144,9 +144,12 @@ function open({rounds,foe,crew,active,onFinish}){
  const controls=el(panel,"div",null,"display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:52px");
  const footer=el(panel,"div",null,"margin-top:10px;display:flex;justify-content:center");
  let running=false,last=0,raf=0,finished=false,drawn="";
- const quit=btn(footer,"기권한다",()=>{if(finished)return;if(!s.done&&typeof confirm==="function"&&!confirm("기권하면 남은 판은 모두 집니다. 기권할까요?"))return;forfeit(s);render();},"background:transparent;font-size:14px");
+ const quit=btn(footer,"기권한다",()=>{
+  if(finished)return;if(s.done){forfeit(s);render();return;}
+  GameDialog.ask("기권하면 남은 판은 모두 집니다. 기권할까요?",()=>{if(finished||s.done)return;forfeit(s);render();},"기권한다");
+ },"background:transparent;font-size:14px");
  function drawBoard(){board.replaceChildren();NAMES.forEach((n,i)=>{const w=s.wins[i];el(board,"span",n+(w===true?" ○":w===false?" ✕":""),"font-size:12px;padding:4px 8px;border-radius:8px;background:"+(w===true?"#2f7d5b":w===false?"#7d2f3a":i===s.round&&!s.done?"#3d5a80":"#2a3444"));});}
- function frame(t){if(!running)return;const dt=last?t-last:16;last=t;step(s,dt);render();if(running)raf=requestAnimationFrame(frame);}
+ function frame(t){if(!running)return;if(typeof GameDialog!=="undefined"&&GameDialog.isOpen()){last=t;raf=requestAnimationFrame(frame);return;}const dt=last?t-last:16;last=t;step(s,dt);render();if(running)raf=requestAnimationFrame(frame);}
  function go(){if(start(s)){drawn="";running=true;last=0;raf=requestAnimationFrame(frame);render();}}
  function setControls(key,make){if(drawn===key)return;drawn=key;controls.replaceChildren();make();}
  function render(){

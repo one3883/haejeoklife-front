@@ -168,7 +168,10 @@ function mount(parent,{island,name,budget,enabled,commit,sky=false}){
   button(buttons,"건설하고 턴 종료",()=>{commands.push({i:selected,k:type});selected=-1;draw();},!editable||selected<0||!!tiles[selected]||!fits(t,selected,type)||remaining<TYPES[type].cost);
   button(buttons,"건설 없이 턴 넘기기",()=>{commands.push(null);selected=-1;draw();},!editable);
   button(buttons,"이전 턴 되돌리기",()=>{commands.pop();selected=-1;draw();},!enabled||done||!commands.length);
-  const confirm=button(buttons,"계획 확정 · "+fmt(plan?.cost||0),()=>{if(done||commands.length!==TURNS||!plan)return;if(!root.confirm("이 배치에 "+fmt(plan.cost)+"을 사용하고 올해 행동을 완료할까요?"))return;done=true;if(!commit(commands.map(c=>c&&{...c}))){done=false;detail.textContent="현재 조건이 변경되어 건설할 수 없습니다.";}},!enabled||done||commands.length!==TURNS||!plan);
+  const confirm=button(buttons,"계획 확정 · "+fmt(plan?.cost||0),()=>{if(done||commands.length!==TURNS||!plan)return;
+   const text="이 배치에 "+fmt(plan.cost)+"을 사용하고 올해 행동을 완료할까요?",yes=()=>{if(done)return;done=true;if(!commit(commands.map(c=>c&&{...c}))){done=false;detail.textContent="현재 조건이 변경되어 건설할 수 없습니다.";}};
+   if(root.GameDialog)root.GameDialog.ask(text,yes,"확정한다");else if(root.confirm(text))yes();
+  },!enabled||done||commands.length!==TURNS||!plan);
   confirm.style.borderColor="#dbb36a";
  }
  function signed(n){return (n>=0?"+":"")+n;}

@@ -116,14 +116,18 @@ function mount(parent,{seed,mastery,sprite,onFinish}){
  function visibility(){last=null;}
  function tick(ts){
   if(done)return;
-  if(!doc.hidden&&last!==null)step(g,(ts-last)/1000);
-  last=doc.hidden?null:ts;draw();
+  const wait=doc.hidden||!!root.GameDialog?.isOpen();
+  if(!wait&&last!==null)step(g,(ts-last)/1000);
+  last=wait?null:ts;draw();
   if(g.status==="won"||g.status==="lost"){finish(g.status==="won");return;}
   raf=root.requestAnimationFrame(tick);
  }
  canvas.addEventListener("pointerdown",tap);rise.onclick=()=>{if(Date.now()-pointerTime>100)action();};
  doc.addEventListener("keydown",key,true);doc.addEventListener("visibilitychange",visibility);
- quit.onclick=()=>{if(root.confirm("탐험을 중단할까요? 올해의 비행 기회는 사용됩니다."))finish(false);};
+ quit.onclick=()=>{
+  const text="탐험을 중단할까요? 올해의 비행 기회는 사용됩니다.",yes=()=>finish(false);
+  if(root.GameDialog)root.GameDialog.ask(text,yes,"중단한다");else if(root.confirm(text))yes();
+ };
  draw();raf=root.requestAnimationFrame(tick);rise.focus();
  return true;
 }

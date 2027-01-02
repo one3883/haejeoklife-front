@@ -217,9 +217,12 @@
       box.addEventListener('submit', retryRecord);
       box.addEventListener('click', event => {
         const id = event.target.closest('[data-retry-drop]')?.dataset.retryDrop;
-        if (!id || retrying.has(id) || !confirm('이 기록을 지울까요? 지우면 다시 등록할 수 없습니다.')) return;
-        dropRecord(id);
-        renderKept();
+        if (!id || retrying.has(id)) return;
+        GameDialog.ask('이 기록을 지울까요? 지우면 다시 등록할 수 없습니다.', () => {
+          if (retrying.has(id)) return;
+          dropRecord(id);
+          renderKept();
+        }, '지운다');
       });
       home.querySelector('.ranking-head').after(box);
     }

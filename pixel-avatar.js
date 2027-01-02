@@ -1350,8 +1350,7 @@
     bodyConfirm.onclick=()=>{
       const key=bodySelect.value;
       if(!hooks.allowed()||!canChangeBodyType(P)||!validBodyType(key)||key===bodyTypeOf(P.look))return;
-      if(!window.confirm(BODY_TYPES[key]+"으로 변경할까요? 확정 후에는 다시 바꿀 수 없습니다."))return;
-      if(changeBodyType(P,key))hooks.changed();
+      GameDialog.ask(BODY_TYPES[key]+"으로 변경할까요? 확정 후에는 다시 바꿀 수 없습니다.",()=>{if(hooks.allowed()&&canChangeBodyType(P)&&changeBodyType(P,key))hooks.changed();},"바꾼다");
     };
     bodyRow.append(bodyConfirm);root.append(bodyRow);
     const lootRow=make("label","착용 복장"),lootSelect=make("select");lootSelect.style.width="100%";lootSelect.setAttribute("aria-label","착용 복장");

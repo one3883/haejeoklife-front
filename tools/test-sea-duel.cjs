@@ -78,7 +78,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("PASS(mod
  const shot=ov.locator("button",{hasText:"꾹 눌러"});await shot.scrollIntoViewIfNeeded();const b=await shot.boundingBox();
  await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.waitForTimeout(700);await page.mouse.up();
  await page.waitForFunction(()=>/당신 차례|항해를 계속/.test(document.getElementById("cannonDuelOverlay").innerText)&&/[2-8] \/ 8턴/.test(document.getElementById("cannonDuelOverlay").innerText),null,{timeout:25000});n++;
- await ov.locator("button",{hasText:"물러난다"}).click();await ov.locator("button",{hasText:"항해를 계속한다"}).click();await page.waitForTimeout(400);
+ await ov.locator("button",{hasText:"물러난다"}).click();await page.locator("#gameDialogOverlay button").last().click();await ov.locator("button",{hasText:"항해를 계속한다"}).click();await page.waitForTimeout(400);
  const after=await page.evaluate(()=>({gone:!document.getElementById("cannonDuelOverlay"),done:p.flags.seaDuel?.done?.["그랜드 라인 전반부"],pending:!!p.flags.seaDuel?.pending,title:document.getElementById("eventTitle").textContent}));
  ok(after.gone&&after.done===30&&!after.pending&&after.title.includes("상처 입은 배"),"패배 결과 장면 "+JSON.stringify(after));
  // 배 이름이 길어도 좁은 화면 밖으로 잘리지 않고, 발사 단추와 남은 체력이 보인다
@@ -88,7 +88,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("PASS(mod
   await page.locator("#cannonDuelStart").click();await page.waitForTimeout(150);
   const fit=await page.evaluate(()=>{const o=document.getElementById("cannonDuelOverlay"),out=[...o.querySelectorAll("*")].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left<-.5||r.right>innerWidth+.5);}).length,fire=[...o.querySelectorAll("button")].find(b=>b.textContent.includes("꾹")).getBoundingClientRect(),hp=[...o.querySelectorAll("b")].filter(b=>/^(100|110)$/.test(b.textContent)&&b.scrollWidth<=b.clientWidth+1).length;return {out,side:o.scrollWidth>o.clientWidth,fire:fire.bottom<=innerHeight+.5,hp};});
   ok(!fit.out&&!fit.side&&fit.fire&&fit.hp===2,"화면 맞춤 "+w+"x"+h+" "+JSON.stringify(fit));
-  await page.locator("#cannonDuelOverlay button",{hasText:"물러난다"}).click();await page.locator("#cannonDuelOverlay button",{hasText:"항해를 계속한다"}).click();
+  await page.locator("#cannonDuelOverlay button",{hasText:"물러난다"}).click();await page.locator("#gameDialogOverlay button").last().click();await page.locator("#cannonDuelOverlay button",{hasText:"항해를 계속한다"}).click();
  }
  // 조선소 사건: 세 유형 중 하나, 한 번만, 예전 업그레이드 배도 가능
  const yard=await page.evaluate(()=>{const o={};const set=(up,refit)=>{__set("해적",true);p.place=places.find(d=>d.name==="워터 세븐");p.sea=p.place.sea;p.vessel.upgraded=up;if(refit)p.vessel.refit=refit;};

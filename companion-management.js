@@ -287,7 +287,7 @@ function refresh(){
    const line=nextChat(P,n,bubble.textContent);bubble.hidden=false;bubble.textContent=line;
   },!!finished));
   if(tab==="active"&&!fixed(n)){
-   actions.append(button("동료 관계 해제",()=>{if(confirm(n.name+"와(과) 동료 관계를 정리할까요? 인연 기록은 남습니다.")&&leave(n,"former"))changed();},!editable));
+   actions.append(button("동료 관계 해제",()=>GameDialog.ask(n.name+wa(n.name)+" 맺은 동료 관계를 정리할까요? 인연 기록은 남습니다.",()=>{if(current()===P&&!finished&&leave(n,"former"))changed();},"정리한다"),!editable));
   }else if(tab==="former"&&!fixed(n)&&n.alive){
    actions.append(button(local(P,n)?"다시 합류시키기":(n.home||"현재 위치 미상")+"에서 재합류",()=>{if(reunite(n))changed();},!editable||!canReturn(P,n)));
    if(local(P,n)&&!canRecruit(n))actions.append(dom("span","정원 가득 참","small"));
