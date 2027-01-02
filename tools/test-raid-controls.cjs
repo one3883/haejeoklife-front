@@ -20,7 +20,7 @@ const { chromium } = require("playwright"), path = require("path"), assert = req
       IslandActionCore.game = (s) => (window.__g = make(s)); IslandActionCore.step = (g, i, d) => { window.__i = i; return step(g, i, d); };
       if (!IslandActions.open("raid")) throw Error("못 엶 " + JSON.stringify(IslandActions.entries?.(p)));
     });
-    await page.getByRole("button", { name: /상선 습격/ }).click(); await page.waitForSelector("canvas[width='520']");
+    await page.getByRole("button", { name: /상선 습격/ }).click(); await page.locator("#gameDialogOverlay button").last().click(); await page.waitForSelector("canvas[width='520']");
     return page;
   };
   const G = (page) => page.evaluate(() => ({ t: __g.t, a: __g.player.a, x: __g.player.x, y: __g.player.y, shots: __g.shots.length, cool: __g.cool }));
