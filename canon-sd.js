@@ -328,8 +328,12 @@ function canEncounter(P,name){
  if(globalThis.CharlotteFamily?.hostile?.(P,name))return false;
  // 사황의 산하 해적단은 모시는 해적단과 우연히 싸우지 않는다.
  if(globalThis.YonkoVassal?.hostile?.(P,name))return false;
+ // 천룡인이 노예로 잡아 둔 사람과 장난감이 된 사람은 밖에서 마주치지 않는다.
+ const held=globalThis.CelestialEvents?.tuned?.()!==false;
+ if(held&&globalThis.CelestialEvents?.holds?.(P,name))return false;
  const id=encounterId(name);
  if(!id)return true;
+ if(held&&globalThis.FruitFinisher?.model?.isToy?.(P,id))return false;
  if(globalThis.CanonLife?.isSelf?.(P,id))return false;
  const age=defeatLedger(P)[id];
  return !Number.isFinite(age)||P.age-age>=DEFEAT_COOLDOWN;

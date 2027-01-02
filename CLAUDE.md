@@ -782,6 +782,16 @@ kid: {
 - 검수 명령: `node tools/test-fruit-finisher.cjs`(모델), `node tools/test-fruit-finisher-game.cjs`(실제 index.html).
 
 
+## 천룡인의 노예·아내와 바깥 사건 (`celestial-events.js`)
+
+- 노예로 잡힌 해적(`flags.celExt.slaves`)은 `CelestialEvents.holds(P, 이름)`이, 장난감이 된 사람은 `FruitFinisher.model.isToy`가 알려 준다. 둘 다 `CanonSD.canEncounter`가 걸러 바깥에서 적으로 나오지 않는다. 이름난 인물이 먼저 찾아오는 새 사건은 `canEncounter`나 `holds`를 본다.
+- 성지 저택의 탈출 소동은 아내가 살아 있고(`wifeHere`) 구출자가 노예나 장난감이 아닐 때만 나온다. 죽은 아내는 다시 들일 수 없고 요약에서도 빠진다.
+- 노예의 반항은 그대로 두되, 심장을 쥐고 있는 노예와 장난감은 반항하지 못한다. 막타로 장난감이 되면 노예·아내 명단에서 빠진다(`forget`).
+- 아론·크리크의 재기 소식은 노예이거나 장난감인 동안 미루고(`canon-comeback.js`의 `who`·`bound`), 노예였다가 풀려난 아론은 호송선 탈출 대신 `held` 글로 나온다. 크로커다일 체포 소식 등에 나오는 두 사람의 이름은 `CelestialEvents.news`가 뺀다. 노예로 잡을 수 있는 인물을 더하면 그 인물이 나오는 소식도 살핀다.
+- 피셔 타이거의 죽음은 "아론 일당의 상륙" 소식에서 전한다.
+- `YEAR_TUNE` 18 이전에 저장된 해는 예전 규칙으로 후보를 고르고, 맞지 않는 사건만 보여 줄 때 뺀다. 검수: `node tools/test-celestial-slaves.cjs`.
+
+
 ## 랭킹 점검 안내 (`ranking.js`)
 
 - 랭킹 서버(`api.haejeoklife.com`)가 오류를 내거나 연결되지 않으면 랭킹 자리에 "랭킹 점검 중" 안내(`.ranking-maintenance`)가 뜨고, 다시 응답하면 저절로 사라진다. 손으로 켜고 끄는 값은 없다. 플레이어의 인터넷이 끊긴 때는 띄우지 않는다.
