@@ -14,7 +14,7 @@ for(const f of fs.readdirSync(root).filter(f=>/\.js$|^index\.html$/.test(f))){
   g.on("pageerror",e=>errs.push(e.message));let native=0;g.on("dialog",d=>{native++;d.dismiss().catch(()=>{});});
   await g.route(/^https?:/,r=>r.abort());
   await g.goto("file:///"+root.replace(/\\/g,"/")+"/index.html");await g.waitForFunction(()=>window.GameDialog&&window.CannonDuel&&window.CompanionManagement!==null&&typeof begin==="function");
-  const life=()=>g.evaluate(()=>{document.querySelectorAll("#gameDialogOverlay,#islandActionsOverlay,#bioOverlay").forEach(x=>x.remove());localStorage.removeItem("opl_save_v1");do{begin();stopClock();}while(p.status==="천룡인"||/노예/.test(p.job));
+  const life=()=>g.evaluate(()=>{document.querySelectorAll("#gameDialogOverlay,#islandActionsOverlay,#bioOverlay").forEach(x=>x.remove());localStorage.removeItem("opl_save_v1");do{begin();stopClock();}while(p.status==="천룡인"||/노예/.test(p.job)||p.flags.pendingDeath);
    setAutoPlay(false);p.age=25;p.health=90;p.money=5e6;setCareer("요리사","민간인");p.fruit=null;p.fruitCount=0;p.extraFruits=[];p.abilities=[];p.flags.hiddenFruit="꽃꽃 열매";p.flags.hiddenFruitIdentified=false;scenes=[];setEvent("검수","본문",null);});
   const press=label=>g.locator("#gameDialogOverlay button",{hasText:label}).click({timeout:3000});
   const fruit=()=>g.evaluate(()=>[p.fruit||null,p.flags.hiddenFruit||null,!!p.flags.hiddenFruitIdentified,p.money]);

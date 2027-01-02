@@ -2523,7 +2523,7 @@
     <script src="fruit-utility.js?v=daibutsu1"></script>
     <script src="life-score.js?v=3"></script>
     <script src="life-headline.js?v=2"></script>
-    <script src="companion-growth.js?v=1"></script>
+    <script src="companion-growth.js?v=2"></script>
     <script src="crew-policy.js?v=hancock1"></script>
     <script src="civilian-career-events.js?v=2"></script>
     <script src="navy-warship-missions.js?v=2warship"></script>
@@ -3067,7 +3067,7 @@
         }
         return list;
       }
-      const shopTimePaused = () => !!window.GameDialog?.isOpen() || !!document.getElementById("dailyRewardOverlay") || !!window.IslandActions?.isOpen() || !!document.getElementById("companionManagementOverlay") || !!document.getElementById("shopOverlay") || !!document.getElementById("cannonDuelOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
+      const shopTimePaused = () => !!window.GameDialog?.isOpen() || !!window.NpcFruits?.isOpen() || !!document.getElementById("dailyRewardOverlay") || !!window.IslandActions?.isOpen() || !!document.getElementById("companionManagementOverlay") || !!document.getElementById("shopOverlay") || !!document.getElementById("cannonDuelOverlay") || !!document.querySelector("#bioOverlay[data-appearance]");
       const surnames = [
         "몽키",
         "롤로노아",
@@ -4602,6 +4602,9 @@
         if (!identified) {
           actions.append(mkBtn("도감 감정 (10만 베리)", () => useHiddenFruit("appraise", onDone), (Number(p.money) || 0) < 100000));
         }
+        if (window.NpcFruits?.mates().length) {
+          actions.append(mkBtn("동료에게 주기", () => NpcFruits.open(onDone), !NpcFruits.canGive()));
+        }
         const sellPrice = hiddenFruitSellPrice(fruit, identified);
         actions.append(mkBtn(`팔기 (${money(sellPrice)})`, () => useHiddenFruit("sell", onDone)));
         box.append(actions);
@@ -5549,7 +5552,7 @@
             },
             {
               title: "위험을 우려해 열매를 숨긴다",
-              desc: "당장은 보관하고 먹지 않는다. 능력 칸에서 나중에 감정·섭취·판매할 수 있다.",
+              desc: "당장은 보관하고 먹지 않는다. 능력 칸에서 나중에 감정·섭취·판매하거나 동료에게 줄 수 있다.",
               run: () => {
                 p.flags.hiddenFruit = fruit;
                 p.flags.hiddenFruitIdentified = false;
@@ -41929,7 +41932,9 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }
         // 일반 적은 공격·강공·방어만 쓰는 단순한 패턴, 이름 없는 강적은 기세 올리기까지 쓴다
         const strong = st.tier !== "normal";
+        const fruit = globalThis.NpcFruits?.intent(st, tacI);
         return tacWeighted(rng, [
+          ...(fruit ? [[fruit.kind === "heavy" && noHeavy ? 0 : last === fruit.kind ? 1 : 3, fruit]] : []),
           [5, tacI(st, "atk", "공격", { m: 1 })],
           [
             noHeavy ? 0 : strong ? 2.5 : 1.5,
@@ -42402,6 +42407,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         }));
       }
       function tacFruitIntent(st) {
+        if(st.intent?.fruit)return true;
         // 실제 능력자 이름과 능력 기술 예고가 모두 확인되는 경우에만 사용한다.
         const foe=globalThis.CanonSD?.combatName?.(st.foe)??String(st.foe);
         if(!/카이도|카타쿠리|빅맘|샬롯 링링|검은수염|티치|흰 ?수염|뉴게이트|루피|아카이누|아오키지|키자루|후지토라|료쿠규|센고쿠|크로커다일|도플라밍고|쿠마|핸콕|모리아|트라팔가|버기|에넬|에이스|마르코|시저|롭 루치|로브 루치|마젤란|스모커|S[-–]와니/.test(foe))return false;
@@ -42533,7 +42539,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
       }
       // 보스의 고유 내성: 카이도는 방어 무시 공격, 루피는 베기·방어 무시 공격에 약하다
       function tacFoeTakeMult(st, a) {
-        if (st.kind === "katakuri" && st.intent?.eff?.dodge && a.dmg>0 && tacHitCount(st,a)===1 && !a.burn) return 1-st.intent.eff.dodge;
+        if ((st.kind === "katakuri" || st.intent?.fruit) && st.intent?.eff?.dodge && a.dmg>0 && tacHitCount(st,a)===1 && !a.burn) return 1-st.intent.eff.dodge;
         if (st.kind === "wani" && st.turn % 3 !== 0 && !a.pierce) return 0.6;
         if (st.kind === "kaido" && !a.pierce) return 0.75;
         if (st.kind === "luffy" && !a.pierce && !a.slash) return 0.7;
@@ -42699,6 +42705,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         const cap = tier === "normal" ? 0.12 : tier === "strong" ? 0.08 : 0.05;
         return 1 + progress * cap;
       }
+      // 상대의 열매 기술(npc-fruits.js). 검술 결투에서는 쓰지 않는다.
+      function tacFoeFruit(info) {
+        if (info.swordDuel) return null;
+        return info.foeFruit !== undefined ? info.foeFruit : globalThis.NpcFruits?.foe(info.foe) || null;
+      }
       function tacNewState(info, ab, k, rng, sim, calibrating = false) {
         const fp = foePower(info.base);
         const kind = tacBossKind(info.foe);
@@ -42744,6 +42755,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           sparring: !!info.sparring, swordDuel:!!info.swordDuel, allyCanon: info.allyCanon || null,
           sulong: !!info.sulong,
           foe: info.foe,
+          foeFruit: tacFoeFruit(info),
           base: info.base,
           ch: info.ch,
           fp,
@@ -43114,7 +43126,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         iters: 10,
       };
       function tacCalibrate(info, ab) {
-        const key = JSON.stringify([info.foe, info.base, info.ch, !!info.sparring, !!info.swordDuel, info.allyCanon || null, !!info.sulong, ab]);
+        info = { ...info, foeFruit: tacFoeFruit(info) };
+        const key = JSON.stringify([info.foe, info.foeFruit, info.base, info.ch, !!info.sparring, !!info.swordDuel, info.allyCanon || null, !!info.sulong, ab]);
         if (TAC_CAL_CACHE.has(key)) {
           const cached = TAC_CAL_CACHE.get(key);
           TAC_CAL_CACHE.delete(key);
@@ -43316,7 +43329,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         if (st.kind === "imu" && st.phase === 0)
           fb.push(st.eBurn.length ? "♻️ 재생 막힘" : "♻️ 매 턴 재생");
         $$("tacFoe").innerHTML =
-          `<div class="tac-name"><span>${title}${st.foe}</span><span>${Math.max(0, st.ehp)} / ${st.emax}</span></div>${st.phases.length > 1 ? `<div class="tac-sub">${st.phases[st.phase].name} (${st.phase + 1}/${st.phases.length})</div>` : ""}${tacTraitFor(st) && st.tier !== "normal" ? `<div class="tac-sub">특성 — ${tacTraitFor(st)}</div>` : ""}${tacBar(st.ehp, st.emax, "var(--red)")}<div class="tac-badges">${fb.map((x) => `<span>${x}</span>`).join("")}</div>${tacIntentHTML(st)}`;
+          `<div class="tac-name"><span>${title}${st.foe}</span><span>${Math.max(0, st.ehp)} / ${st.emax}</span></div>${st.phases.length > 1 ? `<div class="tac-sub">${st.phases[st.phase].name} (${st.phase + 1}/${st.phases.length})</div>` : ""}${st.foeFruit ? `<div class="tac-sub" id="tacFoeFruit">🍎 열매 능력자${st.foeFruit.fruit ? " · " + st.foeFruit.fruit : ""}</div>` : ""}${tacTraitFor(st) && st.tier !== "normal" ? `<div class="tac-sub">특성 — ${tacTraitFor(st)}</div>` : ""}${tacBar(st.ehp, st.emax, "var(--red)")}<div class="tac-badges">${fb.map((x) => `<span>${x}</span>`).join("")}</div>${tacIntentHTML(st)}`;
         $$("tacFoe").classList.toggle("tac-shielded", st.eblock > 0 && !st.over);
         const mb = [];
         if(st.guardStreak>0) mb.push("🛡️ 방어 피로: 다음 방어 최대 "+Math.round(tacGuardLimit(st)*100)+"% · 공격/성공한 반격으로 해제");
@@ -51949,7 +51962,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="beast-sd.js?v=1" defer></script>
     <script src="canon-life.js?v=hancock1dlg" defer></script>
     <script src="pixel-avatar.js?v=newyear1dlg" defer></script>
-    <script src="companion-battle.js?v=finish1" defer></script>
+    <script src="companion-battle.js?v=fruit1" defer></script>
     <script src="battle-visuals.js?v=shield1" defer></script>
     <script src="canon-intervention.js?v=hancock1" defer></script>
     <script src="impel-down.js?v=term1" defer></script>
@@ -51990,10 +52003,11 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="shanks-story.js?v=shanksAges1" defer></script>
     <script src="story-mode.js?v=goldclash1dlg" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
-    <script src="companion-management.js?v=berth1dlg" defer></script>
+    <script src="companion-management.js?v=fruit1" defer></script>
+    <script src="npc-fruits.js?v=1" defer></script>
     <script src="davy-back-fight.js?v=box1dlg" defer></script>
     <script src="named-recruit.js?v=vassal1" defer></script>
-    <script src="crew-stand-in.js?v=1" defer></script>
+    <script src="crew-stand-in.js?v=2" defer></script>
     <script src="cannon-duel.js?v=refit1dlg" defer></script>
     <script src="sea-duel.js?v=refit1" defer></script>
     <script src="holy-knights.js?v=1" defer></script>

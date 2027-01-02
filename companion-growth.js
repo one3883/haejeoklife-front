@@ -139,7 +139,7 @@ const CompanionGrowth = (function companionGrowthFactory(){
     const g=n.companionGrowth;
     const info=` · 전투력 ${Math.round(power(n))}`;
     if(!g)return info;
-    return info+(g.talent!==null&&g.years>=5?` · 재능 ${tiers[g.talent]?.[0]||"미확인"}`:"")+` · 무투 ${g.martial}`+(Object.keys(g.haki).length?` · 패기 ${Object.entries(g.haki).map(([k,v])=>k+" "+v).join(", ")}`:"")+(n.fruit?` · ${n.fruit} 숙련 ${g.fruitMastery}`:"");
+    return info+(g.talent!==null&&g.years>=5?` · 재능 ${tiers[g.talent]?.[0]||"미확인"}`:"")+` · 무투 ${g.martial}`+(Object.keys(g.haki).length?` · 패기 ${Object.entries(g.haki).map(([k,v])=>k+" "+v).join(", ")}`:"")+(n.fruit?` · ${n.fruit} 숙련 ${g.fruitMastery}`:globalThis.NpcFruits?.of(n)?.fruit?` · ${NpcFruits.of(n).fruit} 능력자`:"");
   }
   return {member,active,init,annual,groupBonus,battle,training,storyStep,storyTrain,describe,band};
 })();
