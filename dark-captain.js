@@ -124,6 +124,8 @@ function restore(key){
  if(k==="flag")return flagOk(x)?flag():null;
  return Object.hasOwn(BY,k)&&ready(BY[k],x)?scene(BY[k]):null;
 }
+// 해적이 되지 않고 지금의 삶을 지키기로 고른 사람
+const declined=(x=P())=>x?.fruit===FRUIT&&read(x).end==="stay";
 function summary(x=P()){
  if(x?.fruit!==FRUIT||x.story)return "";
  const s=read(x),e=s.end;
@@ -181,5 +183,5 @@ if(typeof buildExtraScenes==="function"){
  const old=buildExtraScenes;
  buildExtraScenes=function(){const r=old.apply(this,arguments);try{const s=typeof yearTune==="undefined"||yearTune>=16?offer():null;if(s&&!scenes.some(q=>q?.key===s.key))scenes.push(s);}catch(e){console.warn("Dark captain",e);}return r;};
 }
-root.DarkCaptain={EV,SAGA,sagaText,dress,offer,restore,scene,back,flag,group,free,captain,summary};
+root.DarkCaptain={EV,SAGA,sagaText,dress,offer,restore,scene,back,flag,group,free,captain,declined,summary};
 })(globalThis);
