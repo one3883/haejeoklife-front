@@ -22,6 +22,9 @@
     if (!s.wifeAttempts || typeof s.wifeAttempts !== "object") s.wifeAttempts = {};
     if (!s.slaveAttempts || typeof s.slaveAttempts !== "object") s.slaveAttempts = {};
     if (typeof s.huntWins !== "number") s.huntWins = 0;
+    // 한 번이라도 노예로 잡혔던 해적. 풀려난 뒤의 소식 글을 바꾸는 데 쓴다.
+    if (!Array.isArray(s.caught)) s.caught = [];
+    for (const nm of s.slaves) if (!s.caught.includes(nm)) s.caught.push(nm);
     return s;
   }
 
@@ -48,6 +51,56 @@
       if (root.CanonSD?.canEncounter?.(P, nm) === false) return false;
     }
     return true;
+  }
+
+  /* 올해를 다시 만들 때 YEAR_TUNE 19 이전에 저장된 해는 예전 규칙으로 고른다. */
+  const tuned = () => typeof yearTune === "undefined" || yearTune >= 19;
+  const idOf = (name) => root.CanonSD?.encounterId?.(name) || null;
+  const same = (a, b) => a === b || (!!idOf(a) && idOf(a) === idOf(b));
+  const finisher = () => root.FruitFinisher?.model;
+  const isToy = (P, name) => !!idOf(name) && !!finisher()?.isToy?.(P, idOf(name));
+  const heartHeld = (P, name) => !!idOf(name) && !!finisher()?.hasHeart?.(P, idOf(name));
+  /* 지금 당신의 노예로 잡혀 있는가. 천룡인이 아니게 되면 더는 붙잡아 두지 못한다. */
+  const holds = (P, name) =>
+    P?.status === "천룡인" && !!name && (P.flags?.celExt?.slaves || []).some((nm) => same(nm, name));
+  const wasHeld = (P, name) =>
+    [...(P?.flags?.celExt?.caught || []), ...(P?.flags?.celExt?.slaves || [])].some((nm) => same(nm, name));
+  const dead = (P, name) => {
+    const all = (P.npcs || []).filter((n) => n.name === name);
+    return all.length > 0 && all.every((n) => n.alive === false);
+  };
+  /* 아내로 들인 뒤 지금도 살아서 곁에 있는가 */
+  const wifeHere = (P, name) =>
+    (P.flags?.celExt?.wives || []).includes(name) &&
+    (P.npcs || []).some((n) => n.name === name && n.role === "배우자" && n.alive !== false);
+  /* 되찾으러 올 수 있는가: 아내가 살아 있고, 구출자가 노예나 장난감이 아니어야 한다. */
+  const canRaid = (P, t) => wifeHere(P, t.name) && !holds(P, t.rescuer) && !isToy(P, t.rescuer);
+  /* 심장을 쥐고 있거나 장난감이 된 노예는 반항하지 못한다. */
+  const canRevolt = (P, t) => state(P).slaves.includes(t.name) && !isToy(P, t.name) && !heartHeld(P, t.name);
+  /* 장난감이 되면 노예·아내 명단에서도 빠진다. */
+  function forget(P, name) {
+    const s = P?.flags?.celExt;
+    if (!s) return;
+    if (Array.isArray(s.slaves) && s.slaves.some((nm) => same(nm, name))) {
+      state(P);
+      s.slaves = s.slaves.filter((nm) => !same(nm, name));
+      root.CelestialEstate?.sync?.(P);
+    }
+    for (const nm of (s.wives || []).filter((x) => same(x, name))) {
+      s.wives = s.wives.filter((x) => x !== nm);
+      releaseWifeNpc(P, nm);
+    }
+  }
+  /* 노예로 잡혀 있는 해적이 바깥에서 활동하는 것처럼 나오는 세계 소식의 글만 바꾼다. */
+  function news(P, ev) {
+    const arlong = holds(P, "아론"), krieg = holds(P, "돈 크리크");
+    if (!arlong && !krieg) return null;
+    let body = String(ev.body || "");
+    if (arlong && krieg) body = body.replace("버기·크리크·아론 같은 해적들이", "버기 같은 해적들이");
+    else if (arlong) body = body.replace("버기·크리크·아론 같은", "버기·크리크 같은");
+    else body = body.replace("버기·크리크·아론 같은", "버기·아론 같은");
+    if (arlong) body = body.replace("아론 일당은 코노미 제도", "두목 아론이 성지로 끌려간 뒤에도 남은 일당은 코노미 제도");
+    return body === ev.body ? null : { title: ev.title, body };
   }
 
   function registerWifeNpc(P, t) {
@@ -284,7 +337,7 @@
 
   function buildWifeScene(P, t) {
     const key = "cel_ext_wife_" + t.id;
-    const valid = () => current() === P && eligible(P) && !state(P).wives.includes(t.name);
+    const valid = () => current() === P && eligible(P) && !state(P).wives.includes(t.name) && !dead(P, t.name);
     const needCost = Math.round(t.cost / 10000);
     return {
       key,
@@ -373,7 +426,7 @@
 
   function buildWifeRaidScene(P, t) {
     const key = "cel_ext_wife_raid_" + t.id;
-    const valid = () => current() === P && eligible(P) && state(P).wives.includes(t.name);
+    const valid = () => current() === P && eligible(P) && canRaid(P, t);
     const guardCost = 8000000;
     const samePerson = t.rescuer === t.name;
     const body = samePerson
@@ -460,7 +513,7 @@
 
   function buildPirateDuelScene(P, t) {
     const key = "cel_ext_duel_" + t.id;
-    const valid = () => current() === P && eligible(P) && !state(P).slaves.includes(t.name);
+    const valid = () => current() === P && eligible(P) && !state(P).slaves.includes(t.name) && !isToy(P, t.name);
     return {
       key,
       title: "유명 해적과의 맞대결",
@@ -549,7 +602,7 @@
 
   function buildSlaveActScene(P, t) {
     const key = "cel_ext_slave_act_" + t.id;
-    const valid = () => current() === P && eligible(P) && state(P).slaves.includes(t.name);
+    const valid = () => current() === P && eligible(P) && canRevolt(P, t);
     const shackledBase = Math.min(0.22, t.base + 0.14);
     return {
       key,
@@ -734,6 +787,7 @@
         (t) =>
           !st.wives.includes(t.name) &&
           P.age - (st.wifeAttempts[t.id] ?? -99) >= 12 &&
+          (!tuned() || !dead(P, t.name)) &&
           canUseCanon(P, t.id, t.name, t.foe)
       );
       const wifeTarget = pickOne(wifePool, P, "cel_ext_wife_");
@@ -743,7 +797,7 @@
     // 1-b) 데려온 네임드 아내 탈출·구출 소동
     if (st.wives.length && P.age - (st.lastRescueAge ?? -99) >= 8 && Math.random() < 0.35) {
       const ownedWives = WIFE_TARGETS.filter(
-        (t) => st.wives.includes(t.name) && canUseCanon(P, t.id, t.rescuer)
+        (t) => st.wives.includes(t.name) && (!tuned() || canRaid(P, t)) && canUseCanon(P, t.id, t.rescuer)
       );
       const raidTarget = pickOne(ownedWives, P, "cel_ext_wife_raid_");
       if (raidTarget) out.push(buildWifeRaidScene(P, raidTarget));
@@ -763,7 +817,9 @@
 
     // 2-b) 포획한 유명 해적 노예 반항/행차
     if (st.slaves.length && P.age - (st.lastRevoltAge ?? -99) >= 7 && Math.random() < 0.35) {
-      const ownedSlaves = PIRATE_TARGETS.filter((t) => st.slaves.includes(t.name));
+      const ownedSlaves = PIRATE_TARGETS.filter(
+        (t) => st.slaves.includes(t.name) && (!tuned() || canRevolt(P, t))
+      );
       const slaveTarget = pickOne(ownedSlaves, P, "cel_ext_slave_act_");
       if (slaveTarget) out.push(buildSlaveActScene(P, slaveTarget));
     }
@@ -784,22 +840,22 @@
     let m = /^cel_ext_wife_raid_([a-z0-9_]+)$/.exec(key);
     if (m) {
       const t = WIFE_TARGETS.find((x) => x.id === m[1]);
-      return t && state(P).wives.includes(t.name) ? buildWifeRaidScene(P, t) : null;
+      return t && canRaid(P, t) ? buildWifeRaidScene(P, t) : null;
     }
     m = /^cel_ext_wife_([a-z0-9_]+)$/.exec(key);
     if (m) {
       const t = WIFE_TARGETS.find((x) => x.id === m[1]);
-      return t && !state(P).wives.includes(t.name) ? buildWifeScene(P, t) : null;
+      return t && !state(P).wives.includes(t.name) && !dead(P, t.name) ? buildWifeScene(P, t) : null;
     }
     m = /^cel_ext_duel_([a-z0-9_]+)$/.exec(key);
     if (m) {
       const t = PIRATE_TARGETS.find((x) => x.id === m[1]);
-      return t && !state(P).slaves.includes(t.name) ? buildPirateDuelScene(P, t) : null;
+      return t && !state(P).slaves.includes(t.name) && !isToy(P, t.name) ? buildPirateDuelScene(P, t) : null;
     }
     m = /^cel_ext_slave_act_([a-z0-9_]+)$/.exec(key);
     if (m) {
       const t = PIRATE_TARGETS.find((x) => x.id === m[1]);
-      return t && state(P).slaves.includes(t.name) ? buildSlaveActScene(P, t) : null;
+      return t && canRevolt(P, t) ? buildSlaveActScene(P, t) : null;
     }
     m = /^cel_ext_hunt_([a-z0-9_]+)$/.exec(key);
     if (m) {
@@ -815,11 +871,12 @@
     const st = P.flags?.celExt;
     if (!st) return "";
     const parts = [];
-    if (st.wives?.length) {
+    const wives = (st.wives || []).filter((nm) => wifeHere(P, nm));
+    if (wives.length) {
       parts.push(
-        st.wives.length <= 2
-          ? `성지 아내: ${st.wives.join("·")}`
-          : `성지 아내 ${st.wives.length}명`
+        wives.length <= 2
+          ? `성지 아내: ${wives.join("·")}`
+          : `성지 아내 ${wives.length}명`
       );
     }
     if (st.slaves?.length) {
@@ -841,6 +898,11 @@
     jobScenes,
     restore,
     summary,
+    tuned,
+    holds,
+    wasHeld,
+    forget,
+    news,
     buildWifeScene,
     buildWifeRaidScene,
     buildPirateDuelScene,

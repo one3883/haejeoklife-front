@@ -7,9 +7,10 @@
 (function(root){
 "use strict";
 const LIST=[
- {id:"krieg",afterRaftel:true,news:"crocodile",wait:2,groups:["크리크 해적단"],title:"돌아온 크리크 해적단",
+ {id:"krieg",afterRaftel:true,news:"crocodile",wait:2,groups:["크리크 해적단"],who:"돈 크리크",title:"돌아온 크리크 해적단",
   body:"이스트 블루에서 크게 패하고 함대를 잃었던 돈 크리크가 다시 모습을 드러냈습니다. 흩어졌던 부하들을 모으고 배를 새로 갖춘 크리크 해적단은 이스트 블루에서 약탈을 재개했습니다."},
- {id:"arlong",afterRaftel:true,news:"crocodile",wait:4,groups:["아론 일당"],self:["hachi"],title:"아론, 호송선에서 탈출",
+ {id:"arlong",afterRaftel:true,news:"crocodile",wait:4,groups:["아론 일당"],self:["hachi"],who:"아론",title:"아론, 호송선에서 탈출",
+  held:{title:"이스트 블루로 돌아온 아론",body:"성지 마리조아에 노예로 잡혀 있던 아론이 이스트 블루에 다시 나타났습니다. 아론 파크는 이미 무너졌지만, 아론은 남은 어인들을 모아 이스트 블루의 뱃길을 다시 노리고 있습니다."},
   body:"코노미 제도에서 쓰러져 해군에 붙잡혔던 아론이 호송선을 부수고 달아났습니다. 아론 파크는 이미 무너졌지만, 아론은 남은 어인들을 모아 이스트 블루의 뱃길을 다시 노리고 있습니다."},
  {id:"baroque",news:"marineford",wait:1,groups:["바로크 워크스"],self:["crocodile"],title:"크로커다일의 탈옥과 옛 부하들",
   body:"정상전쟁 때 임펠 다운을 빠져나온 크로커다일은 심복 미스터 1과 함께 자취를 감췄습니다. 최근 그랜드 라인 전반부에서 미스터 1이 바로크 워크스의 옛 부하들을 다시 모으고 있다는 목격담이 이어지고 있습니다."},
@@ -30,6 +31,8 @@ const tuned=()=>typeof yearTune==="undefined"||yearTune>=4;
 const heard=(x,id)=>x?.canonSeen?.[id];
 // 내가 그 세력의 사람이면 재기 소식도, 쉬는 기간도 두지 않는다.
 const mine=(x,c)=>(c.self||[]).some(id=>root.CanonLife?.isSelf?.(x,id))||c.id==="bigmom"&&!!root.CharlotteFamily?.is?.(x);
+// 내가 노예로 잡아 두었거나 장난감으로 만든 사람의 소식은 풀려날 때까지 미룬다.
+const bound=(x,c)=>!!c.who&&(!!root.CelestialEvents?.holds?.(x,c.who)||!!root.FruitFinisher?.model?.isToy?.(x,root.CanonSD?.encounterId?.(c.who)));
 const back=(x,id)=>x?.flags?.canonComeback?.[id]!==undefined;
 const fallen=(x,id)=>!!BY[id]&&heard(x,BY[id].news)!==undefined&&!back(x,id);
 /* 적 명단(canonFoeActive)에서 묻는다. true: 다시 활동 · false: 쉬는 중 · null: 원래 규칙대로 */
@@ -41,12 +44,13 @@ function active(x,foe){
 }
 const free=x=>!!x&&x.health>0&&!x.story&&!x.flags?.storyMode&&!x.flags?.storyFinale?.completed&&!x.flags?.tokiFuture&&!x.flags?.impelDown&&!x.flags?.pendingDeath;
 const freed=()=>{try{return !!worldFreed();}catch{return false;}};
-const due=(x,c)=>fallen(x,c.id)&&(!c.afterRaftel||heard(x,"luffy_raftel")!==undefined)&&x.age>=6&&x.age-heard(x,c.news)>=c.wait&&!mine(x,c)&&!(c.navy&&freed());
+const due=(x,c)=>fallen(x,c.id)&&(!c.afterRaftel||heard(x,"luffy_raftel")!==undefined)&&x.age>=6&&x.age-heard(x,c.news)>=c.wait&&!mine(x,c)&&!(c.navy&&freed())&&!bound(x,c);
 function make(c){
- return {key:"comeback_"+c.id,essential:true,title:"세계의 소식 — "+c.title,body:c.body,choices:null,
-  callbackValid:()=>free(P())&&!back(P(),c.id),
+ const t=c.held&&root.CelestialEvents?.wasHeld?.(P(),c.who)?c.held:c;
+ return {key:"comeback_"+c.id,essential:true,title:"세계의 소식 — "+t.title,body:t.body,choices:null,
+  callbackValid:()=>free(P())&&!back(P(),c.id)&&!bound(P(),c),
   effect:()=>{const x=P();if(!x||back(x,c.id))return;(x.flags.canonComeback||={})[c.id]=x.age;},
-  summary:c.title};
+  summary:t.title};
 }
 function scene(){
  const x=P();

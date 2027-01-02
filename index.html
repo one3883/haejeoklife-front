@@ -3025,8 +3025,8 @@
         autoEvent = false;
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null, islandAccessLegacyReplay=false;
       // 해마다 사건이 나올 확률의 버전. 저장된 해는 저장 당시 확률로 다시 만들어야 난수 기록과 맞는다.
-      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로 · 4: 무너진 세력의 재기 소식(canon-comeback.js) · 5·6: 꿈의 사건 간격(paced) · 11: 엘바프 연속 이야기(elbaf-saga.js) · 7: 라프텔 특수 섬(special-islands.js) · 8: 영입 명단에 네 명 추가(named-recruit.js) · 9: 이름난 사람의 자녀는 덜 노려짐(childDangerOpen) · 10: 패기 수련 사건 55% → 45%(hk_train). · 12: 산하 해적단은 모시는 사황과 우연히 싸우지 않음(yonko-vassal.js) · 13: 해군 영웅의 원작 강적 토벌 명령(navy-hunts.js) · 14: 불사의 삶과 세 갈래 결말, 결투 120세부터(eternal-life.js) · 15: 나미 루트의 만남(npc-dialogue-nami.js) · 16: 어둠어둠 열매의 선장 루트(dark-captain.js) · 17: 어둠어둠 이야기의 신분별 글 · 18: 불사의 몸도 1년씩 흐름(eternal-life.js). 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
-      const YEAR_TUNE = 18;
+      // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로 · 4: 무너진 세력의 재기 소식(canon-comeback.js) · 5·6: 꿈의 사건 간격(paced) · 11: 엘바프 연속 이야기(elbaf-saga.js) · 7: 라프텔 특수 섬(special-islands.js) · 8: 영입 명단에 네 명 추가(named-recruit.js) · 9: 이름난 사람의 자녀는 덜 노려짐(childDangerOpen) · 10: 패기 수련 사건 55% → 45%(hk_train). · 12: 산하 해적단은 모시는 사황과 우연히 싸우지 않음(yonko-vassal.js) · 13: 해군 영웅의 원작 강적 토벌 명령(navy-hunts.js) · 14: 불사의 삶과 세 갈래 결말, 결투 120세부터(eternal-life.js) · 15: 나미 루트의 만남(npc-dialogue-nami.js) · 16: 어둠어둠 열매의 선장 루트(dark-captain.js) · 17: 어둠어둠 이야기의 신분별 글 · 18: 불사의 몸도 1년씩 흐름(eternal-life.js) · 19: 노예·장난감이 된 사람과 죽은 아내는 사건에서 빠짐(celestial-events.js). 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
+      const YEAR_TUNE = 19;
       let yearTune = YEAR_TUNE, yearSortMode = "native", yearSortCalls = 0;
       // 꿈의 사건이 나올 확률·간격. 예전에 저장된 해를 복구할 때만 그때 값(5판, 그 이전)을 쓴다.
       const paced = (now, v5, old) => (yearTune >= 6 ? now : yearTune >= 5 ? v5 : old);
@@ -6888,7 +6888,7 @@
         if(!window.CompanionDream.sceneAllowed(p,key)||key.startsWith("companion_dream_"))return true;
         if(/^saga_(?:arr_|elder_)/.test(key))return true;
         if(s.specialPlace||/^special_|^pl_weatheria_|^arrive_/.test(key))return true;
-        if(/^(?:etn_|nyr_|elb_|dkp_|yv_|nvh_|goro_funding_|dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
+        if(/^(?:cel_ext_|comeback_|etn_|nyr_|elb_|dkp_|yv_|nvh_|goro_funding_|dream_wealth_|island_governance$|island_opportunity_|voyage$|island_move_offer$|job_recruit$|companion_offer_|poststory_recruit$|child_adult_crew_|crew_policy_infamy$)/.test(key))return true;
         if(!elegiaLocalAllowed(s)||tokiIncompatibleScene(key)||window.FutureTimeRoute?.active(p))return true;
         return key.startsWith("world_control_") || key==="alliance_betray" || key==="revo_recruit" || key==="revo_bounty" || key==="strong_foe" || key.startsWith("intervention_") || key.startsWith("sroute_") || key.startsWith("darkdark_") || key.startsWith("nidhogg_") || key==="pika_mission" || key.startsWith("dream_revenge_") || key.startsWith("dream_trial_") || key==="goro_preflight" || key.startsWith("fight_") || key.startsWith("job_") || key.startsWith("imu_trust_") || key==="imu_exile_future" || key.startsWith("cp_") || key.startsWith("fam_route_") || key.startsWith("job_navy_warship_") || key==="자유를 되찾은 뒤" || key==="첫 직업을 정하다" ||
           key==="intervention_dress" || key==="드레스로자를 덮은 '새장'";
@@ -11278,7 +11278,7 @@
           year: 1512,
           id: "arlong",
           title: "코노미 제도 — 아론 일당의 상륙",
-          body: "어인 해적 아론 일당이 코노미 제도를 점령하고 주민들에게 상납금을 거두기 시작했다는 소식이 전해졌습니다.",
+          body: "태양 해적단을 이끌던 피셔 타이거가 해군의 습격을 받은 뒤 숨졌습니다. 그 뒤 해적단에서 갈라져 나온 어인 해적 아론 일당이 코노미 제도를 점령하고 주민들에게 상납금을 거두기 시작했다는 소식이 전해졌습니다.",
           local: () =>
             localIf(
               inCountry("코노미 제도"),
@@ -11803,6 +11803,8 @@
       function canonNewsText(ev) {
         const selfNews=window.CanonMilestones?.aceNews?.(p,ev.id,ev); // 에이스로 살 때
         if(selfNews)return selfNews;
+        const heldNews=window.CelestialEvents?.news?.(p,ev); // 그 해적이 내 노예일 때
+        if(heldNews)return {title:heldNews.title,body:heldNews.body+personalCanonTail(ev.id)};
         if(ev.id==="marineford"&&window.AceRoute?.saved())return {title:"정상전쟁 발발 — 포트거스 D. 에이스 생존",body:"흰수염 해적단과 해군 본부가 마린포드에서 충돌했습니다. 당신의 구출 작전으로 에이스와 루피는 전장을 벗어났습니다. 흰수염 에드워드 뉴게이트는 전장에서 최후를 맞았고, 에이스는 부상을 치료하며 살아남은 가족과 동료들을 돌보기로 했습니다. 원작과 다른 미래가 시작되었습니다."};
         return {title:ev.title,body:ev.body+personalCanonTail(ev.id)};
       }
@@ -51958,7 +51960,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="noble-royal.js?v=house1" defer></script>
     <script src="royal-houses.js?v=1" defer></script>
     <script src="collection.js?v=eternal1" defer></script>
-    <script src="canon-sd.js?v=hancock1" defer></script>
+    <script src="canon-sd.js?v=slave1" defer></script>
     <script src="beast-sd.js?v=1" defer></script>
     <script src="canon-life.js?v=hancock1dlg" defer></script>
     <script src="pixel-avatar.js?v=newyear1dlg" defer></script>
@@ -52011,12 +52013,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="cannon-duel.js?v=refit1dlg" defer></script>
     <script src="sea-duel.js?v=refit1" defer></script>
     <script src="holy-knights.js?v=1" defer></script>
-    <script src="celestial-events.js?v=4" defer></script>
+    <script src="celestial-events.js?v=5" defer></script>
     <script src="celestial-estate.js?v=1" defer></script>
     <script src="elder-events.js?v=gain1" defer></script>
     <script src="canon-milestones.js?v=hancock1" defer></script>
     <script src="hancock-life.js?v=hancock1" defer></script>
-    <script src="fruit-finisher.js?v=2" defer></script>
+    <script src="fruit-finisher.js?v=3" defer></script>
     <script src="toki-future.js?v=berth1" defer></script>
     <script src="future-characters.js?v=luna1" defer></script>
     <script src="future-special-islands.js?v=marineford1" defer></script>
@@ -52038,7 +52040,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="update-news.js?v=1" defer></script>
     <script src="side-dream.js?v=nami15" defer></script>
     <script src="blade-quest.js?v=1" defer></script>
-    <script src="canon-comeback.js?v=2" defer></script>
+    <script src="canon-comeback.js?v=3" defer></script>
     <!-- 사황의 산하 해적단: 모시는 해적단과의 싸움, 산하 가입, 사황이 쓰러진 뒤 -->
     <script src="yonko-vassal.js?v=1" defer></script>
     <!-- 인생의 고비·꿈 막대·가지 않은 길. 다른 모듈이 감싼 함수 위를 마지막에 감싼다 -->

@@ -123,7 +123,7 @@ function finisherScene(P,pend){
  const done=()=>{const s=state(P);delete s.pending;};
  return {key,essential:true,title:TITLES[pend.kind]+" — "+n,body:PROMPT[pend.kind](n),callbackValid:valid,sdFoeName:n,
   choices:[
-   {title:USE[pend.kind],desc:USE_DESC[pend.kind],run:()=>{if(!valid())return;done();const r=apply(P,pend);if(r.standing&&typeof gainStanding==="function")gainStanding(r.standing);say(r.log);queue(result("ff_result_"+pend.id+"_"+turn,TITLES[pend.kind]+" — "+n,r.body));}},
+   {title:USE[pend.kind],desc:USE_DESC[pend.kind],run:()=>{if(!valid())return;done();const r=apply(P,pend);if(pend.kind==="toy")globalThis.CelestialEvents?.forget?.(P,n);if(r.standing&&typeof gainStanding==="function")gainStanding(r.standing);say(r.log);queue(result("ff_result_"+pend.id+"_"+turn,TITLES[pend.kind]+" — "+n,r.body));}},
    {title:HOLD,desc:"아무것도 잃지 않지만 언젠가 다시 맞설 수 있다",run:()=>{if(!valid())return;done();P.happiness=clamp(num(P.happiness)+1,0,100);say(n+"에게 열매 능력을 쓰지 않고 물러남");}}
   ]};
 }
