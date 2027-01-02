@@ -112,6 +112,8 @@ function grow(x,n,v){
 function finish(x,kind,id){const s=state(x);s.last=x.age;s.done[kind]=x.age;s.lastId=id||null;}
 
 /* ── 맡긴 결과 ── */
+// 열매 능력자인 동료는 그 힘을 썼다고 한 줄 덧붙인다.
+const fruitLine=n=>{const f=window.NpcFruits?.of(n);return f?.type?" 승부를 가른 것은 "+(f.fruit?f.fruit+"의":"열매의")+" 힘이었습니다.":"";};
 const WIN={
  sword:n=>ga_(n)+" 칼을 뽑자 앞줄의 무기가 한꺼번에 날아갑니다. 뒤에 섰던 자들은 덤빌지 달아날지 서로 눈치만 봅니다.",
  gun:n=>ga_(n)+" 높은 곳에 자리를 잡고 우두머리의 모자를 먼저 떨어뜨립니다. 어디서 쏘는지도 모르는 무리는 바닥에 납작 엎드립니다.",
@@ -134,7 +136,7 @@ function send(x,e,id,f){
   story(n,e.spot+"에서 "+eul_(e.foe)+" 대신 물리침");
   if(great)try{mem(n.name+"의 뒷모습이 지킨 "+e.spot);}catch{}
   L(ga_(n.name)+" "+e.spot+"에서 "+eul_(e.foe)+(great?" 가볍게 물리침":" 물리침"));
-  s.shot.text=WIN[style(n)||"other"](n.name)+" "+(great?GREAT:CLOSE)+(big?" 전리품은 두둑하지만 사람들은 당신보다 그 이름을 먼저 부릅니다.":" 뒤에 있던 당신보다 그 이름이 먼저 불리지만, 한 뼘 자란 뒷모습이 든든합니다.")+(up>0?"\n\n"+n.name+" · 전투력 +"+up:"");
+  s.shot.text=WIN[style(n)||"other"](n.name)+" "+(great?GREAT:CLOSE)+fruitLine(n)+(big?" 전리품은 두둑하지만 사람들은 당신보다 그 이름을 먼저 부릅니다.":" 뒤에 있던 당신보다 그 이름이 먼저 불리지만, 한 뼘 자란 뒷모습이 든든합니다.")+(up>0?"\n\n"+n.name+" · 전투력 +"+up:"");
   queue(winScene(x,s.shot));
  }else{
   n.injuredUntil=Math.max(num(n.injuredUntil),x.age+1);

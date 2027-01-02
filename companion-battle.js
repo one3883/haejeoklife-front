@@ -53,7 +53,7 @@ function options(n,st){
  if(/항해/.test(j))out.push(["위험 경고","guard"]);
  if(/요리/.test(j))out.push(["보급 식사","recover"]);
  if(/검사|검술|격투|무투/.test(j))out.push([/검사|검술/.test(j)?"지원 검격":"연계 타격","hit"]);
- if(n.fruit){const [name,t]=tacFruitDef(n.fruit);out.push([name,({heal:"heal",guard:"guard",evade:"guard",stun:"break",buff:"recover",drain:"hit"})[t]||"hit"]);}
+ const fr=window.NpcFruits?.of(n);if(fr?.type){const name=fr.move,t=fr.type;out.push([name,({heal:"heal",guard:"guard",evade:"guard",stun:"break",buff:"recover",drain:"hit"})[t]||"hit"]);}
  if((Array.isArray(n.haki)&&n.haki.length)||/패기/.test(j))out.push(["패기 엄호","guard"]);
  if(!out.length)out.push(["엄호 공격","hit"]);return out;
 }
