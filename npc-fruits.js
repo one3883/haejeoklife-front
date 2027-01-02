@@ -53,6 +53,7 @@ const CANON={
  kid:["자기자기 열매","자력으로 모은 고철","blast"],
  baccarat:["럭키럭키 열매","행운 빼앗기","stun"],
  shiryu:["투명투명 열매","모습을 감춘 일격","pierce","dressrosa"],
+ devon:["개개 열매 모델 구미호","구미호의 둔갑","evade","dressrosa"],
  docq:["병병 열매","병 퍼뜨리기","burn","dressrosa"],
  pizarro:["섬섬 열매","솟아오르는 땅","blast","dressrosa"],
  vasco:["벌컥벌컥 열매","퍼지는 술기운","stun","dressrosa"],

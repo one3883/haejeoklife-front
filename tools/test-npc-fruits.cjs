@@ -39,7 +39,7 @@ let bad=0;const ok=(c,m)=>{console.log((c?"ok  ":"FAIL")+" "+m);if(!c)bad++;};
    const r=await g.evaluate(()=>{
     const out={names:[],unknown:[],none:[],gradeMissing:[]};delete p.flags.hiddenFruit;
     for(const [id,c] of Object.entries(NpcFruits.CANON)){
-     if(c[0]&&!DevilFruits.gradeOf[c[0]]&&!/^(?:자기자기|럭키럭키|병병|섬섬) 열매$/.test(c[0]))out.gradeMissing.push(id+":"+c[0]);
+     if(c[0]&&!DevilFruits.gradeOf[c[0]]&&!/^(?:자기자기|병병|섬섬) 열매$/.test(c[0]))out.gradeMissing.push(id+":"+c[0]);
      const name=CanonSD.combatName(id)||id;if(c[3])continue;const f=NpcFruits.foe(name);if(!f?.type||!NpcFruits.ACT[f.type])out.none.push(id+"/"+name);
     }
     for(const n of ["해적","산적 두목","해군 부대","크로커다일의 부하","돈키호테 패밀리 졸개","롤로노아 조로","바다의 깡패","이름난 검객"])if(NpcFruits.foe(n))out.unknown.push(n);

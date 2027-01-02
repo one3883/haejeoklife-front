@@ -2516,11 +2516,11 @@
     </div>
     <script src="game-dialog.js?v=1"></script>
     <script src="event-text-polish.js?v=2"></script>
-    <script src="devil-fruits.js?v=daibutsu1"></script>
+    <script src="devil-fruits.js?v=luck1"></script>
     <script src="elder-legacy.js?v=gain1"></script>
     <script src="faction-enemies.js?v=1"></script>
-    <script src="fruit-avatar.js?v=daibutsu1"></script>
-    <script src="fruit-utility.js?v=daibutsu1"></script>
+    <script src="fruit-avatar.js?v=luck1"></script>
+    <script src="fruit-utility.js?v=luck1"></script>
     <script src="life-score.js?v=3"></script>
     <script src="life-headline.js?v=2"></script>
     <script src="companion-growth.js?v=2"></script>
@@ -3026,7 +3026,7 @@
       let lifeYearReplay = null, lifeResumeRestoring = false, lifeResumeUnresolved = null, islandAccessLegacyReplay=false;
       // 해마다 사건이 나올 확률의 버전. 저장된 해는 저장 당시 확률로 다시 만들어야 난수 기록과 맞는다.
       // 1(표시 없는 저장): 항해 계획 25%·5년 · 2: 35%·4년 · 3: 섞기를 randomOrder로 · 4: 무너진 세력의 재기 소식(canon-comeback.js) · 5·6: 꿈의 사건 간격(paced) · 11: 엘바프 연속 이야기(elbaf-saga.js) · 7: 라프텔 특수 섬(special-islands.js) · 8: 영입 명단에 네 명 추가(named-recruit.js) · 9: 이름난 사람의 자녀는 덜 노려짐(childDangerOpen) · 10: 패기 수련 사건 55% → 45%(hk_train). · 12: 산하 해적단은 모시는 사황과 우연히 싸우지 않음(yonko-vassal.js) · 13: 해군 영웅의 원작 강적 토벌 명령(navy-hunts.js) · 14: 불사의 삶과 세 갈래 결말, 결투 120세부터(eternal-life.js) · 15: 나미 루트의 만남(npc-dialogue-nami.js) · 16: 어둠어둠 열매의 선장 루트(dark-captain.js) · 17: 어둠어둠 이야기의 신분별 글 · 18: 불사의 몸도 1년씩 흐름(eternal-life.js) · 19: 노예·장난감이 된 사람과 죽은 아내는 사건에서 빠짐(celestial-events.js). 난수로 뽑는 확률을 바꾸면 하나 올리고 옛 값을 남긴다.
-      const YEAR_TUNE = 19;
+      const YEAR_TUNE = 20;
       let yearTune = YEAR_TUNE, yearSortMode = "native", yearSortCalls = 0;
       // 꿈의 사건이 나올 확률·간격. 예전에 저장된 해를 복구할 때만 그때 값(5판, 그 이전)을 쓴다.
       const paced = (now, v5, old) => (yearTune >= 6 ? now : yearTune >= 5 ? v5 : old);
@@ -5470,6 +5470,7 @@
           "물고기물고기 열매 모델 청룡",
           "개개 열매 모델 오오쿠치노마카미",
           "뱀뱀 열매 모델 야마타노오로치",
+          "개개 열매 모델 구미호",
           "용용 열매 모델 알로사우루스",
           "용용 열매 모델 브라키오사우루스",
           "용용 열매 모델 스피노사우루스",
@@ -15211,7 +15212,8 @@
       const FRUIT_GRADES = DevilFruits.grades;
       // 등급별 발견 비중은 devil-fruits.js에서 관리한다.
       function rollFruit() {
-        return DevilFruits.roll();
+        // 20판에 두 열매가 늘었다. 그 전에 저장된 해는 예전 목록에서 뽑아야 같은 열매가 나온다.
+        return DevilFruits.roll(yearTune >= 20 ? [] : ["럭키럭키 열매", "개개 열매 모델 구미호"]);
       }
       function fruitGrade(f, beauty = typeof p !== "undefined" ? p?.kid?.skills?.미모 : 0) {
         if (f === "매료매료 열매") {
@@ -21866,6 +21868,8 @@
           "가스가스 열매": ["fr_gas_balloon","하늘로 올라가는 관측구","기상 관측원이 가벼운 기체를 채운 관측구로 바람의 방향을 알아보려 합니다. 빈 공터에서 능력을 시험할 기회입니다.","관측구에 기체를 채운다","관측구를 띄워 바람 관측을 도움"],
           "나이나이 열매": ["fr_age_old_friend","빌려 온 젊음","허리가 굽어 오랫동안 망치를 놓았던 장인이 마지막 작품을 완성하고 싶다고 합니다. 그의 동의를 얻어 잠시 젊은 몸으로 되돌릴 수 있습니다. 능력이 풀리면 본래 모습으로 돌아옵니다.","잠시 젊은 몸으로 되돌려 준다","장인이 잠시 젊음을 되찾아 마지막 작품을 완성하도록 도왔음"],
           "소울소울 열매": ["fr_soul_companion","혼이 깃든 등불","당신의 영혼 일부를 나누어 작은 등불에 깃들게 할 수 있습니다. 살아 움직이는 등불은 밤길을 함께 다닐 친구가 될지도 모릅니다.","자신의 혼을 조금 나누어 준다","자신의 혼을 나눈 등불과 밤길을 걸음"],
+          "럭키럭키 열매": ["fr_luck_lend","빌려준 행운","석 달째 빈 그물만 끌어 올린 어부가 내일 마지막으로 배를 띄운다고 합니다. 당신은 손을 맞대어 행운을 빼앗을 수도, 모아 둔 행운을 나눠 줄 수도 있습니다. 행운을 나눠 주고 나면 한동안 당신에게 궂은일이 따라붙습니다.","모아 둔 행운을 나눠 준다","어부에게 행운을 나눠 주고 궂은일을 대신 겪음"],
+          "개개 열매 모델 구미호": ["fr_fox_stage","하룻밤의 대역","유랑극단의 주연 배우가 목을 다쳐 마지막 공연이 취소될 처지입니다. 단장은 표를 산 마을 사람들을 그냥 돌려보내지 못해 발을 구릅니다. 구미호의 둔갑이라면 배우의 얼굴과 몸짓을 하룻밤 빌릴 수 있지만, 오래 버티면 꼬리가 삐져나옵니다.","배우로 둔갑해 무대에 선다","배우로 둔갑해 극단의 마지막 공연을 지켜 냄"],
           "부활부활 열매": ["fr_revive_errand","몸을 두고 떠난 밤","폭풍이 몰아친 밤, 길을 나선 아이가 돌아오지 않아 온 동네가 등불을 밝힙니다. 한 번 죽음을 건너온 당신의 혼은 잠시 몸을 떠나 바람 속을 살필 수 있습니다. 다만 오래 비워 둔 몸은 차갑게 식어 갑니다.","혼만 빠져나가 길을 살핀다","몸을 떠난 혼으로 길 잃은 아이를 찾아냄"]
         }[f];
         if (application && p.age >= 16 && p.job !== "노예" && !p.flags.impelDown) {
@@ -21877,6 +21881,7 @@
               if(f==="골드골드 열매")p.money+=ri(15000,45000);
               if(f==="가스가스 열매")p.knowledge+=2;
               if(f==="소울소울 열매")p.happiness+=2;
+              if(f==="럭키럭키 열매"||f==="개개 열매 모델 구미호")p.relationship+=2;
               if(f==="나이나이 열매"){p.relationship+=3;p.reputation+=2;}
               if(f==="부활부활 열매"){p.relationship+=2;mem("혼으로 찾아낸 폭풍 속 아이");}
               log(summary);
@@ -41427,6 +41432,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         "사람사람 열매 모델 대불": ["대불 형태 — 황금 충격파", "blast"],
         "성성 열매": ["성성 — 성벽 일제 포격", "multi"],
         "벌컥벌컥 열매": ["벌컥벌컥 — 술의 불길", "burn"],
+        "럭키럭키 열매": ["럭키럭키 — 행운 빼앗기", "stun"],
+        "개개 열매 모델 구미호": ["구미호 형태 — 둔갑 기습", "evade"],
         "용용 열매 모델 스피노사우루스": ["공룡 형태 — 돌진", "buff"],
         "용용 열매 모델 파키케팔로사우루스": ["박치기", "blast"],
         "용용 열매 모델 트리케라톱스": ["뿔 찌르기", "pierce"],
@@ -41474,6 +41481,8 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
         "사람사람 열매 모델 대불": ["각성 대불 — 천지를 울리는 손바닥", "blast"],
         "성성 열매": ["각성 성성 — 움직이는 요새", "guard"],
         "벌컥벌컥 열매": ["각성 벌컥벌컥 — 취기의 바다", "stun"],
+        "럭키럭키 열매": ["각성 럭키럭키 — 뒤집힌 운명", "stun"],
+        "개개 열매 모델 구미호": ["각성 구미호 — 아홉 꼬리의 환영", "evade"],
       };
       function tacFruitDef(f) {
         if (TAC_FRUIT[f]) return TAC_FRUIT[f];
@@ -42316,6 +42325,12 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
           if (f === "나이나이 열매") {
             if (awakenedMove) Object.assign(a,{dmg:1.05*pw,buffNext:[1.4,2],cd:5,desc:"가능한 미래의 강인한 모습으로 변신 · 다음 2번 공격 피해 ×1.4 · 재사용 5턴"});
             else Object.assign(a,{dmg:0.9*pw,weakenFoe:0.45,cd:4,desc:"일시적 노화로 적의 이번 행동 위력 -45% · 재사용 4턴"});
+          }
+          // 빼앗은 행운만큼 상대는 빗나가고 내 다음 공격은 급소에 맞기 쉽다.
+          if (f === "럭키럭키 열매") {
+            const weaken = awakenedMove ? 0.5 : 0.4, luck = awakenedMove ? 0.45 : 0.3;
+            Object.assign(a, {icon:"🍀", weakenFoe:weaken, critNext:luck, cd:4,
+              desc:`행운을 빼앗아 적의 이번 행동 위력 -${weaken*100}% · 2턴 내 다음 공격 치명타 확률 +${luck*100}% · 재사용 4턴`});
           }
           // 매료매료는 전투 시작 시의 미모에 따라 석화 위력이 달라진다.
           // 강적도 즉사시키거나 무한 행동 봉쇄하지 않도록 기존 weakenFoe 효과를 사용한다.
@@ -52006,7 +52021,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="story-mode.js?v=goldclash1dlg" defer></script>
     <script src="goro-route.js?v=6goaltrials" defer></script>
     <script src="companion-management.js?v=fruit1" defer></script>
-    <script src="npc-fruits.js?v=1" defer></script>
+    <script src="npc-fruits.js?v=2" defer></script>
     <script src="davy-back-fight.js?v=box1dlg" defer></script>
     <script src="named-recruit.js?v=vassal1" defer></script>
     <script src="crew-stand-in.js?v=2" defer></script>
