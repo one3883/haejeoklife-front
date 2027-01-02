@@ -199,7 +199,10 @@ function open({sea,foe,ship,nav,hull,refit,gunner,navigator:helm,look,foeLook,ac
  const msg=el(panel,"p","","margin:8px 0;min-height:42px;font-size:14px;line-height:1.5");msg.setAttribute("aria-live","polite");
  const controls=el(panel,"div");const foot=el(panel,"div",null,"margin-top:6px");
  let view={t:0,hp:s.ships.map(b=>b.hp),xs:s.ships.map(b=>b.x)},anim=null,raf=0,closed=false,phase="intro",angle=48,shell="normal",charge=null,power=0,lastPower=null,flash=0,note="";
- const quit=btn(foot,"물러난다",()=>{if(closed||phase==="done")return;if(typeof confirm==="function"&&!confirm("물러나면 이 포격전은 패배합니다. 물러날까요?"))return;charge=null;anim=null;forfeit(s);finish();},"background:transparent;font-size:13px;min-height:36px");
+ const quit=btn(foot,"물러난다",()=>{
+  if(closed||phase==="done")return;charge=null;
+  GameDialog.ask("물러나면 이 포격전은 패배합니다. 물러날까요?",()=>{if(closed||phase==="done")return;charge=null;anim=null;forfeit(s);finish();},"물러난다");
+ },"background:transparent;font-size:13px;min-height:36px");
  const Y=y=>H-LEVEL-y,wt=()=>view.t;
  // 화면이 낮으면 그림을 줄이는 대신 하늘 위쪽(top만큼)을 잘라, 양옆이 비지 않고 배가 크게 보이게 한다
  let top=0,fitKey="";

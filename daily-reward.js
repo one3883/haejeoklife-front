@@ -108,7 +108,7 @@ function draw(message=""){
   for(const x of choices(d)){const op=el("option",x.name);op.value=x.id;select.append(op);}
   const show=()=>art.replaceChildren(costumeSprite(select.value));select.onchange=show;show();
   info.append(el("b","🎽 전리품 복장 영구 획득권 "+d.ticket+"장"),select);
-  item(art,info,button("이 복장으로 정하기",()=>{const x=choices().find(c=>c.id===select.value);if(!x||!window.confirm(x.name+eul(x.name)+" 영구 획득할까요? 정한 뒤에는 바꿀 수 없습니다."))return;if(pick(x.id))draw(x.name+eul(x.name)+" 영구 획득했습니다. 캐릭터 커스터마이징에서 입을 수 있습니다.");}));
+  item(art,info,button("이 복장으로 정하기",()=>{const x=choices().find(c=>c.id===select.value);if(!x)return;GameDialog.ask(x.name+eul(x.name)+" 영구 획득할까요? 정한 뒤에는 바꿀 수 없습니다.",()=>{if(pick(x.id))draw(x.name+eul(x.name)+" 영구 획득했습니다. 캐릭터 커스터마이징에서 입을 수 있습니다.");},"정한다");}));
  }
  for(const [kind,label] of [["pack","💊 건강 회복 팩"],["lotto","🎟️ 로또"]])if(d[kind]){
   const why=blocked(kind),info=el("div"),b=button("사용하기",()=>{const t=use(kind);draw(t||blocked(kind));});b.disabled=!!why;

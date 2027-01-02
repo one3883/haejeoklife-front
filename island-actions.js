@@ -19,6 +19,8 @@ const api={
   schedule("occupy_retaliation",ri(2,4),{place:name});
  }
 };
+// 되묻는 창. 미니게임처럼 창이 떠 있는 동안 상황이 바뀔 수 있으면 누른 뒤에 조건을 다시 본다.
+const ask=(text,yes,label)=>{if(root.GameDialog)root.GameDialog.ask(text,yes,label);else if(root.confirm(text))yes();};
 const E=C.create(api);
 const id="islandActionsOverlay";
 let tab="raid",gameActive=false;
@@ -56,11 +58,14 @@ function open(entry,onClose){
   el(rail,"div",undefined,"height:100%;background:var(--green,#44b392);width:"+Math.max(0,Math.min(100,value))+"%");
  }
  function apply(fn,text){
-  if(!live()||gameActive||!root.confirm(text))return;
-  const ok=fn();
-  if(ok){if(tab==="fate"&&C.ownsIsland(p)&&!C.policy(p))tab="governance";normalize();render();saveGame(false);message.textContent="결과는 아래 섬 기록에서 확인하세요.";}
-  else message.textContent="지금은 실행할 수 없습니다.";
-  update();
+  if(!live()||gameActive)return;
+  ask(text,()=>{
+   if(!live()||gameActive||!ov.isConnected)return;
+   const ok=fn();
+   if(ok){if(tab==="fate"&&C.ownsIsland(p)&&!C.policy(p))tab="governance";normalize();render();saveGame(false);message.textContent="결과는 아래 섬 기록에서 확인하세요.";}
+   else message.textContent="지금은 실행할 수 없습니다.";
+   update();
+  });
  }
  function update(){
   content.replaceChildren();info.replaceChildren();
@@ -77,10 +82,13 @@ function open(entry,onClose){
    else el(content,"p",p.vessel.type+" · "+p.vessel.name+" · 선체 "+p.vessel.hull+"/"+p.vessel.maxHull+" · 선원 "+p.vessel.crew+"명","font-size:13px");
    for(const [kind,label] of [["merchant","상선 습격 — 교역 피해 · 보통 보상"],["coast","해안 수비선 습격 — 더 큰 경제 피해 · 높은 보상"]]){
     button(content,label,()=>{
-     if(!live()||!root.confirm("행동 기회 1회를 사용합니다. 전투를 시작할까요?"))return;
-     const spec=E.startRaid(kind);if(!spec)return;
-     if(!saveGame(false)){E.abandonRaid();message.textContent="저장할 수 없어 약탈을 중단했습니다.";render();update();return;}
-     startGame(spec);
+     if(!live()||gameActive){message.textContent="지금은 약탈에 나설 수 없습니다.";return;}
+     ask("행동 기회 1회를 사용합니다. 전투를 시작할까요?",()=>{
+      if(!live()||gameActive||!ov.isConnected)return;
+      const spec=E.startRaid(kind);if(!spec){message.textContent="지금은 약탈에 나설 수 없습니다.";return;}
+      if(!saveGame(false)){E.abandonRaid();render();update();message.textContent="저장할 수 없어 약탈을 중단했습니다.";return;}
+      startGame(spec);
+     },"시작한다");
     },!left||!C.canRaid(p));
    }
   }else if(tab==="fate"){
@@ -110,10 +118,13 @@ function open(entry,onClose){
     el(explore,"p","최고 기록 "+(flight.best||0)+"/"+C.SKY_GOAL+" · 탐험 성공 "+(flight.wins||0)+"회 · "+(C.canSkyFly(p)?"올해 비행 가능":"올해 비행 완료"),"font-size:12px;font-weight:bold");
     if(flight.lastResult)el(explore,"p","최근 탐험: "+flight.lastResult.passed+"/"+C.SKY_GOAL+" · "+(flight.lastResult.won?"성공":"실패"),"font-size:12px");
     button(explore,"비행 탐험 시작",()=>{
-     if(!live()||gameActive||!root.SkyIslandFlight||!root.confirm("올해의 비행 기회를 사용하여 하늘섬을 탐험할까요?"))return;
-     const spec=E.startSkyFlight();if(!spec)return;
-     if(!saveGame(false)){E.abandonSkyFlight();message.textContent="저장할 수 없어 탐험을 시작하지 못했습니다.";update();return;}
-     startSkyGame(spec);
+     if(!live()||gameActive||!root.SkyIslandFlight)return;
+     ask("올해의 비행 기회를 사용하여 하늘섬을 탐험할까요?",()=>{
+      if(!live()||gameActive||!ov.isConnected)return;
+      const spec=E.startSkyFlight();if(!spec)return;
+      if(!saveGame(false)){E.abandonSkyFlight();message.textContent="저장할 수 없어 탐험을 시작하지 못했습니다.";update();return;}
+      startSkyGame(spec);
+     },"탐험한다");
     },!C.canSkyFly(p)||!root.SkyIslandFlight);
     el(content,"p","건설로 주민을 정착시키고 하늘섬의 경제와 치안을 키울 수 있습니다. 주택을 지으면 매년 세금을 받습니다. 일반 영토와는 별개입니다.","font-size:13px");
    }
@@ -184,7 +195,7 @@ function open(entry,onClose){
    b.onpointerdown=e=>{e.preventDefault();go();input.aim=null;input.arc=e.pointerType==="mouse"?ARC.key:ARC.touch;input[k]=true;try{b.setPointerCapture(e.pointerId);}catch{}};
    b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{input[k]=false;};
   }
-  const surrender=button(content,"후퇴하기",()=>{if(root.confirm("후퇴하면 약탈에 실패합니다. 후퇴할까요?"))finish(false);});
+  const surrender=button(content,"후퇴하기",()=>{rest();ask("후퇴하면 약탈에 실패합니다. 후퇴할까요?",()=>finish(false),"후퇴한다");});
   function key(e,on){
    const k=keyMap[e.code||(e.key===" "?"Space":e.key)];if(!k||e.ctrlKey||e.metaKey||e.altKey)return;
    e.preventDefault();if(k==="none"||e.repeat)return;

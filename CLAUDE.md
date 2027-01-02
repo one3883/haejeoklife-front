@@ -950,3 +950,10 @@ kid: {
 - `childDangerOpen()`: 아이가 여럿이어도 간격을 함께 잰다(5·8·12년). 1단계는 절반, 2단계는 5분의 1만 후보에 오른다.
 - 2단계에서는 납치 대신 "○○를 돌려주러 온 납치범들"(`childReturnedScene`)이 나온다. 어느 선택이든 아이는 무사하다.
 - `YEAR_TUNE` 8 이전에 저장된 해는 예전 규칙을 따른다. 검사는 `node tools/test-child-danger.cjs`이다.
+
+## 되묻는 창 (`game-dialog.js`)
+
+- "정말 할까요?" 같은 되묻기는 `GameDialog.ask(글, 예를 눌렀을 때, 단추 이름)`, 알림은 `GameDialog.tell(글)`만 쓴다. 브라우저 기본 `confirm`·`alert`는 쓰지 않는다: 앱 속 브라우저나 "추가 대화상자 차단"에서는 창이 뜨지 않고 바로 취소가 되어, 단추를 눌러도 아무 일도 일어나지 않는다.
+- 답은 나중에 온다. `ask` 안에서는 그 사이 인생이나 물건이 바뀌지 않았는지 다시 본다. 창이 떠 있는 동안 시간과 미니게임은 멈춘다.
+- `begin()`의 `confirm` 하나만 검수·자동 플레이용으로 남긴다. 화면의 시작 단추는 `askNewLife`를 거친다.
+- 검사: `node tools/test-game-dialog.cjs`

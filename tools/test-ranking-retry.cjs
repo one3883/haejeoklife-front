@@ -45,7 +45,7 @@ const KEY="haejeoklife_ranking_retry_v1";
  // 답을 못 받았던 기록은 나중에 거절돼도 주의를 남긴다
  mode="reject";await box.locator("button[type=submit]").first().click();await said("#ranking-retry","등록에 실패");assert((await kept())[0].unsure);
  // 지우기, 다른 창에서 이미 처리한 기록
- await box.locator("[data-retry-drop]").first().click();assert.equal((await kept()).length,1);
+ await box.locator("[data-retry-drop]").first().click();await g.locator("#gameDialogOverlay button").last().click();assert.equal((await kept()).length,1);
  await g.evaluate(k=>localStorage.removeItem(k),KEY);const c=posts.length;await box.locator("button[type=submit]").click();await said("#ranking-retry","이미 등록했거나 지운");assert.equal(posts.length,c);
  // 망가진 저장, 저장할 수 없는 기기
  for(const bad of ["{","{}","[null,1,{\"id\":\"a\"}]"]){await g.evaluate(([k,v])=>localStorage.setItem(k,v),[KEY,bad]);await reload();assert(!await box.isVisible());}

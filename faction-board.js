@@ -73,7 +73,11 @@ function open(){
  };
  function perform(fn,confirmText){
   if(!live())return;
-  if(confirmText&&!root.confirm(confirmText))return;
+  if(confirmText){
+   const yes=()=>perform(fn);
+   if(root.GameDialog)root.GameDialog.ask(confirmText,yes);else if(root.confirm(confirmText))yes();
+   return;
+  }
   if(fn()){
    normalize();render();saveGame(false);
    message.textContent="명령을 실행했습니다.";

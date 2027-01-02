@@ -76,7 +76,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("PASS(mod
  await page.locator("#davyBackFightOverlay button",{hasText:"시작한다"}).click();
  await page.waitForTimeout(300);
  ok(await page.locator("#davyBackFightOverlay h4").innerText().then(t=>t.includes("사이코로 파이트")),"1판 사이코로 파이트");
- await page.locator("#davyBackFightOverlay button",{hasText:"기권한다"}).click();
+ await page.locator("#davyBackFightOverlay button",{hasText:"기권한다"}).click();await page.locator("#gameDialogOverlay button").last().click();
  await page.locator("#davyBackFightOverlay button",{hasText:"결과를 받아들인다"}).click();
  await page.waitForTimeout(300);
  const after=await page.evaluate(()=>({gone:!document.getElementById("davyBackFightOverlay"),lock:p.flags.namedRecruit?.crewLock?.bigmom-p.age,losses:p.flags.namedRecruit?.dbf?.losses,money:p.money,title:document.getElementById("eventTitle").textContent}));

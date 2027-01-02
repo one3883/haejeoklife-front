@@ -2069,7 +2069,7 @@ function storyDraw(x,record=true){
       const proceed=btn.onclick,config=x.shanksDuel;
       btn.onclick=()=>{
         if(!awaiting||btn.disabled||!p?.story)return;
-        if(!globalThis.ShanksDuel){alert("결투를 불러오지 못했습니다. 새로고침 후 다시 시도해주세요.");return;}
+        if(!globalThis.ShanksDuel){(globalThis.GameDialog?.tell||alert)("결투를 불러오지 못했습니다. 새로고침 후 다시 시도해주세요.");return;}
         const player=p,story=p.story,step=story.index;
         const active=()=>p===player&&p.story===story&&story.index===step&&btn.isConnected&&awaiting&&!finished;
         const restore=()=>{if(btn.isConnected){btn.disabled=false;btn.focus();}};

@@ -11,7 +11,7 @@ let chromium;try{({chromium}=require("playwright"));}catch{console.log("SKIP: pl
   const o={},CM=CompanionManagement;
   const start=()=>{clearSave();do{begin();}while(p.status==="천룡인"||/노예/.test(p.job||""));setAutoPlay(false);stopClock();Object.assign(p,{age:30,status:"해적",job:"해적",health:100,money:5e7,npcs:[],rankTitle:"선장"});p.flags.pendingDeath=null;p.flags.crewCompanions=[];p.crew=p.name+" 해적단";p.flags.ownCrew=true;p.dream=null;p.vessel=makeVessel("캐러벨","테스트호");p.ship="테스트호";p.vessel.crew=5;};
   const mate=()=>makeNpc({role:"동료",age:25,aff:"해적",job:"해적",power:30,rel:60});
-  const press=(name,text)=>{CM.open();const c=[...document.querySelectorAll(".cm-card,.cm-sailors")].find(x=>x.textContent.includes(name));const x=[...(c?.querySelectorAll("button")||[])].find(x=>x.textContent.includes(text));const hit=!!x&&!x.disabled;if(hit)x.click();CM.close();return hit;};
+  const press=(name,text)=>{CM.open();const c=[...document.querySelectorAll(".cm-card,.cm-sailors")].find(x=>x.textContent.includes(name));const x=[...(c?.querySelectorAll("button")||[])].find(x=>x.textContent.includes(text));const hit=!!x&&!x.disabled;if(hit){x.click();document.querySelector("#gameDialogOverlay button:last-of-type")?.click();}CM.close();return hit;};
   const crew=()=>[p.vessel.crew,CM.canRecruit(),canHireSailors()];
   // 배에 따로 세지 않은 동료 + 선원으로 꽉 찬 배
   start();let n=mate();p.vessel.crew=p.vessel.cap;o.cap=p.vessel.cap;o.full=crew();o.pressed=press(n.name,"동료 관계 해제");o.after=crew();const m=mate();registerCompanionNpc(m,"t");o.joined=[p.flags.crewCompanions.includes(m.id),p.vessel.crew];
