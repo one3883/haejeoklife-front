@@ -24249,6 +24249,12 @@
           for(let i=0;i<data.pending.length;i++){
             const d=data.pending[i];
             if(shipCrewFull(latest)&&/^(?:job_recruit$|companion_offer_|poststory_recruit$|crew_policy_infamy$)/.test(d.key)){continue;}
+            // 아직 보지 않은 예전의 강제 해적단 결성은 되살리지 않고, 지금의 선택 이야기(dark-captain.js)로 바꾼다.
+            if(d.key==="darkdark_crew"&&!d.counted){
+              const chosen=window.DarkCaptain?.offer();
+              if(chosen)queue.push(chosen);else missing++;
+              continue;
+            }
             let x=null;
             if(i===0 && d.counted && d.choices===null){
               x={key:d.key,title:d.title,body:d.body,tags:d.tags,summary:d.summary,id:d.id,essential:d.essential,choices:null,sdId:d.sdId,sdFoe:d.sdFoe,sdFoeName:d.sdFoeName};
@@ -30716,7 +30722,8 @@
                 if (
                   n.aff === "해적" &&
                   p.status === "민간인" &&
-                  Math.random() < 0.5
+                  Math.random() < 0.5 &&
+                  !window.DarkCaptain?.declined(p) // 검은 돛을 거절한 사람을 예고 없이 해적으로 만들지 않는다
                 ) {
                   joinPirates();
                   const crew = n.job.replace(/^해적 \(|\)$/g, "");
@@ -52006,7 +52013,7 @@ ${p.partner ? "배우자: " + p.partner : ""} / 자녀: ${p.children}명${extraB
     <script src="admiral-events.js?v=1" defer></script>
     <script src="navy-hunts.js?v=1" defer></script>
     <script src="elbaf-saga.js?v=1" defer></script>
-    <script src="dark-captain.js?v=2" defer></script>
+    <script src="dark-captain.js?v=3" defer></script>
     <script src="family-trade.js?v=2" defer></script>
     <script src="coming-of-age.js?v=2" defer></script>
     <script src="daily-reward.js?v=newyear1dlg" defer></script>

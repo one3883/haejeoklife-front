@@ -70,4 +70,11 @@ const assert=require("node:assert/strict"),path=require("node:path");let chromiu
     buildResumableYear();const n=scenes.findIndex(s=>/^dkp_/.test(s?.key||""));if(n<0)continue;sceneIndex=n;showScene();if(!/^dkp_/.test(scenes[sceneIndex]?.key||""))continue;saveGame(false);return {key:scenes[sceneIndex].key,body:scenes[sceneIndex].body};}return null;},step);
   assert.ok(a,"장면 없음 "+step);await g.reload();await g.waitForFunction(()=>window.DarkCaptain);
   const z=await g.evaluate(()=>{loadGame();stopClock?.();return {key:scenes[sceneIndex]?.key,body:scenes[sceneIndex]?.body};});assert.deepEqual(z,a);console.log("복원",a.key);}
+ // 업데이트 전에 저장한 해: 불러와도 강제로 해적이 되지 않고, 고르는 이야기로 이어진다
+ for(const st of ["민간인","해군"]){const a=await g.evaluate(st=>{for(let i=0;i<60;i++){life({status:st,job:JOB[st]});yearTune=15;buildResumableYear();yearTune=YEAR_TUNE;lifeYearReplay.tune=15;
+    if(!scenes.some(s=>s?.key==="darkdark_crew"))continue;sceneIndex=0;saveGame(false);return true;}return false;},st);assert.ok(a,"예전 해 없음 "+st);
+  for(let again=0;again<2;again++){await g.reload();await g.waitForFunction(()=>window.DarkCaptain);const z=await g.evaluate(()=>{loadGame();stopClock?.();const o=[p.status,p.flags.darkdarkSagaStage,scenes.filter(s=>/^dkp_|^darkdark_/.test(s?.key||"")).map(s=>s.key),!!lifeResumeUnresolved];saveGame(false);return o;});assert.deepEqual(z,[st,0,["dkp_night"],false]);}console.log("예전 해",st);}
+ // 거절한 사람은 어린 시절 약속을 지켜도 몰래 해적이 되지 않는다. 거절하지 않은 사람은 그대로다
+ const pr=await g.evaluate(()=>[true,false].map(no=>{let n=0;for(let i=0;i<40;i++){life();if(no)p.flags.darkPath={step:3,end:"stay",back:99};const f=makeNpc({role:"친구",age:25,aff:"해적",job:"해적 (검수단)",power:30,rel:60});f.promise="함께 바다로";p.npcs.push(f);scenes=[];DELAYED.promise_reunion({id:f.id}).choices[0].run();if(p.status==="해적")n++;}return n;}));
+ assert.equal(pr[0],0);assert.ok(pr[1]>5,"약속 "+pr);
  assert.deepEqual(errs,[]);await b.close();console.log("PASS dark captain");})().catch(e=>{console.error(e);process.exit(1);});
